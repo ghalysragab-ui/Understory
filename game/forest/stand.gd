@@ -59,21 +59,21 @@ func root_collisions(asset, point: Vector3, yaw: float, scale_x: float, sy: floa
 		var direction := Vector3(cos(a), 0, sin(a))
 		var width := minf(0.4, asset.radius * scale_x * 0.58)
 		var side := direction.cross(Vector3.UP) * width
-		var end := point + direction * length * 0.86
-		var ridge := point + direction * length * 0.49
+		var end := direction * length * 0.86
+		var ridge := direction * length * 0.49
 		var hull := ConvexPolygonShape3D.new()
 		hull.points = PackedVector3Array(
 			[
-				point + side - Vector3.UP * 0.4,
-				point - side - Vector3.UP * 0.4,
-				point + Vector3.UP * rise * 0.78,
+				side - Vector3.UP * 0.4,
+				-side - Vector3.UP * 0.4,
+				Vector3.UP * rise * 0.78,
 				ridge + Vector3.UP * rise * 0.32,
 				end + Vector3.UP * rise * 0.095,
 				end + side * 0.4 - Vector3.UP * 0.4,
 				end - side * 0.4 - Vector3.UP * 0.4
 			]
 		)
-		shape_at(hull, Vector3.ZERO)
+		shape_at(hull, point)
 
 
 func column(pos: Vector3, r: float, h: float):
@@ -117,13 +117,13 @@ func landmark_trees():
 func put_tree(id: int, x: float, z: float, s: float, sy: float, yaw: float):
 	var pos := floor_point(x, z)
 	instance(id, pos, yaw, Vector3(s, sy, s))
-	if absf(x) < 60 and absf(z) < 60:
+	if maxf(absf(x), absf(z)) < 128:
 		var tree = trunks[id]
 		column(pos, tree.radius * s * 1.13, 5.6)
 		root_collisions(tree, pos, yaw, s, sy)
 
 
-func populate():
+func populate_core():
 	for k in 6:
 		var tree := Timber.new(SEED + 77 * k)
 		tree.tree(k)
@@ -154,7 +154,7 @@ func populate():
 		for i in range(-15, 16):
 			var x := i * 4.4 + rng.randf_range(-1.7, 1.7)
 			var z := j * 4.4 + rng.randf_range(-1.7, 1.7)
-			var d := path_distance(x, z)
+			var d := path_distance(x, z, true)
 			var river := absf(river_x(z) - x) - half_width(z)
 			if river < 0.67 or d < 1.74 or (x > -7 and x < 15 and z > 16 and z < 34.8):
 				continue
@@ -178,9 +178,15 @@ func populate():
 			# Leave a narrow sight line through the crowns beyond the bend.
 			if x > 12 and z < 14 and z > -10 and absf(x - 0.56 * (31 - z)) < 3.9:
 				continue
+			# Keep the accepted stands except where the outer trail or overlook opens.
+			var trail := path_distance(x, z)
+			if (trail < d and trail < 1.85) or canopy_window(x, z):
+				continue
+			if trail < d and id == Timber.DISTANT and trail < 6 and trail > 3.6:
+				id = Timber.JULBERNARDIA
+				width = minf(width, 0.78)
 			put_tree(id, x, z, width, h, yaw)
 	rocks()
-	assemble()
 	understory()
 
 
@@ -190,6 +196,8 @@ func rock(x: float, z: float, r: float, wet := false):
 		pos.y = maxf(-r * 0.36, pos.y)
 	var h := r * rng.randf_range(0.54, 1.06)
 	var angle := rng.randf() * TAU
+	if not wet and path_distance(x, z) < r + 1.05:
+		return
 	instance(6, pos, angle, Vector3(r, h, r * 0.89))
 	if r >= 0.31:
 		var shape := ConvexPolygonShape3D.new()
@@ -230,12 +238,12 @@ func rocks():
 	for i in 360:
 		var z := rng.randf_range(-55, 55)
 		var x := river_x(z) + (half_width(z) + rng.randf_range(-0.24, 1.06)) * (1 if i % 2 else -1)
-		if path_distance(x, z) > 1.4 and not (absf(x) < 2.7 and absf(z - 31) < 3.7):
+		if path_distance(x, z, true) > 1.4 and not (absf(x) < 2.7 and absf(z - 31) < 3.7):
 			rock(x, z, rng.randf_range(0.08, 0.71))
 	for i in 250:
 		var x := rng.randf_range(-55, 55)
 		var z := rng.randf_range(-55, 55)
-		if path_distance(x, z) > 2.5 and height_at(x, z) > 0.22:
+		if path_distance(x, z, true) > 2.5 and height_at(x, z) > 0.22:
 			rock(x, z, rng.randf_range(0.22, 1.32))
 
 
@@ -283,12 +291,20 @@ func understory():
 		for j in count:
 			var px := x + rng.randf_range(-1.46, 1.46)
 			var pz := z + rng.randf_range(-1.46, 1.46)
-			var dist := path_distance(px, pz)
+			var dist := path_distance(px, pz, true)
 			if dist < 1.21 or height_at(px, pz) < 0.06 or (absf(px) < 2.75 and absf(pz - 31) < 3.7):
 				continue
 			var species := habit if j < 2 or mbau else Flora.ROSETTE
 			if dist < 1.7:
 				species = Flora.SEEDLING
 			var size := rng.randf_range(0.7, 1.43) * (1.4 if species == Flora.ROSETTE else 1.0)
+			if path_distance(px, pz) < 1.21:
+				rng.randf()  # Preserve all later clumps when clearing the new trail.
+				continue
 			sprout(species, px, pz, size)
-	flora.finish()
+
+
+# A wedge of open sky from the ridge crest, framed by taller trees.
+func canopy_window(x: float, z: float) -> bool:
+	var west := RIDGE.x - x
+	return west > -3.0 and west < 32.0 and absf(z - RIDGE.y + 0.28 * west) < 4.8 + west * 0.34

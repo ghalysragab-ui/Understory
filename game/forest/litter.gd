@@ -10,6 +10,154 @@ var _grid := {}
 var _rng := RandomNumberGenerator.new()
 var _world
 
+# Keep one packed list of loose blade positions and a spatial index of
+# leaf IDs. No per-leaf objects except for the few currently in flight.
+const BLADE_VERTICES := 12
+var _centers := PackedVector2Array()
+var _offsets := PackedInt32Array()
+var _owners: Array[ArrayMesh] = []
+var _points := PackedVector3Array()
+
+
+class Flight:
+	var id: int
+	var origin: Vector2
+	var takeoff: PackedVector3Array
+	var target: Vector2
+	var landing := PackedVector3Array()
+	var axis: Vector3
+	var duration: float
+	var rise: float
+	var phase: float
+	var age := 0.0
+
+	func pose() -> PackedVector3Array:
+		var t := minf(1.0, age / duration)
+		var across := 1.0 - pow(1.0 - t, 3.0)
+		var arc := 4.0 * t * (1.0 - t)
+		var center := origin.lerp(target, across)
+		var mid := lerpf(takeoff[4].y, landing[4].y, across)
+		var pivot := Vector3(center.x, mid, center.y)
+		var roll := Basis(axis, arc * sin(phase + 11.0 * t) * 1.21)
+		var lift := Vector3.UP * rise * arc * (1.25 - 0.5 * t)
+		lift += axis.cross(Vector3.UP) * (arc * 0.08 * sin(phase + t * 7.0))
+		var result := PackedVector3Array()
+		for i in takeoff.size():
+			var pt := takeoff[i].lerp(landing[i], across)
+			result.append(pivot + roll * (pt - pivot) + lift)
+		return result
+
+
+var _meshes := {}
+var _loose := {}
+var _airborne: Array[Flight] = []
+
+
+func _rest(id: int) -> void:
+	var cell := Vector2i(_centers[id].floor())
+	if not _loose.has(cell):
+		_loose[cell] = []
+	_loose[cell].append(id)
+
+
+func footfall(at: Vector3, direction: Vector3) -> void:
+	var step := Vector2(direction.x, direction.z)
+	var speed := step.length()
+	if speed < 0.05:
+		return
+	var forward := step / speed
+	var toe := Vector2(at.x, at.z) + forward * 0.29
+	var count := 0
+	for z in range(floori(toe.y - 0.48), floori(toe.y + 0.48) + 1):
+		for x in range(floori(toe.x - 0.48), floori(toe.x + 0.48) + 1):
+			var cell := Vector2i(x, z)
+			if not _loose.has(cell):
+				continue
+			var pile: Array = _loose[cell]
+			for i in range(pile.size() - 1, -1, -1):
+				var id: int = pile[i]
+				var offset := _centers[id] - toe
+				if (
+					offset.length_squared() > 0.48 * 0.48
+					or absf(_points[id * BLADE_VERTICES + 4].y - at.y) > 0.34
+				):
+					continue
+				if _kick(id, forward, offset, speed):
+					pile.remove_at(i)
+					count += 1
+					if count == 7:
+						_grid.clear()
+						return
+	_grid.clear()
+
+
+func _kick(id: int, forward: Vector2, offset: Vector2, speed: float) -> bool:
+	var side := forward.orthogonal()
+	var impulse := clampf(speed / 1.65, 0.5, 1.35)
+	var lateral := signf(side.dot(offset)) * _rand(0.15, 0.48)
+	var reach := _rand(0.46, 1.36) * impulse
+	var target := _centers[id] + side * lateral + forward * reach
+	if not _land(target):
+		return false
+	var flight := Flight.new()
+	flight.id = id
+	flight.origin = _centers[id]
+	flight.takeoff = _points.slice(id * BLADE_VERTICES, (id + 1) * BLADE_VERTICES)
+	flight.target = target
+	flight.axis = Vector3(forward.x, 0, forward.y)
+	flight.duration = _rand(0.30, 0.56) + 0.075 * reach
+	flight.rise = 0.09 + 0.28 * reach + _rand(0.0, 0.12)
+	flight.phase = _rand(0.0, TAU)
+	var yaw := _rand(-1.1, 1.1)
+	for point in flight.takeoff:
+		var from := Vector2(point.x, point.z)
+		# Fit the new resting pose to the actual terrain triangles while
+		# retaining the curl of the tip and the original raised margins.
+		var lift := point.y - _on_ground(from, 0).y
+		var to := target + (from - flight.origin).rotated(yaw)
+		flight.landing.append(_on_ground(to, lift))
+	_airborne.append(flight)
+	return true
+
+
+func advance(delta: float) -> void:
+	for i in range(_airborne.size() - 1, -1, -1):
+		var flight := _airborne[i]
+		var id := flight.id
+		flight.age += delta
+		var points: PackedVector3Array
+		if flight.age >= flight.duration:
+			_centers[id] = flight.target
+			points = flight.landing
+			for j in BLADE_VERTICES:
+				_points[id * BLADE_VERTICES + j] = points[j]
+			_airborne.remove_at(i)
+			_rest(id)
+		else:
+			points = flight.pose()
+		# One 144-byte position update per flying blade, no tile rebuild.
+		_owners[id].surface_update_vertex_region(0, _offsets[id], points.to_byte_array())
+
+
+func _trail_litter(course: PackedVector2Array, outer: bool) -> void:
+	for i in range(1, course.size()):
+		var start := course[i - 1]
+		var ahead := start.direction_to(course[i])
+		var length := start.distance_to(course[i])
+		var d := _rand(0.2, 1.4)
+		while d < length:
+			var p := start + ahead * d
+			var side := ahead.orthogonal()
+			var mbau: bool = _world.grove(p.x, p.y)
+			var patch := p + side * _rand(-0.36, 0.36)
+			if _land(patch):
+				_drift(patch, mbau, _rng.randi_range(6, 11) if mbau else _rng.randi_range(3, 6))
+			if outer:
+				var shoulder := p + side * _pick(-1.0, 1.0) * _rand(0.95, 2.4)
+				if _land(shoulder):
+					_drift(shoulder, mbau, _rng.randi_range(3, 7))
+			d += _rand(0.4, 1.3) if mbau else _rand(0.65, 2.1)
+
 
 func setup(world) -> void:
 	_world = world
@@ -48,15 +196,30 @@ func setup(world) -> void:
 	# Curled, sunstruck edges on the approach. Leave the middle lane open.
 	for p in [Vector2(-2.82, 24.6), Vector2(-1.78, 25.3), Vector2(-0.75, 27.6)]:
 		_drift(p, true, 10)
+	_trail_litter(course, false)
+	_trail_litter(world.extension, true)
 	var mat: ShaderMaterial = world.material(preload("res://forest/litter.gdshader"))
 	for brush in _tiles.values():
 		var batch := MeshInstance3D.new()
-		batch.mesh = brush.mesh()
+		var mesh: ArrayMesh = _meshes[brush]
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = brush.v
+		arrays[Mesh.ARRAY_NORMAL] = brush.n
+		arrays[Mesh.ARRAY_TEX_UV] = brush.uv
+		arrays[Mesh.ARRAY_COLOR] = brush.color
+		arrays[Mesh.ARRAY_INDEX] = brush.idx
+		mesh.add_surface_from_arrays(
+			Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE
+		)
+		batch.mesh = mesh
+		batch.extra_cull_margin = 1.9
 		batch.material_override = mat
 		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		batch.visibility_range_end = 23.0
 		add_child(batch)
 	_tiles.clear()
+	_meshes.clear()
 	_grid.clear()
 
 
@@ -76,6 +239,7 @@ func _tile(p: Vector2) -> Brush:
 	var key := Vector2i((p / CELL).floor())
 	if not _tiles.has(key):
 		_tiles[key] = Brush.new(_rng.randi())
+		_meshes[_tiles[key]] = ArrayMesh.new()
 	return _tiles[key]
 
 
@@ -107,6 +271,7 @@ func _drift(p: Vector2, mbau: bool, count: int) -> void:
 
 
 func _husk(brush: Brush, p: Vector2, d: Vector2, tone: Color, pod: bool, mbau: bool) -> void:
+	var first := brush.v.size()
 	var steps := 7 if pod else 3
 	var length := _rand(0.44, 0.64) if pod else _rand(0.18, 0.4)
 	if mbau and not pod:
@@ -134,6 +299,12 @@ func _husk(brush: Brush, p: Vector2, d: Vector2, tone: Color, pod: bool, mbau: b
 			brush.add(pos, Vector3.UP, u, t, tone)
 			if k and j:
 				brush.bridge(brush.v.size() - 1, across)
+	if not pod:
+		_centers.append(p)
+		_points.append_array(brush.v.slice(first))
+		_offsets.append(first * 12)  # Uncompressed three-float position stream.
+		_owners.append(_meshes[brush])
+		_rest(_centers.size() - 1)
 
 
 func _root(p: Vector2, d: Vector2, dry: bool) -> void:

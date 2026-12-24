@@ -110,11 +110,17 @@ func dome(center: Vector3, size: Vector3, c: Color, sides: int, rough := 0.21):
 	if c.a > 0.1:
 		strip_lod(v.size(), sides + 1, [0, 1, 2, 3], 5)
 	else:
-		# Close the upper and lower half of the tuft on one shared skirt.
+		# Keep both shoulders of the crown at distance. Joining one
+		# ring to a point leaves sharp peaks across the ridge view.
 		var m := v.size()
-		for i in sides:
-			var b := m + sides + 1 + i
-			coarse.append_array([m, b + 1, b, b, b + 1, m + 3 * (sides + 1)])
+		var stride := sides + 1
+		var steps := 5 if sides > 5 else 4
+		for i in steps:
+			var a := m + stride + floori(float(i * sides) / steps)
+			var b := m + stride + floori(float((i + 1) * sides) / steps)
+			coarse.append_array(
+				[m, b, a, a, b, b + stride, a, b + stride, a + stride, a + stride, b + stride, m + 3 * stride]
+			)
 	for j in 4:
 		var y: float = [-0.97, -0.42, 0.48, 1.0][j]
 		var radius: float = [0.001, 1.0, 0.87, 0.002][j]

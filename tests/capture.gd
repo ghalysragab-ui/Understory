@@ -15,7 +15,8 @@ func run():
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	log_file = FileAccess.open(OUT + "poses.txt", FileAccess.WRITE)
+	var poses := "outer-poses.txt" if "--expansion" in OS.get_cmdline_user_args() else "poses.txt"
+	log_file = FileAccess.open(OUT + poses, FileAccess.WRITE)
 	forest = load("res://walk.tscn").instantiate()
 	root.add_child(forest)
 	player = forest.player
@@ -32,6 +33,11 @@ func run():
 			]
 		)
 	)
+	if "--expansion" in OS.get_cmdline_user_args():
+		await expanded_views()
+		log_file.close()
+		quit()
+		return
 	await capture("Landing-1815")
 	if "--short" not in OS.get_cmdline_user_args():
 		forest._command(KEY_Q)
@@ -105,3 +111,33 @@ func capture(label: String):
 	print(info)
 	log_file.store_line(info)
 	log_file.flush()
+
+
+func expanded_views():
+	await capture("Landing-1815")
+	preset(2)
+	view(-20.3, 11.6, -24, 14, -0.27)
+	await capture("Fork")
+	view(-22.7, 13.5, -24.4, 15.2, -0.39)
+	await capture("Ginger")
+	preset(1)
+	view(-78.8, 32.0, -84, 23, -0.15)
+	await capture("Wetland")
+	view(-94, 24.9, -85, 22, -0.10)
+	await capture("Raphia")
+	preset(2)
+	view(2.9, -86, 14.49, -86, -0.04)
+	await capture("Cascade")
+	preset(3)
+	view(2.6, -83.4, 14.49, -86, -0.06)
+	await capture("Cascade-sunset")
+	view(85, 7, 57, -1, -0.17)
+	await capture("Ridge")
+	forest._command(KEY_Q)
+	await capture("Ridge-Low")
+	forest._command(KEY_Q)
+	preset(2)
+	view(63, 68, 56, 78, -0.12)
+	await capture("Pioneers")
+	view(-29, 9, -32, 0, -0.83)
+	await capture("Mbau-floor")

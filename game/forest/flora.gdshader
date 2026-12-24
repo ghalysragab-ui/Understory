@@ -14,7 +14,7 @@ void vertex() {
 	float height = COLOR.g;
 	float distant = smoothstep(8.0, 27.0, distance(walker, world));
 	float motion = 1.0 - (1.0 - detail) * distant;
-	float flutter = sin((species == 3 ? 6.2 : 3.0) * TIME + world.z*3.7 + world.x*2.6);
+	float flutter = sin((species == 3 || species == 5 ? 6.2 : 3.0) * TIME + world.z*3.7 + world.x*2.6);
 	float air = 0.065*gust(world, TIME) + 0.013*flutter*gust_strength;
 	world += vec3(1.0, 0.37*flutter, 0.45)*height*air*motion;
 	vec2 delta = world.xz - walker.xz;
@@ -44,7 +44,18 @@ void fragment() {
 	if (species == 2 && !FRONT_FACING) {
 		c = mix(vec3(0.31,0.036,0.31),vec3(0.69,0.22,0.59),sun);
 	}
-	if (UV.y < 0.0) {
+	// Blue vertex channel selects the papyrus rays, ginger bracts or petals.
+	if (COLOR.b > 0.1) {
+		if (COLOR.b < 0.4) {
+			c = mix(c, gold, 0.21 + 0.54*UV.y);
+		} else if (COLOR.b < 0.8) {
+			c = mix(vec3(0.35,0.06,0.12),vec3(0.93,0.22,0.14),UV.y*0.59+0.41*green);
+		} else {
+			c = mix(vec3(0.87,0.10,0.26),vec3(1.0,0.94,0.81),smoothstep(0.22,0.72,UV.y));
+			c = mix(c,vec3(0.99,0.42,0.53),smoothstep(0.60,1.0,abs(UV.x)));
+		}
+		c *= 0.70 + 0.36*sun;
+	} else if (UV.y < 0.0) {
 		c = mix(vec3(0.08,0.18,0.10),gold,sun*0.87);
 	} else {
 		float x = abs(UV.x);

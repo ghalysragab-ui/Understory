@@ -41,12 +41,34 @@ func run() -> void:
 	# Through the arch, around the river side of the split buttress and
 	# back to the boards. This detour exercises the off-trail bank.
 	var bend := route.slice(0, 5)
-	bend.append_array([Vector2(2.46, 18.02), Vector2(3.5, 19.3), Vector2(5.8, 20), Vector2(5.7, 25),
-			Vector2(3.6, 28.6), Vector2(1.8, 29.1), Vector2(0, 31)])
+	bend.append_array(
+		[
+			Vector2(2.46, 18.02),
+			Vector2(3.5, 19.3),
+			Vector2(5.8, 20),
+			Vector2(5.7, 25),
+			Vector2(3.6, 28.6),
+			Vector2(1.8, 29.1),
+			Vector2(0, 31)
+		]
+	)
 	await traverse(bend, "Split root")
+	var outer := route.slice(0, 7)
+	outer.append_array(forest.extension)
+	outer.append(route[0])
+	check(outer[7] == route[7] and outer[-2] == route[-2], "Outer trail joins the original loop")
+	check(forest.height_at(85, 7) > 10.0, "Ridge rises above the valley")
+	check(forest.height_at(-82, 24) < 0.0, "Backwater has a submerged floor")
+	check(forest.weather._ambience._brush.max_db <= -17.0, "Close brush rustle cap")
+	for foot in forest.weather._ambience._steps:
+		check(foot.volume_db == -12.5 and foot.max_db == -12.5, "Reduced step gain and peak cap")
 	await traverse(route, "Forward")
 	route.reverse()
 	await traverse(route, "Reverse")
+	await traverse(outer, "Outer forward")
+	outer.reverse()
+	await traverse(outer, "Outer reverse")
+	check(forest.ground.size() < 60, "Terrain still has distant tiles")
 	check(forest.clock.hour == 18.25 and not forest.clock.cycling, "Sunset hold")
 	await test_clock()
 	if forest.weather:
@@ -106,6 +128,7 @@ func test_controller() -> void:
 		check(absf(actual - expected) <= 0.02 * expected, trial[0] + " speed")
 	check(is_equal_approx(player.camera.position.y, 1.05), "Crouched eye height")
 	player.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(is_zero_approx(player.camera.v_offset), "Step motion cleared on focus loss")
 	check(player.keys.is_empty(), "Key state after focus loss")
 	var still: Vector3 = player.position
 	slab(pad, still + Vector3(0, 1.56, 0), Vector3(2, 0.3, 2))
@@ -116,6 +139,23 @@ func test_controller() -> void:
 	await frames(120)
 	player.clear_keys()
 	check(is_equal_approx(player.camera.position.y, 1.65), "Stands up in open space")
+	var deepest := 0.0
+	var lowest_disabled := 0.0
+	player.keys[KEY_W] = true
+	for i in 60:
+		await physics_frame
+		deepest = minf(deepest, player.camera.v_offset)
+	check(deepest < -0.009 and deepest >= -0.0111, "Subtle step dip")
+	check(is_equal_approx(player.camera.position.y, player.EYE), "Movement preserves eye height")
+	tap(KEY_B)
+	for i in 60:
+		await physics_frame
+		lowest_disabled = minf(lowest_disabled, player.camera.v_offset)
+	check(is_zero_approx(lowest_disabled), "Step motion switch")
+	tap(KEY_B)
+	player.keys.clear()
+	await frames(16)
+	check(is_zero_approx(player.camera.v_offset), "Camera settles when stationary")
 	tap(KEY_SPACE)
 	await frames(15)
 	check(player.position.y > 0.25 and not player.is_on_floor(), "Grounded jump")
@@ -152,7 +192,7 @@ func traverse(route: PackedVector2Array, label: String) -> void:
 	var distance := 0.0
 	var previous: Vector3 = player.position
 	var hz := Engine.physics_ticks_per_second
-	for tick in 180 * hz:
+	for tick in (510 if label.begins_with("Outer") else 180) * hz:
 		var here := Vector2(player.position.x, player.position.z)
 		var stride := previous.distance_to(player.position)
 		if stride > 0.20 or not here.is_finite() or player.position.y < -3:
@@ -174,7 +214,9 @@ func traverse(route: PackedVector2Array, label: String) -> void:
 			print("%s blocked near %s aiming at point %d %s" % [label, player.position, i, route[i]])
 			for j in player.get_slide_collision_count():
 				var hit = player.get_slide_collision(j)
-				print("Contact ", hit.get_position(), " normal ", hit.get_normal(), " with ", hit.get_collider())
+				print(
+					"Contact ", hit.get_position(), " normal ", hit.get_normal(), " with ", hit.get_collider()
+				)
 			break
 		player.rotation.y = atan2(-offset.x, -offset.y)
 		await physics_frame

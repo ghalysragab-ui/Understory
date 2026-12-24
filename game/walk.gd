@@ -1,17 +1,18 @@
-extends "res://forest/stand.gd"
+extends "res://forest/expansion.gd"
 
 var clock = preload("res://environment/forest_clock.gd").new()
 var player = preload("res://walker.gd").new()
 var palette = preload("res://environment/palette.gd").new()
 var weather = preload("res://environment/weather.gd").new()
+var litter = preload("res://forest/litter.gd").new()
 var sun_level := 0.0
 var stats := Label.new()
 
 
 func _ready():
 	make_basin()
+	stream_ground(player.START)
 	populate()
-	var litter = preload("res://forest/litter.gd").new()
 	add_child(litter)
 	litter.setup(self)
 	var landing = preload("res://forest/landing.gd").new()
@@ -34,9 +35,12 @@ func _ready():
 
 func _step(at: Vector3):
 	var kind := surface_at(at)
+	var foot: Vector3 = at + player.basis.x * (0.14 * player.step_side)
 	if kind == "water":
 		step_ring(at)
-	weather.footstep(at, kind)
+	elif kind != "boards":
+		litter.footfall(foot, player.velocity)
+	weather.footstep(foot, kind)
 
 
 func _command(key: int):
@@ -59,11 +63,16 @@ func _command(key: int):
 			stats.visible = not stats.visible
 
 
+func _physics_process(_delta):
+	stream_ground(player.position)
+
+
 func _process(delta):
 	clock.advance(delta)
 	palette.apply(clock, player.camera.global_position, weather)
 	sun_level = palette.level
 	flow(delta)
+	litter.advance(delta)
 	if stats.visible:
 		stats.text = (
 			"%02d:%02d   %s   %d FPS   %d draws\nWind %.2f   Rain %.2f   Wet %.2f"

@@ -35,14 +35,19 @@ func setup(world: Node3D, camera: Camera3D) -> void:
 	_river.max_db = -6.0
 	_drips.unit_size = 3.5
 	_drips.max_db = -5.0
-	_brush.volume_db = -15.0
+	# The default ten-metre reference distance amplified incidental leaf
+	# noises at ankle range. Bound their gain even when crouched.
+	_brush.unit_size = 1.0
+	_brush.volume_db = -17.0
+	_brush.max_db = -17.0
 	_thunder.volume_db = -6.0
 	for node in [_canopy, _shower, _thunder, _river, _drips, _brush]:
 		add_child(node)
 	for i in 2:
 		var foot := AudioStreamPlayer3D.new()
 		foot.unit_size = 1.65
-		foot.volume_db = -4.5
+		foot.volume_db = -12.5
+		foot.max_db = -12.5
 		add_child(foot)
 		_steps.append(foot)
 
@@ -93,7 +98,7 @@ func step(pos: Vector3, surface: String) -> void:
 	var foot := _steps[_step_index]
 	_step_index = 1 - _step_index
 	foot.stream = STEPS.get(surface, STEPS.soil)
-	foot.global_position = pos + _camera.global_basis.x * (0.16 if _step_index else -0.16)
+	foot.global_position = pos
 	foot.pitch_scale = _sounds.randf_range(0.89, 1.09)
 	foot.play()
 	if surface in ["soil", "litter"] and _sounds.randf() < 0.28:
