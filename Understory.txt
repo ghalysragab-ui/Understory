@@ -1,0 +1,1205 @@
+UNDERSTORY   /   CONGO RAINFOREST DEMO
+
+In a ChatGPT Project, upload Understory.txt as a source, paste Project-Instructions.txt into Project instructions and say Start. For manual use, start in a coding workspace with file access and a 3D runtime. Paste 00 alone. Play through the sale and reload before continuing. Send 01–16 one at a time in the same project. Use 17 for repairs and 18 to resume. Keep a working snapshot after every passed stage.
+
+24 playable scene examples and 132 wildlife profiles are included. For an existing project say “Update existing build”. Contracts, permissions, costs, timing and gear are fictional game rules. The forest draws on Ituri research without recreating a protected area. The prompts specify a game to build. They do not include a finished game or licensed assets.
+
+━━ 00 First playable build ━━
+
+Build UNDERSTORY, a single-player first-person 3D hunting and wildlife game set in one fictional lowland forest inspired by Ituri in northeastern Democratic Republic of the Congo. Work in the project now. Deliver running software. Do not stop at a plan, a gallery, a title screen or a cinematic.
+
+Inspect the workspace and available runtimes first. Reuse a viable existing 3D stack. For a blank browser workspace use TypeScript, Three.js and Vite with locally bundled assets, or the nearest supported 3D equivalent. Keep a short GAME_BRIEF.md recording design decisions, controls, run commands, save schema, tests and remaining gaps. Keep data separate from rendering. Use a seeded random generator, metres, seconds, integer grams and integer credits (C).
+
+Build the smallest complete loop first. Begin in control beneath a corrugated camp awning at 06:15 with a field bow, eight free arrow tokens, a 12 kg pack and 60 C. No mission selection. Step outside into a walkable 180 × 180 m patch with a stream, buttressed trees, fallen fruit and a return path. A small living blue duiker should be discoverable during the first minute. Give it a slate-brown arched body, slim legs, a short flicking tail and independent movement. Let the player observe, complete one non-graphic hunt through the game action, collect the result, see pack weight increase, walk home, sell at 26 C/kg (130 C for the fixed 5 kg tutorial adult) and save. Allow another outing immediately. Randomize later adult weights from 4000 to 6000 g and round gross sales half up to whole credits. Also show a Congo peafowl moving independently in shade.
+
+Use actual perspective, solid terrain, mesh animals and depth testing. Create articulated low-poly assets locally if finished models are missing. Keep the first build attractive with layered blue-green haze, copper leaves, warm broken light and selective ink contours. Never place a flat illustration behind a moving HUD as the world.
+
+Controls for this build: WASD movement, mouse look, Shift sprint, C crouch, left click field action, right click observe, E interact, I pack, Esc pause. Use one contextual hint at a time. First click captures the cursor without consuming an item. Start with one active adult permit. Allow a new one after resting at camp. Keep inventory transactions atomic.
+
+Test a fresh save through sale, reload and second outing. In a sale-only test verify 190 C after the first sale with no other rewards. Test a miss and an empty pack. Launch the game, report exactly what ran and give the launch command. Keep this build working throughout future stages.
+
+A01 · Out from under the awning
+Open at 06:15 with a chipped enamel cup at the lower left, an ochre pool of lamplight on the boards and the fork of a fig framed by two nearly black posts. Give the wood short directional strokes that follow its grain. A single drop breaks the cup reflection as the player crosses the threshold. Lift exposure slowly over the first two steps. Look back from the fig and verify that the same pool of gold identifies home through the trees.
+
+A02 · A blue duiker in broken light
+Build a small, rounded mesh with slender ankles and a gentle rise over the rump. Let a slate flank take one broad patch of cool light. A fig bounces, the muzzle lifts, one ear turns, then a brief white flash under the tail precedes a bound under a fern. Tie the fern bend to body contact. Hold the camera still and confirm the player can read the whole gesture without an outline through foliage.
+
+━━ 01 Grounded first-person movement ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Replace the prototype controller with a grounded capsule and fixed simulation steps, interpolating the visible camera. Use a 1.65 m standing eye line and 1.05 m crouched. Start with walk 1.65 m/s, sprint 4.2, crouch 0.85. Tune acceleration and braking so the player feels weight without skating. Normalize diagonals. Reject standing up under logs. Slide along solid roots and step over small lips up to 0.26 m. No automatic climbing of vertical walls.
+
+Give mud, dry leaves, timber and shallows different footfall sounds and movement response. A shallow stream slows the player and generates expanding rings at actual foot contacts. Deep water should have visible current and a bank warning. Return a stuck player to the last stable bank without losing inventory. Stamina affects sustained sprinting only. Keep camera roll off by default. Offer 65–100° vertical FOV with a 72° default, sensitivity, invert Y, toggle crouch and zero head bob.
+
+Test at simulated 30, 60 and 120 fps. Ten seconds of walking on level ground should cover the same distance within 2%. Test diagonal movement, collisions, crouch clearance, pausing while sprinting and focus loss. Fix stuck keys.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 02 One contiguous forest ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Expand outward from the existing playable patch without replacing it. First make a dense 600 × 600 m core. Grow toward 2.4 × 2.4 km only after streaming and performance tests pass. Keep one coordinate system and one map. Use north as negative Z. Place camp at (0,0), Forked Fig at (45,-35), Amber Ford at (105,-80), Mbau Hall at (-115,-140), a storm gap at (-175,55), and a small cascade at (160,160). Preserve existing saves with a migration if needed.
+
+Make three interlocking walking loops. A short fruit trail leads to the ford and home. A darker loop crosses a fallen trunk into Mbau Hall and returns via the storm gap. A long river loop follows the cascade to a sheltered survey deck and reconnects upstream. Put a recognizable landmark on either side of each ambiguous fork. A player returning from a different direction should recognize the reverse side of a tree.
+
+Keep broad low relief. Cut shallow drainages into the ground and expose roots on eroded banks. Water must flow consistently downhill. Extend inaccessible forest beyond the playable perimeter. Combine bends in deep rivers, waterlogged ground and dense windthrow to turn paths inward. Warn before the last safe footing and offer a route back. Never place objectives beyond a boundary. Avoid obvious straight borders, repeated cliff walls and abrupt teleportation.
+
+Walk all routes both ways. Validate reachability from camp, stream crossings, persistent object IDs and seamless return after unloading a cell. Report actual traversable size.
+
+A03 · The green corridor
+On the approach to Amber Ford, arrange dark roots near the trail, upright trunks in the middle and a pale blue gap beyond. Lean two lianas inward to lead the eye downhill. As the player walks, the first leaf should pass quickly, the far bank almost stand still. Release the view into a broad wedge of reflected sky. Reverse the route and keep the forked crown visible on the return. Never automate a camera turn.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 03 Ituri forest ecology and scenery ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Build five intergrading habitats in this single forest. Use spatial masks for canopy cover, ground moisture, elevation and recent disturbance. Distribute growth in patches with persistent seeds.
+
+Mbau Hall — In a local stand let Gilbertiodendron dewevrei dominate roughly 70–90% of the canopy. Cast deep shade over thick, slowly breaking leaf litter. Use repeated trunk rhythms and sparse patches of seedlings. The landmark is a split trunk holding a suspended dead limb.
+Mixed forest — Vary crown shapes and bark, emergents, lianas, buttresses, epiphytes and juvenile trees. Leave dark negative spaces between foliage masses. Cluster fallen fruit under selected crowns. Keep hanging vines attached to branches.
+Storm gap — A fallen crown, exposed root plate and bright patch of dense regrowth. Angle the opening to make late light cross the path. Broken limbs should match the tree they came from.
+Stream margin — Scoured outer bends, sediment shelves, root tangles, shallow pools, submerged sticks, wet stones and a line of flood debris. Water darkens leaf litter at its edge.
+Camp edge — Secondary vegetation beside a modest working field station. Add patched timber, stacked notebooks, muddy boot marks, a rain barrel and worn paths. Make the place feel inhabited without turning local communities into scenery or enemies.
+
+Use layered canopy geometry with occasional openings. Ground scatter follows slope and water. Avoid evenly spaced trees, a bright green lawn, stock jungle ruins or imported savanna wildlife. Test 12 fixed viewpoints for floating roots, repetitive tiling, impassable brush and uncluttered silhouettes at animal height.
+
+A04 · Mbau Hall
+Use a repeating rhythm of tall trunks with quiet ground between them. Paint large shadow facets down the wood, interrupting them at scars. Gather dull cinnamon litter against the uphill sides of roots. Let one suspended limb cut across a pale opening like a diagonal ink stroke. In a slow pan, keep bark markings anchored to the trunks. Check that the route is readable even with the sun hidden.
+
+A05 · Storm gap at last light
+Lead the player around a torn root plate into young leaves backlit by a coral break in the clouds. Place the brightest warm shape behind a jagged crown. Keep the underside of the root ball violet-brown and the soil clumps heavy. A falling twig should briefly disturb the leaves below it. Walk the perimeter and verify the glow belongs to the sky opening from every angle.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 04 Comic rendering in true 3D ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Implement one consistent real-time look called Rain Ink. Aim for convincing animal anatomy and forest scale with the graphic clarity of a hand-printed adventure comic. Build a shared material library. Use three softly separated lighting bands, painted colour variation, matte bark, soft fur highlights and narrow wet highlights on waxy leaves. Preserve contact shadows beneath feet and roots.
+
+Palette anchors: deep ink #102523, moss #50704A, young leaf #A2B861, copper litter #A35E39, humid distance #779E9A, warm light #FFDB91. Push distant trunks cooler and lower contrast. Let the brightest colour belong to a sunlit opening or distinctive animal marking. Give the eye a darker resting area nearby.
+
+Begin with painted shadow shapes, fog and one shadow-casting sun. Apply thin ink only at meaningful nearby silhouette breaks. Avoid tracing every blade or outlining hidden animals. Keep optional halftone subtle, stable during motion and restricted to broad mid-shadows. Put heavier print effects on journal pages. Disable grain, chromatic split, motion blur and camera shake by default. On low settings preserve colour, silhouette and depth before spending time on rays or reflections.
+
+Inspect the actual running game in motion at the awning, across the ford and under the mbau canopy. Check for crawling dots, glitter, halos and black crush. Compare low and high at identical camera transforms. Fix the largest visible defect before adding another effect.
+
+Apply the two recordings as visual references throughout the build. In the clip ending 3442, the warm moving foreground stands out against cool, streaked water and a pointed dark mass. Translate that contrast into ochre mud, a wedge of buttress roots and broken teal river reflections. Replace the sky ribbons with shafts of light through leaves. In the clip ending 3458, cool vertical shapes rush past before the scene opens to a warm horizon. Translate that rhythm into layered trunks, a clearing and a glimpse of rose sky. Preserve a level first-person view and uninterrupted player input. Leave out the figures, skyline, social overlays and fades.
+
+Use ink navy #101935 for the nearest dark accents, river teal #279B99 for reflected sky, indigo #373A74 in dusk shade, lantern gold #FFB94F on camp wood and rose #DA6684 sparingly at sunset. Preserve neutral greens and realistic animal markings. Break highlights into broad planes with tapered ends. Anchor painted strokes to object space and flatten fine detail with distance. First ship painted materials, fog and good silhouettes. Add selective contours and print texture only if profiling permits. In reduced motion mode preserve colour and parallax with no screen effects.
+
+A06 · Amber Ford after rain
+Give each submerged rock a dark upstream face and a thin broken reflection. Lay short turquoise strokes along the current, split them at stones, then reconnect downstream. Let a warm patch of canopy light reach the ochre sediment through shallow water. Each footfall sends out one ring that fades into the moving pattern. Crouch and stand twice. Reflections must stay on the surface and the bed must remain visible.
+
+A07 · The lantern bend
+At night silhouette a high buttress against a blue-green band of humid distance. Use a fixed lantern beside the survey deck to rake amber light across uneven timber. Leave a wedge of unlit water between the near light and distant reflections. Make the edge of the light pick up individual raised boards. Move sideways and check that shadows turn with the geometry and the light stays at the deck.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 05 Weather, time and sound ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Run a continuous clock with one real minute equal to 12 game minutes by default. Let the player rest until dawn, afternoon, dusk or night at camp. Show a preview of the new time, quota reset and weather. Pause time in full menus.
+
+Create a seeded sequence of humid overcast, sun breaks, approaching rain, heavy shower, then canopy drip. Blend over time. Let the crown move first, then small branches. Rain is occluded by the camp roof. Separate the sound of drops on tin from water striking leaves. Puddles grow only in depressions. Drips continue after rain and paths dry gradually. Give wet ground a darker base colour rather than a mirror finish.
+
+Use a spatial river bed, localized trickles, diffuse insects, intermittent canopy calls, distant falling fruit, nearby wingbeats and a dusk frog chorus. Fade each layer independently. Give identifiable animal calls a source entity. Avoid a five-second repeating jungle loop. Use original or licensed recordings with provenance. Mark synthesized stand-ins. Keep ambient music sparse, with a short motif for camp returns. Include directional sound captions and separate volume controls.
+
+Test standing under the awning, stepping into rain, waiting through the transition, returning at night and saving midway through a shower. No visible rain indoors or instant return to dry ground.
+
+A08 · A shower crosses the trail
+Begin with a change in canopy sound, then a travelling shiver of leaves and isolated dark spots in dust. Cluster rain into brief slanted strokes against dark gaps. Keep the central view clear. Let water accumulate in old footprints. When the sky brightens, retain drops on leaf tips and a soft tapping under the canopy. Step under the roof midway and verify the near rain stops while the distant sheet remains.
+
+A09 · From indigo to rose
+At dawn let a muted plum sky show through the highest gaps while low fog separates three layers of trunks. Warm the upper crowns first. Bring the copper path back only after light reaches the floor. Fade the lamp’s influence gradually. Run the transition at accelerated time, looking toward and away from camp. Keep animal coats recognizable in both directions.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 06 Species database and field guide ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Import the 132 profiles in the wildlife appendix by stable scientific ID. Understory-Wildlife.json is an optional equivalent data source. Store the full catalogue separately from playable assets. Treat common names as display labels. Preserve aliases for renamed taxa. Use the appearance as a mesh brief and the behaviour as an observable animation cue. Keep a matching journal illustration, habitat, active period, social pattern, locomotion class, audio cue, evidence and asset status. Mark missing biology as unknown.
+
+Enable a first wave of blue duiker, brush-tailed porcupine, red river hog, okapi, bongo, Congo peafowl, Gosling’s water rat and Congo white-toothed shrew in suitable habitat. Begin with the two existing species. Use nocturnal schedules for porcupine and rat, dusk for the hog outing and daylight for the opening. Provide leaf-level discovery through nearby disturbances, sound and optical magnification. Never inflate a tiny mesh for visibility. Give ground birds, flying birds, fish, climbers and microfauna distinct navigation. Keep the bird roster to larger species. Exclude ostriches from this forest.
+
+Add remaining locally supported animals in groups of six after validating names, presence, rig and behaviour. Keep all regional review, province checklist, broad water and hold records in a preview area until locality and habitat are verified. Use the preview only in development. Never assign a task for an unavailable animal. Offer an explicit “Expand wildlife” command for another batch after the first wave, independent of stage progression. Track implemented, provisional and inactive counts separately.
+
+Generate an eligible adult’s integer mass once within its listed gram interval using a seeded triangular distribution centred on the game reference. Keep the first tutorial adult fixed at 5000 g. Persist across reloads. Store tiny observation weights in milligrams. Never present a design mass as a measured biological fact. Only the three contract records allow a health check. Every other entry is observation-only. Verify 132 unique IDs, 21 large birds, no small bird filler, no invalid ranges and no duplicated journal rewards.
+
+A10 · The okapi reveals itself
+Stage an observation encounter in mixed shade. Let the body blend with chocolate trunks until striped hindquarters move across a gap. The neck reaches sideways to browse, a leaf folds into the mouth and the released twig springs back. Bind stripes to the mesh through bends. Let the journal recognize browsing on a clear view and keep the animal observation-only through every equipment change.
+
+A11 · The water rat at the edge
+Set Gosling’s water rat on a shallow shelf between curled leaves. Model the long feet and break up the cheek with two lit whisker strokes. Animate short steps, a pause and tiny rings around the feet. From standing height the rings are the first clue. From a crouch the ears separate from the bank. Keep physical scale unchanged and provide a journal magnifier for the details.
+
+A12 · Congo peafowl
+Thread a male between dark trunks, with a pale crest catching one small fleck of light. Paint the breast as broad blue planes. As the bird turns, spread a short rounded fan and let each feather overlap its neighbour. Avoid a long ornamental train. Watch from the side and rear to check foot plants, fan clearance and clean folds. Keep the surrounding litter quiet enough for the silhouette to read.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 07 Animal simulation and animation ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Give each animal a stable individual ID, species, sex, age class, body mass, current activity, home patch, companions, last stimulus and seeded temperament. Use connected habitat routes. Run close animals at full fidelity and far groups on coarse schedules. On return, restore the same individual in a plausible position. No spawning in the camera frustum or resetting the population by opening a menu.
+
+Build rest, forage, travel, orient, alarm, flee, regroup and settle states. Let visible movement, sound events and group signals influence a gradually changing alert value. Solid terrain and trunks occlude vision. Avoid omniscient reactions and synchronized group turns. Show curiosity through ears and head orientation. Recovery should take time. Let tracks, disturbed litter and broken fruit originate from actual activity and fade with weather. No permanent glowing paths.
+
+Blend idle breathing, ear movements, feeding, walking, turning and faster travel. Match stride to distance. Plant feet on uneven ground, keep hooves out of roots and use different spine movement for a pig and antelope. Wings must clear branches. For nocturnal animals provide motion and sound at night instead of reskinning daytime spawns.
+
+Test ten repeatable seeds including rain and darkness. Record time to first encounter, blocked routes and clipping. Ensure a first-time player can find a daylight animal without following a compulsory tutorial. Add a developer-only state view and keep it disabled in release.
+
+A13 · Red river hog family
+At the edge of evening, give the leading adult rust-coloured shoulders, a narrow cream crest and ear tassels that settle slightly after each head turn. Displace wet litter around the muzzle. A second animal follows a different arc around the same log. Let a juvenile pause behind it. Check that the family separates and regroups without sliding or sharing an animation clock. Juveniles always remain protected.
+
+A14 · A brush tail in the dark
+Silhouette an African brush-tailed porcupine beside a hollow log. Group the bristles into tapered planes with a few silver edges, reserving fine strands for close range. A dry rattle comes from the moving tail tip. Show a short sideways retreat into shadow with weight shifting between paws. Test with sound muted and again with directional captions. The tail must remain legible without a luminous body contour.
+
+A15 · Bongo under a leaning trunk
+Start with cream stripes broken by dark saplings. Let the head tilt back, horns clearing a low obstacle, then return the neck to a relaxed angle. Roll the shoulder beneath the patterned coat without sliding its stripes. Keep both front feet planted during the initial weight shift. Inspect the clearance from the opposite side and reject a route if the horns intersect wood.
+
+A16 · The canopy crossing
+In a preview grove for the great blue turaco, build a long branch that dips under the landing. Let the bird run uphill along the limb, open a broad tail and glide across the clearing. Use a single saturated blue mass against soft leaves, with a short red flash below. Keep the camera grounded. Test branch-to-branch navigation and delay live placement until the site check passes.
+
+A17 · Under a curled leaf
+Create a Congo white-toothed shrew moving through an uneven seam of leaf litter. A loose edge rises before the nose appears. Move whiskers and muzzle independently in the journal close-up. Use contact shadows to separate the tiny body from the dark floor. Test the discovery with motion effects disabled. A subtle leaf sound and an optional caption should still make the encounter discoverable.
+
+A18 · A current behind stone
+At a flowing riffle, place a large-headed Epulu barb in the slower pocket behind a rock. Drive a small tail oscillation against the current. Give the flank one broken silver plane that changes with the turn. A passing surface ripple briefly hides the fish. Inspect from upstream and downstream. The fish should remain submerged and the journal must wait for a clear view.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 08 Free hunting and observation ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Start every outing by walking away from camp with no queue or contract requirement. Allow free exploration, observation, photography and permitted hunts in the same world. Keep every reward grounded in a visible event.
+
+Right-click opens observation. After a clear view, show common name, adult or juvenile, approximate size and one of Eligible, Permit locked, Observation only or Quota reached. No labels through leaves that fully hide a subject. Let the player pin one field-guide goal. Left-click triggers the equipped fictional game action. Resolve it against the current 3D scene, respecting foreground obstacles and actor state. Use a single non-graphic result with a restrained sound and natural foliage movement. No damage numbers, glowing organs, repeated health bars or real-world ballistic data.
+
+One accepted action spends one matching token even when it misses. Block actions during menus, transitions, camp safety, invalid contracts or on protected subjects. Blocked actions cost nothing. Let a missed encounter continue naturally. On success create one persistent collection record at the encounter site. E shows species, actual mass, free capacity, value and available collection options. Mark the record claimed exactly once. Never grant a remote sale.
+
+Add a camera with framing, subject visibility and behaviour scoring. Give each unique species-behaviour pair one reward per game day. Provide a simple accessible observation alternative to photography. Test a missed action, a blocked attempt, a full pack, a lost sightline, a successful collection and return after reload.
+
+Use an abstract single-event health check for contract adults. Give each individual its profile health plus a seeded weight modifier from −3 at minimum mass to +3 at maximum, interpolated and rounded once. At 5000 g the blue duiker has 42. Keep health hidden. A valid event succeeds when fictional score meets health. An insufficient result ends the encounter with escape, no lingering damage and no collection. Do not stack attempts. Keep observation subjects outside this system.
+
+A19 · A photograph through rain
+Let the player frame an okapi between two dark roots. Keep the world moving behind four fine ivory corner marks. A crossing leaf temporarily interrupts recognition. When the twig springs back, log the visible behaviour and fold a small bordered thumbnail into the journal margin. Keep the original exposure in the photograph. Repeating the same event that day must leave the balance unchanged.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 09 Equipment and ammunition economy ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Keep all equipment fictional. Build the progression from field bow through two distinct guns to a premium precision rifle. Sell the experience through coherent scale, hand poses, weight, responsive first-person animation, distinct sound, finite supplies and visible inventory changes. Keep the mechanics in abstract game units. Do not reproduce real firearm operation, real ammunition specifications or real-world weapon-to-animal recommendations.
+
+Use this balance table. Columns are ID, display name, required level, purchase C, carried grams, supply ID, refill bundle, bundle price C, handling score, composure score.
+B0 | Reed field bow | 1 | owned | 1500 | Leaf | 8 | 16 | 85 | 50
+G1 | Duskline sporting gun | 2 | 320 | 2700 | Amber | 6 | 36 | 74 | 65
+G2 | Rainfall field rifle | 4 | 850 | 3300 | Moss | 5 | 55 | 62 | 82
+G3 | Crown precision rifle | 6 | 1600 | 4200 | Slate | 4 | 80 | 48 | 96
+
+Handling controls how quickly the interface settles after a gear swap. Composure governs resistance to cosmetic movement in the observation view. Give each item a distinct silhouette and audio identity. Make Crown feel exceptional with dark satin surfaces, engraved leaf motifs and a finely animated inspection view. Keep the bow viable throughout. Use one active field item. Others remain at camp. The 1.5 kg kit weight includes its supply pouch, as do the other listed weights. Limit each pouch to two bundles. Only the starting bow receives eight free tokens. Each newly purchased item includes one bundle exactly once.
+
+Use fictional contract tags to vary reward fit. A light-pack contract pays 20% extra for finishing below 8 kg. An evening survey rewards composure of 65 or higher. A long expedition rewards carrying two complete bundles on departure. Show bonuses before acceptance. No equipment level overrides species protections.
+
+Build state transitions for stored, equipped, busy, ready, empty and swapping. Display remaining supply beside its own icon. No infinite refill on swap, duplicate charges on double-click or lost supply on menu cancellation. Test all four items and incompatible purchases.
+
+Add these game scores in the order base power / middle band loss / far band loss / gust loss per weather tier.
+B0   55 / 9 / 22 / 8
+G1   76 / 7 / 16 / 5
+G2   90 / 5 / 12 / 3
+G3   98 / 3 / 8 / 2
+Use normalized scene distance from 0 to 1 over the same interaction radius. Below 0.33 subtract zero, from 0.33 through 0.66 subtract the middle loss, above that subtract only the far loss. Outside the radius reject the action. Subtract gust loss times the shared weather tier (0, 1 or 2). Clamp at zero. Resolve once using the simulation tick. These are fictional balance points with no physical conversion. Test base Reed at near calm = 55 and far tier 2 = 17, Crown at far tier 2 = 86. Present a small conditions icon in the comparison panel.
+
+Reed ranks I, II and III cost 45, 70 and 95 C in order. Add 5 power, then reduce gust loss by 1, then add 6 power. Final Reed has 66 power and 7 gust loss. G1 requires level 2 and all three ranks. G2 requires level 4 and G1 ownership. G3 requires level 6 and G2 ownership. Persist ranks separately from equipped state. Keep a clear advantage for Reed in pack weight and refill price.
+
+A20 · Four objects on canvas
+Stage an inspection surface made of dark woven cloth with a warm side lamp. Give Reed a honey arc and moss wrapping, Duskline a compact indigo silhouette with an amber enamel badge, Rainfall a muted green finish with three pale ticks and Crown a graphite surface with a silver leaf engraving. Rotate the selected mesh in place. Check that all four can be distinguished at thumbnail size in monochrome.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 10 Weight, collection and transport ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Use a shared inventory service. Starting load is the 1.5 kg field bow kit, 0.8 kg binoculars, 1.2 kg camera and 1.0 kg water, totalling 4.5 kg. Each carried animal adds its full generated mass. Keep exact integer grams in logic. Show sufficient decimals near the limit. Separate owned gear, equipped items, carried records, stored goods and pending transport. Allow stowing optional gear at camp.
+
+Capacity in kg = 12 + 2 × (level − 1) + pack bonus, maximum 26. One 4 kg frame upgrade costs 260 C at level 3. Level 1 has 7.5 kg free. One 5.0 kg adult leaves 2.5 kg. A further 2.5 kg fits exactly. Reject another gram with the precise excess and options to mark the record or return later. Never silently destroy a collection. Display each quota separately from carrying capacity.
+
+Above 80% full, gradually increase stamina cost. Walking home remains possible at 100%. A heavy contract reserves one pickup slot at camp. Mark the record, show an 80 C deduction from the eventual sale, and require returning to the camp ledger to settle. Never put a 65 kg animal in a backpack. Allow only one outstanding pickup and persist it across restarts. For overflow allow pickup only with a positive net amount and explicit confirmation. Otherwise retain the marked record for a later trip.
+
+Test exact fits, frame purchase, swapping to heavier gear, empty storage, pickup cancellation before confirmation, save during transport and repeated sale attempts.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 11 Inventory, field guide and HUD ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Design the interface as a field notebook with confident modern typography. Keep the 3D view visible. Use deep petrol #0D2423, ivory #F6EED5, amber #F5BD54 and muted sage #90B19F. Pair a locally bundled condensed bold heading face with a readable sans for small labels and tabular numbers. No distressing on essential text. Use an 8 px spacing grid, 16 px minimum body at 1080p and clear focus states.
+
+During play show a slim compass only when requested, a small supply count on interaction, and a fading stamina curve during exertion. No permanent mini-map or floating animal icons. On I slide in a right-side pack drawer around 40% width in 180 ms. Keep the selected object visible against a matte background. At the top display FIELD PACK, current mass, capacity, free space and a segmented weight bar. Below show Equipment, Supplies and Collections tabs. Rows have an illustrated silhouette, name, quantity and mass. Selected rows add a high-contrast edge and text indicator. The footer lists only valid actions.
+
+In comparison view show current → proposed weight, credits after purchase, compatible supplies and the exact reason for disabled actions. J opens a two-page field guide with scientific names in italic, sketches, observed behaviours and a dated encounter log. M opens a hand-drawn local trail map with discovered landmarks and player pins. No live wildlife tracking. Esc closes one layer. Return focus and mouse capture safely.
+
+Test at 1280×720, 1920×1080 and ultrawide with 100–150% UI scale. At narrow sizes switch to full-width tabs. Ensure keyboard navigation, visible focus, reduced motion and redundant symbols for colour-coded status. Check that UI clicks never trigger field actions.
+
+A21 · Field pack at the ford
+Pause on a cool reflection and slide a dark petrol drawer from the right. Leave the left bank visible. Set the selected collection in ivory beside a small ink silhouette. Show 9.50 / 12.00 kg, 2.50 kg free and a matching segmented bar for the first 5 kg fixture. Emphasize the number that changed once, then settle. At 150% text scale move the actions below the row and preserve keyboard focus.
+
+A22 · The journal spread
+Place the player’s peafowl photograph on the left against warm paper. On the right pair a condensed heading with italic Afropavo congensis, a crest detail, a dated entry and an empty behaviour slot. Reveal facts only on discovery. Distinguish a reference mass from a game estimate in words. On a narrow display stack the pages in reading order. Closing the detail must return to the same filtered list.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 12 Camp store, purchases and upgrades ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Create a physical camp with a supply counter, storage trunk, field ledger and cot within a few steps of one another. E opens the relevant panel. The counter has Buy, Sell, Upgrades and Storage tabs. Permit remote browsing but require camp for transactions. Give each item one sentence of flavour and a comparison that explains what changes.
+
+Display price, owned count, remaining balance, included supply, compatible refill and permission requirements. On Buy reserve funds, check eligibility and inventory, then commit ownership, credits and receipt in one operation. Use a transaction ID. Cancel changes nothing. Allow buying for storage when equipped weight would overflow. Make gear permanent and block repeat ownership. Selling collections previews gross, transport fee, applicable bonus and net. Include a separate confirm step for Sell all.
+
+Upgrades are one-time game perks. At level 2 offer a 100 C notebook that pins a second journal goal. At level 3 offer the 260 C pack frame. At level 4 offer a 300 C camp radio reducing the pickup fee from 80 to 45 C. At level 5 offer a 450 C weather board forecasting the next shower. Display each effect before purchase and persist it. No random loot boxes.
+
+With zero funds and no usable supplies, the camp provides two Leaf tokens only when the Leaf balance is empty. They cannot be sold. A free observation job remains available. Test insufficient funds, rapid confirmation, duplicate purchases, cancelled sale, save failure and recovery from a zero balance.
+Show all three Reed ranks in order with the next cost, score change, remaining funds and a progress indicator for Duskline. Test each lock before and after a purchase.
+
+A23 · A sale at the counter
+Use the lamp’s warm edge to connect a worn counter to a cream receipt panel. With a 5.25 kg blue duiker and no fees show 5.25 × 26, rounded to 137 C. On confirmation, remove the record, stamp the receipt once and move the opening balance from 60 to 197 C. Hold the new balance still long enough to read. Reopen the counter and ensure no second sale is possible.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 13 Levels, contracts and pacing ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Use cumulative XP thresholds for levels 1–6 of 0, 200, 500, 950, 1500 and 2200. Start at 60 C. Gross C = floor((grams × creditsPerKg + 500) / 1000). Use 26 C/kg and 100 XP for blue duiker, 38 C/kg and 90 XP for porcupine, 6 C/kg and 190 XP for red river hog. Settle XP once per record. Round any bonus half up on gross, then deduct the agreed fee. At 65 kg the hog pays 390 gross and 310 net before the radio upgrade. Unlock the porcupine contract at level 2 and the hog contract at level 4. Limit each eligible species to one adult per game day. No rewards for juveniles. Resting advances the calendar, including weather and animal schedules. Do not reset outstanding records.
+
+Pay 45 C and 40 XP per new species-behaviour observation each day. Pay 75 C and 60 XP once per landmark for the first four discoveries outside camp. Pay 120 C and 80 XP for a rotating journal task such as documenting two species after rain. Make tasks optional and reachable with the current build, weather and gear. Use a visible progress bar and explain the next unlock. At the cap convert further milestones into notebook covers and camp decorations.
+
+Example audit, with no modifiers: one duiker, one landmark and one observation yield 310 C total balance and 200 XP. Buy all three bow ranks for 210 C and retain 100. After the next daily reset a second 5 kg sale and two distinct observations bring the balance to 320. Buy Duskline for 320 and verify 0 C and six Amber tokens. This fixture assumes no refill costs or extra rewards.
+
+Target first gun within 10–20 minutes for an engaged beginner and final rifle after several outings. Simulate cautious, mixed and fast players, including refill costs and missed encounters. Report observed time separately from estimated time. Tune one variable at a time if the pacing fails. Ensure every tier is reachable without repeating a single activity indefinitely.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 14 Opening, objectives and demo ending ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Stage the opening inside the running world. Rain taps the camp roof. A drop falls from a bent gutter into a tin cup. The player can move immediately. Past the awning a copper path leads to a forked tree, with a stream audible to the right. A duiker reacting to fallen fruit gives the first encounter a reason to exist. Never lock the camera or require an NPC conversation.
+
+Reveal three dismissible hints as needed: “Step outside”, “Observe wildlife”, “Open your pack”. If the player takes the other fork, offer a landmark discovery. If the animal flees, leave the real signs of its passage and allow a later opportunity. Returning with nothing still unlocks a journal note. After the first sale, a receipt shows progress toward the next purchase.
+
+Build a short optional chapter called After the Rain. Discover the ford, record a tail flick, revisit the storm gap after a shower and return with one settled collection or three unique behaviour photographs. Finish with a two-page spread built from the player’s own discoveries, distance, map pins and earnings. Let the player continue freely toward the final gear tier. No other continents, second map, travel interface or unplayable destination cards.
+
+A24 · Returning through a changed forest
+On the walk home, repeat the opening composition in reverse. A wet post reflects a broken amber vertical, the path has darkened and the cup is nearly full. Let the player hear rain on tin before seeing the counter. After chapter completion, lay the player’s own route and best photograph across the notebook. Close it back into the same living scene with time and inventory intact.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 15 Saves and reliable state ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Use a versioned local save with an atomic write strategy and one last-known-good backup. In a browser use IndexedDB or an appropriate equivalent. Persist the map seed, position and last safe transform, time, weather, discovered landmarks, animal IDs and state, outstanding records, quotas and dates, owned gear, equipped kit, supply counts, upgrades, journal, XP, credits, settings and transaction receipts.
+
+Autosave at camp, after successful transactions, on collection, after changing equipment and periodically during exploration. Avoid mid-action snapshots. Snapshot state before a purchase. If committing fails, restore the old state and tell the player what happened. Migrate older schemas using fixtures. Never overwrite a damaged save without a recovery choice. Provide New Game, Continue, Settings, export and import with validation. Confirm destructive reset.
+
+Run save-load assertions after a miss, collection, full pack, first gun purchase, heavy pickup, rest and chapter completion. Verify that restoring a save cannot respawn a sold animal, lose a paid item, reset a quota early or charge twice. Test invalid data and unavailable storage.
+Migrate legacy gun owners without charging back purchases. Credit required predecessor ranks and retain owned items. Preserve old journal entries for retired species such as grey parrots in an archive. Keep previously quoted sale prices on existing records.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 16 Performance and release checks ━━
+
+Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
+
+Profile the live build before adding more trees. Record device, browser or engine, resolution, settings, frame-time distribution, draw calls, active animals and memory trend. Aim at 60 fps on the stated reference machine and a stable 30 on low. Treat these as targets until measured. Use instanced foliage, chunk streaming with hysteresis, simplified distant crowns, pooled particles, budgeted shadows and staggered animal updates. Keep collision and visible silhouettes consistent across quality levels. Fade minor details before reducing forest density.
+
+Run a repeatable loop from camp through all habitat types in rain and at night. Repeat three times looking for leaks, missing collision, shader stalls, stuck wildlife and objects popping into view. Pause and resume, resize, alt-tab and test keyboard-only menus. Check that lower graphics settings do not reveal hidden animals.
+
+Perform a clean-install test. Play a fresh save through one hunt, one photograph, a sale, the first gun, a refill and reload. Then use separate developer fixtures for all six levels, each item, overweight collection and the final chapter. Verify that developer shortcuts are disabled in the player build. Provide a playable build or working launch instructions, a controls card, asset credits and an honest pass/fail table. Never label a result tested if it was only reviewed in code.
+
+Run the checks above and the original camp-to-sale loop. Fix regressions, update GAME_BRIEF.md and report changes, evidence and untested items. Stop at this milestone.
+
+━━ 17 Repair a broken build ━━
+
+Use this only when a step fails. Read the project brief and current diff. Reproduce the first failure using the smallest possible sequence. Record seed, input, save version, expected behaviour, actual behaviour and first relevant error. Find the root cause. Keep working systems and player data intact. Make the smallest coherent fix and add a regression test. Run the original failure again, then the first-outing smoke test. Report the evidence, any limitations and which numbered prompt to resume. Do not rewrite the whole project or hide failures behind a mock screen.
+
+━━ 18 Resume in a fresh session ━━
+
+Read GAME_BRIEF.md, the latest test report, project structure and saved task list. Inspect what actually runs. Reconcile the brief with the code and flag any mismatch. Preserve the single Ituri-inspired forest, first-person 3D, Rain Ink look, free hunting loop, named species, fictional gear economy and persistent progress. Launch the current build and run the last passed smoke test. Fix regressions before taking the next numbered task. If the next prompt is supplied in this message, implement it now. Otherwise report the next unfinished prompt number and any genuine blocker.
+
+RESEARCH NOTES
+
+OpenAI · Codex best practices
+https://developers.openai.com/codex/learn/best-practices/
+Keep project context in a file. Give the coding agent a bounded task, constraints and a way to check the result.
+
+OpenAI · GPT-6.3 Astra
+https://openai.com/index/introducing-gpt-6-3-astra/
+Use successive implementation and review passes. No particular game engine, frame rate or finished asset quality is guaranteed.
+
+Smithsonian ForestGEO · Ituri
+https://forestgeo.si.edu/node/10436
+The lowland study plots have seasonal rainfall and little relief. Local mbau dominance informs one stand, not the entire map.
+
+Torti, Coley & Kursar · Forest structure
+https://pubmed.ncbi.nlm.nih.gov/18707268/
+Deep shade and slow-decaying litter give Mbau Hall its distinctive ground texture and light.
+
+UNESCO · Okapi Wildlife Reserve
+https://whc.unesco.org/en/list/718
+Regional inspiration for river scenery and biodiversity. The game takes place in an invented location outside the actual reserve.
+
+Okapi Conservation Project · Wildlife
+https://www.okapiconservation.org/animals-of-the-reserve
+Regional reference for duikers, forest buffalo, bongo, parrots, chimpanzees and red river hogs.
+
+Animal Diversity Web · Blue duiker
+https://animaldiversity.org/accounts/Philantomba_monticola/
+Adult mass and the distinctive tail signal inform the opening encounter.
+
+Animal Diversity Web · Brush-tailed porcupine
+https://animaldiversity.org/accounts/Atherurus_africanus/
+Mass, nocturnal activity and the rattling tail inform the night encounter.
+
+Studiokamp · Congo Basin field recording
+https://www.studiokamp.com/congo-rainforest-field-recording/
+A regional sound reference from the Republic of the Congo, outside Ituri. Use for listening direction only. Obtain rights for any recordings.
+
+Ituri small mammals • survey
+https://biblio.naturalsciences.be/associated_publications/bjz/bibliographic-references/ISI_000203706900032
+Katuala and colleagues recorded rodents and shrews across several habitat types. Historical names and tentative identifications require review.
+
+Ituri mammal assemblages
+https://www.afesg.org/wp-content/uploads/2024/04/SR-EN-121911.pdf#page=31
+Regional accounts of duikers and primates. Older sources may use earlier genus names.
+
+Ituri bird checklist
+https://avibase.bsc-eoc.org/checklist.jsp?region=CDhcit
+Province-wide records include open habitats. Restrict river birds to suitable broad waters.
+
+Congo peafowl
+https://birdfinding.info/congo-peafowl/
+Forest occurrence including the Ituri region.
+
+Amphibians and reptiles
+https://issr-journals.org/xplore/ijisr/0044/001/IJISR-18-353-05.pdf
+Regional survey covers Mungbwalu and Mutwanga. A record at one site does not establish occurrence at another.
+
+Epulu fish survey
+https://lirias.kuleuven.be/retrieve/1009b951-313c-408b-ae44-998eb3a0d533
+Four named Labeobarbus species. Exclude the unresolved form.
+
+Swallowtails
+https://www.semulikibutterflies.com/family-papilionidae
+Ituri and neighbouring Semuliki records are distinct. Check locality before enabling a butterfly.
+
+Ostrich ecology
+https://animaldiversity.org/accounts/Struthio_camelus/
+Open habitat specialist excluded from this rainforest.
+
+132 wildlife profiles
+Each row gives a visual brief and a proposed in-game behaviour. Game mass is a design value. The 88 linked weight references include individual specimens and sex-specific values. The remaining 44 have provisional game weights only. Regional sources support the research shortlist, without establishing that every species occurs together. Review older names and local records before release. Habitat describes a scene placement. Contract terms are fictional.
+
+Blue duiker · Philantomba monticola | philantomba_monticola
+Mammals · mixed forest · local literature
+Rounded slate-brown antelope with delicate ankles. Flicks a white tail underside and disappears beneath a fern.
+Game mass 5 kg · adult 4000–6000 g · 42 HP · 26 C/kg
+Weight reference · 4 to 6 kg https://animaldiversity.org/accounts/Philantomba_monticola/
+
+African brush-tailed porcupine · Atherurus africanus | atherurus_africanus
+Mammals · forest after dark · local literature
+Bristled back and a wiry brush tip. Rattles its tail beside a hollow log after dark.
+Game mass 2.9 kg · adult 1000–4000 g · 36 HP · 38 C/kg
+Weight reference · 1 to 4 kg https://animaldiversity.org/accounts/Atherurus_africanus/
+
+Red river hog · Potamochoerus porcus | potamochoerus_porcus
+Mammals · forest after dark · local literature
+Copper coat, white crest and long ear tassels. Turns over damp leaves as its family follows.
+Game mass 65 kg · adult 46000–130000 g · 78 HP · 6 C/kg
+Weight reference · 46 to 130 kg https://animaldiversity.org/accounts/Potamochoerus_porcus/
+
+Yellow-backed duiker · Cephalophus silvicultor | cephalophus_silvicultor
+Mammals · mixed forest · local literature
+Heavy charcoal antelope with a pale saddle. Raises the back patch as it pivots between stems.
+Game mass 62 kg · observation only
+Weight reference · 45 to 80 kg https://animaldiversity.org/accounts/Cephalophus_silvicultor/
+
+Okapi · Okapia johnstoni | okapia_johnstoni
+Mammals · mixed forest · local literature
+Velvet brown neck and striped legs. Reaches sideways to strip leaves from a low branch.
+Game mass 250 kg · observation only
+Weight reference · 210 to 350 kg https://animaldiversity.org/accounts/Okapia_johnstoni/
+
+Bongo · Tragelaphus eurycerus | tragelaphus_eurycerus
+Mammals · mixed forest · local literature
+Narrow white stripes and spiral horns. Tilts its horns back beneath a leaning trunk.
+Game mass 250 kg · observation only
+Weight reference · 210 to 405 kg https://animaldiversity.org/accounts/Tragelaphus_eurycerus/
+
+Chimpanzee · Pan troglodytes | pan_troglodytes
+Mammals · canopy · local literature
+Long arms and a mobile bare face. Pauses a grooming bout to answer a distant call.
+Game mass 43 kg · observation only
+Weight reference · 26 to 70 kg https://animaldiversity.org/accounts/Pan_troglodytes/
+
+African forest elephant · Loxodonta cyclotis | loxodonta_cyclotis
+Mammals · mixed forest · local literature
+Rounded ears and a high domed head. Shakes loose wet leaves when pushing past a sapling.
+Game mass 3000 kg · observation only
+Weight reference · 2700–6000 kg https://ielc.libguides.com/sdzg/factsheets/african_elephant/characteristics
+
+African forest buffalo · Syncerus caffer nanus | syncerus_caffer_nanus
+Mammals · stream margin · local literature
+Reddish buffalo with fringed ears and swept horns. Steps into a mud wallow and shakes one ear.
+Game mass 290 kg · observation only
+Weight reference · 265–320 kg https://ielc.libguides.com/sdzg/factsheets/forestbuffalo/characteristics
+
+Bay duiker · Cephalophus dorsalis | cephalophus_dorsalis
+Mammals · forest after dark · local literature
+Deep red flanks and broad dark back stripe. Sniffs fallen fruit on a night circuit.
+Game mass 18 kg · observation only
+Weight reference · 11.6 kg https://genomics.senescence.info/species/entry.php?species=Cephalophus_dorsalis
+
+White-bellied duiker · Cephalophus leucogaster | cephalophus_leucogaster
+Mammals · mixed forest · local literature
+Clear pale belly against chestnut sides. Steps over a root, showing the contrasting underside.
+Game mass 16.5 kg · observation only
+Weight reference · 12–20 kg https://www.ultimateungulate.com/Artiodactyla/Cephalophorus_leucogaster.html
+
+Black-fronted duiker · Cephalophus nigrifrons | cephalophus_nigrifrons
+Mammals · stream margin · local literature
+Black forehead and long narrow hooves. Crosses a patch of soft marshy ground.
+Game mass 13.9 kg · observation only
+Weight reference · 13.9 kg https://genomics.senescence.info/species/entry.php?species=Cephalophus_nigrifrons
+
+Peters’ duiker · Cephalophus callipygus | cephalophus_callipygus
+Mammals · mixed forest · local literature
+Russet body with a dark saddle over the rump. Pauses at a dropped fruit before retreating into shade.
+Game mass 18 kg · observation only
+Weight reference · 18 kg https://wild-about-you.com/GamePetDuiker.htm
+
+Water chevrotain · Hyemoschus aquaticus | hyemoschus_aquaticus
+Mammals · stream margin · regional review
+Small spotted ungulate with a rounded rump. Slips into the water from an overhanging bank at dusk.
+Game mass 10 kg · observation only
+Weight reference · 7 to 15 kg https://animaldiversity.org/accounts/Hyemoschus_aquaticus/
+
+Sitatunga · Tragelaphus spekii | tragelaphus_spekii
+Mammals · stream margin · regional review
+Shaggy wetland antelope with splayed feet. Parts reeds slowly while wading.
+Game mass 72 kg · observation only
+Weight reference · 50 to 125 kg https://animaldiversity.org/accounts/Tragelaphus_spekii/
+
+Giant forest hog · Hylochoerus meinertzhageni | hylochoerus_meinertzhageni
+Mammals · mixed forest · regional review
+Coarse black bristles over a bulky barrel body. Moves in a loose file across an old wallow.
+Game mass 210 kg · observation only
+Weight reference · 180 to 275 kg https://animaldiversity.org/accounts/Hylochoerus_meinertzhageni/
+
+Leopard · Panthera pardus | panthera_pardus
+Mammals · forest after dark · regional review
+Rosettes and a long balancing tail. Steps along a heavy limb before dropping out of sight.
+Game mass 42 kg · observation only
+Weight reference · 17 to 65 kg https://animaldiversity.org/accounts/Panthera_pardus/
+
+African golden cat · Caracal aurata | caracal_aurata
+Mammals · forest after dark · regional review
+Compact forest cat with round ears and a shortish tail. Pauses under a root arch to scan both sides.
+Game mass 10.65 kg · observation only
+Weight reference · 10.65 kg https://genomics.senescence.info/species/entry.php?species=Profelis_aurata
+
+African civet · Civettictis civetta | civettictis_civetta
+Mammals · forest after dark · regional review
+Dark eye mask and raised dorsal mane. Snuffles along the edge of a fruit patch.
+Game mass 13 kg · observation only
+Weight reference · 12 to 15 kg https://animaldiversity.org/accounts/Civettictis_civetta/
+
+Servaline genet · Genetta servalina | genetta_servalina
+Mammals · forest after dark · regional review
+Fine black spots and a ringed tail. Runs down a sloping trunk headfirst.
+Game mass 1.055 kg · observation only
+Weight reference · 1055 g https://www.genomics.senescence.info/species/entry.php?species=Genetta_servalina
+
+Giant forest genet · Genetta victoriae | genetta_victoriae
+Mammals · forest after dark · regional review
+Elongated body with large dark blotches. Balances across a mossy limb above a gully.
+Game mass 2.1 kg · observation only
+Weight reference · 1.12–2.87 kg https://creaturedata.com/taxa/genus/genetta
+
+Marsh mongoose · Atilax paludinosus | atilax_paludinosus
+Mammals · stream margin · regional review
+Dark shaggy coat with strong forefeet. Feels beneath stones at the waterline.
+Game mass 3.2 kg · observation only
+Weight reference · 2.5 to 4.1 kg https://animaldiversity.org/accounts/Atilax_paludinosus/
+
+Alexander’s cusimanse · Crossarchus alexandri | crossarchus_alexandri
+Mammals · mixed forest · regional review
+Low brown silhouette and elongated muzzle. Noses through loose litter beside a companion.
+Game mass 1.5 kg · observation only
+Weight reference · 1–2 kg https://zootierliste.de/en/index.php?art=50902270&familie=11504&klasse=1&ordnung=115
+
+African linsang · Poiana richardsonii | poiana_richardsonii
+Mammals · forest after dark · regional review
+Slender spotted climber with a very long tail. Winds along an elevated branch fork.
+Game mass 600 g · observation only
+Weight reference · 500 to 700 g https://animaldiversity.org/accounts/Poiana_richardsonii/
+
+White-bellied pangolin · Phataginus tricuspis | phataginus_tricuspis
+Mammals · forest after dark · regional review
+Small overlapping scales and a gripping tail. Wraps its tail around a limb while inspecting bark.
+Game mass 1.8 kg · observation only
+Weight reference · 1–3 kg https://africanpangolin.org/about-us/the-four-african-pangolin-species/white-bellied-pangolin/
+
+Giant pangolin · Smutsia gigantea | smutsia_gigantea
+Mammals · forest after dark · regional review
+Large armoured back and broad tapering tail. Opens a termite mound with slow forelimb sweeps.
+Game mass 32 kg · observation only
+Weight reference · 30.0 to 35.0 kg https://animaldiversity.org/accounts/Manis_gigantea/
+
+Mantled guereza · Colobus guereza | colobus_guereza
+Mammals · canopy · regional review
+Flowing white mantle on a dark body. Leaps across a crown gap with its mantle streaming.
+Game mass 9.8 kg · observation only
+Weight reference · 5 to 14 kg https://animaldiversity.org/accounts/Colobus_guereza/
+
+Angola colobus · Colobus angolensis | colobus_angolensis
+Mammals · canopy · regional review
+White shoulder capes and a dark brow. Pulls a leafy twig toward its mouth with both hands.
+Game mass 8.5 kg · observation only
+Weight reference · 6.1 to 11.7 kg https://animaldiversity.org/accounts/Colobus_angolensis/
+
+Red-tailed monkey · Cercopithecus ascanius | cercopithecus_ascanius
+Mammals · canopy · regional review
+White nose spot and rust-red tail. Darts between fruit clusters with full cheek pouches.
+Game mass 3.5 kg · observation only
+Weight reference · 2 to 6 kg https://animaldiversity.org/accounts/Cercopithecus_ascanius/
+
+Blue monkey · Cercopithecus mitis | cercopithecus_mitis
+Mammals · canopy · regional review
+Grey-blue fur with a pale brow. Leans out along flexible outer branches.
+Game mass 5 kg · observation only
+Weight reference · 4 to 6 kg https://animaldiversity.org/accounts/Cercopithecus_mitis/
+
+De Brazza’s monkey · Cercopithecus neglectus | cercopithecus_neglectus
+Mammals · stream margin · regional review
+Orange forehead and pointed white beard. Freezes in low waterside foliage.
+Game mass 5.5 kg · observation only
+Weight reference · 4 to 7 kg https://animaldiversity.org/accounts/Cercopithecus_neglectus/
+
+Owl-faced monkey · Cercopithecus hamlyni | cercopithecus_hamlyni
+Mammals · mixed forest · regional review
+Pale vertical nose line on a dark face. Descends into dense ground cover.
+Game mass 6.2 kg · observation only
+Weight reference · 4 to 10 kg https://animaldiversity.org/accounts/Cercopithecus_hamlyni/
+
+L’Hoest’s monkey · Allochrocebus lhoesti | allochrocebus_lhoesti
+Mammals · mixed forest · regional review
+White bib and dark limbs. Walks on the forest floor before scrambling up a trunk.
+Game mass 4.8 kg · observation only
+Weight reference · 3.5 to 6 kg https://animaldiversity.org/accounts/Cercopithecus_lhoesti/
+
+Olive baboon · Papio anubis | papio_anubis
+Mammals · camp edge or gap · hold for site check
+Olive coat and long doglike muzzle. Sorts seeds at a broad disturbed clearing.
+Game mass 18.5 kg · observation only
+Weight reference · 14 to 25 kg https://animaldiversity.org/accounts/Papio_anubis/
+
+Grey-cheeked mangabey · Lophocebus albigena | lophocebus_albigena
+Mammals · canopy · regional review
+Shaggy shoulders and grey cheek tufts. Cracks hard fruit and drops shell pieces.
+Game mass 7.2 kg · observation only
+Weight reference · male 6.8–7.7 kg https://strapi.eaza.net/uploads/EAZA_BPG_Mangabey_NV_d9bd24bf84.pdf#page=15
+
+Central African potto · Perodicticus edwardsi | perodicticus_edwardsi
+Mammals · forest after dark · regional review
+Round reflective eyes and shortened tail. Moves hand over hand along a narrow branch.
+Game mass 900 g · observation only
+Weight reference · about 900 g https://neprimateconservancy.org/central-african-potto/
+
+Hammer-headed bat · Hypsignathus monstrosus | hypsignathus_monstrosus
+Mammals · forest after dark · regional review
+Adult male has a greatly enlarged muzzle. Hangs above a stream and gives rhythmic honks.
+Game mass 350 g · observation only
+Weight reference · 218–450 g https://animaldiversity.org/accounts/Hypsignathus_monstrosus/
+
+Straw-coloured fruit bat · Eidolon helvum | eidolon_helvum
+Mammals · camp edge or gap · regional review
+Warm straw collar around a doglike face. Joins a dusk procession over the canopy.
+Game mass 280 g · observation only
+Weight reference · 230 to 350 g https://animaldiversity.org/accounts/Eidolon_helvum/
+
+Egyptian fruit bat · Rousettus aegyptiacus | rousettus_aegyptiacus
+Mammals · forest after dark · hold for site check
+Pointed muzzle and large dark eyes. Leaves a sheltered rock entrance in a loose stream.
+Game mass 130 g · observation only
+Weight reference · 80 to 170 g https://animaldiversity.org/accounts/Rousettus_aegyptiacus/
+
+Franquet’s epauletted fruit bat · Epomops franqueti | epomops_franqueti
+Mammals · forest after dark · regional review
+White patches at the ear bases. Clings beneath a fruiting branch and chews pulp.
+Game mass 110 g · observation only
+Weight reference · 78 to 158 g https://animaldiversity.org/accounts/Epomops_franqueti/
+
+Greater cane rat · Thryonomys swinderianus | thryonomys_swinderianus
+Mammals · stream margin · regional review
+Coarse speckled coat and heavy blunt head. Bends down a grass stem at the reed edge.
+Game mass 4.8 kg · observation only
+Weight reference · 3 to 9 kg https://animaldiversity.org/accounts/Thryonomys_swinderianus/
+
+Forest giant squirrel · Protoxerus stangeri | protoxerus_stangeri
+Mammals · canopy · regional review
+Large squirrel with a full sweeping tail. Carries a nut up to a broad feeding perch.
+Game mass 650 g · observation only
+Weight reference · 538–761 g https://zootierliste.de/en/index.php?art=50905175&familie=11307&klasse=1&ordnung=113
+
+Red-legged sun squirrel · Heliosciurus rufobrachium | heliosciurus_rufobrachium
+Mammals · canopy · regional review
+Rufous limbs against a darker back. Stretches along a sunlit bough before bounding away.
+Game mass 370 g · observation only
+Weight reference · 360–380 g https://www.zootierliste.de/en/?art=21103113&familie=11307&klasse=1&ordnung=113&subhaltungen=1
+
+Derby’s anomalure · Anomalurus derbianus | anomalurus_derbianus
+Mammals · forest after dark · regional review
+A gliding membrane links the limbs. Glides from a high trunk to a lower landing.
+Game mass 850 g · observation only
+Weight reference · provisional mass only 
+
+Congo white-toothed shrew · Crocidura congobelgica | crocidura_congobelgica
+Small mammals · leaf litter · local literature
+Narrow muzzle and fine dark fur. Threads through a seam of curled leaves.
+Game mass 12 g · observation only
+Weight reference · about 17 g https://de.wikipedia.org/wiki/Kongo-Wei%C3%9Fzahnspitzmaus
+
+Dent’s shrew · Crocidura denti | crocidura_denti
+Small mammals · leaf litter · local literature
+Small pointed face with fine whiskers. Probes cracks between bark flakes.
+Game mass 11 g · observation only
+Weight reference · provisional mass only 
+
+Hildegarde’s shrew · Crocidura hildegardeae | crocidura_hildegardeae
+Small mammals · leaf litter · local literature
+Compact brown shrew with a flexible snout. Sweeps its nose under a wet leaf edge.
+Game mass 18 g · observation only
+Weight reference · provisional mass only 
+
+Latona shrew · Crocidura latona | crocidura_latona
+Small mammals · leaf litter · local literature
+Small low-bodied shrew with a fine tail. Pauses beneath a tangle of fallen stems.
+Game mass 7 g · observation only
+Weight reference · 6.6 g https://de.wikipedia.org/wiki/Latonas_Spitzmaus
+
+African giant shrew · Crocidura olivieri | crocidura_olivieri
+Small mammals · leaf litter · local literature
+Large shrew with a deep chest and tapering face. Pushes a loose leaf aside with its head.
+Game mass 65 g · observation only
+Weight reference · 37–65 g https://www.biorxiv.org/content/10.64898/2026.09.02.748917v1.full.pdf#page=3
+
+Hero shrew · Scutisorex somereni | scutisorex_somereni
+Small mammals · leaf litter · local literature
+Stocky body with a famously reinforced spine. Squeezes under a heavy mat of rotting vegetation.
+Game mass 75 g · observation only
+Weight reference · 30–115 g https://cronfa.swan.ac.uk/Record/cronfa43706/Download/0043706-06092018105825.pdf#page=55
+
+Gosling’s water rat · Colomys goslingi | colomys_goslingi
+Small mammals · stream margin · local literature
+Long hind feet, large ears and conspicuous whiskers. Wades into a shallow pool and feels the surface.
+Game mass 65 g · observation only
+Weight reference · 58.5 g https://www.genomics.senescence.info/species/entry.php?species=Colomys_goslingi
+
+Forest giant pouched rat · Cricetomys emini | cricetomys_emini
+Small mammals · forest after dark · local literature
+Large cheek pouches and a pale tail tip. Packs food into its cheeks before returning to cover.
+Game mass 950 g · observation only
+Weight reference · 500–1300 g https://www.zootierliste.de/en/?art=1100308&familie=11344&klasse=1&ordnung=113
+
+Chestnut climbing mouse · Dendromus mystacalis | dendromus_mystacalis
+Small mammals · camp edge or gap · local literature
+Tiny chestnut mouse with grasping feet. Climbs a grass stalk that bends under its weight.
+Game mass 10 g · observation only
+Weight reference · provisional mass only 
+
+Congo forest mouse · Deomys ferrugineus | deomys_ferrugineus
+Small mammals · leaf litter · local literature
+Rust-coloured back and elongated hind limbs. Hops across a break in the litter.
+Game mass 70 g · observation only
+Weight reference · 70.5 g (one specimen) https://www.si.edu/es/object/deomys-ferrugineus%3Anmnhvz_7594053
+
+Thomas’s rope squirrel · Funisciurus anerythrus | funisciurus_anerythrus
+Small mammals · canopy · local literature
+Slender squirrel with pale lateral striping. Circles a trunk to keep it between itself and a disturbance.
+Game mass 220 g · observation only
+Weight reference · about 218 g https://mammalsoftheworld.com/species/1001803
+
+Eastern rainforest thicket rat · Grammomys kuru | grammomys_kuru
+Small mammals · forest after dark · local literature
+Long tail and rounded ears. Uses an interwoven vine as a narrow walkway.
+Game mass 50 g · observation only
+Weight reference · up to 69 g https://it.wikipedia.org/wiki/Grammomys_poensis
+
+Lorrain dormouse · Graphiurus lorraineus | graphiurus_lorraineus
+Small mammals · forest after dark · local literature
+Dark eye markings and a soft bushy tail. Peeks out of a small tree cavity at dusk.
+Game mass 20 g · observation only
+Weight reference · 11 g (one specimen) https://www.si.edu/es/object/graphiurus-lorraineus%3Anmnhvz_7407245
+
+Beaded wood mouse · Hylomyscus aeta | hylomyscus_aeta
+Small mammals · forest after dark · local literature
+Large ears and a fine balancing tail. Steps over a narrow fork in the understorey.
+Game mass 25 g · observation only
+Weight reference · 14–39 g https://de.wikipedia.org/wiki/Perlen-Waldmaus
+
+Little wood mouse · Hylomyscus parvus | hylomyscus_parvus
+Small mammals · forest after dark · local literature
+Tiny climbing mouse with a slight build. Creeps along a twig above a fallen crown.
+Game mass 11 g · observation only
+Weight reference · 11 g (one specimen) https://www.si.edu/es/object/hylomyscus-parvus%3Anmnhvz_7594595
+
+Stella wood mouse · Hylomyscus stella | hylomyscus_stella
+Small mammals · forest after dark · local literature
+Pale underside and long slender tail. Reaches down from a low branch to a seed head.
+Game mass 20 g · observation only
+Weight reference · 16.1 g (one specimen) https://collections.si.edu/search/detail/edanmdm%3Anmnhvz_7593995
+
+Typical striped grass mouse · Lemniscomys striatus | lemniscomys_striatus
+Small mammals · camp edge or gap · local literature
+Rows of pale broken stripes on its back. Runs through a tunnel in sunny grass.
+Game mass 32 g · observation only
+Weight reference · 30 g (one specimen) https://www.si.edu/es/object/lemniscomys-striatus%3Anmnhvz_7387424
+
+Dudu’s brush-furred rat · Lophuromys dudui | lophuromys_dudui
+Small mammals · camp edge or gap · local literature
+Coarse dark pelage with a compact outline. Rummages under matted grass in a fallow patch.
+Game mass 48 g · observation only
+Weight reference · provisional mass only 
+
+Yellow-bellied brush-furred rat · Lophuromys luteogaster | lophuromys_luteogaster
+Small mammals · leaf litter · local literature
+Warm yellow belly beneath bristly fur. Rears against a seed pod to inspect it.
+Game mass 36 g · observation only
+Weight reference · 28–41 g https://de.wikipedia.org/wiki/Gelbbauch-B%C3%BCrstenhaarmaus
+
+Big-eared swamp rat · Malacomys longipes | malacomys_longipes
+Small mammals · stream margin · local literature
+Tall ears and elongated hind feet. Hops between mossy stones at a seep.
+Game mass 90 g · observation only
+Weight reference · 88–129 g https://de.wikipedia.org/wiki/Langf%C3%BC%C3%9Fige_Sumpfratte
+
+African pygmy mouse · Mus minutoides | mus_minutoides
+Small mammals · camp edge or gap · local literature
+Minute mouse with a short pointed face. Tugs a seed free beneath a grass tuft.
+Game mass 6 g · observation only
+Weight reference · 8 g (one specimen) https://www.si.edu/object/mus-minutoides%3Anmnhvz_7035880
+
+Rufous-nosed rat · Oenomys hypoxanthus | oenomys_hypoxanthus
+Small mammals · camp edge or gap · local literature
+Distinct rusty muzzle and pale belly. Climbs a low shrub to nibble a fruit.
+Game mass 95 g · observation only
+Weight reference · provisional mass only 
+
+Böhm’s bush squirrel · Paraxerus boehmi | paraxerus_boehmi
+Small mammals · canopy · local literature
+Small striped squirrel with a narrow face. Stops midway down a trunk to flick its tail.
+Game mass 70 g · observation only
+Weight reference · provisional mass only 
+
+Jackson’s soft-furred mouse · Praomys jacksoni | praomys_jacksoni
+Small mammals · leaf litter · local literature
+Soft grey-brown coat and prominent dark eyes. Carries a seed beneath a buttress.
+Game mass 32 g · observation only
+Weight reference · 22 g (one specimen) https://learninglab.si.edu/resources/view/4341149?form=FUNVJYGVQTB
+
+Misonne’s soft-furred mouse · Praomys misonnei | praomys_misonnei
+Small mammals · leaf litter · local literature
+Slender forest mouse with long whiskers. Checks a line of fallen fruit in short bursts.
+Game mass 36 g · observation only
+Weight reference · up to 48 g https://it.wikipedia.org/wiki/Praomys_misonnei
+
+Verschuren’s soft-furred mouse · Praomys verschureni | praomys_verschureni
+Small mammals · leaf litter · local literature
+Long-tailed mouse with a delicate muzzle. Ducks beneath a bark slab after an abrupt sound.
+Game mass 35 g · observation only
+Weight reference · provisional mass only 
+
+Black rat · Rattus rattus | rattus_rattus
+Small mammals · camp edge or gap · local literature
+Pointed face and long nearly naked tail. Climbs the outer camp rafters after dark.
+Game mass 165 g · observation only
+Weight reference · 141.8–255 g https://www.belllabs.com/wp-content/uploads/2025/08/INT0604-7_UK.RPM_4.7.2021.pdf#page=5
+
+Target rat · Stochomys longicaudatus | stochomys_longicaudatus
+Small mammals · leaf litter · local literature
+Long dark guard hairs stand above the coat. Shuffles through damp leaves, briefly silhouetting the hairs.
+Game mass 90 g · observation only
+Weight reference · about 90 g https://mammalsoftheworld.com/species/1003113
+
+Congo peafowl · Afropavo congensis | afropavo_congensis
+Large birds · mixed forest · local literature
+Male has a pale crest and dark blue breast. Walks quietly through deep shade and raises its short fan.
+Game mass 1.35 kg · observation only
+Weight reference · male 1300–1500 g, female 1100–1200 g https://api.pageplace.de/preview/DT0400.9780128218471_A43710294/preview-9780128218471_A43710294.pdf#page=130
+
+Black guineafowl · Agelastes niger | agelastes_niger
+Large birds · mixed forest · province checklist
+Dark chicken-sized bird with a bare red head. Scratches a shallow fan in the leaf litter.
+Game mass 700 g · observation only
+Weight reference · 700 g https://www.oiseaux.net/en/oiseaux/black.guineafowl.html
+
+Plumed guineafowl · Guttera plumifera | guttera_plumifera
+Large birds · mixed forest · province checklist
+Tall tuft of straight dark feathers. A loose party follows a gap beneath fallen branches.
+Game mass 1.15 kg · observation only
+Weight reference · 1149 g https://watchbirds.org/en/families/numididae
+
+Great blue turaco · Corythaeola cristata | corythaeola_cristata
+Large birds · canopy · province checklist
+Bold crest, blue body and long broad tail. Runs up a branch before gliding to the next crown.
+Game mass 970 g · observation only
+Weight reference · 800–1230 g https://www.fharwanda.org/IMG/pdf/gmnp_guidebook.pdf#page=14
+
+Black-casqued hornbill · Ceratogymna atrata | ceratogymna_atrata
+Large birds · canopy · province checklist
+Large dark casque above a heavy bill. Tosses a fig into its throat before a noisy departure.
+Game mass 1.25 kg · observation only
+Weight reference · male 1069–1600 g, female 907–1182 g https://iucnhornbills.org/black-casqued-hornbill/
+
+Black-and-white-casqued hornbill · Bycanistes subcylindricus | bycanistes_subcylindricus
+Large birds · canopy · province checklist
+Bold wing flashes and a deep ridged bill. Alternates heavy wingbeats with level glides.
+Game mass 1.25 kg · observation only
+Weight reference · 1,000 to 1,525 g https://animaldiversity.org/accounts/Bycanistes_subcylindricus/
+
+White-thighed hornbill · Bycanistes albotibialis | bycanistes_albotibialis
+Large birds · canopy · province checklist
+White leg feathers contrast with dark upperparts. Hops sideways along a crowded fruiting limb.
+Game mass 1.12 kg · observation only
+Weight reference · male 1200–1411 g, female 908–1043 g https://iucnhornbills.org/white-thighed-hornbill/
+
+Trumpeter hornbill · Bycanistes bucinator | bycanistes_bucinator
+Large birds · canopy · province checklist
+Sweeping bill and black chest over a white belly. Calls from the crown before crossing a clearing.
+Game mass 780 g · observation only
+Weight reference · male 607–941 g, female 452–670 g https://iucnhornbills.org/trumpeter-hornbill/
+
+Crowned eagle · Stephanoaetus coronatus | stephanoaetus_coronatus
+Large birds · canopy · province checklist
+Broad barred wings and a raised double crest. Pivots on a high lookout then circles over the canopy.
+Game mass 4.4 kg · observation only
+Weight reference · female 4.7 kg, male 4.1 kg https://bioguide.kloofconservancy.org.za/entry.php?commonname=Crowned_Eagle
+
+Palm-nut vulture · Gypohierax angolensis | gypohierax_angolensis
+Large birds · stream margin · province checklist
+White adult with dark wing panels and red facial skin. Tears at palm fruit above a waterside stand.
+Game mass 1.5 kg · observation only
+Weight reference · 1.3–1.7 kg https://www.ugandabirdingsafaristour.com/palm-nut-vulture-uganda/
+
+African fish eagle · Icthyophaga vocifer | icthyophaga_vocifer
+Large birds · broad open water · broad water required
+Bright white head above a chestnut body. Throws its head back to call above a wide channel.
+Game mass 2.6 kg · observation only
+Weight reference · 1.8–3.6 kg https://carolinaraptorcenter.org/wp-content/uploads/2024/12/African-Fish-Eagle-Reference-Sheet-Docent-Version.pdf#page=1
+
+Pel’s fishing owl · Scotopelia peli | scotopelia_peli
+Large birds · stream margin · province checklist
+Large ginger owl with dark eyes and no ear tufts. Studies a quiet pool from a low night perch.
+Game mass 2.14 kg · observation only
+Weight reference · 2.14 kg https://www.birdlife.org.za/red-data-book/red-list/pels-fishing-owl/
+
+Hadada ibis · Bostrychia hagedash | bostrychia_hagedash
+Large birds · camp edge or gap · province checklist
+Metallic shoulder sheen and long downcurved bill. Calls loudly on departure from damp open ground.
+Game mass 1.25 kg · observation only
+Weight reference · about 1250 g https://www.oiseaux.net/en/oiseaux/hadada.ibis.html
+
+Olive ibis · Bostrychia olivacea | bostrychia_olivacea
+Large birds · stream margin · province checklist
+Dark green gloss and curved bill. Probes soft earth beside a shaded seep.
+Game mass 965 g · observation only
+Weight reference · 964.5 g https://www.oiseaux.net/en/oiseaux/olive.ibis.html
+
+Spot-breasted ibis · Bostrychia rara | bostrychia_rara
+Large birds · stream margin · province checklist
+Pale spotting on a dark chest. Steps carefully through a flooded root maze.
+Game mass 866 g · observation only
+Weight reference · 866 g https://www.oiseaux.net/en/oiseaux/spot-breasted.ibis.html
+
+White-crested tiger heron · Tigriornis leucolopha | tigriornis_leucolopha
+Large birds · stream margin · province checklist
+Cryptic barred plumage and concealed white crest. Extends its neck from a crouch over dark water.
+Game mass 1 kg · observation only
+Weight reference · about 1 kg https://djvu.online/file/0tqJOSJUZrO7f
+
+Goliath heron · Ardea goliath | ardea_goliath
+Large birds · broad open water · broad water required
+Towering slate-grey heron with a chestnut neck. Takes a single slow step that sends rings across a lagoon.
+Game mass 4.4 kg · observation only
+Weight reference · 4.31–4.47 kg https://www.guinnessworldrecords.com/world-records/753446-largest-heron
+
+Purple heron · Ardea purpurea | ardea_purpurea
+Large birds · broad open water · broad water required
+Slender chestnut neck with thin dark stripes. Points its bill straight upward among reeds.
+Game mass 1 kg · observation only
+Weight reference · 525–1345 g https://heronconservation.org/herons-of-the-world/list/purple-heron/
+
+Saddle-billed stork · Ephippiorhynchus senegalensis | ephippiorhynchus_senegalensis
+Large birds · broad open water · broad water required
+Red and black bill with a yellow saddle. Sweeps its bill through a broad shallow backwater.
+Game mass 6 kg · observation only
+Weight reference · 5–7.5 kg https://www.marylandzoo.org/animal/saddle-billed-stork/
+
+African woolly-necked stork · Ciconia microscelis | ciconia_microscelis
+Large birds · broad open water · broad water required
+Fluffy white neck against a dark body. Walks a damp clearing with deliberate high steps.
+Game mass 1.4 kg · observation only
+Weight reference · 1398 g https://watchbirds.org/en/groups/storks
+
+African darter · Anhinga rufa | anhinga_rufa
+Large birds · broad open water · broad water required
+Thin snake-like neck and long pointed bill. Surfaces with only the neck showing then spreads wet wings.
+Game mass 1.4 kg · observation only
+Weight reference · 1–1.8 kg https://www.zootierliste.de/en/?art=2040401&familie=20704&klasse=2&ordnung=207
+
+Gaboon viper · Bitis gabonica | bitis_gabonica
+Reptiles · leaf litter · regional review
+Broad leaf-shaped head and geometric brown patches. Remains still while falling leaves partly conceal its outline.
+Game mass 7.5 kg · observation only
+Weight reference · 7 to 10 kg https://animaldiversity.org/accounts/Bitis_gabonica/
+
+Ornate water snake · Grayia ornata | grayia_ornata
+Reptiles · stream margin · regional review
+Sinuous dark water snake with pale markings. Ripples along the bank and dives beneath a root.
+Game mass 350 g · observation only
+Weight reference · provisional mass only 
+
+Angola green snake · Philothamnus angolensis | philothamnus_angolensis
+Reptiles · camp edge or gap · regional review
+Slender green body and large eyes. Bridges a gap between two thin stems.
+Game mass 95 g · observation only
+Weight reference · provisional mass only 
+
+Owen’s chameleon · Trioceros oweni | trioceros_oweni
+Reptiles · canopy · regional review
+Males carry three long slender horns. Rotates its eyes independently before a rocking step.
+Game mass 110 g · observation only
+Weight reference · provisional mass only 
+
+Boulenger’s pygmy chameleon · Rhampholeon boulengeri | rhampholeon_boulengeri
+Reptiles · leaf litter · hold for site check
+Stubby tail and dead-leaf profile. Tilts sideways to resemble a curled leaf.
+Game mass 7 g · observation only
+Weight reference · provisional mass only 
+
+Striped skink · Trachylepis striata | trachylepis_striata
+Reptiles · camp edge or gap · hold for site check
+Smooth glossy scales and long pale side stripes. Shuttles between a sunlit stone and a crevice.
+Game mass 20 g · observation only
+Weight reference · provisional mass only 
+
+Nile monitor · Varanus niloticus | varanus_niloticus
+Reptiles · broad open water · broad water required
+Long banded tail and yellowish spots. Swims with the limbs folded close to the body.
+Game mass 6 kg · observation only
+Weight reference · provisional mass only 
+
+African rock python · Python sebae | python_sebae
+Reptiles · stream margin · regional review
+Heavy coils and irregular tan blotches. Moves slowly from a warm clearing into cover.
+Game mass 35 kg · observation only
+Weight reference · provisional mass only 
+
+Jameson’s mamba · Dendroaspis jamesoni | dendroaspis_jamesoni
+Reptiles · canopy · regional review
+Long green silhouette against leafy branches. Slides into a crown when a limb trembles.
+Game mass 1.4 kg · observation only
+Weight reference · provisional mass only 
+
+Forest hinge-back tortoise · Kinixys erosa | kinixys_erosa
+Reptiles · leaf litter · regional review
+Domed brown shell with a hinged rear section. Nibbles a mushroom after rain.
+Game mass 2.3 kg · observation only
+Weight reference · provisional mass only 
+
+Forest cobra · Naja melanoleuca | naja_melanoleuca
+Reptiles · mixed forest · regional review
+Glossy dark body with pale throat bands. Moves across a damp log and retreats into a hollow.
+Game mass 2.2 kg · observation only
+Weight reference · provisional mass only 
+
+African softshell turtle · Trionyx triunguis | trionyx_triunguis
+Reptiles · broad open water · hold for site check
+Flat leathery shell and tubular snout. Surfaces to breathe while mostly buried in silt.
+Game mass 18 kg · observation only
+Weight reference · 10.818 kg https://genomics.senescence.info/species/entry.php?species=Trionyx_triunguis
+
+Boulenger’s dwarf clawed frog · Hymenochirus boulengeri | hymenochirus_boulengeri
+Amphibians · rain pool · regional review
+Tiny flattened aquatic frog with webbed forefeet. Rises vertically for a breath then sinks to the bottom.
+Game mass 2 g · observation only
+Weight reference · provisional mass only 
+
+Peters’ clawed frog · Xenopus petersii | xenopus_petersii
+Amphibians · rain pool · hold for site check
+Flattened body and strong webbed hind feet. Fans food toward its mouth with the front feet.
+Game mass 35 g · observation only
+Weight reference · provisional mass only 
+
+Congolese clawed frog · Xenopus epitropicalis | xenopus_epitropicalis
+Amphibians · rain pool · regional review
+Small submerged frog with upward-facing eyes. Kicks across a pool and vanishes beneath dead leaves.
+Game mass 12 g · observation only
+Weight reference · provisional mass only 
+
+Forest puddle frog · Phrynobatrachus auritus | phrynobatrachus_auritus
+Amphibians · rain pool · regional review
+Small mottled frog with a dark facial stripe. Hops from wet litter onto a muddy margin.
+Game mass 4 g · observation only
+Weight reference · provisional mass only 
+
+Equatorial banana frog · Afrixalus equatorialis | afrixalus_equatorialis
+Amphibians · rain pool · regional review
+Small bright-backed frog with expanded toe pads. Clings to a folded leaf above standing water.
+Game mass 3 g · observation only
+Weight reference · provisional mass only 
+
+Four-lined banana frog · Afrixalus fulvovittatus | afrixalus_fulvovittatus
+Amphibians · rain pool · regional review
+Narrow stripes run along the body. Moves headfirst up a long blade at dusk.
+Game mass 4 g · observation only
+Weight reference · provisional mass only 
+
+Smooth banana frog · Afrixalus laevis | afrixalus_laevis
+Amphibians · rain pool · regional review
+Smooth pale back and fine limbs. Rests pressed against a leaf in daytime shade.
+Game mass 3 g · observation only
+Weight reference · provisional mass only 
+
+Lang’s reed frog · Hyperolius langi | hyperolius_langi
+Amphibians · rain pool · regional review
+Small reed climber with large toe discs. Calls from a swaying stem after a shower.
+Game mass 3 g · observation only
+Weight reference · provisional mass only 
+
+Flat-headed reed frog · Hyperolius platyceps | hyperolius_platyceps
+Amphibians · rain pool · regional review
+Broad flattened head and glossy skin. Transfers from one reed to another with a short jump.
+Game mass 4 g · observation only
+Weight reference · provisional mass only 
+
+Ross’s reed frog · Hyperolius rossii | hyperolius_rossii
+Amphibians · rain pool · regional review
+Compact tree frog with slender legs. Inflates a throat sac above a rain pool.
+Game mass 4 g · observation only
+Weight reference · provisional mass only 
+
+Christy’s tree frog · Leptopelis christyi | leptopelis_christyi
+Amphibians · rain pool · regional review
+Large eyes above a broad mouth. Turns toward a neighbouring call from a low shrub.
+Game mass 12 g · observation only
+Weight reference · provisional mass only 
+
+Millson’s tree frog · Leptopelis millsoni | leptopelis_millsoni
+Amphibians · rain pool · regional review
+Broad toe pads and a sturdy body. Climbs high above a stream on a rainy evening.
+Game mass 18 g · observation only
+Weight reference · provisional mass only 
+
+Variable squeaker · Arthroleptis variabilis | arthroleptis_variabilis
+Amphibians · leaf litter · regional review
+Small brown frog camouflaged against damp litter. Calls from beneath a leaf without entering a pond.
+Game mass 5 g · observation only
+Weight reference · provisional mass only 
+
+Large-headed Epulu barb · Labeobarbus macroceps | labeobarbus_macroceps
+River fish · flowing river · local literature
+Deep-bodied river fish with a conspicuous head. Holds position behind a boulder in flowing water.
+Game mass 420 g · observation only
+Weight reference · provisional mass only 
+
+Tail-striped barb · Labeobarbus caudovittatus | labeobarbus_caudovittatus
+River fish · flowing river · local literature
+Silvery scales with a darker tail marking. Turns across the current in a loose group.
+Game mass 550 g · observation only
+Weight reference · provisional mass only 
+
+Mawambi barb · Labeobarbus mawambiensis | labeobarbus_mawambiensis
+River fish · flowing river · local literature
+Streamlined river barb with a forked tail. Works upstream through a gravel riffle.
+Game mass 380 g · observation only
+Weight reference · provisional mass only 
+
+Long-dorsal barb · Labeobarbus longidorsalis | labeobarbus_longidorsalis
+River fish · flowing river · local literature
+River fish with an extended dorsal fin base. Grazes along a submerged stone, tipping head-down.
+Game mass 460 g · observation only
+Weight reference · provisional mass only 
+
+Giant blue swallowtail · Papilio zalmoxis | papilio_zalmoxis
+Invertebrates · sunlit gap or bank · local literature
+Broad powder-blue wings with dark veins. Opens its wings above a moist sand patch.
+Game mass 800 mg · observation only
+Weight reference · provisional mass only 
+
+African giant swallowtail · Papilio antimachus | papilio_antimachus
+Invertebrates · sunlit gap or bank · regional review
+Long black and orange forewings. Glides high across a narrow break in the canopy.
+Game mass 1.5 g · observation only
+Weight reference · provisional mass only 
+
+African mocker swallowtail · Papilio dardanus | papilio_dardanus
+Invertebrates · sunlit gap or bank · regional review
+Highly variable females contrast with tailed pale males. Visits a cluster of flowers in a bright opening.
+Game mass 450 mg · observation only
+Weight reference · provisional mass only 
+
+Common swordtail · Graphium policenes | graphium_policenes
+Invertebrates · sunlit gap or bank · hold for site check
+Thin sword-like tails and green bands. Joins other butterflies on wet gravel.
+Game mass 220 mg · observation only
+Weight reference · provisional mass only 
+
+Large striped swordtail · Graphium antheus | graphium_antheus
+Invertebrates · sunlit gap or bank · hold for site check
+Strong dark striping between green windows. Circles a patch of sand before landing.
+Game mass 350 mg · observation only
+Weight reference · provisional mass only 
+
+White lady swordtail · Graphium angolanus | graphium_angolanus
+Invertebrates · sunlit gap or bank · hold for site check
+Light wing patches break up a dark outline. Flutters low along a warm track.
+Game mass 300 mg · observation only
+Weight reference · provisional mass only 
+
+Cream-banded swordtail · Graphium ucalegon | graphium_ucalegon
+Invertebrates · sunlit gap or bank · hold for site check
+A cream band crosses the dark wings. Drifts between the edge of shade and direct sunlight.
+Game mass 280 mg · observation only
+Weight reference · provisional mass only 
+
+African weaver ant · Oecophylla longinoda | oecophylla_longinoda
+Invertebrates · sunlit gap or bank · regional review
+Reddish workers with long angular legs. Form a living chain between two leaf tips.
+Game mass 8 mg · observation only
+Weight reference · provisional mass only 
+
+Goliath beetle · Goliathus goliatus | goliathus_goliatus
+Invertebrates · sunlit gap or bank · regional review
+Large scarab with striped thorax and chestnut wing covers. Clambers over sap-stained bark.
+Game mass 28 g · observation only
+Weight reference · provisional mass only 
+
+African honey bee · Apis mellifera | apis_mellifera
+Invertebrates · sunlit gap or bank · regional review
+Small banded worker with pollen baskets. Moves from blossom to blossom before returning to a tree cavity.
+Game mass 100 mg · observation only
+Weight reference · about 102 mg (worker) https://pmc.ncbi.nlm.nih.gov/articles/PMC12117329/
