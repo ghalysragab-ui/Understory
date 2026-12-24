@@ -1,0 +1,16 @@
+# Generated Godot data and local secrets
+.godot/
+.import/
+.godot_editor/
+export_credentials.cfg
+*.translation
+*.tmp
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
+# Generated previews and exports. Keep game/export_presets.cfg and source UIDs.
+/build/
+/dist/
