@@ -2,7 +2,7 @@ UNDERSTORY   /   CONGO RAINFOREST DEMO
 
 In a ChatGPT Project, upload Understory.txt as a source, paste Project-Instructions.txt into Project instructions and say Start. For manual use, start in a coding workspace with file access and a 3D runtime. Paste 00 alone. Play through the sale and reload before continuing. Send 01–16 one at a time in the same project. Use 17 for repairs and 18 to resume. Keep a working snapshot after every passed stage.
 
-24 playable scene examples and 132 wildlife profiles are included. For an existing project say “Update existing build”. Contracts, permissions, costs, timing and gear are fictional game rules. The forest draws on Ituri research without recreating a protected area. The prompts specify a game to build. They do not include a finished game or licensed assets.
+24 playable scene examples and 122 wildlife profiles are included. For an existing project say “Update existing build”. Contracts, permissions, costs, timing and gear are fictional game rules. The forest draws on Ituri research without recreating a protected area. The prompts specify a game to build. They do not include a finished game or licensed assets.
 
 ━━ 00 First playable build ━━
 
@@ -107,7 +107,7 @@ Run a continuous clock with one real minute equal to 12 game minutes by default.
 
 Create a seeded sequence of humid overcast, sun breaks, approaching rain, heavy shower, then canopy drip. Blend over time. Let the crown move first, then small branches. Rain is occluded by the camp roof. Separate the sound of drops on tin from water striking leaves. Puddles grow only in depressions. Drips continue after rain and paths dry gradually. Give wet ground a darker base colour rather than a mirror finish.
 
-Use a spatial river bed, localized trickles, diffuse insects, intermittent canopy calls, distant falling fruit, nearby wingbeats and a dusk frog chorus. Fade each layer independently. Give identifiable animal calls a source entity. Avoid a five-second repeating jungle loop. Use original or licensed recordings with provenance. Mark synthesized stand-ins. Keep ambient music sparse, with a short motif for camp returns. Include directional sound captions and separate volume controls.
+Use a spatial river bed, localized trickles, intermittent canopy calls, distant falling fruit, nearby wingbeats and a dusk frog chorus. Fade each layer independently. Give identifiable animal calls a source entity. Avoid a five-second repeating jungle loop. Use original or licensed recordings with provenance. Mark synthesized stand-ins. Keep ambient music sparse, with a short motif for camp returns. Include directional sound captions and separate volume controls.
 
 Test standing under the awning, stepping into rain, waiting through the transition, returning at night and saving midway through a shower. No visible rain indoors or instant return to dry ground.
 
@@ -123,13 +123,13 @@ Run the checks above and the original camp-to-sale loop. Fix regressions, update
 
 Continue UNDERSTORY in the existing project. Read GAME_BRIEF.md and inspect the running build. Implement this stage in code, preserving earlier features and saves.
 
-Import the 132 profiles in the wildlife appendix by stable scientific ID. Understory-Wildlife.json is an optional equivalent data source. Store the full catalogue separately from playable assets. Treat common names as display labels. Preserve aliases for renamed taxa. Use the appearance as a mesh brief and the behaviour as an observable animation cue. Keep a matching journal illustration, habitat, active period, social pattern, locomotion class, audio cue, evidence and asset status. Mark missing biology as unknown.
+Import the 122 profiles in the wildlife appendix by stable scientific ID. Understory-Wildlife.json is an optional equivalent data source. Store the full catalogue separately from playable assets. Treat common names as display labels. Preserve aliases for renamed taxa. Use the appearance as a mesh brief and the behaviour as an observable animation cue. Keep a matching journal illustration, habitat, active period, social pattern, locomotion class, audio cue, evidence and asset status. Mark missing biology as unknown.
 
 Enable a first wave of blue duiker, brush-tailed porcupine, red river hog, okapi, bongo, Congo peafowl, Gosling’s water rat and Congo white-toothed shrew in suitable habitat. Begin with the two existing species. Use nocturnal schedules for porcupine and rat, dusk for the hog outing and daylight for the opening. Provide leaf-level discovery through nearby disturbances, sound and optical magnification. Never inflate a tiny mesh for visibility. Give ground birds, flying birds, fish, climbers and microfauna distinct navigation. Keep the bird roster to larger species. Exclude ostriches from this forest.
 
 Add remaining locally supported animals in groups of six after validating names, presence, rig and behaviour. Keep all regional review, province checklist, broad water and hold records in a preview area until locality and habitat are verified. Use the preview only in development. Never assign a task for an unavailable animal. Offer an explicit “Expand wildlife” command for another batch after the first wave, independent of stage progression. Track implemented, provisional and inactive counts separately.
 
-Generate an eligible adult’s integer mass once within its listed gram interval using a seeded triangular distribution centred on the game reference. Keep the first tutorial adult fixed at 5000 g. Persist across reloads. Store tiny observation weights in milligrams. Never present a design mass as a measured biological fact. Only the three contract records allow a health check. Every other entry is observation-only. Verify 132 unique IDs, 21 large birds, no small bird filler, no invalid ranges and no duplicated journal rewards.
+Generate an eligible adult’s integer mass once within its listed gram interval using a seeded triangular distribution centred on the game reference. Keep the first tutorial adult fixed at 5000 g. Persist across reloads. Store tiny observation weights in milligrams. Never present a design mass as a measured biological fact. Only the three contract records allow a health check. Every other entry is observation-only. Verify 122 unique IDs, 21 large birds, no small bird filler, no invalid ranges and no duplicated journal rewards.
 
 A10 · The okapi reveals itself
 Stage an observation encounter in mixed shade. Let the body blend with chocolate trunks until striped hindquarters move across a gap. The neck reaches sideways to browse, a leaf folds into the mouth and the released twig springs back. Bind stripes to the mesh through bends. Let the journal recognize browsing on a clear view and keep the animal observation-only through every equipment change.
@@ -401,16 +401,12 @@ Epulu fish survey
 https://lirias.kuleuven.be/retrieve/1009b951-313c-408b-ae44-998eb3a0d533
 Four named Labeobarbus species. Exclude the unresolved form.
 
-Swallowtails
-https://www.semulikibutterflies.com/family-papilionidae
-Ituri and neighbouring Semuliki records are distinct. Check locality before enabling a butterfly.
-
 Ostrich ecology
 https://animaldiversity.org/accounts/Struthio_camelus/
 Open habitat specialist excluded from this rainforest.
 
-132 wildlife profiles
-Each row gives a visual brief and a proposed in-game behaviour. Game mass is a design value. The 88 linked weight references include individual specimens and sex-specific values. The remaining 44 have provisional game weights only. Regional sources support the research shortlist, without establishing that every species occurs together. Review older names and local records before release. Habitat describes a scene placement. Contract terms are fictional.
+122 wildlife profiles
+Each row gives a visual brief and a proposed in-game behaviour. Game mass is a design value. The 87 linked weight references include individual specimens and sex-specific values. The remaining 35 have provisional game weights only. Regional sources support the research shortlist, without establishing that every species occurs together. Review older names and local records before release. Habitat describes a scene placement. Contract terms are fictional.
 
 Blue duiker · Philantomba monticola | philantomba_monticola
 Mammals · mixed forest · local literature
@@ -1143,63 +1139,3 @@ River fish · flowing river · local literature
 River fish with an extended dorsal fin base. Grazes along a submerged stone, tipping head-down.
 Game mass 460 g · observation only
 Weight reference · provisional mass only 
-
-Giant blue swallowtail · Papilio zalmoxis | papilio_zalmoxis
-Invertebrates · sunlit gap or bank · local literature
-Broad powder-blue wings with dark veins. Opens its wings above a moist sand patch.
-Game mass 800 mg · observation only
-Weight reference · provisional mass only 
-
-African giant swallowtail · Papilio antimachus | papilio_antimachus
-Invertebrates · sunlit gap or bank · regional review
-Long black and orange forewings. Glides high across a narrow break in the canopy.
-Game mass 1.5 g · observation only
-Weight reference · provisional mass only 
-
-African mocker swallowtail · Papilio dardanus | papilio_dardanus
-Invertebrates · sunlit gap or bank · regional review
-Highly variable females contrast with tailed pale males. Visits a cluster of flowers in a bright opening.
-Game mass 450 mg · observation only
-Weight reference · provisional mass only 
-
-Common swordtail · Graphium policenes | graphium_policenes
-Invertebrates · sunlit gap or bank · hold for site check
-Thin sword-like tails and green bands. Joins other butterflies on wet gravel.
-Game mass 220 mg · observation only
-Weight reference · provisional mass only 
-
-Large striped swordtail · Graphium antheus | graphium_antheus
-Invertebrates · sunlit gap or bank · hold for site check
-Strong dark striping between green windows. Circles a patch of sand before landing.
-Game mass 350 mg · observation only
-Weight reference · provisional mass only 
-
-White lady swordtail · Graphium angolanus | graphium_angolanus
-Invertebrates · sunlit gap or bank · hold for site check
-Light wing patches break up a dark outline. Flutters low along a warm track.
-Game mass 300 mg · observation only
-Weight reference · provisional mass only 
-
-Cream-banded swordtail · Graphium ucalegon | graphium_ucalegon
-Invertebrates · sunlit gap or bank · hold for site check
-A cream band crosses the dark wings. Drifts between the edge of shade and direct sunlight.
-Game mass 280 mg · observation only
-Weight reference · provisional mass only 
-
-African weaver ant · Oecophylla longinoda | oecophylla_longinoda
-Invertebrates · sunlit gap or bank · regional review
-Reddish workers with long angular legs. Form a living chain between two leaf tips.
-Game mass 8 mg · observation only
-Weight reference · provisional mass only 
-
-Goliath beetle · Goliathus goliatus | goliathus_goliatus
-Invertebrates · sunlit gap or bank · regional review
-Large scarab with striped thorax and chestnut wing covers. Clambers over sap-stained bark.
-Game mass 28 g · observation only
-Weight reference · provisional mass only 
-
-African honey bee · Apis mellifera | apis_mellifera
-Invertebrates · sunlit gap or bank · regional review
-Small banded worker with pollen baskets. Moves from blossom to blossom before returning to a tree cavity.
-Game mass 100 mg · observation only
-Weight reference · about 102 mg (worker) https://pmc.ncbi.nlm.nih.gov/articles/PMC12117329/
