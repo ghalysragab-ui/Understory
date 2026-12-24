@@ -28,8 +28,10 @@ This downloads the [official template package](https://github.com/godotengine/go
 ```sh
 godot --headless --path game --import
 godot --headless --path game --quit-after 120
+godot --headless --path game --fixed-fps 60 --script ../tests/test_walk.gd
+godot --headless --path game --script ../tests/test_litter.gd
 python3 tools/check_web.py --strict --export
-python3 -m http.server 8080 --bind 127.0.0.1 --directory build/web
+python3 -m http.server 4182 --bind 127.0.0.1 --directory build/web
 ```
 
 Read the logs for script, shader and resource errors. Open the served index.html from a browser on the same host or use the environment's supported preview. A remote loopback address will not open on a different Mac. Keep all export companions together. Do not publish to a public website automatically. A source ZIP should have project.godot at its root, include all runtime files and exclude .godot caches, reference art and credentials.
@@ -50,6 +52,19 @@ Save the seed, transform, field of view, resolution, weather, quality and engine
 | Performance | After warm-up, walk the same loop three times. Record median FPS, 95th percentile frame time, draw calls and memory trend. Aim for 60 FPS, with 30 on Low as a fallback. Give actual measurements. Never infer Mac performance from a cloud renderer. |
 
 Compare Low and High at the same pose. Retain the silhouettes, paths and palette on Low. Reduce distant motion, shadow distance and extra light effects before thinning the nearby forest. Recheck the worst visible problem after fixing it.
+
+## Expanded walk
+
+At the fork in Mbau Hall take the path with the ginger flowers. Walk the outer loop in both directions and verify both new fords, the wetland, the cascade view and the ridge. Return to the landing with R after walking beyond the original boundary. Try walking through a drift and turning back. Only the contacted leaves should move. Crouch, walk and run with the camera movement enabled, then compare with B. Check the level of both the main footfall and the occasional step rustle.
+
+For repeatable views and an audio/video sample, run from the repository root with a display.
+
+```sh
+godot --path game --script ../tests/capture.gd -- --expansion
+godot --path game --write-movie "$PWD/build/steps.avi" --fixed-fps 30 --script ../tests/footfalls.gd
+```
+
+The movie uses a fixed frame rate. Measure interactive frame times separately.
 
 ## Completion report
 

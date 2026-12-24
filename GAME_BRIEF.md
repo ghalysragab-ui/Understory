@@ -1,46 +1,62 @@
-# First Walk · Visual review
+# First Walk · The longer Ituri trail
 
-**Playable core on branch `work`, implementation commit `375a928` based on `d009467`.** Merge pending. Hold here for visual review. The next work is feedback on the forest and performance on the intended device. No wildlife, HUD by default, missions or progression.
+**Implementation `e5a0589` on `codex/first-walk`, following the reviewed build `d855608`.** Merge into `main` is pending. The public demo is retired. This revision stays unpublished while the expanded route, movement and sound await review. Wildlife, missions and progression remain out of scope.
 
 ## Play
 
 Use Godot 4.7.2 stable, Compatibility. Run `godot --headless --path game --import` on a clean checkout, then `godot --path game`. If configured in this cloud, source `/workspace/.understory-godot/env.sh` before Godot commands. The source ZIP opens directly at project.godot.
 
 - Click for sound and mouse look. Esc releases the pointer. Click again to resume.
-- WASD to walk, hold Shift for brisk pace or C to crouch, Space for a grounded jump, R to recover.
+- WASD to walk, hold Shift for brisk pace or C to crouch, Space for a grounded jump, R to return to the landing. B toggles step motion without changing movement, leaf response or sound.
 - 1 dawn, 2 midday, 3 dusk, 4 night. Presets blend for three seconds then hold. T toggles the 30-minute cycle. The original clock starts held at 18:15.
 - 5 clear, 6 overcast, 7 light rain, 8 heavy rain, 9 storm, 0 post-rain mist. L opts into storm flashes. G cycles natural, lighter and stronger wind.
 - Q toggles High and Low. H toggles statistics. M toggles mute.
 
-## Route and look
+## Two walks from one landing
 
-The 120 × 120 m core is centred on the origin. Terrain extends to ±72 m for the outer landscape. Irregular steep slopes near ±60 m, water, trees and rocks limit the exact walkable footprint. The path measures 211.62 m in plan. Start on the [timber landing](docs/screens/landing.png), go under the arch, follow the copper litter through Mbau Hall and the mixed stand, pass the windthrow in the pioneer gap, cross the northern ford and follow the opposite bank back to the lantern.
+The 120 × 120 m core now sits inside a continuous **250 × 250 m** forest. Terrain extends to ±144 m. Steep, irregular slopes around ±125 m, water, rocks and trees limit the precise walkable area. Ground and its matching collision load in 24 m tiles as the player walks. The plants and trees use seeded, distance-culled groups.
 
-The forest uses seeded local meshes, instanced plant groups, painted bark and soil, a shadow-casting sun and distance haze. The same scene runs in the browser. Wind, rain, residual drips, spatial sounds, wetness, and river current continue when the clock is held. The supplied paintings directed silhouette and color. See [asset credits](game/CREDITS.md) and the [active design](docs/FIRST_WALK.md).
+Start on the [timber landing](docs/screens/landing.png). Go under the arch and follow the copper litter into Mbau Hall. At the fork take either path.
+
+- **Short loop** · Keep right through the mixed stand and the windthrow gap. Cross the original ford and return across the river by the lantern. The original centreline measures 211.62 m in plan.
+- **Long loop** · Bear left beside the pink and white flowers. The 677.33 m extension crosses the edge of a flooded grove with two root islands. Look across the river for the two-tier cascade before crossing upstream. Climb the ridge and look west across the canopy. The trail descends through an opening of umbrella trees and crosses the southern ford. Including the shared approach and return, a walk takes about 7 minutes 22 seconds at normal pace.
+
+![Ginger at the fork, flooded grove, cascade and ridge](docs/screens/ituri.jpg)
+
+The new plant forms draw on Congo Basin habitats. Spiral ginger (*Costus afer*) blooms along brighter paths. Juvenile *Raphia laurentii* palms grow on wet ground, with papyrus (*Cyperus papyrus*) in the shallows. Mbau dominance, *Cynometra* buttresses, *Julbernardia* crowns, *Musanga* pioneers, broad Marantaceae and divided ferns remain. The wetland uses stylised reflections of the root islands and sky. See [asset credits](game/CREDITS.md) and the [active design](docs/FIRST_WALK.md).
+
+## Footfalls
+
+Look down and walk through the copper litter. Each foot disturbs up to seven nearby leaves. They roll, turn and settle over the terrain triangles and can be kicked again. Their positions last for the current walk. Twigs, roots and pods stay put. A small vertical camera movement starts on contact and settles in 0.22 seconds. Its peak is 11 mm at a walk, 5 mm crouched and 16 mm at a brisk pace. There is no roll or change to the player's collision shape.
+
+The four footstep surfaces share a gain of −12.5 dB, down 8 dB. The two alternating emitters follow the feet. A separate step-triggered brush sample had become very loud at close range. It now uses a one-metre reference distance and a −17 dB cap. The environmental loops and thunder retain their previous levels.
 
 ## Verification
 
-The [acceptance procedure](docs/VERIFY.md) passed brief integrity, the standalone clock including 1,440 lighting samples, import, 120-frame headless launch, and strict single-thread Web export. The packaged source also imported and launched from a clean unpack. The clock and Web preset were unchanged.
+The [acceptance procedure](docs/VERIFY.md) passed brief integrity, the standalone clock with 1,440 lighting samples, import, 120-frame headless launch and strict single-thread Web export. The packaged source imported and launched from a clean unpack. The clock and Web preset are unchanged.
 
 | Check | Result |
 |---|---|
-| `godot --headless --path game --fixed-fps 60 --script ../tests/test_walk.gd` | Forward 212.24 m in 128.58 s and reverse 212.25 m in 128.57 s of simulated time. Each lap produced 39 water contacts with matched ripple positions. The 37.12 m detour circled the root through deeper water and climbed back onto the landing. |
-| Controller | 16.500 m in ten seconds on level ground. Diagonal, brisk, crouch, head clearance, grounded jump, focus loss, sidestep and recovery passed. |
-| Weather and time | Held dusk, interrupted blend, midnight wrap, pause, weather transitions, wetting and drying, after-drips, wind control, lightning opt-in and mute passed. |
-| Rendered review | 13 native 1280 × 720 captures with seed 61283 and 67° vertical field of view. Compared dawn, midday, dusk, night, High and Low, the reverse approach, grove, mixed stand, gap, ford in three conditions and return. See [camera records](docs/screens/poses.txt). Reproduce on a display with `godot --path game --script ../tests/capture.gd`. |
-| [Browser results](docs/screens/browser.txt) | Chromium 156, 960 × 540 WebGL 2, ANGLE Mesa llvmpipe. Single-file HTTP load, click capture, mouse turn, walking, Esc, recapture and sound passed. The audio meter started at zero, rose after click, fell to zero on mute and recovered. No console errors. Cloud policy blocked direct file URLs. |
+| Short loop | Forward 212.24 m in 128.58 s and reverse 212.25 m in 128.57 s of simulated time. All 28 water contacts per lap produced rings. The 37.12 m split-root detour passed. |
+| Long loop | Forward 729.81 m in 442.15 s and reverse 729.94 m in 442.28 s. All 53 water contacts per lap produced rings. Both laps returned to the landing using real player physics. |
+| Litter | `tests/test_litter.gd` accounted for 10,996 leaves before and after contact. Of the sampled strides on land, 221 of 260 on the core and 707 of 789 on the outer trail moved nearby leaves. Both sets passed travel, lift, settlement and ground checks. |
+| Controller | 16.500 m in ten seconds on level ground. Diagonal, brisk, crouch, head clearance, grounded jump, focus loss, sidestep, recovery, step dip and B passed. |
+| Weather and time | Held dusk, interrupted blend, midnight wrap, pause, weather transitions, wetting, drying, after-drips, wind control, lightning opt-in and mute passed. |
+| Rendered views | Godot 4.7.2, 1280 × 720, seed 61283, 67° vertical field of view. Compare the [original route poses](docs/screens/poses.txt) and [expanded views](docs/screens/outer-poses.txt). Reviewed four times of day, rain, clearing mist, High and Low, both sides of the wetland, cascade, foliage and ridge. |
+| Footfall recording | Five-second Godot movie at a fixed 30 FPS with a peak of 11 leaves airborne across overlapping steps. In the same Mbau Hall walk, the stereo mix peak dropped from −0.1 to −13.7 dBFS after the close brush fix. This is a capture of the whole mix. |
+| [Browser log](docs/screens/browser.txt) | Chromium 156, 960 × 540 WebGL 2, ANGLE Mesa llvmpipe. The Web export loaded over local HTTP. Click capture, mouse turn, walking, Esc, recapture and sound passed. The audio meter rose after click, fell to zero on mute and recovered. No console errors. |
 
 ### Performance and limits
 
-Mesa llvmpipe software rendering, 960 × 540. One warm-up lap followed by three measured laps at 48 camera samples per lap, without real-time walking. Measured before the final water, soil, bank and collision refinements. Run `godot --path game --disable-vsync --resolution 960x540 --script ../tests/performance.gd -- --samples=48`, adding `--low` for Low.
+Mesa llvmpipe software rendering, 960 × 540. One warm-up lap followed by three measured laps at 48 camera samples per lap of the original route. This measures frame cost while sampling positions. Walking speed is tested separately. Run `godot --path game --disable-vsync --resolution 960x540 --script ../tests/performance.gd -- --samples=48`, adding `--low` for Low.
 
 | Quality | Median FPS | p95 frame | Median draws | Static / render memory at lap boundaries |
 |---|---:|---:|---:|---:|
-| High | 3.84 | 405.02 ms | 216 | 109.61 / 18.98 MiB, stable |
-| Low | 4.02 | 409.65 ms | 195.5 | 109.61 / 20.75 MiB, stable |
+| High | 3.02 | 623.51 ms | 230.5 | 171.11 / 23.74 MiB |
+| Low | 4.15 | 405.72 ms | 210.5 | 171.11 / 25.51 MiB |
 
-Both missed the speed targets. The cloud display reported unsupported VSync changes. Software Chromium was also slow, especially SwiftShader, where the initial browser test stalled during screenshots. The successful run used ANGLE with llvmpipe. Hardware GPU, Mac, mobile, perceptual audio quality and a continuous human playthrough remain untested. Plant contact and gust response are shader-driven and have no isolated motion measurement. Large roots and trunks use approximate collision. Fine clipping and distant changes of detail may remain. The two linked botanical references returned HTTP 403, so the plant forms follow the supplied studies without independent botanical verification.
+The cloud renderer missed both speed targets and reported unsupported VSync changes. Hardware GPU and Mac performance, a continuous human playthrough and perceived sound balance still need review. Large roots and trunks use approximate collision. Distant changes of detail and fine clipping may remain. Kew and GBIF were inaccessible from this environment. The planting is a regional interpretation and exact occurrence at an Ituri survey site remains unverified.
 
 ## Artifacts
 
-Run `python3 tools/check_web.py --strict --export` with matching standard Web templates, then `python3 tools/package_walk.py`. This produces `build/UNDERSTORY-Source.zip`, `build/UNDERSTORY-Web.zip` and `build/UNDERSTORY-First-Walk.html`. The Web ZIP needs HTTP serving with its files together. The single HTML embeds those assets and requires a modern WebGL 2 browser with gzip decompression support. Generated packages and all captures accompany the handoff outside Git.
+Run `python3 tools/check_web.py --strict --export` with matching standard Web templates, then `python3 tools/package_walk.py`. This produces `build/UNDERSTORY-Source.zip`, `build/UNDERSTORY-Web.zip` and `build/UNDERSTORY-First-Walk.html`. Keep the Web ZIP contents together and serve over HTTP. The single HTML requires a modern WebGL 2 browser with gzip decompression support. This revision's browser test covered the multi-file Web export. Generated builds and video stay outside Git.

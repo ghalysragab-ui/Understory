@@ -3,15 +3,16 @@ log log Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 log log OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
 log log Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support.
 log log Route plan: 211.62 m
+log log Route plan: 677.33 m
 renderer ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL 4.5)
-start {"frames":44,"lock":false,"changes":[],"audio":[{"state":"running","now":25.18204081632653,"peak":0},{"state":"running","now":25.18204081632653,"peak":0}]}
-click {"frames":45,"lock":true,"changes":[],"audio":[{"state":"running","now":26.53170068027211,"peak":0.23269101977348328},{"state":"running","now":26.540408163265305,"peak":0}]}
-look {"frames":57,"lock":true,"changes":[true],"audio":[{"state":"running","now":35.20145124716553,"peak":0.26323166489601135},{"state":"running","now":35.20145124716553,"peak":0}]}
-walk {"frames":67,"lock":true,"changes":[true],"audio":[{"state":"running","now":41.59274376417233,"peak":0.14717920124530792},{"state":"running","now":41.59274376417233,"peak":0}]}
-esc {"frames":72,"lock":false,"changes":[true,false],"audio":[{"state":"running","now":44.32108843537415,"peak":0.30154526233673096},{"state":"running","now":44.33269841269841,"peak":0}]}
-recapture {"frames":76,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":46.4021768707483,"peak":0.22050075232982635},{"state":"running","now":46.4021768707483,"peak":0}]}
-recover {"frames":81,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":49.870657596371885,"peak":0.15572965145111084},{"state":"running","now":49.870657596371885,"peak":0}]}
-stats {"frames":89,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":52.71219954648526,"peak":0.22032371163368225},{"state":"running","now":52.71219954648526,"peak":0}]}
-mute {"frames":94,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":55.460861678004534,"peak":0},{"state":"running","now":55.460861678004534,"peak":0}]}
-unmute {"frames":99,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":58.34013605442177,"peak":0.24904310703277588},{"state":"running","now":58.35174603174603,"peak":0}]}
+start {"frames":24,"lock":false,"changes":[],"audio":[{"state":"running","now":43.92054421768707,"peak":0},{"state":"running","now":43.92054421768707,"peak":0}]}
+click {"frames":26,"lock":true,"changes":[],"audio":[{"state":"running","now":46.37024943310658,"peak":0.250664085149765},{"state":"running","now":46.39056689342404,"peak":0}]}
+look {"frames":41,"lock":true,"changes":[true],"audio":[{"state":"running","now":60.011972789115646,"peak":0.1997818648815155},{"state":"running","now":60.011972789115646,"peak":0}]}
+walk {"frames":54,"lock":true,"changes":[true],"audio":[{"state":"running","now":72.57396825396826,"peak":0.24000975489616394},{"state":"running","now":72.58267573696145,"peak":0}]}
+esc {"frames":59,"lock":false,"changes":[true,false],"audio":[{"state":"running","now":77.75201814058957,"peak":0.2573913037776947},{"state":"running","now":77.75201814058957,"peak":0}]}
+recapture {"frames":65,"lock":true,"changes":[true,false],"audio":[{"state":"running","now":83.94013605442177,"peak":0.14835990965366364},{"state":"running","now":83.95174603174603,"peak":0}]}
+recover {"frames":68,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":87.83238095238096,"peak":0.19079488515853882},{"state":"running","now":87.83238095238096,"peak":0}]}
+stats {"frames":74,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":95.90131519274377,"peak":0.15028205513954163},{"state":"running","now":95.90131519274377,"peak":0}]}
+mute {"frames":80,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":101.65115646258504,"peak":0},{"state":"running","now":101.6540589569161,"peak":0}]}
+unmute {"frames":83,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":104.0108843537415,"peak":0.1580982655286789},{"state":"running","now":104.0108843537415,"peak":0}]}
 console errors 0

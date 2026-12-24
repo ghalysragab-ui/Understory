@@ -1,6 +1,6 @@
 # First Walk • the playable brief
 
-Make the forest worth exploring before adding anything else. Build in game/ with Godot 4, GDScript, Compatibility and metric scale. The first demo is a continuous **120 × 120 m** core. Keep the larger map in [the expansion plan](../future/ROADMAP.md). Build the core in the following order. A missing browser tool must not stop work on the playable source.
+Make the forest worth exploring before adding anything else. Build in game/ with Godot 4, GDScript, Compatibility and metric scale. The first demo is a continuous **120 × 120 m** core. After visual review, the first stage of [the expansion plan](../future/ROADMAP.md) extends the same forest to 250 × 250 m. Keep the original walk intact. Build the core in the following order. A missing browser tool must not stop work on the playable source.
 
 ## 1 · Open on the bend
 
@@ -66,6 +66,6 @@ Drive sky cover, rain, wind, wetness and visibility from one weather controller 
 
 ## 5 · Controls and limits
 
-WASD move, mouse look, Shift brisk pace, C crouch, Space small grounded jump, R recover to landing. Eye heights 1.65 m and 1.05 m. Speeds 1.65, 4.2 and 0.85 m/s for walk, brisk and crouch. Normalise diagonals and check head clearance. No forced roll or bob. First click captures the pointer and enables sound, Esc releases, click resumes. Clear input on focus loss. Use browser-safe keys H for optional statistics, G for wind intensity, Q for quality and M for mute. Keep overlays off by default.
+WASD move, mouse look, Shift brisk pace, C crouch, Space small grounded jump, R recover to landing. Eye heights 1.65 m and 1.05 m. Speeds 1.65, 4.2 and 0.85 m/s for walk, brisk and crouch. Normalise diagonals and check head clearance. After visual review, add a slight vertical dip on foot contact. B toggles it off or on. Keep the horizon level. First click captures the pointer and enables sound, Esc releases, click resumes. Clear input on focus loss. Use browser-safe keys H for optional statistics, G for wind intensity, Q for quality and M for mute. Keep overlays off by default.
 
 The first walk contains no creatures, animal calls, visible hands, carried equipment, economy, missions, saves, permanent HUD or menu. The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

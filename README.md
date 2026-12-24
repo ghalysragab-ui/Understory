@@ -1,7 +1,7 @@
 # UNDERSTORY
 ### First Walk · Ituri, Democratic Republic of the Congo
 
-A first-person walk along a rainforest river. The player enters at dusk and follows the light from a timber landing to a shaded grove and a shallow ford.
+A first-person walk along a rainforest river. Begin at a timber landing at dusk. Follow the original 212 m walk or take the left fork at the pink and white ginger flowers in Mbau Hall. The longer loop crosses a flooded grove, passes a waterfall and climbs to a view over the canopy.
 
 ![Rendered dusk on the landing](docs/screens/landing.png)
 
@@ -16,7 +16,7 @@ godot --headless --path game --import
 godot --path game
 ```
 
-Click for sound and mouse look, then follow the trail with WASD. Shift moves faster, C crouches, Space jumps and R returns to the landing. See [the handoff](GAME_BRIEF.md) for all controls, measured performance and Web packaging.
+Click for sound and mouse look, then follow the trail with WASD. Shift moves faster, C crouches, Space jumps and R returns to the landing. B toggles gentle camera motion with each footfall. See [the handoff](GAME_BRIEF.md) for all controls, measured performance and Web packaging.
 
 ## Where to look
 
