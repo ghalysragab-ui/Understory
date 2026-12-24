@@ -1,0 +1,82 @@
+config_version=5
+
+[application]
+config/name="UNDERSTORY · First Walk"
+run/main_scene="res://walk.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0.043, 0.078, 0.145, 1)
+boot_splash/show_image=false
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.web="gl_compatibility"
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=0
+
+[shader_globals]
+walker={
+"type": "vec3",
+"value": Vector3(0, 2, 31)
+}
+gust_strength={
+"type": "float",
+"value": 1
+}
+wetness={
+"type": "float",
+"value": 0
+}
+detail={
+"type": "float",
+"value": 1
+}
+sky_tint={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+haze_color={
+"type": "vec3",
+"value": Vector3(0.0, 0.55, 0.63)
+}
+mist_amount={
+"type": "float",
+"value": 0
+}
+visibility={
+"type": "float",
+"value": 1
+}
+lantern={
+"type": "float",
+"value": 1
+}
+solar={
+"type": "vec3",
+"value": Vector3(0.95, 0.21, 0.28)
+}
+current_color={
+"type": "vec3",
+"value": Vector3(0.26, 0.85, 0.81)
+}
+horizon={
+"type": "vec3",
+"value": Vector3(1, 0.58, 0.39)
+}
+zenith={
+"type": "vec3",
+"value": Vector3(0.95, 0.28, 0.49)
+}
+clouds={
+"type": "float",
+"value": 0
+}
+daylight={
+"type": "float",
+"value": 0.4
+}
