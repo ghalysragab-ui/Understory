@@ -3,15 +3,20 @@
 
 A first-person walk along a rainforest river. The player enters at dusk and follows the light from a timber landing to a shaded grove and a shallow ford.
 
-![Concept reference for the lighting and composition of the river bend](docs/art/River.png)
+![Rendered dusk on the landing](docs/screens/landing.png)
 
-*Concept art. The first walk leaves out the animal and hand. A lantern on the bank casts the warm light.*
+*Godot 4.7.2 viewport capture. The [river painting](docs/art/River.png) guided the composition.*
 
-## Start in Codex Cloud
+## Play First Walk
 
-Use the latest version of this branch. Paste the paragraph below into a new task. No files need to be uploaded.
+Open `game/project.godot` in Godot 4.7.2 and press F5, or run the following commands at the repository root.
 
-> Implement First Walk now. Read AGENTS.md, GAME_BRIEF.md, docs/FIRST_WALK.md and docs/VERIFY.md, then inspect the three images in docs/art. Build the walkable 120 m core in Godot 4 with the existing clock and Web preset. Focus on the river composition, vegetation, lighting, weather, sound and movement. Run the tests, deliver the playable source and attempt the browser build. Stop for visual review before expansion or wildlife.
+```sh
+godot --headless --path game --import
+godot --path game
+```
+
+Click for sound and mouse look, then follow the trail with WASD. Shift moves faster, C crouches, Space jumps and R returns to the landing. See [the handoff](GAME_BRIEF.md) for all controls, measured performance and Web packaging.
 
 ## Where to look
 
