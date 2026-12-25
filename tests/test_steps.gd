@@ -4,7 +4,19 @@ const Walker := preload("res://walker.gd")
 const Stand := preload("res://forest/stand.gd")
 const Timber := preload("res://forest/trees.gd")
 var player := Walker.new()
-var patch := Stand.new()
+
+
+class LevelTrail:
+	extends Stand
+
+	func height_at(_x: float, _z: float) -> float:
+		return 0.
+
+	func path_distance(_x: float, _z: float, _original := false) -> float:
+		return 8.
+
+
+var patch := LevelTrail.new()
 var failures := 0
 
 
@@ -28,6 +40,14 @@ func run():
 		patch.box_at(Vector3(i * 4, h * 0.5, 0), Vector3(2, h, 0.30))
 	patch.box_at(Vector3(16, 1.97, 0), Vector3(3, 0.14, 5))
 	patch.column(Vector3(24, 0, 0), 0.41, 6.)
+	var stone := Timber.new(Stand.SEED)
+	stone.dome(Vector3.ZERO, Vector3.ONE, Color.WHITE, 8, 0.2)
+	for index in stone.idx:
+		patch.rock_faces.append(stone.v[index])
+	patch.rng.seed = 5621
+	patch.rock(28, 0, 0.2)
+	patch.rock(32, 0, 0.31)
+	patch.rock(36, 0, 1.04)
 	var tree := Timber.new(608)
 	tree.plank(Vector3.ZERO, 0., 1.22, 3.2, 0.32, Timber.ROOT)
 	patch.root_collisions(tree, Vector3(-7, 0, 0), 0., 1., 1.)
@@ -42,10 +62,14 @@ func run():
 	await trial("Crouch", 20, false, true, false, true)
 	await trial("Tall when crouched", 4, false, true, false, false)
 	await trial("Trunk", 24, false, false, true, false)
+	await trial("Small stone", 28, false, false, false, true)
+	await trial("River rock", 32, false, false, true, true)
+	await trial("Boulder", 36, false, false, false, false)
 	await trial("Buttress tip", -4.48, false, false, false, true)
 	await trial("Middle buttress", -5.78, false, false, false, false)
+	check_stone_angles()
 	if failures == 0:
-		print("PASS automatic step, jump threshold, crouch and ceiling, trunk and curved buttress")
+		print("PASS automatic step, jump threshold, crouch and ceiling, stones, trunk and curved buttress")
 	quit(1 if failures else 0)
 
 
@@ -82,3 +106,35 @@ func trial(label: String, x: float, jump: bool, crouch: bool, brisk: bool, passe
 		check(eye_step < 0.065, "Abrupt automatic step " + label)
 	if not passes:
 		check(player.position.z > 0.1, "Clipped wall " + label)
+
+
+# Approach the narrow ridge between adjoining stone faces from every side.
+# One straight crossing cannot detect a snag that only occurs on a seam.
+func check_stone_angles():
+	player.set_physics_process(false)
+	var passed := 0
+	for x in [28., 32.]:
+		for i in 16:
+			var angle := TAU * i / 16.
+			var direction := Vector3.FORWARD.rotated(Vector3.UP, angle)
+			var center := Vector3(x, 0., 0.)
+			for brisk in [true, false]:
+				player.recover()
+				player.position = center - direction * 1.1 + Vector3.UP * 0.016
+				player.rotation.y = angle
+				player.body.reset()
+				for j in 12:
+					player._physics_process(1. / 60.)
+				player.keys[KEY_W] = true
+				if brisk:
+					player.keys[KEY_SHIFT] = true
+				for tick in 112:
+					player._physics_process(1. / 60.)
+					if (player.position - center).dot(direction) > 0.93:
+						passed += 1
+						break
+				check(
+					(player.position - center).dot(direction) > 0.93,
+					"Blocked at %s, angle %d, brisk %s" % [x, i, brisk]
+				)
+	print("Crossed ", passed, " of 64 stone approaches")

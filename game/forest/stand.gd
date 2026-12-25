@@ -10,7 +10,7 @@ var cells := {}
 var trunks := []
 var boughs := preload("res://forest/boughs.gd").new()
 var rock_index := 0
-var rock_vertices := PackedVector3Array()
+var rock_faces := PackedVector3Array()
 
 
 func floor_point(x: float, z: float) -> Vector3:
@@ -218,11 +218,12 @@ func rock(x: float, z: float, r: float, wet := false):
 		return
 	instance(6, pos, angle, Vector3(r, h, r * 0.89))
 	if r >= 0.16:
-		var shape := ConvexPolygonShape3D.new()
-		var pts := PackedVector3Array()
-		for vertex in rock_vertices:
-			pts.append(vertex * Vector3(r, h, r * 0.89))
-		shape.points = pts
+		# Use the visible facets, including the narrow crown. A convex
+		# hull can catch the walking capsule even on a nearly flat edge.
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		var dimensions := Transform3D(Basis.from_scale(Vector3(r, h, r * 0.89)), Vector3.ZERO)
+		shape.set_faces(dimensions * rock_faces)
 		shape_at(shape, pos, Basis(Vector3.UP, angle))
 	if wet and rock_index < 16:
 		stones[rock_index] = Vector3(x, z, r * 0.86)
@@ -232,7 +233,8 @@ func rock(x: float, z: float, r: float, wet := false):
 func rocks():
 	var geometry := Timber.new(SEED)
 	geometry.dome(Vector3.ZERO, Vector3.ONE, Color(0.221, 0.202, 0.338, 0.5), 8, 0.2)
-	rock_vertices = geometry.v
+	for index in geometry.idx:
+		rock_faces.append(geometry.v[index])
 	prototypes.append(geometry.mesh())
 	for p in [
 		[2.1, 27.2, 0.64],
