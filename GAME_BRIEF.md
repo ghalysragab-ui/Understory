@@ -4,6 +4,8 @@
 
 ## Iridescent light, animal coats and survival supplies
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51810591772) of [Pages build 159671c](https://github.com/ghalysragab-ui/Understory/commit/159671cb7a1870ad0431bd34447d9f9e5dbef48b) from [game revision 8ad8bd3](https://github.com/ghalysragab-ui/Understory/commit/8ad8bd3b94b35f87d4f6bc5bc800fefc39137de1) on `codex/first-walk`. All 11 files retrieved from `gh-pages` match the tested Web archive. The cloud proxy returned HTTP 403 on two public URL checks, so playback was verified on a local server only. The game changes remain on the source branch for review. `main` is unchanged.
+
 At [dusk on the landing](docs/screens/prism-dusk.jpg) there are bands of blue and lilac mist, gold and pink reflections and fine colour shifts along the leaf veins. Look for patterned bark and ripples in the [turquoise water](docs/screens/prism-cascade.jpg). The effect follows the surface, viewing angle, weather and existing clock. The 6 km × 6 km map and its 1.45 km core circuit are unchanged.
 
 [Earlier and current renders](docs/screens/prism-comparison.jpg) show the change in silhouette, fur and feather colour. All 123 species use smoother lighting on tapered forms and more rounded large body parts. Chimpanzees and [Grauer’s gorillas](docs/screens/prism-family.jpg) have additional layers of fur, including the [silverback’s mantle](docs/screens/prism-mantle.jpg). The face, chest and hands retain exposed skin. The models remain stylized. One adult of each species now totals 611,445 vertices, up 11.9% in the model census. Fur shares the animated meshes. All new geometry, materials and icons are original. There are no temporary assets.
