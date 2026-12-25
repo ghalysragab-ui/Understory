@@ -22,9 +22,19 @@ var forest
 var kind: int
 var staged := false
 var mind := Mind.new()
+var nav := preload("res://fauna/navigation.gd").new()
 var party: Party
 var rank_in_party := 0
+const Life := preload("res://fauna/life.gd")
 var young := false
+var female := false
+var maturity := 1.
+var life: Life
+var dead := false
+var _adult_size := 1.
+var _traits := Vector3.ZERO
+var _next_growth := 0.
+var _rest_scale := Vector3.ONE
 var leader: Node3D
 var group := []
 var accumulated := 0.0
@@ -79,7 +89,6 @@ var _last_heading := Vector3.ZERO
 var _rng := RandomNumberGenerator.new()
 var _ray := PhysicsRayQueryParameters3D.new()
 var _shade: MeshInstance3D
-var _probe := PhysicsShapeQueryParameters3D.new()
 
 
 func setup(world, species: int, anchor: Vector3, individual: int, member: int) -> bool:
@@ -90,14 +99,17 @@ func setup(world, species: int, anchor: Vector3, individual: int, member: int) -
 	_phase = _rng.randf_range(0, TAU)
 	_scan = _rng.randf_range(0.03, 0.14)
 	_wait = _rng.randf_range(1.2, 4.3)
-	size = _rng.randf_range(0.94, 1.04) * (0.76 if young else 1.)
+	if not life:
+		life = Life.new(individual, 0.2 if young else 1., Life.now(world))
+	life.advance(kind, Life.now(world))
+	female = life.female
+	maturity = life.progress
+	young = maturity < 1.
+	_adult_size = _rng.randf_range(0.94, 1.04)
+	size = _adult_size * life.scale_at(kind)
 	temper = _rng.randf_range(0.86, 1.16)
 	_ray.collision_mask = 1
 	_ray.hit_from_inside = true
-	var shape := SphereShape3D.new()
-	shape.radius = H.WIDTH[kind] * size
-	_probe.shape = shape
-	_probe.collision_mask = 1
 	if kind in H.CANOPY or kind == H.SQUIRREL:
 		position = anchor
 		branches = Branches.new()
@@ -138,16 +150,45 @@ func setup(world, species: int, anchor: Vector3, individual: int, member: int) -
 	# A separate seed preserves the population, temperament and route draws.
 	var appearance := RandomNumberGenerator.new()
 	appearance.seed = individual ^ 0x1DA71C
-	var variation := Vector3(
+	_traits = Vector3(
 		appearance.randf_range(-1, 1), appearance.randf_range(-1, 1), appearance.randf_range(-1, 1)
 	)
-	rig = model(kind, variation, young)
+	_rebuild_rig()
+	return true
+
+
+func _rebuild_rig():
+	if rig:
+		rig.hide()
+		rig.queue_free()
+	rig = model(kind, _traits, young)
+	mind._head_yaw = 0.
+	_rest_scale = rig.scale
 	mind._head = rig.get_focus()
 	rig.appetite = 0.
 	rig.scale *= size
 	add_child(rig)
 	rig.animate(_age, _phase, 0, 0, 0)
-	return true
+
+
+func grow(extra := 0.):
+	if not young or dead or not life:
+		return
+	life.advance(kind, Life.now(forest))
+	life.progress = minf(1., life.progress + extra)
+	var previous := size
+	maturity = life.progress
+	size = _adult_size * life.scale_at(kind)
+	if is_equal_approx(size, previous) and maturity < 1.:
+		return
+	if _shade:
+		_shade.scale *= size / previous
+	if maturity >= 1.:
+		young = false
+		_rebuild_rig()
+	else:
+		rig.scale = _rest_scale * size
+	_supply = _suitability(position, -basis.z)
 
 
 static func model(species: int, variation := Vector3.ZERO, juvenile := false) -> Node3D:
@@ -264,18 +305,23 @@ func _acceptable(p: Vector3) -> bool:
 	return p.y > 0.022
 
 
-func _blocked(p: Vector3) -> bool:
+func _blocked(p: Vector3, from := Vector3.INF) -> bool:
 	for other in group:
-		if other != self and p.distance_squared_to(other.position) < pow(2.75 * H.WIDTH[kind], 2):
+		if other == self or not is_instance_valid(other):
+			continue
+		var radius: float = 1.375 * (H.WIDTH[kind] * size + H.WIDTH[other.kind] * other.size)
+		var near := p
+		if from.is_finite() and from != p:
+			near = Geometry3D.get_closest_point_to_segment(other.position, from, p)
+		if near.distance_squared_to(other.position) < radius * radius:
 			# Give neighbours room, but let two close animals separate.
-			if (
-				not rig
-				or (position.distance_squared_to(other.position) >= p.distance_squared_to(other.position))
-			):
+			var origin := from if from.is_finite() else position
+			var initial := origin.distance_squared_to(other.position)
+			if not rig or initial >= radius * radius or initial >= p.distance_squared_to(other.position):
 				return true
-	var clearance := maxf(H.HEIGHT[kind] * 0.65, H.WIDTH[kind] * 1.15) * size
-	_probe.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * clearance)
-	return not get_world_3d().direct_space_state.intersect_shape(_probe, 1).is_empty()
+			if from.is_finite() and near.distance_squared_to(other.position) + 0.000001 < initial:
+				return true
+	return nav.blocked(self, p, from)
 
 
 func _occluded(start: Vector3, end: Vector3) -> bool:
@@ -318,6 +364,8 @@ func _warn_group():
 
 func _notice(where: Vector3, indirect := false):
 	mind.cancel()
+	if party and party.council:
+		party.council.remember(self, where)
 	var d := position.distance_to(where)
 	# A second approach before the previous alarm has subsided warrants a
 	# longer escape. Repeated sensor samples from one glance count only once.
@@ -433,7 +481,7 @@ func _cover(p: Vector3) -> float:
 
 
 func _step_clear(at: Vector3, from: Vector3, length: float) -> bool:
-	if not _acceptable(at) or absf(at.y - from.y) > length * 0.56 + 0.003 or _blocked(at):
+	if not _acceptable(at) or absf(at.y - from.y) > length * 0.56 + 0.003 or _blocked(at, from):
 		return false
 	# A low narrow root can slip underneath the chest sphere.
 	var toe := Vector3.UP * clampf(H.HEIGHT[kind] * size * 0.10, 0.005, 0.042)
@@ -452,7 +500,7 @@ func _habitat_bias(p: Vector3, radius: float) -> float:
 
 
 func _avoidance(p: Vector3) -> float:
-	var risk := 0.
+	var risk: float = party.council.risk(self, p) if party and party.council else 0.
 	var radius: float = maxf(1.6, H.SIGHT[kind] * 0.92)
 	for point in _hazards:
 		var age := _age - point.w
@@ -558,7 +606,8 @@ func _choose(flee: bool):
 	elif state == RETURNING:
 		distance = minf(dir.length(), H.RETURN_PACE[kind] * _rng.randf_range(2.8, 4.6))
 	else:
-		distance = mind.travel(self, H.PACE[kind] * _wait)
+		var scale_pace := mind.pursuit_speed(self) if mind.purpose == Mind.STALK else 1.
+		distance = mind.travel(self, H.PACE[kind] * _wait * scale_pace)
 		# Waders take shorter feeding steps and follow the shoreline.
 		if kind in [H.WATER_RAT, H.HERON] and mind.purpose != Mind.APPROACH:
 			distance = minf(0.49, distance)
@@ -572,6 +621,16 @@ func _choose(flee: bool):
 	_target = position
 	_hop = null
 	_covered = false
+	var purposeful := not flee and (state == RETURNING or mind.purpose != Mind.EXPLORE)
+	var goal := _threat if flee else destination
+	if purposeful or flee:
+		var waypoint := nav.follow(self, goal, distance)
+		if waypoint.is_finite():
+			_target = waypoint
+			_last_heading = position.direction_to(_target)
+			return
+	else:
+		nav.invalidate()
 	var flip := -1.0 if _rng.randf() < 0.5 else 1.0
 	var danger := position.distance_to(_threat)
 	var steps := maxi(1, ceili(distance / clampf(H.WIDTH[kind] * 1.6, 0.12, 0.28)))
@@ -598,6 +657,21 @@ func _choose(flee: bool):
 			else:
 				last = ground
 		var travel := position.distance_to(last)
+		if turn == 0. and purposeful and not candidate:
+			# Look past the next stopping point so a short feeding step
+			# does not lead needlessly into the mouth of a dead end.
+			var ahead := minf(dir.length(), distance + clampf(3. * H.WIDTH[kind] * size, 0.9, 1.8))
+			if state == FORAGE and mind.purpose == Mind.APPROACH:
+				ahead = minf(ahead, dir.length() - _reach())
+			var closed := travel < distance * 0.94
+			if not closed and ahead > distance + 0.06:
+				closed = nav.blocked(self, _floor(position + line * ahead), last)
+			if closed:
+				var waypoint := nav.bypass(self, destination, distance)
+				if waypoint.is_finite():
+					_target = waypoint
+					_last_heading = position.direction_to(_target)
+					return
 		if travel < 0.04:
 			continue
 		var score := travel * (1.0 - absf(turn) * 0.24)
@@ -647,6 +721,13 @@ func _choose(flee: bool):
 			break
 		if state == FORAGE and absf(turn) >= 1.55 and best > distance * 2.4:
 			break
+	if flee and not _hop and position.distance_to(_target) < minf(0.84, distance * 0.24):
+		# All safe forward headings end almost immediately. A short
+		# retreat out of a pocket can open up another escape route.
+		var exit_point := nav.bypass(self, position + dir.normalized() * distance, distance, true)
+		if exit_point.is_finite():
+			_target = exit_point
+			_covered = false
 	if state == FORAGE:
 		_last_heading = position.direction_to(_target)
 
@@ -675,17 +756,17 @@ func _clear_flight(end: Vector3) -> bool:
 		var next := _swoop(position, end, t)
 		# Fold on landing and open after lifting off, as in the rig.
 		var spread_now := wing * smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.88, 1.0, t))
-		if next.y + 0.04 < forest.height_at(next.x, next.z):
+		if next.y + 0.04 < forest.height_at(next.x, next.z) or nav.blocked(self, next, start):
 			return false
 		# Check the chest and both wings against solid trunks and boulders.
-		for side in [-1., 0., 1.]:
+		for side in [-1., -0.5, 0.5, 1.]:
 			var offset: Vector3 = Vector3.UP * clearance
 			if _occluded(start + offset + previous_wing * side, next + offset + spread_now * side):
 				return false
 		path.append(next)
 		start = next
 		previous_wing = spread_now
-	return not branches or forest.boughs.clears_stems(path, wing.length() * 0.76)
+	return nav.clears_wood(self, path, wing.length())
 
 
 func _bank_escape() -> bool:
@@ -700,7 +781,7 @@ func _bank_escape() -> bool:
 		# downstream can clear an overhanging root that blocks a direct arc.
 		var side := signf(position.x - forest.river_x(position.z))
 		var downstream := 1. if away.z > 0. else -1.
-		for offset in [0.82, 0.48, 0., -0.43, -0.78]:
+		for offset in [0.82, 0.48, 0., -0.43, -0.78, 0.24, -0.22]:
 			var z: float = position.z + offset * _budget * downstream
 			for sign_x in [side, -side]:
 				var edge: float = forest.river_x(z) + forest.half_width(z) * sign_x
@@ -717,9 +798,9 @@ func _bank_escape() -> bool:
 					_arc = 0.001
 					return true
 		return false
-	for angle in [0., 0.55, -0.55, 1.13, -1.13]:
+	for angle in [0., 0.55, -0.55, 1.13, -1.13, 1.54, -1.54]:
 		var line := away.normalized().rotated(Vector3.UP, angle)
-		for fraction in [1., 0.68, 0.43]:
+		for fraction in [1., 0.68, 0.43, 0.24]:
 			var end := _floor(position + line * _budget * fraction)
 			if not _acceptable(end) or _blocked(end) or not _clear_flight(end):
 				continue
@@ -871,7 +952,7 @@ func _travel(delta: float):
 		if mind.purpose == Mind.REJOIN:
 			pace *= 1.9
 		elif mind.purpose == Mind.STALK:
-			pace *= 0.56
+			pace *= mind.pursuit_speed(self)
 	speed = move_toward(speed, pace * size, delta * H.ACCEL[kind])
 	var before := position
 	if _arc > 0.0:
@@ -897,7 +978,11 @@ func _travel(delta: float):
 			else:
 				_rest()
 	elif branches:
-		position = position.move_toward(_target, delta * speed)
+		var step := position.move_toward(_target, delta * speed)
+		if _blocked(step, position):
+			_rest()
+			return
+		position = step
 	else:
 		# Even infrequent distant ticks must not skip a thin root.
 		var remaining := delta * speed
@@ -914,6 +999,8 @@ func _travel(delta: float):
 					return
 			var next := _floor(position.move_toward(_target, step))
 			if not _step_clear(next, position, step):
+				# A companion or newly streamed collider has closed the route.
+				nav.invalidate()
 				_covered = false
 				_arrived()
 				return
@@ -939,7 +1026,12 @@ func _look_back(delta: float, wide: bool):
 
 
 func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Array[Vector4]):
+	if dead:
+		return
 	_age += delta
+	if young and _age >= _next_growth:
+		_next_growth = _age + 1.
+		grow()
 	_compression = maxf(0., _compression - delta / 0.12)
 	_wait -= delta
 	_scan -= delta
@@ -1034,7 +1126,7 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 	# A relaxed animal can inspect a poor site without eating there.
 	var eat := mind.eat(self, delta)
 	_feeding = move_toward(_feeding, smoothstep(0.19, 0.52, _supply) if eat else 0., delta * 3.)
-	_hunger = clampf(_hunger + delta * (0.023 - _feeding * 0.148), 0., 1.)
+	mind.hunger_change(self, delta)
 	if branches:
 		var weight := branches.flex
 		if _arc > 0. and _arc < 0.5:

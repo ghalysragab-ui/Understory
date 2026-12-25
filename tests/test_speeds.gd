@@ -43,9 +43,6 @@ func run():
 		a.forest = field
 		a.kind = k
 		var id: String = H.IDS[k]
-		var probe := SphereShape3D.new()
-		probe.radius = H.WIDTH[k]
-		a._probe.shape = probe
 		a.position = Vector3(10., 0.3, 0.)
 		a._target = a.position + Vector3.FORWARD * 50.
 		a.state = Animal.FLEE

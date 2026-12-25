@@ -23,23 +23,23 @@ Look beneath the fig trees on the approach to the lily pond. The red and gold cl
 | Forest buffalo, bongo, okapi | Grazing for buffalo, mixed shoots and broad leaves for bongo, predominantly raised browse for okapi |
 | Blue duiker, water chevrotain | Fallen figs, palm and *Musanga* fruit, berries and shoots. Blue duikers also take fungi. Chevrotains favour humid margins |
 | Sitatunga, giant forest hog | Wet sedges and shoots for sitatunga. Grass, shoots, roots and taller leaves for giant forest hogs |
-| African civet, servaline genet | Both investigate small tracks and ant galleries. Civets also feed directly on fruit |
-| Marsh mongoose, Alexander’s cusimanse | Mongoose favour wet banks. Cusimanses seek ant galleries and termites with some fruit. Both check small tracks |
-| African golden cat, leopard | Small mammal tracks for the cat. Hoofprints are a stronger cue for the leopard. They can feed on a cached rodent concealed under leaves. A live animal must be detected separately |
+| African civet, servaline genet | Both investigate small tracks and ant galleries and hunt small mammals. Civets also feed directly on fruit |
+| Marsh mongoose, Alexander’s cusimanse | Mongoose favour wet banks and pursue small rodents there. Cusimanses seek ant galleries and termites with some fruit. Both check small tracks |
+| African golden cat, leopard | Small mammal tracks for the cat. Hoofprints are a stronger cue for the leopard. They can feed on a cached rodent concealed under leaves. Both can stalk, catch and feed on suitable prey |
 | Giant pangolin | Termite colonies and ant galleries |
 | Forest elephant | Taller browse, fallen fruit, grasses and shoots |
 | Black-fronted duiker, bay duiker | Both use leafy plants and fallen fruit. The black-fronted duiker favours damp shoots. The bay duiker gives greater weight to forest fruit |
-| L’Hoest’s monkey, chimpanzee | Both seek figs, palm fruit, *Musanga* and berries. Monkeys also pick up seeds. Chimpanzees use shoots, leaves and termite colonies |
+| L’Hoest’s monkey, chimpanzee | Both seek figs, palm fruit, *Musanga* and berries. Monkeys also pick up seeds. Chimpanzees use shoots, leaves and termite colonies. Hungry adults sometimes join a short pursuit |
 
 ## How it works
 
-[Forage](../game/fauna/forage.gd) indexes actual stems and plants in 12 m squares as the forest streams. A tree’s position determines its fallen crop. Short terrain and obstacle checks place each cluster near the tree. [Original field models](../game/fauna/forage_art.gd) share ten instanced batches with the forest’s wood shader. They include three kinds of fruit, opening pods, mushrooms, termite nests, ant galleries two kinds of tracks and small food caches. Plants already in the forest provide the other visible feeding sites.
+[Forage](../game/fauna/forage.gd) indexes actual stems and plants in 12 m squares as the forest streams. A tree’s position determines its fallen crop. Short terrain and obstacle checks place each cluster near the tree. [Original field models](../game/fauna/forage_art.gd) share ten instanced batches with the forest’s wood shader. They include three kinds of fruit, opening pods, mushrooms, termite nests, ant galleries, two kinds of tracks and small food caches. Plants already in the forest provide the other visible feeding sites.
 
-[Diet](../game/fauna/diet.gd) returns up to eight nearby targets and checks the resource at the end of the muzzle. The score runs from zero to one. It combines species preference, reach, moisture and crop ripeness. Wet litter and tracks provide search cues worth at most 0.20. They cannot trigger a bite. Living residents never enter this food index. Predators use separate observations to investigate potential prey. Tracks are placed scenery, independent of the path taken by a particular animal.
+[Diet](../game/fauna/diet.gd) returns up to eight nearby targets and checks the resource at the end of the muzzle. The score runs from zero to one. It combines species preference, reach, moisture and crop ripeness. Wet litter and tracks provide search cues worth at most 0.20. They cannot trigger a bite. Living residents never enter this food index. A separate [hunting system](hunting.md) requires an actual sighting, a chase and contact before an animal can become a meal. Tracks are placed scenery, independent of the path taken by a particular animal.
 
 A ground mouthful temporarily exhausts the shared resource. A fruit cluster, split pod, small cache or group of mushrooms disappears. Browsed plants, ant-bearing wood and termite mounds remain standing while that food recovers. Recovery takes 22–130 seconds of simulation time, including time spent away from the patch. The forest calendar drives variation in ripeness. These times and score weights are gameplay estimates.
 
-The ground objects represent portions of food. Canopy availability is estimated from the kind of tree supporting a real branch. Fishing opportunities depend on river geometry, water depth and perch height. The simulation does not track individual fish, insects or every fruit in a crown. A predator investigating tracks or a living animal receives no meal from that action.
+The ground objects represent portions of food. Canopy availability is estimated from the kind of tree supporting a real branch. Fishing opportunities depend on river geometry, water depth and perch height. The simulation does not track individual fish, insects or every fruit in a crown. Predators only gain nutrition while eating. Tracks and failed attempts provide no food.
 
 ## Evidence and verification
 

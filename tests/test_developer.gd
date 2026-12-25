@@ -55,8 +55,11 @@ func run():
 		player.rotation.y = 0.
 		var result: String = dev.spawn(kind)
 		print(H.IDS[kind], "   ", result)
-		check(dev.count == 1, "Spawn " + H.IDS[kind])
-		if dev.count == 1:
+		var social: bool = dev.Party.SOCIAL.has(kind)
+		check(dev.count >= 2 if social else dev.count == 1, "Natural placement " + H.IDS[kind])
+		if dev.count > 0:
+			for member in world.wildlife.guests:
+				check(not member.young and (member.party != null) == social, "Adult/group choice")
 			var guest = world.wildlife.guests[0]
 			if kind == H.HOG:
 				check(dev._screening(player.camera.global_position, guest) == 0., "Hog hidden in plants")

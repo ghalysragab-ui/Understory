@@ -146,6 +146,7 @@ func clear_spawned():
 		animals.active.erase(guest)
 		guest.queue_free()
 	animals.guests.clear()
+	animals.clear_remains()
 
 
 func _room(at: Vector3, k: int) -> bool:
@@ -175,7 +176,37 @@ func _screening(eye: Vector3, animal: Animal) -> float:
 	return cover
 
 
-func spawn(kind: int) -> String:
+func spawn(kind: int, juvenile := false) -> String:
+	if Party.SOCIAL.has(kind):
+		return spawn_party(kind, juvenile)
+	return _place(kind, juvenile)
+
+
+func can_grow() -> bool:
+	for a in world.wildlife.guests:
+		if a.young:
+			return true
+	return false
+
+
+func grow_young() -> String:
+	if not enabled:
+		return ""
+	var changed := 0
+	var oldest := 0
+	for a in world.wildlife.guests:
+		if a.young:
+			a.grow(.25)
+			changed += 1
+			oldest = maxi(oldest, roundi(a.maturity * 100.))
+	if changed == 0:
+		return "Place young animals first"
+	if not can_grow():
+		return "Fully grown"
+	return "Oldest growing animal  ·  %d%%" % oldest
+
+
+func _place(kind: int, juvenile: bool) -> String:
 	if not enabled or kind < 0 or kind >= names.size():
 		return "Select a species"
 	if count >= LIMIT:
@@ -198,6 +229,7 @@ func spawn(kind: int) -> String:
 		var animal := Animal.new()
 		animals.add_child(animal)
 		animal.staged = true
+		animal.young = juvenile
 		if not animal.setup(world, kind, anchor, _random.randi(), 0):
 			animal.free()
 			continue
@@ -230,10 +262,13 @@ func spawn(kind: int) -> String:
 			player.rotation.y + _random.randf_range(1.85, 2.36) * (-1. if _random.randi() % 2 else 1.)
 		)
 		best._supply = best._suitability(best.position, -best.basis.z)
-	return "Spawned %s" % names[kind]
+	return (
+		"%s  ·  %s %s"
+		% [names[kind], "young" if juvenile else "adult", "female" if best.female else "male"]
+	)
 
 
-func spawn_party(kind: int) -> String:
+func spawn_party(kind: int, include_young := true) -> String:
 	if not enabled or not Party.SOCIAL.has(kind):
 		return "This species travels alone"
 	var minimum := int(Party.SOCIAL[kind].x)
@@ -241,7 +276,7 @@ func spawn_party(kind: int) -> String:
 		return "Clear spawned animals first"
 	var total := mini(LIMIT - count, Party.count(kind, _random, true))
 	var before := count
-	var result := spawn(kind)
+	var result := _place(kind, false)
 	if before == count:
 		return result
 	var animals = world.wildlife
@@ -253,7 +288,7 @@ func spawn_party(kind: int) -> String:
 			animals.add_child(a)
 			a.staged = true
 			a.group = members
-			a.young = i == total - 1 and total >= 3 and kind in Party.FAMILY
+			a.young = include_young and i == total - 1
 			if (
 				not a.setup(world, kind, guide.position, _random.randi(), i)
 				or not _room(a.position, kind)
@@ -266,7 +301,7 @@ func spawn_party(kind: int) -> String:
 				a._supply = a._suitability(a.position, -a.basis.z)
 			members.append(a)
 			break
-	if members.size() < minimum:
+	if members.size() < minimum or (include_young and not members[-1].young):
 		animals.guests.erase(guide)
 		animals.active.erase(guide)
 		for a in members:
@@ -277,4 +312,9 @@ func spawn_party(kind: int) -> String:
 		animals.guests.append(a)
 		animals.active.append(a)
 		animals.voices.track(a)
-	return "%s  ·  %s of %d" % [names[kind], Party.label(kind).to_lower(), members.size()]
+	var label := Party.label(kind)
+	var adults := members.size() - int(include_young)
+	var count_text := "%d adult%s" % [adults, "s" if adults > 1 else ""]
+	if include_young:
+		count_text += " + 1 young"
+	return "%s  ·  %s" % [label, count_text]

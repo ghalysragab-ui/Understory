@@ -1,5 +1,7 @@
 # Escape speeds in the Ituri walk
 
+A [pursuing hunter](hunting.md) moves slowly while stalking, then accelerates towards 97% of the species’ escape speed for a short, limited chase.
+
 The [player](../game/walker.gd) crouch-walks at **0.75 m/s**, walks at **1.65 m/s** and sprints at **6.30 m/s**. All 40 residents can outpace a walk in a clear burst. Twenty-six at nominal size can outpace a sprint. A mouse can still evade a faster runner by disappearing into nearby plants.
 
 ## How to read the table

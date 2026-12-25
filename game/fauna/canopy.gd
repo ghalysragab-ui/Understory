@@ -463,6 +463,8 @@ func _posture(t: float, idle: float, alert: float, flight: float) -> void:
 	_head.rotation.y *= 1. - watch
 	if _crest:
 		_crest.scale = Vector3(1. + traits.y * 0.12, 1. + traits.x * 0.09, 1. + traits.z * 0.08)
+		if juvenile:
+			_crest.scale *= Vector3(.741, .483, .67)
 		_crest.rotation.z = traits.z * 0.093 + sin(t * 5.1) * 0.044
 	match _species:
 		PEAFOWL:

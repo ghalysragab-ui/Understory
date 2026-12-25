@@ -1,6 +1,7 @@
 extends Node3D
 ## Original procedural rigs. Each articulated piece has one vertex-painted mesh.
 ## Instances of the same species reuse the baked meshes across the forest.
+const Appearance := preload("res://fauna/appearance.gd")
 const COAT := preload("res://fauna/coat.gdshader")
 var _material: ShaderMaterial
 static var _library := {}
@@ -34,10 +35,25 @@ class Piece:
 			var right := first + (i + 1) % sides
 			indices.append_array([left, right, right + sides, left, right + sides, left + sides])
 
-	func bake() -> ArrayMesh:
+	func bake(region: int) -> ArrayMesh:
 		var data := []
 		data.resize(Mesh.ARRAY_MAX)
 		data[Mesh.ARRAY_VERTEX] = points
+		if region > 0:
+			# Coordinates in the resting joint, shared by all instances. Stripes
+			# follow the skin through turns, branch sway and grooming.
+			var box := AABB(points[0], Vector3.ZERO)
+			for v in points:
+				box = box.expand(v)
+			var uv := PackedVector2Array()
+			var side := PackedVector2Array()
+			var span := box.size.max(Vector3.ONE * .00001)
+			for v in points:
+				var q: Vector3 = (v - box.position) / span
+				uv.append(Vector2(q.z, q.y))
+				side.append(Vector2(q.x, float(region)))
+			data[Mesh.ARRAY_TEX_UV] = uv
+			data[Mesh.ARRAY_TEX_UV2] = side
 		data[Mesh.ARRAY_NORMAL] = normals
 		data[Mesh.ARRAY_COLOR] = pigment
 		data[Mesh.ARRAY_INDEX] = indices
@@ -51,6 +67,7 @@ func prepare(id: String):
 	_key = id + "/young" if juvenile else id
 	build(id)
 	bake()
+	_material.set_shader_parameter("markings", Appearance.stage(self, id))
 
 
 # The social controller turns the same joint used for feeding and scanning.
@@ -109,7 +126,9 @@ func tube(p: MeshInstance3D, points: Array, widths: Array, color: Color, sides :
 	var piece: Piece = _draft[p]
 	var axis := Vector3.RIGHT
 	for j in points.size():
-		var dir: Vector3 = (points[mini(j + 1, points.size() - 1)] - points[maxi(0, j - 1)]).normalized()
+		var dir: Vector3 = (
+			(points[mini(j + 1, points.size() - 1)] - points[maxi(0, j - 1)]).normalized()
+		)
 		if absf(axis.dot(dir)) > 0.99:
 			axis = Vector3.UP if absf(dir.y) < 0.9 else Vector3.BACK
 		axis = axis.slide(dir).normalized()
@@ -149,15 +168,21 @@ func bake():
 		_material.shader = COAT
 	_material.set_shader_parameter("colouring", traits)
 	var meshes := []
+	var head := get_focus()
+	var wings: Array = get("_fold") if "_fold" in self else []
 	for node in _parts:
 		if _draft.has(node) and not _draft[node].points.is_empty():
-			node.mesh = _draft[node].bake()
+			var region := (
+				1 if node == _parts[0] else 2 if node == head else 3 if node in wings else 0
+			)
+			node.mesh = _draft[node].bake(region)
 		node.material_override = _material
 		meshes.append(node.mesh)
 	if not _key.is_empty():
 		_library[_key] = meshes
 	_draft.clear()
 	_parts.clear()
+
 
 # All joints on one animal share a coat and the same wind transform.
 func follow_branch(at: Vector3, flex: float):

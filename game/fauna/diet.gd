@@ -314,40 +314,58 @@ static func _bank_targets(world, kind: int, p: Vector3, radius: float, store: F,
 			_offer(ranked, at, value * (1. - .44 * d))
 
 
-static func prey(kind: int, candidate: int) -> bool:
-	match kind:
-		H.GENET, H.CIVET, H.MONGOOSE, H.CUSIMANSE:
-			return candidate in [H.SHREW, H.MOUSE, H.GRASS_MOUSE, H.RAT, H.WATER_RAT]
-		H.GOLDEN_CAT:
-			return (
-				candidate
-				in [
-					H.MOUSE,
-					H.GRASS_MOUSE,
-					H.RAT,
-					H.CANE_RAT,
-					H.SQUIRREL,
-					H.GUINEAFOWL,
-					H.PLUMED,
-					H.PEAFOWL,
-					H.BLUE_DUIKER
-				]
-			)
-		H.LEOPARD:
-			return (
-				candidate
-				in [
-					H.DUIKER,
-					H.BLUE_DUIKER,
-					H.BAY,
-					H.BLACK_FRONT,
-					H.YELLOW_BACK,
-					H.CHEVROTAIN,
-					H.LHOEST,
-					H.HOG,
-					H.SITATUNGA,
-					H.CANE_RAT,
-					H.PEAFOWL
-				]
-			)
-	return false
+# Relative interest at the same distance. Restrict oversized prey to
+# immature individuals, and leave canopy and fish feeding to their own systems.
+const PREY := {
+	H.LEOPARD:
+	{
+		H.DUIKER: 1.,
+		H.BAY: 1.,
+		H.BLACK_FRONT: .96,
+		H.CHEVROTAIN: .88,
+		H.BLUE_DUIKER: .76,
+		H.LHOEST: .58,
+		H.CANE_RAT: .48,
+		H.PEAFOWL: .26,
+		H.GUINEAFOWL: .23,
+		H.PLUMED: .23
+	},
+	H.GOLDEN_CAT:
+	{
+		H.RAT: 1.,
+		H.CANE_RAT: .96,
+		H.BLUE_DUIKER: .76,
+		H.GUINEAFOWL: .68,
+		H.PLUMED: .68,
+		H.PEAFOWL: .58,
+		H.MOUSE: .32,
+		H.GRASS_MOUSE: .32,
+		H.WATER_RAT: .28
+	},
+	H.GENET: {H.MOUSE: 1., H.GRASS_MOUSE: .93, H.WATER_RAT: .65, H.SHREW: .48},
+	H.CIVET: {H.RAT: .84, H.MOUSE: .77, H.GRASS_MOUSE: .77, H.WATER_RAT: .52, H.SHREW: .42},
+	H.MONGOOSE: {H.WATER_RAT: .92, H.MOUSE: .5, H.GRASS_MOUSE: .5, H.SHREW: .3}
+}
+const YOUNG_PREY := {
+	H.LEOPARD: {H.YELLOW_BACK: .7, H.HOG: .66, H.SITATUNGA: .62},
+	H.GOLDEN_CAT: {H.DUIKER: .53, H.BLACK_FRONT: .54, H.BAY: .5},
+	H.GENET: {H.RAT: .58},
+	H.CHIMP: {H.LHOEST: .62, H.BLUE_DUIKER: .48}
+}
+
+
+static func preference(kind: int, candidate: int, young := false) -> float:
+	if young and kind in YOUNG_PREY and candidate in YOUNG_PREY[kind]:
+		return YOUNG_PREY[kind][candidate]
+	if kind in PREY:
+		return PREY[kind].get(candidate, 0.)
+	return 0.
+
+
+static func prey(kind: int, candidate: int, young := false) -> bool:
+	return preference(kind, candidate, young) > 0.
+
+
+static func small_young(a) -> bool:
+	# A nearly grown calf presents much the same challenge as an adult.
+	return a.young and a.maturity < .5

@@ -15,6 +15,8 @@ var cycling := false
 # preset can cross midnight visually without skipping a date.
 const MONTH_LENGTHS := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 const MONTH_NAMES := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+# Elapsed calendar time from cycling alone, excluding lighting presets and date edits.
+var elapsed_days := 0.0
 var day := 0
 var year := 1
 var month := 1
@@ -69,6 +71,7 @@ func advance(delta: float) -> void:
     if delta <= 0.0:
         return
     if cycling:
+        elapsed_days += delta / DAY_SECONDS
         var total := hour + delta * 24.0 / DAY_SECONDS
         var crossed := floori((total + 1.0e-9) / 24.0)
         if crossed > 0:

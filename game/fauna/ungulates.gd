@@ -50,7 +50,7 @@ func build(id: String) -> void:
 			_proportions(0.73, 0.26)
 		BRUSH:
 			_porcupine()
-			_body.scale.z = 0.854
+			_body.scale.z = 0.877
 			_proportions(0.74, 0.17)
 
 
@@ -218,16 +218,17 @@ func _duiker() -> void:
 			0.039,
 			false
 		)
-		tube(
-			_face,
-			[
-				Vector3(side * 0.029, 0.044, -0.018),
-				Vector3(side * 0.033, 0.087, 0.006),
-				Vector3(side * 0.038, 0.111, 0.042)
-			],
-			[0.017, 0.011, 0.0014],
-			INK
-		)
+		if not juvenile:
+			tube(
+				_face,
+				[
+					Vector3(side * 0.029, 0.044, -0.018),
+					Vector3(side * 0.033, 0.087, 0.006),
+					Vector3(side * 0.038, 0.111, 0.042)
+				],
+				[0.017, 0.011, 0.0014],
+				INK
+			)
 		for i in 4:
 			var tip := Vector3(side * 0.009 * i, 0.088 - 0.004 * i, 0.012)
 			tri(

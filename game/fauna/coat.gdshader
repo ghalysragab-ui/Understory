@@ -3,12 +3,106 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "res://environment/paint.gdshaderinc"
 
 // All pieces of a resting animal move together with the wood underfoot.
+// Coat family, contrast, juvenile mix and a phase unique to the individual.
+uniform vec4 markings = vec4(0.0);
+uniform float pattern_shift = 0.;
 uniform vec3 colouring = vec3(0.0);
 uniform vec4 support = vec4(0.0);
 varying vec3 p;
 varying vec3 n;
 
+// Joint-local pigment. Simple curves and broken tips keep the painted
+// markings legible at close range, with a soft transition at a distance.
+vec3 pelt(vec3 base,vec2 uv,vec2 tag,float distance_to_eye) {
+	float family=markings.x;
+	float young=markings.z;
+	float phase=markings.w;
+	float cheek=tag.y;
+	float u=uv.x;
+	float h=uv.y;
+	float across=tag.x;
+	float light=min(base.r,min(base.g,base.b));
+	float shade_level=max(base.r,max(base.g,base.b));
+	float visible=1.0-smoothstep(6.,14.,distance_to_eye);
+	if (visible <= 0. && young < .5) return base;
+	float ink=1.-smoothstep(.64,.94,light);
+	float warm=sin(phase+u*7.3+across*2.);
+	float patch=0.;
+	float dab=0.;
+	float brightness=0.;
+	if (cheek > 1.5 && cheek < 2.5) {
+		// A forehead blaze or lighter cheek fur, preserving eye glints.
+		float stripe=abs(across-.5+.063*colouring.z+.044*sin(17.*u+phase));
+		float blaze=1.-smoothstep(.037,.127+.064*colouring.y,stripe);
+		float forehead=blaze*smoothstep(.6,.784,h)*(1.-smoothstep(.521,.805,u));
+		float chin=(1.-smoothstep(.19,.321+.087*colouring.z,h))*smoothstep(.06,.512,u);
+		dab=forehead*(.49+.39*colouring.x)+chin*(.294+.13*warm+.46*young);
+		brightness=.088*warm*forehead;
+	} else if (family < .5) {
+		// Short guard hairs above a variable side stripe.
+		float band=h-.443-.112*colouring.z-.058*sin(u*4.5+phase);
+		patch=1.-smoothstep(.023,.124,abs(band));
+		dab=patch*(.29+.14*warm)+.127*smoothstep(.21,.77,h)*smoothstep(.43,.89,sin(phase+u*77.+h*18.));
+		brightness=.1*warm-.18*smoothstep(.73,.94,h);
+	} else if (family < 1.5) {
+		// Wing bars and overlapping rows of pale-tipped coverts.
+		float row=floor(h*7.);
+		float quill=fract(u*8.5+h*1.7+.41*row+phase);
+		float lip=sin(h*18.3+u*3.5+phase);
+		float dot_center=fract(h*7.)-.497;
+		float fleck=length(vec2(quill-.5,dot_center*.91));
+		dab=(1.-smoothstep(.099,.214+.051*colouring.x,fleck))*(.67+.22*warm)*smoothstep(.26,.44,h);
+		brightness=.14*warm-.23*smoothstep(.32,.65,lip);
+	} else if (family < 4.5) {
+		// Vary the contour of the dorsal mantle and the size of the bib.
+		float edge=h-.778-.085*colouring.x-.075*warm-.018*cos(34.*u+phase);
+		patch=smoothstep(-.045,.053,edge);
+		dab=(1.-smoothstep(.13,.23,h))*(.593+.136*warm);
+		brightness=.092*warm-.262*patch+.129*(1.-patch);
+		if (family>2.5 && family<3.5) {
+			brightness+=.22*smoothstep(.41,.71,light)*sin(phase+u*34.);
+		}
+	} else if (family < 5.5 || family > 7.5) {
+		// Pigment varies within and between existing rosettes and spots.
+		float ring=sin(phase+u*37.+5.14*h)*sin(phase*.5+18.*h+2.*across);
+		float dark_mark=1.-smoothstep(.2,.43,shade_level);
+		dab=dark_mark*smoothstep(.13,.672,ring)*.78;
+		brightness=ring*(.17+.22*dark_mark)+.064*warm;
+	} else if (family < 6.5) {
+		// Varied weathering on scales or across the shoulders and flanks.
+		float mottling=sin(h*9.4+phase)*sin(u*7.3+across*7.7+phase)+.237*warm;
+		dab=smoothstep(.1,.63,mottling)*.38;
+		brightness=.127*warm-.154*smoothstep(.13,.86,-mottling);
+	} else {
+		// A narrow grizzled saddle under the primate's shoulder ruff.
+		float mantle=1.-smoothstep(.058,.228,abs(h-.71+.12*warm));
+		dab=mantle*(.214+.119*colouring.z+.046*sin(phase+h*69.+u*82.));
+		brightness=.18*warm;
+	}
+	vec3 wash=mix(vec3(.98,.73,.493),vec3(.68,.66,.739),smoothstep(4.7,7.,family));
+	float blend=ink*markings.y*visible;
+	vec3 colour=base*(1.+blend*brightness);
+	colour=mix(colour,wash,.442*blend*dab);
+	// Young plumage and hair have buff edges with less saturated ground
+	// colour. The jaw and upper face stay clear of the darkest pigments.
+	float juvenile_mix=ink*young*smoothstep(.09,.237,shade_level);
+	vec3 down=vec3(.71,.481,.293);
+	if(family>5.5 && family<7.5)down=vec3(.471,.347,.319);
+	return mix(colour,down,juvenile_mix*(.21+.1*warm)*markings.y);
+}
+
 void vertex(){
+	// Move painted spots and bars very slightly along the contour. The
+	// rosettes remain recognisable. Never move feet, pupils or teeth.
+	if (pattern_shift>0.) {
+		bool pale=UV2.y==1. && markings.x==3. && COLOR.g>.63;
+		bool spots=UV2.y==1. && markings.x>=5. && max(COLOR.r,COLOR.b)<.211;
+		bool coverts=UV2.y==3. && COLOR.b>.64;
+		if (pale||spots||coverts) {
+			float bend=sin(markings.w+UV.x*27.+UV.y*(6.+colouring.x));
+			VERTEX.z+=pattern_shift*bend;
+		}
+	}
 	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (support.w > 0.0) {
 		float effort = 1.0 - (1.0 - detail) * smoothstep(9.0, 36.0, length(support.xyz - walker));
@@ -22,7 +116,7 @@ void vertex(){
 	float bright = max(COLOR.r, max(COLOR.g, COLOR.b));
 	float pigment = smoothstep(0.025, 0.17, bright) * (1.0 - smoothstep(0.52, 0.9, dark));
 	vec3 tone = vec3(0.093, 0.009, -0.075) * colouring.x + vec3(0.116 * colouring.y);
-	COLOR.rgb *= vec3(1.0) + tone * pigment;
+	COLOR.rgb *= vec3(1.0) + tone * pigment * markings.y;
 	n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
@@ -33,7 +127,11 @@ void fragment() {
 	float facing = dot(normal, vec3(0.53, 0.78, -0.32));
 	float edge = abs(dot(normalize(normal), normalize(walker-p)));
 	float value = 0.58 + 0.19*smoothstep(-0.35,-0.28,facing) + 0.24*smoothstep(0.15,0.22,facing);
-	vec3 c = COLOR.rgb*value;
+	vec3 pigment=COLOR.rgb;
+	if (UV2.y > 0.5) {
+		pigment=pelt(pigment,UV,UV2,length(walker-p));
+	}
+	vec3 c = pigment*value;
 	// Cool sky on the shoulder, narrow sunset highlights, indigo contours.
 	c += vec3(0.026,0.069,0.106)*smoothstep(0.41,0.91,normal.y);
 	c += (1.0-smoothstep(0.18,0.48,edge))*smoothstep(0.14,0.32,dot(normal,solar))

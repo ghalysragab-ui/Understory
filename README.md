@@ -19,7 +19,9 @@ Forty [forest residents](docs/WILDLIFE.md) now forage, rest and react to the wal
 
 ![Bongo herd in a clearing](docs/screens/herd.jpg)
 
-[Herds, flocks and troops](docs/parties.md) travel together, leave room to feed and check back for stragglers. A hungry leopard can follow a duiker it spots. Look under fruiting trees for fallen figs or palm fruit.
+[Herds, flocks and troops](docs/parties.md) travel together, leave room to feed and check back for stragglers. A hungry leopard can [stalk, chase and catch a duiker](docs/hunting.md). A quick turn into cover gives the duiker a chance to escape. Look under fruiting trees for fallen figs or palm fruit.
+
+[Compare adults and young](docs/screens/growth.jpg) and see [how a chimpanzee learns](docs/life.md) from its troop. All 40 species grow and carry stable individual markings. Wild animals remember the paths they followed and [check for obstacles](docs/navigation.md) before the next move.
 
 [See the ten newest species in the forest](docs/screens/fourth-wildlife.jpg) or [compare individuals of the same species](docs/screens/individuals.jpg). Watch a hog tuck its legs to clear a root. A mouse may go around the same obstacle.
 
@@ -38,7 +40,7 @@ Low roots and rocks are automatic steps. Approach taller ones upright and use Sp
 
 ## Developer mode
 
-Press **I** and click **Enable developer mode**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 40 animals and click **Spawn**. Try **Herd** for bongos on page 4 or **Troop** for chimpanzees on page 8. Press **I** to return to the forest. **F** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
+Press **I** and click **Enable developer mode**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 40 animals and click **Adult** or **Young** for a solitary species. For a group, try **Family** with bongos on page 4 or chimpanzees on page 8. Use **Grow young +25%** to see the changes as they mature. Press **I** to return to the forest. **F** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
 
 [View the controls](docs/screens/developer.png). **Disable** lands you, restores automatic temperature and clears all the animals you placed. The clock keeps your selection. Press **T** to restart the day cycle if you left it on hold.
 

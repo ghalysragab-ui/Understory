@@ -113,7 +113,7 @@ func _gain(animal: Animal, eye: Vector3, alarm: bool) -> float:
 
 func _cue(caller: Caller, eye: Vector3):
 	var animal := caller.animal
-	if not is_instance_valid(animal) or not animal.is_visible_in_tree():
+	if not is_instance_valid(animal) or animal.dead or not animal.is_visible_in_tree():
 		return
 	var alarm := animal.state in [Animal.WATCH, Animal.FLEE]
 	var quiet_state := Animal.REST if animal.kind in FEEDING else Animal.FORAGE
@@ -174,6 +174,7 @@ func _follow(voice: Voice, eye: Vector3, delta: float):
 	var animal := voice.animal
 	if (
 		not is_instance_valid(animal)
+		or animal.dead
 		or not animal.is_visible_in_tree()
 		or (voice.started and not voice.playing)
 	):

@@ -1,45 +1,55 @@
 extends RefCounted
 ## A local travelling party. Members still choose their own footing and food.
 ## One route record per party, no dedicated nodes or global follower updates.
+const Council := preload("res://fauna/council.gd")
+var council: Council
 const H := preload("res://fauna/habitats.gd")
-# Min / max companions including the leader, spacing in metres, chance
-# of meeting a group rather than one solitary individual at this site.
+# Minimum, maximum and preferred separation in metres. Social species
+# always arrive with companions. Solitary adults never roll a party.
 const SOCIAL := {
-	H.BONGO: Vector4(3, 5, 2.3, 1.),
-	H.BUFFALO: Vector4(3, 5, 2.55, 1.),
-	H.ELEPHANT: Vector4(2, 4, 4.15, 1.),
-	H.SITATUNGA: Vector4(2, 3, 2.1, 0.78),
-	H.HOG: Vector4(3, 5, 1.55, 1.),
-	H.GIANT_HOG: Vector4(3, 4, 2.15, 1.),
-	H.BLUE_DUIKER: Vector4(2, 2, 1.35, 0.78),
-	H.BLACK_FRONT: Vector4(2, 2, 1.6, 0.37),
-	H.DUIKER: Vector4(2, 2, 1.54, 0.28),
-	H.GUINEAFOWL: Vector4(3, 6, 0.92, 1.),
-	H.PLUMED: Vector4(3, 6, 0.9, 1.),
-	H.PEAFOWL: Vector4(2, 3, 1.3, 0.83),
-	H.IBIS: Vector4(2, 3, 1.7, 0.71),
-	H.OLIVE_IBIS: Vector4(2, 2, 1.5, 0.66),
-	H.HORNBILL: Vector4(2, 2, 5., 0.68),
-	H.BLACK_CASQUE: Vector4(2, 2, 5., 0.82),
-	H.TURACO: Vector4(2, 3, 4.3, 0.86),
-	H.LHOEST: Vector4(3, 5, 1.65, 1.),
-	H.CHIMP: Vector4(2, 4, 2.35, 1.),
-	H.CUSIMANSE: Vector4(3, 5, 0.91, 1.),
-	H.CANE_RAT: Vector4(2, 3, 1.05, 0.51)
+	H.BONGO: Vector3(3, 5, 2.3),
+	H.BUFFALO: Vector3(3, 5, 2.55),
+	H.ELEPHANT: Vector3(3, 4, 4.15),
+	H.HOG: Vector3(3, 5, 1.55),
+	H.GIANT_HOG: Vector3(3, 4, 2.15),
+	H.BLUE_DUIKER: Vector3(2, 2, 1.35),
+	H.GUINEAFOWL: Vector3(3, 6, 0.92),
+	H.PLUMED: Vector3(3, 6, 0.9),
+	H.PEAFOWL: Vector3(2, 3, 1.3),
+	H.IBIS: Vector3(2, 3, 1.7),
+	H.OLIVE_IBIS: Vector3(2, 2, 1.5),
+	H.HORNBILL: Vector3(2, 2, 5.),
+	H.BLACK_CASQUE: Vector3(2, 2, 5.),
+	H.TURACO: Vector3(2, 3, 4.3),
+	H.LHOEST: Vector3(3, 5, 1.65),
+	H.CHIMP: Vector3(3, 5, 2.30),
+	H.CUSIMANSE: Vector3(3, 5, 0.91),
+	H.CANE_RAT: Vector3(2, 3, 1.05)
 }
-const FAMILY := [H.ELEPHANT, H.BONGO, H.BUFFALO, H.SITATUNGA, H.HOG, H.GIANT_HOG, H.CHIMP, H.LHOEST]
+const FAMILY := [
+	H.ELEPHANT,
+	H.BONGO,
+	H.BUFFALO,
+	H.HOG,
+	H.GIANT_HOG,
+	H.CHIMP,
+	H.LHOEST,
+	H.CUSIMANSE,
+	H.GUINEAFOWL,
+	H.PLUMED,
+	H.PEAFOWL,
+	H.CANE_RAT
+]
 var spacing: float
 var trail := PackedVector3Array()
 var members: Array
 var heading := Vector3.FORWARD
 
 
-static func count(kind: int, rng: RandomNumberGenerator, requested := false) -> int:
+static func count(kind: int, rng: RandomNumberGenerator, _requested := false) -> int:
 	if not SOCIAL.has(kind):
 		return 1
-	var spec: Vector4 = SOCIAL[kind]
-	if not requested and rng.randf() > spec.w:
-		return 1
+	var spec: Vector3 = SOCIAL[kind]
 	return rng.randi_range(int(spec.x), int(spec.y))
 
 
@@ -57,21 +67,56 @@ static func label(kind: int) -> String:
 	return "Herd"
 
 
-func start(animals: Array):
+func start(animals: Array, knowledge: Council = null):
 	members = animals
 	var guide = members[0]
 	spacing = SOCIAL[guide.kind].z
+	if guide.kind == H.CHIMP:
+		council = knowledge if knowledge else Council.new()
+	if members.size() >= 2 and guide.life and members[1].life and not guide.life.assigned:
+		# Families have an adult female to accompany the young.
+		# Elephant family groups keep daughters and mothers together.
+		if members[-1].young or guide.kind == H.ELEPHANT:
+			guide.life.female = true
+			guide.female = true
+		if not members[1].young:
+			members[1].female = true if guide.kind == H.ELEPHANT else not guide.female
+			members[1].life.female = members[1].female
 	heading = -guide.basis.z
 	trail.append(guide.position)
 	for i in members.size():
 		var a = members[i]
+		if a.life:
+			a.life.assigned = true
 		a.party = self
 		a.group = members
 		a.rank_in_party = i
+		if council:
+			a.feeding_started.connect(council.feeding.bind(a))
 		a.leader = guide if i > 0 else null
 		# Stagger departures. A family still looks up and moves together.
 		if i > 0:
 			a._wait = guide._wait + i * 0.22 + a._rng.randf_range(0.04, 0.73)
+
+
+# Removal can occur during a group warning. Preserve each survivor's
+# state and timers, and transfer the lead before the next decision.
+func lose(victim):
+	members.erase(victim)
+	victim.leader = null
+	victim.party = null
+	victim.group = []
+	if members.is_empty():
+		return
+	if victim.rank_in_party == 0:
+		trail.clear()
+		trail.append(members[0].position)
+	for i in members.size():
+		var a = members[i]
+		a.rank_in_party = i
+		a.leader = members[0] if i > 0 else null
+		if members.size() == 1:
+			a.party = null
 
 
 # Remember the bend around a buttress rather than cutting a straight
@@ -90,7 +135,12 @@ func lookout(a) -> bool:
 	if members.size() < 3 or a.branches:
 		return false
 	# At a feeding stop one adult at a time checks the edge of the party.
-	var adults := members.size() - int(members[-1].young)
+	var adults := 0
+	for m in members:
+		if not m.young:
+			adults += 1
+	if a.young or adults < 1:
+		return false
 	var phase: float = members[0]._age / 4.4
 	return floori(phase) % adults == a.rank_in_party and fmod(phase, 1.) < 0.57
 
@@ -118,6 +168,8 @@ func straggler() -> Vector3:
 	for i in range(1, members.size()):
 		var m = members[i]
 		var d := at.distance_to(m.position)
+		if council and m.young and d > spacing * 1.53:
+			return m.position
 		if d > far:
 			far = d
 			point = m.position
@@ -126,7 +178,7 @@ func straggler() -> Vector3:
 
 func rally(a) -> Vector3:
 	var guide = members[0]
-	var close := spacing * (0.83 if a.young else 1.)
+	var close := spacing * ((0.59 if council else 0.83) if a.young else 1.)
 	var gap: float = a.position.distance_to(guide.position)
 	if gap > 2.2 * spacing and trail.size() > 2:
 		var nearest := INF

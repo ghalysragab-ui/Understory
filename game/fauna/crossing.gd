@@ -92,7 +92,9 @@ func _safe(animal, line: Vector3, radius: float, pad: float) -> bool:
 	var ankle := Vector3.UP * pad
 	for i in samples:
 		var next := point(float(i + 1) / samples)
-		if animal._blocked(next) or animal._occluded(at + head, next + head):
+		# Sweep between samples too. A thin crossbar can sit entirely
+		# between two otherwise clear body positions on the arc.
+		if animal._blocked(next, at) or animal._occluded(at + head, next + head):
 			return false
 		for offset in [ankle, ankle + side, ankle - side]:
 			if animal._occluded(at + offset, next + offset):

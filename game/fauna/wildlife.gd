@@ -2,6 +2,7 @@ extends Node3D
 ## Home sites stay put for a whole calendar day, including trips away and back.
 ## Only nearby residents need a rig. Streaming is independent of the sight test.
 const H := preload("res://fauna/habitats.gd")
+const Life := preload("res://fauna/life.gd")
 const Animal := preload("res://fauna/animal.gd")
 const Party := preload("res://fauna/party.gd")
 const Forage := preload("res://fauna/forage.gd")
@@ -24,11 +25,14 @@ const CELL := 100.
 const Country := preload("res://forest/country.gd")
 var active: Array[Animal] = []
 var guests: Array[Animal] = []
+var remains: Dictionary[Animal,float] = {}
+var _homes: Dictionary[Animal,Site] = {}
 var _last_pos := Vector3.INF
 var _last_day := -1
 var _step := 0.0
 var _trail: Array[Vector4] = []
 var _scent_time := 0.0
+var _resident_check := 0.
 
 
 class Site:
@@ -39,7 +43,9 @@ class Site:
 	var residents: Array[Animal] = []
 	var remembered := PackedVector3Array()
 	var last_seen := -1
-	var saved_meals: Array[Dictionary] = []
+	var family: Array[Life] = []
+	var snapshots := {}
+	var knowledge: Party.Council
 
 
 func setup(world):
@@ -171,57 +177,151 @@ func _candidate(random: RandomNumberGenerator, index: int, bank: bool, kind: int
 	return (p - Vector2(0.5, 0.5)) * 384.
 
 
+# Draw a site's identities just once per walk. Later dates can affect
+# occupancy, but cannot change sex, reverse growth or revive eaten animals.
+func _family(site: Site, rng: RandomNumberGenerator):
+	var flock := Party.count(site.kind, rng)
+	for member in flock:
+		var id := rng.randi()
+		var age := 1.
+		if member == flock - 1 and flock >= 3 and site.kind in Party.FAMILY:
+			age = 0.08 + 0.42 * float(id % 101) / 100.
+		elif flock == 1 and id % 6 == 0:
+			# Independently travelling subadults, never unattended newborns.
+			age = 0.6 + 0.29 * float(id % 83) / 82.
+		elif (
+			member == flock - 1 and flock >= 2
+			and (site.kind in H.BIRDS or site.kind == H.BLUE_DUIKER)
+			and id % 4 == 1
+		):
+			age = .36
+		site.family.append(Life.new(id, age, Life.now(forest)))
+
+
 func _settle(site: Site, day: int):
 	for animal in site.residents:
 		active.erase(animal)
+		_homes.erase(animal)
 		animal.queue_free()
 	site.residents.clear()
 	site.day = day
 	if not H.occupied(site.kind, site.index, day, population_seed):
 		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = population_seed + 72431 + day * 10009 + site.kind * 1607 + site.index * 59
-	var flock := Party.count(site.kind, rng)
-	var returning := site.last_seen == day and not site.remembered.is_empty()
-	if returning:
-		flock = site.remembered.size()
-	for member in flock:
+	if site.family.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = population_seed + 72431 + day * 10009 + site.kind * 1607 + site.index * 59
+		_family(site, rng)
+	var returning := site.last_seen == day and not site.snapshots.is_empty()
+	for member in site.family:
+		if member.lost:
+			continue
+		if returning and not site.snapshots.has(member):
+			continue
 		var animal := Animal.new()
 		add_child(animal)
 		animal.group = site.residents
-		animal.young = member == flock - 1 and flock >= 3 and site.kind in Party.FAMILY
+		animal.life = member
 		var destination: Vector3 = site.anchor if site.residents.is_empty() else site.residents[0].position
+		var saved: Dictionary = site.snapshots.get(member, {})
 		if returning:
-			destination = site.remembered[member]
-		var individual := rng.randi()
-		if returning:
-			var data := site.saved_meals[member]
-			individual = data.individual
-			animal.young = data.young
-		if not animal.setup(forest, site.kind, destination, individual, member):
+			destination = saved.location
+		if not animal.setup(forest, site.kind, destination, member.individual, site.residents.size()):
 			animal.queue_free()
 			continue
-		if returning and not animal.branches:
-			if animal._acceptable(destination) and not animal._blocked(destination):
-				animal.position = destination
-				animal.home = site.saved_meals[member].home
-				animal.rotation.y = site.saved_meals[member].yaw
-				animal._target = destination
+		if (
+			returning
+			and not animal.branches
+			and animal._acceptable(destination)
+			and not animal._blocked(destination)
+		):
+			animal.position = destination
+			animal.home = saved.home
+			animal.rotation.y = saved.yaw
+			animal._target = destination
 		if day == 0 and Vector2(animal.position.x, animal.position.z - 31.).length() < 12.:
 			animal.queue_free()
 			continue
-		if returning and member < site.saved_meals.size():
-			animal.mind.restore(site.saved_meals[member], animal)
+		if returning:
+			animal.mind.restore(saved, animal)
 		site.residents.append(animal)
-	if flock > 1 and site.residents.size() < 2:
-		# A narrow ledge with space for one body cannot host a herd.
+	# Do not strand a solitary individual from a failed group placement.
+	if Party.SOCIAL.has(site.kind) and site.residents.size() < 2:
 		for lone in site.residents:
 			lone.queue_free()
 		site.residents.clear()
 	if site.residents.size() > 1:
-		Party.new().start(site.residents)
+		var party := Party.new()
+		party.start(site.residents, site.knowledge)
+		site.knowledge = party.council
 	for animal in site.residents:
+		_homes[animal] = site
 		voices.track(animal)
+
+
+# The hunter has already checked range, line of sight and odds. A capture
+# atomically releases the prey from every live list before a second hunter
+# can claim it. The brief feeding pose uses the same model and markings.
+func capture(predator: Animal, prey: Animal) -> bool:
+	if not is_instance_valid(prey) or not is_instance_valid(predator) or prey == predator:
+		return false
+	if prey.dead or predator.dead or prey not in active or predator not in active:
+		return false
+	if prey.staged and "inventory" in forest and forest.inventory.visible:
+		return false
+	prey.dead = true
+	if prey.life:
+		prey.life.lost = true
+	active.erase(prey)
+	_companions.erase(prey)
+	guests.erase(prey)
+	if prey.party:
+		prey.party.lose(prey)
+	if _homes.has(prey):
+		var site := _homes[prey]
+		site.residents.erase(prey)
+		site.snapshots.erase(prey.life)
+		_homes.erase(prey)
+	remains[prey] = 0.
+	prey.speed = 0.
+	prey._feeding = 0.
+	prey._hop = null
+	prey._arc = 0.
+	prey.rig.jump_phase = -1.
+	prey.rig.appetite = 0.
+	prey.rig.animate(prey._age, prey._phase, 0., 0., 0.)
+	prey.position = prey._floor(prey.position)
+	return true
+
+
+func clear_remains(staged_only := true):
+	for body in remains.keys():
+		if not staged_only or body.staged:
+			remains.erase(body)
+			body.queue_free()
+
+
+func _feeding_sites(dt: float):
+	if remains.is_empty():
+		return
+	for body: Animal in remains.keys():
+		var age := remains[body] + dt
+		if age >= 10.7:
+			remains.erase(body)
+			body.queue_free()
+			continue
+		remains[body] = age
+		var roll := smoothstep(0., 0.38, age) * 1.5
+		var chest: float = H.HEIGHT[body.kind] * body.size * 0.64
+		body.rig.rotation.z = roll
+		# Roll about the chest, keeping the flank in contact with the floor.
+		var flank: float = H.WIDTH[body.kind] * body.size * 0.72
+		body.rig.position = Vector3(sin(roll) * chest, sin(roll) * flank, 0.)
+		if age > 10.:
+			var fade := 1. - smoothstep(10., 10.7, age)
+			body.rig.position *= fade
+			body.rig.scale = body._rest_scale * body.size * fade
+			if body._shade:
+				body._shade.scale = Vector3.ONE * fade
 
 
 # Only a large animal remains readable through many metres of undergrowth.
@@ -278,11 +378,14 @@ func _stream(eye: Vector3, day: int):
 		var reach := _range(site.kind, eye)
 		if distance > reach + 13.:
 			site.remembered.clear()
-			site.saved_meals.clear()
+			site.snapshots.clear()
 			site.last_seen = site.day
 			for animal in site.residents:
 				site.remembered.append(animal._floor(animal.position))
-				site.saved_meals.append(animal.mind.save(animal))
+				var snapshot := animal.mind.save(animal)
+				snapshot.location = site.remembered[-1]
+				site.snapshots[animal.life] = snapshot
+				_homes.erase(animal)
 				animal.queue_free()
 			if day == site.day and not site.remembered.is_empty():
 				var saved := site.remembered[0]
@@ -333,11 +436,15 @@ func _physics_process(delta: float):
 		return
 	var dt := _step
 	_step = 0.0
+	_feeding_sites(dt)
 	var player = forest.player
 	var pos: Vector3 = player.position
 	var day: int = forest.clock.day
-	if _last_day != day or pos.distance_squared_to(_last_pos) > 4.0:
+	# A pursuit can leave the active area even if the observer stands still.
+	_resident_check -= dt
+	if _resident_check <= 0. or _last_day != day or pos.distance_squared_to(_last_pos) > 4.0:
 		_stream(pos, day)
+		_resident_check = 3.
 	_scent_time -= dt
 	if player.flying:
 		_trail.clear()
@@ -362,7 +469,10 @@ func _physics_process(delta: float):
 		if animal.accumulated >= 0.24:
 			animal.tick(animal.accumulated, Vector3(1000, 1000, 1000), 0., light, _trail)
 			animal.accumulated = 0.
-	for animal in active:
+	# Captures can remove a neighbour during tick. Do not skip its successor.
+	for animal: Animal in active.duplicate():
+		if animal.dead:
+			continue
 		if animal.staged and forest.inventory.visible:
 			continue
 		# Distant residents still move, but need fewer animation updates.

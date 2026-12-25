@@ -14,13 +14,17 @@ These are close-ups of the game models in Godot. The camera moves closer for the
 
 ## Movement and appearance
 
+[Compare the real dimensions used by the models](appearance.md), see [how juveniles grow](life.md) and read how the animals [find a route past low limbs](navigation.md).
+
+![An adult leopard pursuing a bay duiker in the forest](screens/pursuit.jpg)
+
 ![Pairs of red river hogs, great blue turacos and striped grass mice rendered in Godot](screens/individuals.jpg)
 
 Each pair shares a camera and lighting setup. These are staged poses from the game. A separate seed controls each individual's colouring and small features such as crest, ears and tail, so appearance changes leave habitat rolls alone. Watch the feet, folded wings and head as animals move from feeding to alertness.
 
 Ground animals check the height of a root, space overhead and room to land. They may take a detour, especially when a leap would use most of their reach. Shorter legs can clear small sticks. Hooves tuck under the body on bigger jumps. The species limits are tuned for this forest. Perching birds still fly between limbs and the squirrel leaps between branches.
 
-To compare animals, open **I → Enable developer mode**. Choose a species on one of eight pages, click **Spawn** or the adjacent [group button](parties.md), then close with **I**. Flight lets you watch without causing a disturbance. New arrivals pause while the pack is open. They use the regular behaviours when you return. The tool looks for clear ground or a suitable branch and turns the camera towards the animal. Try a different view if placement fails. Bank species may be placed on dry ground for inspection.
+To compare animals, open **I → Enable developer mode**. Choose a species on one of eight pages, choose **Adult** or **Young** for solitary animals and **Adults** or **Family** for [groups](parties.md), then close with **I**. Flight lets you watch without causing a disturbance. New arrivals pause while the pack is open. They use the regular behaviours when you return. The tool looks for clear ground or a suitable branch and turns the camera towards the animal. Try a different view if placement fails. Bank species may be placed on dry ground for inspection.
 
 There is room for 24 developer placements at once. **Clear** removes only these animals. Natural site rates are unchanged.
 
@@ -32,7 +36,7 @@ Viewing ranges vary from 29 m for the smallest residents to 58 m for large anima
 
 Sprinting carries a footstep farther. At the same point on the same surface, crouching applies 0.22 times the walking gain and sprinting applies 2.25 times. Rain, wind, obstructions and temperament affect detection. See the [speed comparison](speeds.md) for estimated bursts relative to a player on foot.
 
-The rates below describe the **chance that one suitable site is occupied for a game day**. A site may be empty, have no safe space, or have a resident hidden in the undergrowth. Twenty-one species can form [travelling groups](parties.md).
+The rates below describe the **chance that one suitable site is occupied for a game day**. A site may be empty, have no safe space, or have a resident hidden in the undergrowth. Eighteen species start in [travelling groups](parties.md).
 
 | Species | Site rate | More active | Behaviour |
 |---|---:|---|---|
@@ -70,7 +74,7 @@ The rates below describe the **chance that one suitable site is occupied for a g
 | Olive ibis | 33% | Twilight | Probes wet ground near a companion |
 | Greater cane rat | 41% | Night | Seeks grass and sedges at humid margins |
 | Alexander’s cusimanse | 27% | Day | Searches deadwood in close groups |
-| Black-fronted duiker | 25% | Day | Seeks shoots near marshes, alone or in pairs |
+| Black-fronted duiker | 25% | Day | Seeks shoots near marshes on its own |
 | Bay duiker | 21% | Night | Searches for fruit alone and watches for leopards |
 | Black-casqued hornbill | 23% | Day | Chooses fruiting limbs and favours palms |
 | L’Hoest’s monkey | 17% | Day | Forages with a troop and picks up seeds and fruit |
@@ -88,7 +92,7 @@ The [catalogue](../future/wildlife/Understory-Wildlife.json) contains appearance
 - A hornbill, turaco or fishing owl samples new points along branches of nearby trees at each departure. It weighs food, flight distance, recent trees and danger. Flight checks cover the chest and spreading wings. A squirrel can run along wood or leap a short gap. None has a fixed list of landing positions.
 - [Food preferences](diets.md) depend on the actual plants, crowns, litter, soil and shoreline. A hungry animal gives more weight to food. It remembers recent meals and avoids searching the same spot immediately. A poor patch can prompt exploration without a feeding animation.
 - A resident pauses in shelter and watches the last known direction of danger. After a quiet interval it may backtrack in short stages, pausing to scan. If the route still seems dangerous it can settle at the refuge. Canopy birds resume from their new tree. If you approach again it can retreat a second time. A blocked animal may hold its ground. Groups can warn one another, separate, then regroup.
-- These are observation models. There are no prompts, objectives, hunting or rewards. The source catalogue and its permissions are unchanged.
+- The player observes. [Hungry predators](hunting.md) can chase and feed on other animals. The source catalogue and its permissions are unchanged.
 
 See the [small mammal](small.md), [large mammal and porcupine](ungulates.md) and [bird](birds.md) notes for measurements, provisional dimensions and animation references. [Habitats and rates](../game/fauna/habitats.gd) are separate from [movement and sensing](../game/fauna/animal.gd).
 

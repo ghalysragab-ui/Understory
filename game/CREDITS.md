@@ -2,7 +2,7 @@
 
 Open project.godot with Godot 4.7.2 stable and press F5. Click for mouse look and sound. Use WASD, Shift to sprint, C to crouch, Space to jump and R to return. Esc releases the pointer. I opens or closes the inventory. Move the trail map by dragging or with the arrow keys and Enter. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep and M for mute.
 
-With inventory open, click Enable developer mode or use F2. Adjust the month, hour and temperature or choose one of 40 species and spawn an individual or a travelling group. Close with I. Use F to fly or land, WASD to move, Shift for speed, Space to rise and C to descend. Disabling developer mode lands you and clears the animals you spawned.
+With inventory open, click Enable developer mode or use F2. Adjust the month, hour and temperature or choose one of 40 species. The Family or Young button includes a youngster. Grow young advances the animals you placed by 25% of their growth span. Close with I. Use F to fly or land, WASD to move, Shift for speed, Space to rise and C to descend. Disabling developer mode lands you and clears the animals you spawned.
 
 All runtime geometry, materials and shaders are original to this project, including the articulated walker in forest field gear, map, wind strokes and water reflections. The trees, ferns, broad leaves, roots, seeds, fallen leaves, stone shapes, lantern and boards are built in GDScript. The supplied River, Habitats and Plants illustrations guided the design. They are not included in the runtime.
 
@@ -26,7 +26,7 @@ Powered by [Godot Engine](https://godotengine.org/license/) under the MIT licens
 
 ## Wildlife
 
-All forty species use original procedural geometry, vertex colours and articulated animation. The catalogue supplied the species names, markings, habitat and behaviour cues. Body proportions draw on [PanTHERIA](https://doi.org/10.1890/08-1494.1), [AVONET](https://doi.org/10.1111/ele.13898) and Walker’s Mammals of the World (Nowak, 1999). Some dimensions are estimates. Individual variation, movement and occurrence rates are design choices. There are no imported animal models or wildlife sound loops.
+All forty species use original procedural geometry, vertex colours and articulated animation. The catalogue supplied the species names, markings, habitat and behaviour cues. Body proportions draw on [PanTHERIA](https://doi.org/10.1890/08-1494.1), [AVONET](https://doi.org/10.1111/ele.13898) and Walker’s Mammals of the World (Nowak, 1999). Some dimensions are estimates. Individual markings, juvenile proportions, growth time, movement, hunting probabilities and occurrence rates are design choices. There are no imported animal models or wildlife sound loops.
 
 
 ### Animal sounds

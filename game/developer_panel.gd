@@ -4,7 +4,21 @@ extends RefCounted
 
 const Party := preload("res://fauna/party.gd")
 enum {
-	FLIGHT, TIME, CLOCK, TEMPERATURE, AUTO, MONTH, SPECIES, PAGE, SPAWN, GROUP, CLEAR, BACK, PLAY, DISABLE
+	FLIGHT,
+	TIME,
+	CLOCK,
+	TEMPERATURE,
+	AUTO,
+	MONTH,
+	SPECIES,
+	PAGE,
+	SPAWN,
+	GROUP,
+	CLEAR,
+	BACK,
+	PLAY,
+	DISABLE,
+	GROW
 }
 const BOX := [
 	Rect2(253, 94, 107, 36),  # Flight switch
@@ -20,7 +34,8 @@ const BOX := [
 	Rect2(618, 333, 114, 39),
 	Rect2(36, 429, 137, 36),
 	Rect2(589, 429, 143, 36),
-	Rect2(554, 12, 116, 36)
+	Rect2(554, 12, 116, 36),
+	Rect2(272, 429, 224, 36)
 ]
 const MONTHS := [
 	"January",
@@ -109,7 +124,9 @@ func _activate(id: int) -> void:
 		SPAWN, SPECIES:
 			status = _dev.spawn(kind)
 		GROUP:
-			status = _dev.spawn_party(kind)
+			status = _dev.spawn(kind, true)
+		GROW:
+			status = _dev.grow_young()
 		CLEAR:
 			if _dev.count:
 				_dev.clear_spawned()
@@ -206,7 +223,7 @@ func _button(id: int, title: String, primary := false) -> void:
 	var hot := box.has_point(_ui._pointer)
 	var fill := Color("184640") if primary else Color("143546")
 	var line := Color("599981") if primary else Color("406572")
-	var disabled: bool = (id == CLEAR and _dev.count == 0) or (id == GROUP and not Party.SOCIAL.has(kind))
+	var disabled: bool = (id == CLEAR and _dev.count == 0) or (id == GROW and not _dev.can_grow())
 	if hot and not disabled:
 		fill = fill.lightened(0.08)
 		line = _ui.AQUA
@@ -313,17 +330,17 @@ func _animals() -> void:
 			px -= 1
 		_ui._text(center + Vector2(15, 6), name, px, _ui.GOLD if i == kind else _ui.PAPER)
 	var party := Party.label(kind)
-	_button(SPAWN, "Spawn", true)
-	_button(GROUP, "Solo only" if party.is_empty() else party, not party.is_empty())
+	_button(SPAWN, "Adult" if party.is_empty() else "Adults", true)
+	_button(GROUP, "Young" if party.is_empty() else "Family", true)
 	_button(CLEAR, "Clear (%d)" % _dev.count)
 	_ui.draw_multiline_string(
 		ThemeDB.fallback_font,
 		Vector2(402, 393),
 		(
 			(
-				"Places one animal nearby"
+				"Place one adult or youngster"
 				if party.is_empty()
-				else "Spawn one or place a nearby " + party.to_lower()
+				else party + "  ·  Choose adults or include a youngster"
 			)
 			if status.is_empty()
 			else status
@@ -363,7 +380,7 @@ func draw() -> void:
 	_animals()
 	_ui.draw_line(Vector2(26, 420), Vector2(742, 420), Color("345563"), 1, true)
 	_button(BACK, "Inventory")
-	_ui._text(Vector2(0, 453), "Tab to navigate   ·   Arrows to adjust", 15, _ui.MUTED, 768)
+	_button(GROW, "Grow young +25%", _dev.can_grow())
 	_button(PLAY, "Resume play", true)
 	if _focus >= 0:
 		_ui._panel(BOX[_focus].grow(3), Color.TRANSPARENT, _ui.GOLD, 7., 1.5)

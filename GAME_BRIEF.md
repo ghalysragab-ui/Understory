@@ -2,23 +2,22 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). GitHub [deployed](https://github.com/ghalysragab-ui/Understory/actions/runs/51716546936) Web revision [`ebea7f2`](https://github.com/ghalysragab-ui/Understory/commit/ebea7f29145d95bac7b482ead43603a1e2e61656) from [`c590649`](https://github.com/ghalysragab-ui/Understory/commit/c590649c856c974c2fbee67f0089432f2d81e844) on `codex/first-walk`. Only the Web export goes to `gh-pages`.
 
-## Travelling groups and foraging
+## Hunting, growth and chimpanzee families
 
-The 2 km × 2 km walk now has [40 species](docs/WILDLIFE.md). The [new portraits](docs/screens/fourth-wildlife.jpg) show plumed guineafowl, olive ibis, greater cane rat, Alexander’s cusimanse, black-fronted duiker, bay duiker, black-casqued hornbill, L’Hoest’s monkey, chimpanzee and leopard.
+Open **I → Enable developer mode → page 8 → Chimpanzee → Family**. Turn flight on and press **I** to watch the troop without disturbing it. The youngster has a pale face and a shorter stride. Use **Grow young +25%** to advance placed youngsters without changing the weather or the wild population.
 
-![A bongo family crossing the forest floor in Godot](docs/screens/herd.jpg)
+![Adult and young chimpanzees, monkeys, guineafowl, bongos and leopards rendered in Godot](docs/screens/growth.jpg)
 
-Open **I → Enable developer mode**. Select **Bongo → Herd** on page 4 or **Chimpanzee → Troop** on page 8. Enable flight and close with **I** to watch without disturbing them. For a quieter approach on foot, hold **C**.
-
-- [21 species can travel together](docs/parties.md). Individuals adjust their route around roots, catch up via the guide's recent trail, keep room for one another and pass on warnings. Adults pause to look around while others feed. Eight family species have smaller juveniles with distinctive features.
-- [All 40 diets](docs/diets.md) use plants, wood, food patches, the river or canopy opportunities. A hungry animal can pursue a food choice through several turns. A completed mouthful depletes a shared ground patch. Animals remember what they have eaten. Cats follow tracks and approach visible prey. Other live residents can flee and escape. Cats can feed from caches.
-- The original 30 site rates are unchanged. There are ten new pairs of sound cues. Chimpanzee calls use a recorded pant-hoot. The other nine additions use sound substitutes. [Local occurrence](docs/speeds.md#which-animals-occur-here) is provisional for four new mammals. The game represents small travelling groups and estimates food supply and recovery times.
+- [All 40 species](docs/WILDLIFE.md) have individual markings, sex and a [juvenile form](docs/life.md). Growth takes half a game day to twelve days depending on species. During a walk, residents keep their identities and continue to age even while out of view. A restart creates a new population. Births and mating are outside this update.
+- [Chimpanzees](docs/appearance.md) have longer arms, high shoulders, a pronounced brow and a knuckle walk. They remember productive trees and danger, learn about food by watching one another and check on their young. [18 species](docs/parties.md) arrive in groups or pairs and the other 22 start singly. Groups can scatter or lose members.
+- [Six adult hunters](docs/hunting.md) need enough hunger and a clear view of suitable prey. A leopard can stalk a duiker. A genet prefers small rodents and shrews. Chimpanzees only occasionally pursue small prey with a companion. A failed chase costs recovery time. A successful hunter eats at the catch and can be interrupted. The player remains an observer.
+- [Obstacle checks](docs/navigation.md) account for growth, body clearance, low branches, takeoff and wings. A short route search can lead an animal back out of a dead end. Long barriers can still defeat it, and decorative twigs may clip an animation.
 
 ### Checks for this update
 
-Godot 4.7.2 passed the species, diet, party, herd, range, speed, crossing, pursuit, retreat, inventory, developer, panel, voice and sound checks. A fixed clearing test checked one group waiting for a young bongo, a lookout change, an alarm relay and a feeding bout at a rosette. A separate real-forest test ran 66 animals across all 21 social species and recorded six kinds of food. The first test missed an opportunity to place a hornbill pair. Trying other visible limbs and leaving room to spread wings resolved the failure.
+Godot 4.7.2 passed the [headless checks](docs/VERIFY.md) for age, individual traits, feeding, social behaviour, navigation, escape, movement, streaming, controls and sound. On forest terrain, all 18 social species formed groups. In 20 seeded close-range trials there were 14 moving catches and six escapes. These staged encounters test both outcomes. The proportions do not estimate wild hunting success. The [pursuit and meal](docs/hunting.md) and the portraits above are staged native Godot renders.
 
-Seed 61283 gave 24 visible residents near the landing and 20 by the remote pond. The test travelled to each corner and returned to the original positions. A forest buffalo detected one of three crouched steps, two of three walking steps and three of three sprinting steps. The controller completed the 212 m loop and 730 m outer loop in both directions during development. The [verification guide](docs/VERIFY.md) lists commands. Native family scenes and portraits are staged Godot renders.
+Chromium 156 on Mesa llvmpipe at 960 × 540 loaded the WebGL 2 export. A browser test enabled sound, changed the weather controls, placed [four adult chimpanzees and one youngster](docs/screens/troop.png), advanced the youngster to 45% maturity, flew, landed, cleared the group, walked, crouched and sprinted. Muting brought the output to zero and unmuting restored it. The exported site and single-file version reported zero console errors. The source ZIP matched the scripts, shaders, audio and scenes, and a fresh import and launch succeeded.
 
 ## The 2 km × 2 km basin
 
@@ -33,11 +32,7 @@ The game adds nine ponds and nine glades. Moving between riverbank forest, palms
 - Visible range varies from 29 to 58 m. A nearby party can keep moving as its leading members pass out of view. Beyond a 13 m margin, the entire group unloads. Ground positions, hunger and recent meals are remembered for the same day.
 - Outer terrain, collisions, branches, understory and loose leaves load in 24 m squares. A separate unload boundary reduces repeated work while turning. The first 12 m around the landing are clear of wildlife on arrival.
 
-Chromium 156 at 960 × 540 on Mesa llvmpipe loaded the WebGL 2 export. The test enabled sound by clicking, placed [four chimpanzees by the river](docs/screens/troop.png), changed the month, temperature and time, flew, landed, cleared the placed group, walked, crouched and sprinted. Mute reduced the measured output to zero and unmute restored it. The exported site and separately served single-file version reported zero console errors. The source ZIP matched the current game scripts, shaders, audio and scenes, and a fresh import and launch succeeded. Mac performance and subjective sound balance still need review.
-
-GitHub confirmed the deployment of the exact Pages revision above. A fresh fetch matched the tested HTML, PCK, JavaScript, WebAssembly and credits byte for byte. The public address returned HTTP 403 from this cloud environment. The independent browser check used the local HTTP copy.
-
-### Rendering cost with 40 species
+### Earlier rendering cost before predation
 
 Godot 4.7.2 native Compatibility on Mesa llvmpipe at 960 × 540, seed 61283. After one warm-up, the renderer sampled 16 camera positions on each of three laps. The software driver could not change VSync. Both quality settings missed the target on this machine. This test does not measure a Mac GPU.
 
@@ -67,7 +62,7 @@ These measurements use Godot 4.7.2, native Compatibility, Mesa llvmpipe software
 
 ## Try developer mode
 
-Open **I → Enable developer mode**. Pick an animal on any of eight pages, click **Spawn** and press **I** to see it. The camera faces the new arrival. Placement searches for a gap between plants and solid obstacles. If the view is too crowded, move a few steps and try again. The panel pauses animals you placed while the rest of the forest keeps running.
+Open **I → Enable developer mode**. Pick a species on any of eight pages. Choose **Adults** or **Family** for social species and **Adult** or **Young** for solitary ones. Press **I** to return to the forest. The camera faces the new arrival. Placement searches for a gap between plants and solid obstacles. If the view is too crowded, move a few steps and try again. The panel pauses animals you placed while the rest of the forest keeps running.
 
 - Press **F** to fly or land. Aim with the mouse and use WASD, Space to rise, C to descend and Shift to fly faster. The player makes no footsteps or scent trail in flight. Landing searches for stable ground with standing room and falls back to the starting platform if there is no room nearby.
 - Choose a month within the current year for the Ituri forecast. December to February is drier, March to May has the first rains, June and July have a lull, and August to November brings the second rains. A wet month can still have dry hours. Set time in 15-minute increments and press **Resume** to restart the 30-minute day.

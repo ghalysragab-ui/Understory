@@ -273,6 +273,11 @@ func test_prey():
 	)
 	check(Diet.prey(H.LEOPARD, H.BAY), "Missing leopard prey")
 	check(not Diet.prey(H.GOLDEN_CAT, H.BAY), "Small cat pursuing bay duiker")
+	check(Diet.prey(H.GOLDEN_CAT, H.BAY,true), "Young duiker excluded")
+	check(not Diet.prey(H.LEOPARD,H.HOG) and Diet.prey(H.LEOPARD,H.HOG,true), "Hog age ignored")
+	check(not Diet.prey(H.GENET,H.RAT) and Diet.prey(H.GENET,H.MOUSE), "Genet prey scale")
+	check(Diet.preference(H.MONGOOSE,H.WATER_RAT)>Diet.preference(H.MONGOOSE,H.MOUSE), "Bank preference")
+	check(not Diet.prey(H.CHIMP,H.LHOEST) and Diet.prey(H.CHIMP,H.LHOEST,true), "Chimp prey")
 	check(not Diet.prey(H.LEOPARD, H.ELEPHANT), "Elephant treated as ordinary prey")
 
 

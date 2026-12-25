@@ -62,6 +62,8 @@ func build(id: String) -> void:
 				)
 	_configure(id, size, 18.1 if _horn else 25.3 if _ibis else 34.1)
 	_crest.scale = Vector3(1. + traits.x * .107, 1. + traits.z * .113, 1. + traits.y * .062)
+	if juvenile:
+		_crest.scale *= Vector3(.741, .483, .67)
 
 
 func _fan(size: Vector3):

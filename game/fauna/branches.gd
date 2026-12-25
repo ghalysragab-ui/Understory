@@ -107,12 +107,14 @@ func choose(animal, flee: bool) -> bool:
 			var eye: Vector3 = animal.forest.player.camera.global_position
 			if animal._occluded(eye, pick.end + Vector3.UP * H.HEIGHT[animal.kind] * 0.78):
 				continue
-		if animal._blocked(pick.end):
+		if animal._blocked(pick.end) or _reserved(animal, pick.end):
 			continue
 		# Feet can run directly along a single limb. A change of
 		# bough needs a clear leap or a checked flight between trees.
 		var jump: bool = support != null and (support != pick.tree or limb != pick.branch)
 		if jump and not animal._clear_flight(pick.end):
+			continue
+		if support and not jump and not _walkable(animal, pick.end):
 			continue
 		if support and support != pick.tree:
 			recent.append(support)
@@ -128,4 +130,39 @@ func choose(animal, flee: bool) -> bool:
 			animal._departure = origin
 			animal._arc = 0.001
 		return true
+	# A bird on a screened perch can edge along the real limb and launch
+	# from a different point next time. Never substitute an unchecked arc.
+	if not support:
+		return false
+	var best := 0.12
+	var shift := origin
+	for t in [0.09, 0.52, 0.91]:
+		var end := support.sample(limb, t)
+		var distance := origin.distance_to(end)
+		if distance <= best or maxf(absf(end.x), absf(end.z)) > 1000.:
+			continue
+		if flee and end.distance_to(animal._threat) < origin.distance_to(animal._threat) - 0.05:
+			continue
+		if _walkable(animal, end):
+			shift = end
+			best = distance
+	if shift == origin:
+		return false
+	animal._target = shift
+	animal._last_heading = origin.direction_to(shift)
+	return true
+
+
+func _reserved(animal, point: Vector3) -> bool:
+	for other in animal.group:
+		if other != animal and is_instance_valid(other) and other._arc > 0.:
+			if other._target.distance_squared_to(point) < 0.86:
+				return true
 	return false
+
+
+func _walkable(animal, end: Vector3) -> bool:
+	if animal._blocked(end, animal.position) or _reserved(animal, end):
+		return false
+	var path := PackedVector3Array([animal.position, end])
+	return animal.nav.clears_wood(animal, path, 0.)

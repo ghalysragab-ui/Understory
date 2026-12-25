@@ -81,10 +81,18 @@ func run() -> void:
 	button(panel.CLEAR)
 	check(dev.count == 0, "Cleared staged animals")
 	button(panel.GROUP)
-	check(dev.count == 0, "No artificial leopard herd")
+	check(dev.count == 1 and world.wildlife.guests[0].young, "Young leopard alone")
+	var cub = world.wildlife.guests[0]
+	var first_size: float = cub.size
+	button(panel.GROW)
+	check(cub.young and cub.size > first_size, "Grow cub")
+	for i in 3:
+		button(panel.GROW)
+	check(not cub.young and not cub.rig.juvenile and not dev.can_grow(), "Cub reached adulthood")
+	button(panel.CLEAR)
 	button(panel.SPECIES, Vector2(0, panel.ROW))
 	button(panel.GROUP)
-	check(dev.count >= 2 and dev.count <= 4, "Chimpanzee group")
+	check(dev.count >= 3 and dev.count <= 5 and world.wildlife.guests[-1].young, "Chimpanzee family")
 	for guest in world.wildlife.guests:
 		check(guest.party and guest.group.size() == dev.count, "One shared party")
 	button(panel.CLEAR)

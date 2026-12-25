@@ -30,7 +30,7 @@ See [Godot export templates](https://docs.godotengine.org/en/stable/tutorials/ex
 godot --headless --path game --import
 godot --headless --path game --quit-after 120
 godot --headless --path game --fixed-fps 60 --script ../tests/test_walk.gd
-for check in steps offtrail crossings animals speeds range trails expeditions roaming diet retreat parties herds voices inventory developer dev_panel environment_edits frontier body brush litter sound breeze climate
+for check in steps offtrail crossings animals appearance navigation life hunting speeds range trails expeditions roaming diet retreat parties herds voices inventory developer dev_panel environment_edits frontier body brush litter sound breeze climate
 do
   godot --headless --path game --fixed-fps 60 --script "../tests/test_${check}.gd" || exit 1
 done
@@ -76,6 +76,8 @@ godot --path game --audio-driver Dummy --fixed-fps 60 --script ../tests/capture_
 godot --path game --audio-driver Dummy --resolution 1024x576 --fixed-fps 30 --script ../tests/capture_third.gd
 godot --path game --audio-driver Dummy --resolution 1024x576 --fixed-fps 30 --script ../tests/capture_fourth.gd
 godot --path game --audio-driver Dummy --resolution 1152x648 --fixed-fps 30 --script ../tests/capture_party.gd
+godot --path game --audio-driver Dummy --resolution 768x432 --fixed-fps 30 --script ../tests/capture_growth.gd
+godot --path game --audio-driver Dummy --resolution 1152x648 --fixed-fps 30 --script ../tests/capture_pursuit.gd
 godot --path game --script ../tests/capture.gd
 godot --path game --script ../tests/capture.gd -- --expansion
 godot --path game --script ../tests/capture.gd -- --frontier
@@ -90,9 +92,11 @@ The steps test includes low and tall ledges, a crouched approach, a ceiling, a t
 
 The developer test spawns all forty species, fills the 24 available places, flies away and returns, then checks cleanup and landing near a trunk. The panel test drives inventory input and checks the eight wildlife pages and group placement. The environment test covers calendar edits, temperature, mist and evaporation.
 
-In the browser click for mouse look. Open I, click Enable developer mode, select a different month, drag the sliders and spawn a red river hog on page 2. Verify its visibility on returning to the forest. Use F, Space, C and Shift to fly and land. Check that disabling tools clears placed animals, restores the normal temperature and leaves ordinary movement working. Press T to resume a held clock.
+In the browser click for mouse look. Open I, click Enable developer mode, select a different month, drag the sliders and choose Chimpanzee on page 8. Click Family and verify that the count includes one youngster. Press Grow young +25% and check that maturity reaches 45%. Look for the troop when you return to the forest. Use F, Space, C and Shift to fly and land. Check that disabling tools clears placed animals, restores the normal temperature and leaves ordinary movement working. Press T to resume a held clock.
 
 ## Animal checks
+
+The life check covers development for all species, sex and identity after reloading, a changed leader, a hidden observer and a remembered food source. The appearance check measures both stages, patterns and knuckle walking. Navigation covers dead ends, clearance during growth and flight between limbs. Hunting covers a full predator, pursuit, contact, failure, interrupted feeding and chimpanzee recruitment. The capture script starts a hungry leopard near a bay duiker on actual terrain. The controller resolves the encounter.
 
 The parties check uses a clearing for catch-up, lookouts, danger, stalking and a measured bite of a rosette. The herds check drives every social species on real ground and branches, then checks group membership, activity, juvenile rigs, spacing, meals and cleanup.
 

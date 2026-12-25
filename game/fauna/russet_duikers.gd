@@ -124,6 +124,8 @@ func build(id: String) -> void:
 	for horn in _horns:
 		horn.rotation.x = .087 * traits.x
 		horn.scale.y = 1. + .127 * traits.y
+		if juvenile:
+			horn.scale *= Vector3(.61, .19, .27)
 
 
 func _mantle():

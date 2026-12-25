@@ -156,16 +156,17 @@ func _yellow_back() -> void:
 	_head(YELLOW_SOCKET, Vector3(0, 0.191, -0.232), 0.149, Vector3(0, -0.143, -0.221), 0.101, SMOKE)
 	for side: float in [-1., 1.]:
 		_leaf_ear(side, 0.098, Vector3(0.114, 0.137, 0.063), 0.058)
-		tube(
-			_face,
-			[
-				Vector3(side * 0.036, 0.072, 0),
-				Vector3(side * 0.046, 0.128, 0.039),
-				Vector3(side * 0.051, 0.178, 0.128)
-			],
-			[0.024, 0.017, 0.0019],
-			INK
-		)
+		if not juvenile:
+			tube(
+				_face,
+				[
+					Vector3(side * 0.036, 0.072, 0),
+					Vector3(side * 0.046, 0.128, 0.039),
+					Vector3(side * 0.051, 0.178, 0.128)
+				],
+				[0.024, 0.017, 0.0019],
+				INK
+			)
 		for j in 6:
 			var root := Vector3(side * j * 0.008, 0.064, -0.079)
 			tri(
@@ -482,26 +483,27 @@ func _okapi() -> void:
 	for side: float in [-1., 1.]:
 		_leaf_ear(side, 0.13, Vector3(0.179, 0.224, 0.071), 0.108)
 		# Short ossicones and a broad ivory cheek contrasting with the dark face.
-		tube(
-			_face,
-			[
-				Vector3(side * 0.061, 0.087, 0.017),
-				Vector3(side * 0.078, 0.145, 0.053),
-				Vector3(side * 0.084, 0.201, 0.083)
-			],
-			[0.041, 0.03, 0.016],
-			CAROB,
-			8
-		)
-		ell(
-			_face,
-			Vector3(side * 0.084, 0.198, 0.084),
-			Vector3(0.017, 0.018, 0.017),
-			Color("d3af82"),
-			Vector3.ZERO,
-			7,
-			5
-		)
+		if not juvenile:
+			tube(
+				_face,
+				[
+					Vector3(side * 0.061, 0.087, 0.017),
+					Vector3(side * 0.078, 0.145, 0.053),
+					Vector3(side * 0.084, 0.201, 0.083)
+				],
+				[0.041, 0.03, 0.016],
+				CAROB,
+				8
+			)
+			ell(
+				_face,
+				Vector3(side * 0.084, 0.198, 0.084),
+				Vector3(0.017, 0.018, 0.017),
+				Color("d3af82"),
+				Vector3.ZERO,
+				7,
+				5
+			)
 		tube(
 			_face,
 			[

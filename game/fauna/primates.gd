@@ -36,140 +36,188 @@ func build(id: String) -> void:
 	_face.scale = Vector3(1. + .046 * traits.y, 1. + .039 * traits.z, 1. - .035 * traits.x)
 	if juvenile:
 		_face.scale *= Vector3(1.113, 1.097, 1.051)
-	_palm = .049 if _ape else .017
+	_palm = .063 if _ape else .017
 
 
 func _chimp():
-	var skin := Color("ab6f5f") if juvenile else LEATHER
-	var cheek := Color("d69978") if juvenile else UMBER
+	# Deep, front-heavy thorax above a short lumbar region. The shoulder
+	# blades sit far out from the spine. The hips stay narrow and low.
+	var skin := Color("af7566") if juvenile else Color("453542")
+	var muzzle := Color("d39175") if juvenile else Color("765151")
+	var fur := Color("2c202d") if juvenile else Color("211c2b")
 	_barrel(
-		FUR,
+		fur,
 		[
-			Vector4(-.224, .564, .756, .107),
-			Vector4(-.17, .478, .832, .167),
-			Vector4(-.097, .392, .805, .194),
-			Vector4(.028, .307, .723, .195),
-			Vector4(.126, .274, .661, .173),
-			Vector4(.221, .282, .591, .154),
-			Vector4(.285, .333, .514, .116),
-			Vector4(.322, .388, .482, .045)
+			Vector4(-.268, .561, .812, .11),
+			Vector4(-.21, .441, .939, .215),
+			Vector4(-.112, .39, .94, .253),
+			Vector4(.028, .327, .846, .226),
+			Vector4(.153, .3, .729, .183),
+			Vector4(.249, .322, .651, .171),
+			Vector4(.324, .385, .553, .124),
+			Vector4(.348, .429, .511, .064)
 		]
 	)
 	_shag()
-	_neck = part(_body, Vector3(0, .702, -.151))
-	tube(
-		_neck,
-		[Vector3.BACK * .046, Vector3(0, .018, -.062), Vector3(0, .063, -.14)],
-		[.151, .148, .11],
-		FUR,
-		13
-	)
-	_face = part(_neck, Vector3(0, .077, -.122))
-	ell(_face, Vector3(0, .024, .011), Vector3(.137, .155, .142), EBONY, Vector3.ZERO, 14, 10)
-	ell(_face, Vector3(0, .018, -.046), Vector3(.119, .128, .111), skin, Vector3.ZERO, 14, 10)
-	ell(_face, Vector3(0, -.032, -.076), Vector3(.098, .081, .069), cheek)
-	tube(
-		_face,
-		[Vector3(0, -.019, -.07), Vector3(0, -.056, -.122), Vector3(0, -.073, -.154)],
-		[.09, .076, .061],
-		Color("735051"),
-		12
-	)
-	ell(_face, Vector3(0, -.09, -.166), Vector3(.069, .019, .027), skin)
-	_jaw = part(_face, Vector3(0, -.081, -.055))
-	ell(_jaw, Vector3(0, -.032, -.061), Vector3(.074, .041, .065), cheek)
-	ell(_jaw, Vector3(0, -.024, -.103), Vector3(.064, .015, .029), skin)
+	# A bare sternum framed by a hanging ruff. The upper arms move around
+	# this broad chest, leaving a visible gap above the smaller hind feet.
+	ell(_body, Vector3(0, .558, -.191), Vector3(.17, .196, .078), skin, Vector3(.39, 0, 0))
 	for s: float in [-1., 1.]:
 		ell(
-			_face,
-			Vector3(.05 * s, .035, -.134),
-			Vector3(.046, .039, .032),
-			Color("3f2a37"),
-			Vector3(.0, 0, .07 * s)
+			_body,
+			Vector3(.104 * s, .67, -.218),
+			Vector3(.147, .127, .089),
+			fur,
+			Vector3(-.37, 0, -.27 * s)
 		)
-		var ridge := part(_face, Vector3(.005 * s, .076, -.142))
-		_brows.append(ridge)
+		ell(_body, Vector3(.107 * s, .522, .25), Vector3(.101, .141, .115), fur)
+		for i in 16:
+			var a := i * .102
+			var p := Vector3(s * (.094 + .054 * sin(a)), .721 - i * .016, -.289 + .09 * sin(a))
+			tri(
+				_body,
+				p,
+				p + Vector3(.033 * s, .039, .023),
+				p + Vector3(.034 * s, -.081, .047),
+				Color("39303a") if i % 3 else FUR
+			)
+	if juvenile:
+		for i in 10:
+			var at := Vector3(.004 * i - .02, .472, .342)
+			tri(
+				_body,
+				at,
+				at + Vector3.RIGHT * .013,
+				at + Vector3(.006 * sin(i), -.042 + .013 * sin(i), .022),
+				BIB
+			)
+	_neck = part(_body, Vector3(0, .812, -.17))
+	tube(
+		_neck,
+		[Vector3.BACK * .11, Vector3.ZERO, Vector3(0, .041, -.093), Vector3(0, .068, -.129)],
+		[.122, .162, .131, .114],
+		fur,
+		14
+	)
+	_face = part(_neck, Vector3(0, .091, -.131))
+	# Sloping crown, deep brow and prognathous muzzle, without the guenon's
+	# contrasting bib, high almond eyes or pointed fur on the cheeks.
+	ell(_face, Vector3(0, .041, .014), Vector3(.149, .162, .164), fur, Vector3(-.29, 0, 0), 16, 11)
+	ell(
+		_face, Vector3(0, .014, -.068), Vector3(.119, .134, .106), skin, Vector3(-.29, 0, 0), 14, 10
+	)
+	ell(_face, Vector3(0, -.031, -.113), Vector3(.103, .094, .068), skin, Vector3.ZERO, 13, 8)
+	tube(
+		_face,
+		[Vector3(0, -.013, -.117), Vector3(0, -.063, -.153), Vector3(0, -.104, -.173)],
+		[Vector2(.088, .05), Vector2(.092, .061), Vector2(.079, .044)],
+		muzzle,
+		14
+	)
+	ell(_face, Vector3(0, -.107, -.179), Vector3(.076, .023, .039), skin, Vector3.ZERO, 12, 7)
+	_jaw = part(_face, Vector3(0, -.089, -.052))
+	ell(_jaw, Vector3(0, -.04, -.083), Vector3(.079, .049, .072), muzzle)
+	ell(_jaw, Vector3(0, -.04, -.117), Vector3(.071, .022, .044), skin)
+	ell(_face, Vector3(0, -.001, -.163), Vector3(.024, .059, .038), skin)
+	for s: float in [-1., 1.]:
 		tube(
-			ridge,
+			_face,
 			[
-				Vector3.ZERO,
-				Vector3(.044 * s, .009, -.007),
-				Vector3(.079 * s, .001, .009),
-				Vector3(.103 * s, -.015, .036)
+				Vector3(.023 * s, -.119, -.215),
+				Vector3(.063 * s, -.115, -.196),
+				Vector3(.075 * s, -.109, -.169)
 			],
-			[.017, .021, .017, .005],
-			Color("694747"),
-			9
+			[.0034, .004, .001],
+			EBONY
 		)
-		_forward_eye(s, Vector3(.047 * s, .032, -.158), .019)
-		ell(_face, Vector3(.024 * s, -.017, -.162), Vector3(.03, .022, .026), skin)
+		var brow := part(_face, Vector3(.004 * s, .061, -.17))
+		_brows.append(brow)
+		tube(
+			brow,
+			[
+				Vector3(-s * .013, .004, 0),
+				Vector3(.041 * s, .009, -.014),
+				Vector3(.079 * s, .001, .009),
+				Vector3(.106 * s, -.022, .05)
+			],
+			[.019, .028, .023, .008],
+			skin,
+			11
+		)
+		ell(_face, Vector3(.048 * s, .026, -.162), Vector3(.044, .031, .018), EBONY)
+		_forward_eye(s, Vector3(.045 * s, .021, -.176), .0147)
+		tube(
+			_face,
+			[
+				Vector3(.076 * s, .007, -.14),
+				Vector3(.056 * s, .001, -.168),
+				Vector3(.027 * s, -.001, -.169)
+			],
+			[.003, .007, .003],
+			muzzle
+		)
+		ell(_face, Vector3(.021 * s, -.026, -.187), Vector3(.028, .019, .024), skin)
 		ell(
 			_face,
-			Vector3(.022 * s, -.021, -.182),
+			Vector3(.018 * s, -.029, -.206),
 			Vector3(.012, .007, .006),
 			BLACK,
-			Vector3(0, 0, .276 * s)
+			Vector3(0, 0, .25 * s)
 		)
 		tube(
 			_face,
 			[
-				Vector3(.102 * s, -.007, -.082),
-				Vector3(.095 * s, -.039, -.104),
-				Vector3(.069 * s, -.068, -.152)
+				Vector3(.047 * s, -.021, -.182),
+				Vector3(.071 * s, -.059, -.173),
+				Vector3(.08 * s, -.089, -.164)
 			],
-			[.004, .006, .002],
+			[.002, .004, .0007],
 			DEEP_FOLD
 		)
-		var ear := part(_face, Vector3(.117 * s, .005, -.003))
+		var ear := part(_face, Vector3(.126 * s, .023, -.026))
 		_ears.append(ear)
 		ell(
 			ear,
-			Vector3(.014 * s, .009, 0),
-			Vector3(.036, .059, .046),
-			cheek,
-			Vector3(0, .27 * s, .07 * s)
+			Vector3(.012 * s, .0, 0),
+			Vector3(.033, .055, .045),
+			muzzle,
+			Vector3(0, .42 * s, .07 * s)
 		)
-		ell(ear, Vector3(.026 * s, .012, -.016), Vector3(.026, .044, .034), skin)
-		ell(ear, Vector3(.029 * s, .012, -.024), Vector3(.024, .032, .028), EBONY)
+		ell(ear, Vector3(.023 * s, .003, -.012), Vector3(.024, .042, .036), skin)
+		ell(ear, Vector3(.031 * s, .001, -.023), Vector3(.015, .032, .028), FUR)
 		tube(
 			ear,
 			[
-				Vector3(.041 * s, -.008, -.045),
-				Vector3(.048 * s, .019, -.042),
-				Vector3(.032 * s, .031, -.042),
-				Vector3(.019 * s, .022, -.039)
+				Vector3(.032 * s, -.019, -.039),
+				Vector3(.043 * s, .012, -.037),
+				Vector3(.029 * s, .023, -.04),
+				Vector3(.014 * s, .014, -.043)
 			],
-			[.007, .006, .006, .004],
-			cheek
+			[.006, .005, .006, .004],
+			muzzle
 		)
-		for i in 9:
-			var p := Vector3(.115 * s, .019 - .011 * i, -.063 + .006 * i)
-			tri(
-				_face,
-				p,
-				p + Vector3.BACK * .043,
-				p + Vector3(.021 * s, -.079, .027),
-				FUR if i % 2 else Color("3c3141")
-			)
-		for i in 8:
-			var p := Vector3(i * .007 * s, -.061, -.078)
+		for i in 12:
+			var p := Vector3(.105 * s, .064 - .011 * i, -.119 + .006 * i)
+			var tip := p + Vector3(.031 * s, -.094 + .018 * sin(3.7 * i), .059)
+			tri(_face, p, p + Vector3(.043 * s, .008, .034), tip, fur if i % 3 else Color("483747"))
+		for i in 11:
+			var p := Vector3(s * i * .0057, -.071, -.111)
 			tri(
 				_jaw,
 				p,
-				p + Vector3.RIGHT * .014,
-				p + Vector3(0, -.031 + .007 * cos(i), .028),
-				Color("a09282") if i % 2 else CHEEK
+				p + Vector3(.012 * s, .011, .004),
+				p + Vector3(.002 * s, -.032 + .011 * sin(3.97 * i), .025),
+				Color("76625b") if i % 3 else CHEEK
 			)
-		for i in 11:
-			var p := Vector3(s * .008 * i, .143, -.051)
+		for i in 16:
+			var p := Vector3(s * .006 * i, .166 - .00026 * i * i, -.081)
 			tri(
 				_face,
 				p,
-				p + Vector3(.015 * s, 0, .06),
-				p + Vector3(s * .008, .037 - .002 * i, .072),
-				EBONY
+				p + Vector3(.017 * s, 0, .082),
+				p + Vector3(.018 * s, .044 + .011 * sin(i * 3.12), .074),
+				fur if i % 2 else Color("302436")
 			)
-	ell(_face, Vector3(0, .027, -.163), Vector3(.019, .054, .023), skin)
 
 
 func _lhoest():
@@ -320,7 +368,7 @@ func _shag():
 	for s: float in [-1., 1.]:
 		for i in 22:
 			for j in 8:
-				var z := -.193 + .021 * i
+				var z := -.216 + .024 * i
 				var a := .142 + .254 * j + .123 * sin(i * 3.21 + j)
 				var p := _skin(z, a, s)
 				var tip := (
@@ -341,9 +389,9 @@ func _hands():
 		var lengths := Vector2(.126, .129) if arm else Vector2(.143, .135)
 		var radius := .032 if arm else .049
 		if _ape:
-			socket = Vector3(.153 * s, .651, -.136) if arm else Vector3(.117 * s, .459, .204)
-			lengths = Vector2(.317, .326) if arm else Vector2(.252, .249)
-			radius = .102 if arm else .115
+			socket = Vector3(.194 * s, .776, -.162) if arm else Vector3(.119 * s, .525, .232)
+			lengths = Vector2(.364, .386) if arm else Vector2(.284, .277)
+			radius = .126 if arm else .124
 		_sockets.append(socket)
 		_bones.append(lengths)
 		var upper := part(self, socket)
@@ -390,15 +438,20 @@ func _hands():
 
 
 func _digits(hand: MeshInstance3D, s: float, arm: bool):
-	var unit := .049 if _ape else .019
+	var unit := .063 if _ape else .019
 	var hide := LEATHER if _ape else Color("51404a")
 	var knuckles := arm and _ape
-	ell(hand, Vector3(0, -.11, -.26) * unit, Vector3(.91, .681, 1.14) * unit, hide)
+	ell(
+		hand,
+		Vector3(0, -.11, -.26) * unit,
+		Vector3(1.01 if knuckles else .91, .681, 1.21) * unit,
+		hide
+	)
 	for j in 4:
-		var x := (j - 1.5) * .39
+		var x := (j - 1.5) * (.477 if knuckles else .39)
 		var reach := 1.761 - .174 * absf(j - 1.5)
 		var tip := Vector3(x, -.66, -.318) if knuckles else Vector3(x * 1.129, -.72, -reach)
-		var hinge := Vector3(x, -.742, -.886) if knuckles else Vector3(x, -.54, -1.31)
+		var hinge := Vector3(x, -.742, -.992) if knuckles else Vector3(x, -.54, -1.31)
 		tube(
 			hand,
 			[Vector3(x, -.25, -.56) * unit, hinge * unit, tip * unit],
@@ -458,21 +511,34 @@ func _step(i: int, t: float, phase: float, walk: float, run: float):
 	var reach := stride * ((1. - 2. * u / contact) if u < contact else -cos(swing * PI))
 	var lift := sin(swing * PI) * walk
 	var stance := (.071 if i % 2 else -.071) * (1. if arm else -1.)
+	if _ape:
+		stance += .091 if arm else -.061
 	var socket := _sockets[i]
 	var base := _body.transform * socket
 	var step := lerpf(stance * _distance, reach, walk)
-	base.z -= step * (.22 if arm else .063)
+	base.z -= step * (.27 if arm and _ape else .22 if arm else .063)
+	if _ape and arm:
+		base.y += .038 * lift
+		base.z -= .032 * lift
 	var goal := Vector3(socket.x, _palm, socket.z - step)
 	goal.y += lift * (.109 + .119 * run) * _distance
 	var bend := .0
+	if _ape:
+		var sign_x := 1. if i % 2 else -1.
+		goal.x += sign_x * (.041 if arm else -.011) * lift
+		if arm:
+			bend = lift * (.71 - .56 * swing)
+			goal.z -= .06 * walk
+		else:
+			goal.z += .021 * walk
 	if i == 0:
 		var mouth := _body.transform * _neck.transform * _face.transform
-		var p := mouth * (Vector3(-.052, -.109, -.147) if _ape else Vector3(-.019, -.056, -.076))
+		var p := mouth * (Vector3(-.046, -.13, -.172) if _ape else Vector3(-.019, -.056, -.076))
 		var groom := base + Vector3(.91, .09, .41) * _distance * .214
 		groom.y += .021 * sin(13.4 * t) * _distance
 		goal = goal.lerp(groom, _groom)
 		goal = goal.lerp(p, _grasp)
-		bend = 1.16 * maxf(_groom, _grasp)
+		bend += 1.16 * maxf(_groom, _grasp)
 	if _jump > 0.:
 		var drive := sin(TAU * jump_phase)
 		goal.y += _jump * _distance * (.264 if arm else .226)
@@ -501,13 +567,20 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 		.026 * cos(phase * 2.) * walk + .08 * swing * run + .138 * sin(TAU * maxf(0., jump_phase))
 	)
 	var pivot := Vector3.UP * _sockets[0].y
-	var shoulder := Basis.from_euler(Vector3(tilt, .093 * swing, -.046 * swing))
+	if _ape:
+		tilt += .049 * alert - .047 * motion - .031 * (_grasp + _groom)
+	var shoulder := Basis.from_euler(
+		Vector3(tilt, (.136 if _ape else .093) * swing, (-.087 if _ape else -.046) * swing)
+	)
 	var rise := (
 		.004 * cos(2.7 * t) - .139 * _crouch + .031 * _jump - .023 * walk * sin(2. * phase - .89)
 	)
 	var center := (
 		pivot + _distance * Vector3(.032 * swing + .024 * (_grasp + _groom), rise, .027 * _crouch)
 	)
+	if _ape:
+		center.x += .027 * swing + .042 * (_grasp + _groom)
+		center.y += .007 * sin(t * 2.18) - .036 * walk * (1. - run)
 	_body.transform = Transform3D(shoulder, center - shoulder * pivot)
 	var look := .501 * sin(1.46 * t) * home
 	_neck.rotation = Vector3(
@@ -516,6 +589,11 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 	_face.rotation = Vector3(
 		-.19 * reach + .119 * _grasp + .112 * alert, look * (1. - reach), .127 * _groom
 	)
+	if _ape:
+		_face.rotation.x -= tilt * .741 + .041 + .046 * walk * sin(phase * 2.)
+		_face.rotation.y *= .664
+		_face.rotation.z -= .06 * swing
+	_neck.rotation.x -= .11 * alert if _ape else 0.
 	_jaw.rotation.x = -.163 * (_grasp * (.61 + .39 * sin(14.9 * t)) + .29 * alert)
 	_pick.visible = (
 		reach > .54 and pick > .13 and pick < .81 and sin(t * (2.83 if _ape else 3.93)) > 0.
