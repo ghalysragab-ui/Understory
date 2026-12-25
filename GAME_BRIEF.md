@@ -1,6 +1,6 @@
 # First Walk · The Ituri forest
 
-[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). GitHub [deployed](https://github.com/ghalysragab-ui/Understory/actions/runs/51716546936) Web revision [`ebea7f2`](https://github.com/ghalysragab-ui/Understory/commit/ebea7f29145d95bac7b482ead43603a1e2e61656) from [`c590649`](https://github.com/ghalysragab-ui/Understory/commit/c590649c856c974c2fbee67f0089432f2d81e844) on `codex/first-walk`. Only the Web export goes to `gh-pages`.
+[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). GitHub [deployed](https://github.com/ghalysragab-ui/Understory/actions/runs/51719841217) Web revision [`74b6e8c`](https://github.com/ghalysragab-ui/Understory/commit/74b6e8ca3c1dcf19b61418327eee6ee4bcc6449f) from [`98ecab0`](https://github.com/ghalysragab-ui/Understory/commit/98ecab09594af0b56eed7c56c5e1ec5dcf786eff) on `codex/first-walk`. Only the Web export goes to `gh-pages`.
 
 ## Hunting, growth and chimpanzee families
 
@@ -15,9 +15,11 @@ Open **I → Enable developer mode → page 8 → Chimpanzee → Family**. Turn 
 
 ### Checks for this update
 
-Godot 4.7.2 passed the [headless checks](docs/VERIFY.md) for age, individual traits, feeding, social behaviour, navigation, escape, movement, streaming, controls and sound. On forest terrain, all 18 social species formed groups. In 20 seeded close-range trials there were 14 moving catches and six escapes. These staged encounters test both outcomes. The proportions do not estimate wild hunting success. The [pursuit and meal](docs/hunting.md) and the portraits above are staged native Godot renders.
+Godot 4.7.2 passed the [headless checks](docs/VERIFY.md) for age, individual traits, feeding, social behaviour, navigation, escape, movement, streaming, controls and sound. The forest test observed 60 animals across all 18 social species and recorded six kinds of food. The controller completed both directions of the walk, including recovery, clock and weather checks. In 20 seeded close-range trials there were 14 moving catches and six escapes. These staged encounters test both outcomes. The proportions do not estimate wild hunting success. The [pursuit and meal](docs/hunting.md) and the portraits above are staged native Godot renders.
 
 Chromium 156 on Mesa llvmpipe at 960 × 540 loaded the WebGL 2 export. A browser test enabled sound, changed the weather controls, placed [four adult chimpanzees and one youngster](docs/screens/troop.png), advanced the youngster to 45% maturity, flew, landed, cleared the group, walked, crouched and sprinted. Muting brought the output to zero and unmuting restored it. The exported site and single-file version reported zero console errors. The source ZIP matched the scripts, shaders, audio and scenes, and a fresh import and launch succeeded.
+
+GitHub confirmed the Pages deployment of the exact Web revision above. The retrieved branch matched the tested HTML, PCK, JavaScript, WebAssembly and credits byte for byte. Direct requests to the public address from this cloud environment returned HTTP 403, so the browser check used the local HTTP export. The next review is on Mac hardware, particularly the size and gait of the chimpanzees, group movement through dense growth and frame pacing.
 
 ## The 2 km × 2 km basin
 
@@ -32,14 +34,14 @@ The game adds nine ponds and nine glades. Moving between riverbank forest, palms
 - Visible range varies from 29 to 58 m. A nearby party can keep moving as its leading members pass out of view. Beyond a 13 m margin, the entire group unloads. Ground positions, hunger and recent meals are remembered for the same day.
 - Outer terrain, collisions, branches, understory and loose leaves load in 24 m squares. A separate unload boundary reduces repeated work while turning. The first 12 m around the landing are clear of wildlife on arrival.
 
-### Earlier rendering cost before predation
+### Rendering cost with hunts and growth
 
 Godot 4.7.2 native Compatibility on Mesa llvmpipe at 960 × 540, seed 61283. After one warm-up, the renderer sampled 16 camera positions on each of three laps. The software driver could not change VSync. Both quality settings missed the target on this machine. This test does not measure a Mac GPU.
 
 | Quality | Median FPS | 95th percentile frame | Median draws | Godot static / render memory, all three laps |
 | --- | ---: | ---: | ---: | ---: |
-| High | 2.00 | 743.98 ms | 740.0 | 373.83 / 42.48 MiB |
-| Low | 2.13 | 642.17 ms | 624.5 | 373.77 / 44.25 MiB |
+| High | 1.92 | 811.57 ms | 743.0 | 375.53 / 45.54 MiB |
+| Low | 1.84 | 907.94 ms | 631.0 | 375.53 / 47.32 MiB |
 
 ## Earlier basin verification
 
