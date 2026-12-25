@@ -63,7 +63,7 @@ Use the calendar to set seasonal tendencies and the movement of weather across t
 - Use one low-frequency travelling gust field for crowns, branches, tips, lianas and water. Vary strength and heading with lulls between gusts. Draw a few tapered white streaks during gusts. Offset phase by position. Hold roots still. Bend nearby soft leaves aside and let them recover smoothly. A fern moves faster than a broad leaf. Long vines stay attached.
 - Start with canopy rustle, then leaf movement and sparse drops. Put splashes on surfaces. Keep rain out of solid cover. Give the storm stronger gusts and delayed thunder. Leave lightning off by default and provide an opt-in key L with restrained flashes.
 - Store wetness separately. Water gathers in depressions and shallow prints. Bark and soil darken, waxy leaves get a narrow broken highlight, and the canopy keeps dripping after rain stops. Dry sunlit patches first.
-- Animate broken horizontal turquoise strokes over a darker river. Keep the shallows translucent, split the pattern around stones, add contact rings at actual footfalls and preserve current direction in changing wind.
+- Animate broken horizontal turquoise strokes over a darker river. Keep the shallows translucent and let some riverbed show through deep water when looking down. Split the pattern around stones, add contact rings at actual footfalls and preserve current direction in changing wind.
 - Keep the sound quiet when standing still. Crossfade river, canopy and showers with proximity and conditions. Trigger rustles on plant contact and match each footstep to boards, soil, sand, dry leaves, wet leaves or water. Check actual browser audio playback. Use original or licensed assets and document their source.
 
 ## 5 · Controls and limits
@@ -76,4 +76,6 @@ Looking down reveals a plain black human body with hands, legs and moving feet. 
 
 The [first wildlife group](WILDLIFE.md) is part of the walk. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
 
-The first walk contains no animal calls, carried equipment, economy, missions, saves or menu. The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.
+Nearby residents have distinct calm and alarm sounds. Tie sounds to actual activity and position. Let startled companions answer each other at different times, including natural overlaps. Animals remember disturbances, seek safe cover and scan before moving back to feed.
+
+The first walk contains no carried equipment, economy, missions, saves or menu. The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

@@ -9,7 +9,7 @@ Begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and 
 
 ## Wildlife
 
-Ten [forest residents](docs/WILDLIFE.md) now forage, rest and react to the walker. A shrew may be common and still disappear before you reach it. Approach slowly with C and listen for the difference between the wet and dry leaves underfoot. The new walk randomises which habitats are occupied.
+Ten [forest residents](docs/WILDLIFE.md) now forage, rest and react to the walker. A shrew may be common and still disappear before you reach it. Approach slowly with C to hear foraging sounds. A startled guineafowl can call out to its flock. Watch for the group to take cover, look around and return. The new walk randomises which habitats are occupied.
 
 ## Play First Walk
 

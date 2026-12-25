@@ -1,0 +1,87 @@
+UNDERSTORY · Godot 4.7.2 · Web audio review · 960 x 540 · Linux
+
+Each run loaded the local HTTP export in Chromium, enabled sound with a
+click, listened past the first river loop, suspended the audio context,
+recaptured the pointer, walked, released and recaptured, then used 8, M, M
+and 5. The labels rain and clear refer to input. Blends take simulation
+time on this software renderer. A passive AnalyserNode sampled the output.
+The buffer list tracks start time, duration and the Web Audio loop flag.
+All times below are in seconds on the AudioContext clock.
+
+Previous Web export
+browser 156.0.8078.79
+renderer ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL 4.5)
+Second source started 0.268 s after the first buffer ended.
+Action | Locked | Context | Time | Peak | Active buffer duration and start
+start | False | running | 25.922 | 0.00000 | none
+click | True | running | 28.482 | 0.01196 | 14.250 at 27.333
+loop0 | True | running | 30.703 | 0.04610 | 14.250 at 27.333
+loop1 | True | running | 33.231 | 0.05686 | 14.250 at 27.333
+loop2 | True | running | 35.521 | 0.04790 | 14.250 at 27.333
+loop3 | True | running | 38.272 | 0.04917 | 14.250 at 27.333
+loop4 | True | running | 40.313 | 0.05132 | 14.250 at 27.333
+loop5 | True | running | 42.612 | 0.05210 | 14.250 at 41.851
+loop6 | True | running | 44.942 | 0.05505 | 14.250 at 41.851
+loop7 | True | running | 47.343 | 0.04501 | 14.250 at 41.851
+suspended | True | suspended | 47.792 | 0.05686 | 14.250 at 41.851
+click after suspend | True | running | 50.442 | 0.05384 | 14.250 at 41.851
+walk | True | running | 59.411 | 0.04900 | 14.250 at 56.509, 0.224 at 58.900
+esc | False | running | 62.142 | 0.05408 | 14.250 at 56.509
+recapture | True | running | 64.183 | 0.04825 | 14.250 at 56.509
+rain | True | running | 69.921 | 0.05540 | 14.250 at 56.509
+mute | True | running | 72.722 | 0.00000 | 8.950 at 71.782, 14.250 at 71.811
+unmute | True | running | 74.771 | 0.05882 | 8.950 at 71.782
+clear | True | running | 81.801 | 0.00337 | 14.250 at 80.010, 8.950 at 81.801
+console errors 0
+
+Revised Web export
+browser 156.0.8078.79
+renderer ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL 4.5)
+Same native looping source through recapture after 39.65 s of audio time.
+Action | Locked | Context | Time | Peak | Active buffer duration and start
+start | False | running | 43.511 | 0.00000 | none
+click | True | running | 45.642 | 0.00000 | 1.104 at 45.642, 14.250 at 45.642 loop
+loop0 | True | running | 48.083 | 0.02473 | 14.250 at 45.642 loop
+loop1 | True | running | 50.051 | 0.04821 | 14.250 at 45.642 loop
+loop2 | True | running | 52.941 | 0.04985 | 14.250 at 45.642 loop
+loop3 | True | running | 55.261 | 0.05267 | 14.250 at 45.642 loop
+loop4 | True | running | 57.632 | 0.04656 | 14.250 at 45.642 loop
+loop5 | True | running | 59.922 | 0.04924 | 14.250 at 45.642 loop
+loop6 | True | running | 62.171 | 0.04066 | 14.250 at 45.642 loop
+loop7 | True | running | 64.290 | 0.04969 | 14.250 at 45.642 loop
+suspended | True | suspended | 64.911 | 0.05509 | 14.250 at 45.642 loop
+click after suspend | True | running | 67.300 | 0.04498 | 14.250 at 45.642 loop
+walk | True | running | 79.000 | 0.05622 | 14.250 at 45.642 loop, 0.224 at 78.370
+esc | False | running | 82.570 | 0.04419 | 14.250 at 45.642 loop
+recapture | True | running | 85.293 | 0.04835 | 14.250 at 45.642 loop
+rain | True | running | 91.963 | 0.04603 | 14.250 at 45.642 loop
+mute | True | running | 98.252 | 0.00000 | 14.250 at 45.642 loop
+unmute | True | running | 102.673 | 0.04924 | 14.250 at 45.642 loop
+clear | True | running | 109.433 | 0.04603 | 14.250 at 45.642 loop
+console errors 0
+
+Revised single HTML
+browser 156.0.8078.79
+renderer ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL 4.5)
+Same native looping source through recapture after 39.45 s of audio time.
+Action | Locked | Context | Time | Peak | Active buffer duration and start
+start | False | running | 43.331 | 0.00000 | none
+click | True | running | 45.511 | 0.01088 | 14.250 at 44.530 loop
+loop0 | True | running | 47.682 | 0.03866 | 14.250 at 44.530 loop
+loop1 | True | running | 49.862 | 0.04576 | 14.250 at 44.530 loop
+loop2 | True | running | 52.120 | 0.05450 | 14.250 at 44.530 loop
+loop3 | True | running | 54.970 | 0.05893 | 14.250 at 44.530 loop, 1.104 at 53.121
+loop4 | True | running | 57.240 | 0.04865 | 14.250 at 44.530 loop
+loop5 | True | running | 59.730 | 0.04614 | 14.250 at 44.530 loop
+loop6 | True | running | 62.081 | 0.04772 | 14.250 at 44.530 loop
+loop7 | True | running | 64.282 | 0.05408 | 14.250 at 44.530 loop
+suspended | True | suspended | 65.001 | 0.05648 | 14.250 at 44.530 loop
+click after suspend | True | running | 68.391 | 0.05267 | 14.250 at 44.530 loop
+walk | True | running | 79.151 | 0.05085 | 14.250 at 44.530 loop
+esc | False | running | 82.001 | 0.04429 | 14.250 at 44.530 loop
+recapture | True | running | 83.981 | 0.04918 | 14.250 at 44.530 loop
+rain | True | running | 89.673 | 0.04850 | 14.250 at 44.530 loop
+mute | True | running | 93.063 | 0.00000 | 14.250 at 44.530 loop, 8.950 at 93.031 loop
+unmute | True | running | 96.380 | 0.04459 | 14.250 at 44.530 loop, 8.950 at 93.031 loop
+clear | True | running | 103.320 | 0.05600 | 14.250 at 44.530 loop, 8.950 at 93.031 loop
+console errors 0

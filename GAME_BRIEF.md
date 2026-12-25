@@ -1,16 +1,34 @@
 # First Walk · The Ituri forest
 
-**Wildlife revision `8d273cb` on `codex/first-walk`.** This build introduces ten species for observation. The public GitHub Pages deployment and `main` remain on earlier versions. The next review is of the animal models and movement on the target device.
+**Wildlife sounds and behaviour revision `313932a` on `codex/first-walk`.** The GitHub Pages deployment and `main` remain on earlier versions. The latest Web export is ready for review on Mac.
+
+## Hearing the forest
+
+After clicking, approach a feeding animal slowly. Listen for the change when it detects you. Each of the ten species has a quiet activity sound and a separate alarm or escape sound. Guineafowl and hogs can give an overlapping reply from a companion. A maximum of four animal sounds play together. Distance, solid cover and the caller’s movement affect the mix. Hiding and scanning generate no feeding sounds.
+
+Animals remember the direction of a disturbance. They can change course if intercepted, use vegetation suited to their size and wait in cover before checking for danger. A new disturbance can send them back into hiding. They use short local routes and can stay in place when blocked. The ten site rates are unchanged.
+
+The [bird](docs/bird-audio.md) and [mammal](docs/mammal-audio.md) recording credits cover 22 short WAV files. The hadada ibis is the one confirmed species match. Other sounds use substitutes and foley. The meanings of the calls are interpretations for the game.
+
+The [browser audio checks](docs/screens/calls-browser.txt) found a 268 ms pause between river buffers in the previous build under load. In the revised Web export and single HTML, Web Audio kept one continuous river source through two loop boundaries and a deliberate audio suspend and resume. Both builds passed capture, movement, mute and unmute in Chromium 156 on Linux over local HTTP with zero console errors. Ambient fades maintain power through the transition between river and canopy. Footstep levels are unchanged.
+
+The Godot 4.7.2 import, headless launch, behavioural checks, sound tests, movement, vegetation, weather and route checks passed during this revision. The sound checks include muted startup, source positions, distance, obstruction, overlapping answers and cleanup. The source archive imported and started from a clean unpack. The [verification guide](docs/VERIFY.md) includes a short staged recording of the two groups. Browser tests used software rendering. Mac playback, sound balance on the target speakers and direct opening from disk need review.
+
+## Looking through the river
+
+The riverbed stays faintly visible at standing depth when looking down. The surface still reflects the sky at low viewing angles. Below, the earlier build is on the left and this revision is on the right. Each pair uses the same player camera. The top row shows the bend at midday in 1.08 m of water. The lower row looks along the river at dusk.
+
+![Godot captures of the river before and after the change](docs/screens/clearer-water.jpg)
 
 ## First wildlife group
 
-[See all ten species and their in-game rates](docs/WILDLIFE.md). A new walk randomises occupancy across 120 candidate sites. Shrews can be frequent yet flee very quickly. Each species has a distinct response to footsteps, a normal pace, an escape speed and a recovery period. The existing weather and calendar influence activity. The initial sound mix and controls are unchanged.
+[See all ten species and their in-game rates](docs/WILDLIFE.md). A new walk randomises occupancy across 120 candidate sites. Shrews can be frequent yet flee very quickly. Each species has a distinct response to footsteps, a normal pace, an escape speed and a recovery period. The existing weather and calendar influence activity. The controls are unchanged.
 
 ![Wildlife in the browser build](docs/screens/wildlife-landing.jpg)
 
-The Godot 4.7.2 animal checks passed for all ten IDs, distinct rates, articulated movement, shared meshes, startle responses, recovery, perches and calendar streaming. [Native close-ups](docs/screens/wildlife.jpg) use controlled poses with a separate inspection camera. The single HTML loaded in [Chromium over HTTP](docs/screens/wildlife-browser.txt) with click, movement, active audio, release and recapture and zero console errors. The source ZIP also imported and ran headlessly after extraction. The short and ridge loops passed in both directions with wildlife enabled, including recovery, footfall and clock checks.
+The original Godot 4.7.2 animal checks passed for all ten IDs, distinct rates, articulated movement, shared meshes, startle responses, recovery, perches and calendar streaming. [Native close-ups](docs/screens/wildlife.jpg) use controlled poses with a separate inspection camera. The single HTML loaded in [Chromium over HTTP](docs/screens/wildlife-browser.txt) with click, movement, active audio, release and recapture and zero console errors. The source ZIP also imported and ran headlessly after extraction. The short and ridge loops passed in both directions with wildlife enabled, including recovery, footfall and clock checks.
 
-The source catalogue has no rarity values. The rates are gameplay choices. Several body dimensions are provisional and contact with irregular ground or leaves can clip. Animals use simple local routes. No discovery difficulty test was performed. Mac performance and direct opening from disk remain unverified.
+The source catalogue has no rarity values. The rates are gameplay choices. Several body dimensions are provisional and contact with irregular ground or leaves can clip. No discovery difficulty test was performed. Mac performance and direct opening from disk remain unverified.
 
 ## Play
 
@@ -84,4 +102,4 @@ Run `python3 tools/check_web.py --strict --export` with matching standard Web te
 - `build/UNDERSTORY-Web.zip` contains the Web export for HTTP hosting. Keep the extracted contents together.
 - `build/UNDERSTORY-Source.zip` has the Godot project at its root.
 
-Generated builds and video stay outside Git. The next step is review of wildlife in the expanded forest.
+Generated builds and video stay outside Git. The next step is to review the calm and alarm sounds, group response and river visibility on the target device.

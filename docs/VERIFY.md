@@ -30,7 +30,7 @@ See [Godot export templates](https://docs.godotengine.org/en/stable/tutorials/ex
 godot --headless --path game --import
 godot --headless --path game --quit-after 120
 godot --headless --path game --fixed-fps 60 --script ../tests/test_walk.gd
-for check in animals frontier body brush litter sound breeze climate
+for check in animals retreat voices frontier body brush litter sound breeze climate
 do
   godot --headless --path game --fixed-fps 60 --script "../tests/test_${check}.gd" || exit 1
 done
@@ -79,7 +79,16 @@ The movie uses a fixed frame rate. Measure interactive frame times separately.
 
 ## Animal checks
 
-The headless animal check uses a fixed population seed. It verifies ten distinct catalogue IDs and occupancy rates, mesh reuse, activity periods, branch anchors, reactions to nearby steps, locomotion, recovery and continuity across midnight. Keep encounter difficulty outside this check.
+The headless animal check uses a fixed population seed. It verifies ten distinct catalogue IDs and occupancy rates, mesh reuse, activity periods, branch anchors, reactions to nearby steps, locomotion, recovery and continuity across midnight. The retreat check covers plant height, blocked routes, pursuit, threat memory and group warnings. The voices check covers distinct calm and alarm samples, attenuation, overlap and mute. Keep encounter difficulty outside these checks.
+
+Run the following checks with a display. The movie places two groups on the trail, starts a foraging bout and triggers one heard disturbance per group. Their responses and spatial audio come from the game. The water captures use the same camera poses on each run.
+
+```sh
+godot --path game --audio-driver Dummy --fixed-fps 20 --write-movie "$PWD/build/calls.avi" --script ../tests/capture_calls.gd
+godot --path game --audio-driver Dummy --fixed-fps 30 --script ../tests/capture_depth.gd
+```
+
+Use the strict export command above for browser playback. It sets continuous Web Audio looping on whole-file forward loops in the generated Godot 4.7.2 launcher. The standard editor template remains intact. Check that the river stays audible across at least one 14.25-second boundary, suspend and resume audio, then check rain, mute and unmute. The source ZIP includes RecordingCredits.txt. The Web export links to index.credits.txt and the single-file HTML embeds it.
 
 Use a display for portraits. The test scene disables normal animal placement and positions each model for close inspection. It uses the same geometry, lighting and poses as the game. The optional silent movie shows feeding and alert animations.
 

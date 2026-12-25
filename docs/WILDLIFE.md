@@ -30,7 +30,28 @@ The [catalogue](../future/wildlife/Understory-Wildlife.json) contains appearance
 - The game rolls once per site from the walk seed, date and site ID. Turning, walking away, returning to the landing or changing the lighting does not trigger a new roll. On a new day, nearby animals stay in place until the player leaves the area.
 - A site fixes the general habitat. Each individual has a stable size and temperament there. Daylight, time of day and rain influence activity. Animals can remain at rest outside their more active hours.
 - Solid scenery can interrupt sight and attenuate footsteps. Disturbance depends on the surface, speed and background weather. Wind carries a short-lived scent trace for some mammals. Animals use a remembered direction when startled.
-- Small mammals react quickly. Larger mammals pause and orient before moving off. Residents resume foraging after a quiet interval. Speeds and reactions are animation and play settings.
-- These are observation models. No animal calls, prompts, objectives, hunting or rewards are active. The source catalogue and its permissions are unchanged.
+- Small mammals react quickly. Larger mammals pause and orient before moving off. A frightened resident chooses a route based on distance from the threat, obstacles and cover tall enough to hide it. New evidence of a pursuer can change that route. Ibis can arc across water to a clear landing.
+- A resident pauses in shelter and watches the last known direction of danger. After a quiet interval it looks around and returns in short stages, pausing to scan along the way. If you approach again it can retreat a second time. A blocked animal may hold its ground. Groups can warn one another, separate, then regroup.
+- These are observation models. There are no prompts, objectives, hunting or rewards. The source catalogue and its permissions are unchanged.
 
 See the [small mammal](small.md), [large mammal and porcupine](ungulates.md) and [bird](birds.md) notes for measurements, provisional dimensions and animation references. [Habitats and rates](../game/fauna/habitats.gd) are separate from [movement and sensing](../game/fauna/animal.gd).
+
+
+## Listening near wildlife
+
+Click once to enable sound. Listen for movement or a contact call as a resident starts foraging. A disturbance can interrupt that sound with an alarm. Red river hogs and black guineafowl can answer each other with a second recording. Each sound follows its animal. Distance and solid obstacles reduce the volume. Muting with **M** also clears pending replies.
+
+| Resident | Calm | Startled |
+|---|---|---|
+| Shrew | A leaf stirs | A quick flurry through litter |
+| Mouse | Nibbling | Squeak |
+| Pouched rat | Shuffle and quiet note | Two sharper notes |
+| Bush squirrel | Nut cracking | Chatter |
+| Guineafowl | Short clucks | Sharp cry and a longer reply |
+| Hadada ibis | Single call | Three quick cries |
+| Porcupine | Gnawing | Puff and quill rattle |
+| Hornbill | Nasal call | Faster, rasping series |
+| Duiker | Cropping vegetation | Warning snort |
+| Red river hog | Snuffling | Grunt and short reply |
+
+The hadada ibis recording matches the exact species. The other cues use related or substitute recordings and foley. Calm and alarm describe the game’s use of the clips. The original recordings do not establish the animal’s emotional state. See the [bird](bird-audio.md) and [mammal](mammal-audio.md) recording credits for licenses, edits and sources.
