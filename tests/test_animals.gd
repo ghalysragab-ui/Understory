@@ -1,0 +1,103 @@
+extends SceneTree
+## Exercise individual rigs, habitat rolls and movement. No encounter scoring.
+const H := preload("res://fauna/habitats.gd")
+const Animal := preload("res://fauna/animal.gd")
+var failures := 0
+
+
+func check(ok: bool, message: String):
+	if not ok:
+		failures += 1
+		if failures < 18:
+			push_error(message)
+
+
+func _initialize():
+	run.call_deferred()
+
+
+func run():
+	var data: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://../future/wildlife/Understory-Wildlife.json")
+	)
+	var approved := {}
+	for entry in data.species:
+		if entry.occurrence in ["local literature", "province checklist"]:
+			approved[entry.id] = true
+	var rates := {}
+	var species := {}
+	for k in H.IDS.size():
+		var id: String = H.IDS[k]
+		check(approved.has(id), "Invalid catalogue entry " + id)
+		check(H.RATE[k] > 0 and H.RATE[k] < 1.0, "Rate outside probability range")
+		rates[H.RATE[k]] = true
+		species[id] = true
+		check(H.occupied(k, 0, 5, 61283) == H.occupied(k, 0, 5, 61283), "Unstable home roll")
+		check(H.HOMES[k].size() == 12, "Missing habitat anchors " + id)
+		check(H.PACE[k] < H.BURST[k] and H.DELAY[k] > 0, "Invalid gait parameters")
+	check(rates.size() == 10 and species.size() == 10, "Need ten distinct species and rates")
+	check(H.activity(H.MOUSE, 23.0) > H.activity(H.MOUSE, 12.0), "Night preference")
+	check(H.activity(H.IBIS, 13.0) > H.activity(H.IBIS, 23.0), "Day preference")
+	var forest = load("res://walk.tscn").instantiate()
+	root.add_child(forest)
+	forest.wildlife.set_physics_process(false)
+	forest.wildlife.population_seed = 61283
+	forest.player.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	var samples := {}
+	var simulated: Array[Animal] = []
+	for site in forest.wildlife.sites:
+		var k: int = site.kind
+		if k in [H.SQUIRREL, H.HORNBILL]:
+			check(site.perches.size() == 2, "Missing branch pair %s %d" % [H.IDS[k], site.index])
+		if samples.has(k):
+			continue
+		var animal := Animal.new()
+		forest.add_child(animal)
+		if not animal.setup(forest, k, site.anchor, site.perches, 302 + k, 0):
+			animal.queue_free()
+			continue
+		var twin := Animal.model(k)
+		check(twin.get_child(0).mesh == animal.rig.get_child(0).mesh, "Mesh reuse")
+		twin.free()
+		samples[k] = true
+		simulated.append(animal)
+		var noise := animal.position + Vector3(0.2, 0.1, 0.3)
+		animal.hear(noise, 1.0)
+		check(animal.state == Animal.WATCH, "No alarm from nearby step")
+	check(simulated.size() == 10, "Not all rigs initialised")
+	var moved := {}
+	var flying := {}
+	var traces: Array[Vector4] = []
+	for frame in 480:
+		for animal in simulated:
+			var old := animal.position
+			var k := animal.kind
+			animal.tick(1.0 / 30.0, Vector3(400, 2, 405), 0, 1.0, traces)
+			check(animal.transform.is_finite(), "Invalid motion " + H.IDS[k])
+			check(animal.position.distance_to(old) < 0.4, "Position jump " + H.IDS[k])
+			if animal._flight > 0.5:
+				flying[k] = true
+			if animal.speed > 0:
+				moved[k] = true
+			if frame % 90 == 0:
+				for part in animal.rig.find_children("*", "MeshInstance3D", true, false):
+					check(part.global_transform.is_finite(), "Nonfinite articulation " + H.IDS[k])
+			if frame == 450:
+				check(animal.state not in [Animal.WATCH, Animal.FLEE], "Did not recover " + H.IDS[k])
+	for k in H.IDS.size():
+		check(moved.has(k), "No motion " + H.IDS[k])
+	check(flying.has(H.HORNBILL), "No flight between perches")
+	forest.wildlife._stream(forest.player.START, 0)
+	var old_group: Array = forest.wildlife.active.duplicate()
+	forest.wildlife._stream(forest.player.START, 1)
+	check(old_group == forest.wildlife.active, "Midnight replaced nearby individuals")
+	forest.wildlife._stream(Vector3(170, 0, 170), 1)
+	forest.wildlife._stream(forest.player.START, 1)
+	await physics_frame
+	if not failures:
+		print(
+			"PASS 10 catalogue IDs, distinct rates, shared meshes, step reactions, locomotion, recovery, branch anchors and calendar streaming"
+		)
+	quit(1 if failures else 0)

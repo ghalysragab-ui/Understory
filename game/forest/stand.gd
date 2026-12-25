@@ -16,7 +16,7 @@ func floor_point(x: float, z: float) -> Vector3:
 	return Vector3(x, height_at(x, z), z)
 
 
-func fixed(asset, pos: Vector3):
+func fixed(asset, pos: Vector3) -> MeshInstance3D:
 	asset.coarse.clear()
 	var m := MeshInstance3D.new()
 	m.mesh = asset.mesh()
@@ -24,6 +24,7 @@ func fixed(asset, pos: Vector3):
 	m.position = pos
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(m)
+	return m
 
 
 func instance(id: int, pos: Vector3, yaw: float, size: Vector3):

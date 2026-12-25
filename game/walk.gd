@@ -4,6 +4,7 @@ var clock = preload("res://environment/forest_clock.gd").new()
 var player = preload("res://walker.gd").new()
 var palette = preload("res://environment/palette.gd").new()
 var weather = preload("res://environment/weather.gd").new()
+var wildlife := preload("res://fauna/wildlife.gd").new()
 var litter = preload("res://forest/litter.gd").new()
 var sun_level := 0.0
 var last_surface := ""
@@ -35,6 +36,8 @@ func _ready():
 	player.command.connect(_command)
 	add_child(minimap)
 	minimap.setup(self)
+	add_child(wildlife)
+	wildlife.setup(self)
 	add_child(stats)
 	stats.position = Vector2(20, 16)
 	stats.add_theme_constant_override("outline_size", 5)
@@ -54,6 +57,7 @@ func _step(at: Vector3):
 			kind = "wet_litter" if damp > 0.24 else "litter"
 	last_surface = kind
 	weather.footstep(at, kind)
+	wildlife.footfall(at, kind)
 
 
 func _command(key: int):

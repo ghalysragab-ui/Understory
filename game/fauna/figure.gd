@@ -1,0 +1,144 @@
+extends Node3D
+## Original procedural rigs. Each articulated piece has one vertex-painted mesh.
+## Instances of the same species reuse the baked meshes across the forest.
+const COAT := preload("res://fauna/coat.gdshader")
+static var _material: ShaderMaterial
+static var _library := {}
+var _parts: Array[MeshInstance3D] = []
+var _draft := {}
+var _key := ""
+
+
+class Piece:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var pigment := PackedColorArray()
+	var indices := PackedInt32Array()
+
+	func vertex(v: Vector3, n: Vector3, c: Color):
+		points.append(v)
+		normals.append(n)
+		pigment.append(c)
+
+	func stitch(first: int, sides: int):
+		for i in sides:
+			var left := first + i
+			var right := first + (i + 1) % sides
+			indices.append_array([left, right, right + sides, left, right + sides, left + sides])
+
+	func bake() -> ArrayMesh:
+		var data := []
+		data.resize(Mesh.ARRAY_MAX)
+		data[Mesh.ARRAY_VERTEX] = points
+		data[Mesh.ARRAY_NORMAL] = normals
+		data[Mesh.ARRAY_COLOR] = pigment
+		data[Mesh.ARRAY_INDEX] = indices
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+		return mesh
+
+
+func prepare(id: String):
+	_key = id
+	build(id)
+	bake()
+
+
+func build(_id: String) -> void:
+	pass
+
+
+func animate(_time: float, _phase: float, _motion: float, _alert: float, _flight: float) -> void:
+	pass
+
+
+func part(parent: Node3D, at: Vector3) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.position = at
+	parent.add_child(node)
+	if _library.has(_key):
+		node.mesh = _library[_key][_parts.size()]
+	else:
+		_draft[node] = Piece.new()
+	_parts.append(node)
+	return node
+
+
+func ell(
+	p: MeshInstance3D,
+	center: Vector3,
+	radii: Vector3,
+	color: Color,
+	rotation := Vector3.ZERO,
+	sides := 10,
+	rings := 7
+):
+	if not _draft.has(p):
+		return
+	var piece: Piece = _draft[p]
+	var basis := Basis.from_euler(rotation)
+	for j in rings + 1:
+		var angle := PI * (float(j) / rings - 0.5)
+		for i in sides:
+			var a := TAU * i / sides
+			var dir := Vector3(cos(angle) * cos(a), sin(angle), cos(angle) * sin(a))
+			var normal := (dir / radii.max(Vector3.ONE * 0.00001)).normalized()
+			piece.vertex(center + basis * (dir * radii), basis * normal, color)
+		if j:
+			piece.stitch(piece.points.size() - 2 * sides, sides)
+
+
+func tube(p: MeshInstance3D, points: Array, widths: Array, color: Color, sides := 7):
+	if not _draft.has(p):
+		return
+	var piece: Piece = _draft[p]
+	var axis := Vector3.RIGHT
+	for j in points.size():
+		var dir: Vector3 = (points[mini(j + 1, points.size() - 1)] - points[maxi(0, j - 1)]).normalized()
+		if absf(axis.dot(dir)) > 0.99:
+			axis = Vector3.UP if absf(dir.y) < 0.9 else Vector3.BACK
+		axis = axis.slide(dir).normalized()
+		var across := axis.cross(dir)
+		var scale2: Vector2 = widths[j] if widths[j] is Vector2 else Vector2.ONE * widths[j]
+		for i in sides:
+			var circle := Vector2.from_angle(TAU * i / sides)
+			var offset := circle * scale2
+			var normal := circle / scale2.max(Vector2.ONE * 0.00001)
+			piece.vertex(
+				points[j] + axis * offset.x + across * offset.y,
+				(axis * normal.x + across * normal.y).normalized(),
+				color
+			)
+		if j:
+			piece.stitch(piece.points.size() - 2 * sides, sides)
+		if j == 0 or j == points.size() - 1:
+			var base := piece.points.size() - sides
+			for i in range(1, sides - 1):
+				piece.indices.append_array([base, base + i, base + i + 1])
+
+
+func tri(p: MeshInstance3D, a: Vector3, b: Vector3, c: Vector3, color: Color):
+	if not _draft.has(p):
+		return
+	var piece: Piece = _draft[p]
+	var first := piece.points.size()
+	var normal := (b - a).cross(c - a).normalized()
+	for v in [a, b, c]:
+		piece.vertex(v, normal, color)
+	piece.indices.append_array([first, first + 1, first + 2])
+
+
+func bake():
+	if _material == null:
+		_material = ShaderMaterial.new()
+		_material.shader = COAT
+	var meshes := []
+	for node in _parts:
+		if _draft.has(node) and not _draft[node].points.is_empty():
+			node.mesh = _draft[node].bake()
+		node.material_override = _material
+		meshes.append(node.mesh)
+	if not _key.is_empty():
+		_library[_key] = meshes
+	_draft.clear()
+	_parts.clear()

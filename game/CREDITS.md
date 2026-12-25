@@ -19,3 +19,7 @@ All three field recordings are [CC0 1.0](https://creativecommons.org/publicdomai
 To rebuild the 12 mono WAVs, install FFmpeg, NumPy and SciPy. Put wind.ogg and stream.ogg from data/resources/sounds in [Blanket 0.8.0](https://deb.debian.org/debian/pool/main/b/blanket/blanket_0.8.0.orig.tar.gz) beside [rustle08.flac](https://github.com/zuujis-cc0/opengameart-sound-effect-12/blob/d599dc24f1c1be92bf43dd92205bcab18a6b9e3d/20-rustles-dry-leaves/qubodup-rustle/rustle/rustle08.flac). From the project directory, run `python3 environment/audio/synthesize.py /path/to/recordings`. The script checks the source hashes, trims and filters the recordings, crossfades the loops and combines them with original synthesis at 22,050 Hz.
 
 Powered by [Godot Engine](https://godotengine.org/license/) under the MIT license. Third-party notices are available from [Godot's copyright file](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt).
+
+## Wildlife
+
+All ten species use original procedural geometry, vertex colours and articulated animation. The catalogue supplied the species names, markings, habitat and behaviour cues. Body proportions draw on [PanTHERIA](https://doi.org/10.1890/08-1494.1), [AVONET](https://doi.org/10.1111/ele.13898) and Walker’s Mammals of the World (Nowak, 1999). Some dimensions are estimates. Individual variation, movement and occurrence rates are design choices. There are no imported animal models or wildlife sound loops.
