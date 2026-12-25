@@ -98,7 +98,7 @@ func run() -> void:
 	quit(0 if failures == 0 else 1)
 
 
-func encounter() -> void:
+func encounter(with_guard := false) -> void:
 	var wild = world.wildlife
 	var a := Animal.new()
 	wild.add_child(a)
@@ -119,8 +119,20 @@ func encounter() -> void:
 		a.tick(1. / 30., player.camera.global_position, 0., 1., trails)
 		if frame == 23:
 			check(player.health.points == 100 and player.health.message.contains("gorilla"), "Warning precedes contact")
-			await capture("warning")
-		if not hit and player.health.points < 100:
+			if with_guard:
+				tap(KEY_TAB)
+				check(session.ledger.supplies.guarding and not session.encounter.art.visible, "Guard takes over the hands")
+				check(not player.health.message.contains("Tab"), "Guard prompt cleared")
+				session.supply_art._process(.43)
+				panel._process(.12)
+				await shot("guard", "survival")
+			else:
+				await capture("warning")
+		if with_guard and not hit and player.health.message.begins_with("Blocked"):
+			hit = true
+			panel._process(.12)
+			await shot("blocked", "survival")
+		if not with_guard and not hit and player.health.points < 100:
 			hit = true
 			print("Contact at tick ", frame, ", HP ", player.health.points)
 			await capture("contact")

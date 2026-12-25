@@ -122,4 +122,10 @@ Keep the player out of the wildlife prey system. Adult chimpanzees and Grauer’
 
 Show health on the walking display. Keep camp, menus and developer flight safe. Recover slowly after quiet time or faster at camp. Return the player to the landing when health reaches zero. Keep each walk’s health independently and start an older save at full health. Use grounded wood and metal artwork for the original sporting designs and keep purchases compatible.
 
+## 13 · Iridescent forest, animal coats and survival supplies
+
+Let patches of violet and turquoise follow the light across foliage, bark, mist and water. Keep the paths legible and the species’ colours recognizable. Round the profiles of larger forms, add dimensional fur to gorillas and chimpanzees, and preserve the silhouettes of smaller details and the markings of each individual.
+
+Use the physical desk for supplies. Let players buy and use medicine, see protection on their bodies, wear pieces independently and briefly guard against a defensive rush. Keep these purchases with the selected walk. Existing walks should load without losing their equipment or health.
+
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

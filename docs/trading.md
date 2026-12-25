@@ -2,7 +2,7 @@
 
 ![Trading desk and the covered entrance to the trophy cabin](screens/cabin-porch.jpg)
 
-**R** returns you to the landing. Press **F** at the wooden counter for Weapons, Tools, Market, Black market and Field kit. **Tab** changes sections. Click the controls or use the arrows and Enter. **F** closes the counter.
+**R** returns you to the landing. Press **F** at the wooden counter for Weapons, Tools, Market, Black market, Survival and Field kit. **Tab** changes sections. Click the controls or use the arrows and Enter. **F** closes the counter.
 
 ## Animal journal
 
@@ -73,6 +73,22 @@ The [desk](screens/guard-shop.jpg) uses original game designs. Stormdrum is now 
 | Pliers | 50 | Tooth, claw, horn or casque |
 
 **Customize** on an owned item opens three paid upgrade ranks. The profile, fictional ammunition and finish can be changed freely. Each item remembers its own settings. Stability widens the scoring ring, power contributes to encounter progress, and wear reduces the condition of a trophy. Reach trades power for range. Steady increases stability and reduces range. Standard, Silk and Tempest each give a different balance between progress and wear. Choose Timber, Jade or Amber for the finish.
+
+## Survival
+
+Choose [Survival at the desk](screens/prism-supplies.jpg) to fill a separate pouch. Press **I** then **V** for [Supplies](screens/prism-pack.jpg). Click a row or use the arrows and Enter. Your supplies take up no gear or game bag slots. Each walk keeps its own stock, worn items and guard recharge time. Earlier saves start with an empty pouch.
+
+| Purchase | Credits | Limit | Effect | On foot |
+| --- | ---: | ---: | --- | --- |
+| Bandage | 10 | 6 | Restores up to 25 HP | `[` |
+| First aid kit | 24 | 3 | Restores up to 60 HP | `]` |
+| Hide bracers | 35 | 1 | Reduces contact damage by 15% | Worn on purchase |
+| Padded vest | 85 | 1 | Reduces contact damage by 25% | Worn on purchase |
+| Briar knife | 55 | 1 | Guards against one charge | Tab or right-click |
+
+[Medicine](screens/prism-medicine.jpg) stops at 100 HP. At full health you keep the item. You can wear the [vest and bracers](screens/prism-vest.jpg) together for 40% protection. Removing one in Supplies keeps it in the pouch. The strip over the health bar shows both medicine counts, the protection you have on and the guard timer.
+
+The [Briar guard](screens/prism-encounter.mp4) lasts up to 2.4 seconds and recharges seven seconds after activation. It blocks one contact without injuring wildlife. The hands return to the previous item automatically. Put down a load before using medicine or guarding. Opening a menu ends the guard, and reloading a walk keeps any remaining recharge time. Inside the shop, Tab still changes sections.
 
 ## Field kit
 

@@ -237,6 +237,21 @@ godot --path game --resolution 1280x720 --fixed-fps 30 --script ../tests/test_ki
 
 Check that backing off ends a display and a blocked path prevents contact. In the staged gorilla encounter the player begins at 100 HP and takes a single 42 HP hit. Check recovery, safe menus, damage persistence, backup loading and return to camp. Review captures under `build/shots/guard/` and `build/shots/kit/` for HUD contrast, hand contact, current names and matching shop artwork. Reopen a pre-health browser save. Its first HP value should be 100 and the other slots should stay independent.
 
+## Check coats and survival supplies
+
+```sh
+for test in coats appearance families surface_light supplies supply_art health inventory controls kit; do
+  godot --headless --path game --fixed-fps 60 --script "../tests/test_${test}.gd" || exit 1
+done
+for test in supplies supply_art; do
+  godot --path game --resolution 1280x720 --fixed-fps 30 --script "../tests/test_${test}.gd" -- --capture || exit 1
+done
+```
+
+Inspect `build/shots/survival/` for the desk, pouch, health display and contact feedback. Compare the unprotected health test with the guarded rush. The same gorilla must break off in both cases. After a successful guard, a second 42-point contact with both pieces worn should cost 25 HP. Check the pouch at full health, charge limits and per-slot restoration. Review the sleeves, cuffs and first-person poses in `build/shots/supplies/`.
+
+Check that the export verifies both ages of all 123 species and all 5,208 joints. In a browser, start in a spare slot and spend 100 credits on a bandage, bracers and Briar. Save, restart the browser and use Continue. Open **I** then **V**, check the counts and remove the bracers. Confirm that the other slots are unchanged. Review the desk at 960 × 540 and check the forest near dusk for legible paths and water.
+
 ## Publish a completed game update
 
 The user wants GitHub Pages updated as part of each finished game update. If the user asks to wait, leave the live release in place.

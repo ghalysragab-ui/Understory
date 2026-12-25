@@ -4,9 +4,9 @@ const Focus := preload("res://ui/focus_art.gd")
 const Lodge := preload("res://forest/lodge.gd")
 const Loot := Trade.Loot
 const FRAME := Vector2(820, 548)
-enum { WEAPONS, TOOLS, MARKET, PRIVATE, TROPHIES, FURNITURE, KIT }
-const SHOP := [WEAPONS, TOOLS, MARKET, PRIVATE, KIT]
-const TABS := ["Weapons", "Tools", "Market", "Black market", "Trophies", "Furniture", "Field kit"]
+enum { WEAPONS, TOOLS, MARKET, PRIVATE, TROPHIES, FURNITURE, KIT, SURVIVAL }
+const SHOP := [WEAPONS, TOOLS, MARKET, PRIVATE, SURVIVAL, KIT]
+const TABS := ["Weapons", "Tools", "Market", "Black market", "Trophies", "Furniture", "Field kit", "Survival"]
 const TINT := {"Common": MUTED, "Uncommon": AQUA, "Rare": Color("b6b0ff"), "Legendary": GOLD}
 var session
 var book: Trade
@@ -214,6 +214,18 @@ func _activate(action: String, id := -1) -> void:
 			if tab in [MARKET, PRIVATE] and detail >= 0:
 				_detail_id = book.records[detail].id
 			_duration = 0.
+		"supply":
+			if id not in Supplies.ALL or tab != SURVIVAL:
+				return
+			if session.buy_supply(id):
+				var confirmation := "Packed"
+				if book.supplies.equipped(id):
+					confirmation = "Wearing"
+				elif id == Supplies.BRIAR:
+					confirmation = "Guard ready"
+				notice("%s   ·   %s   ·   I then V for supplies" % [confirmation, Supplies.NAMES[id]])
+			elif book.credits < Supplies.COST[id]:
+				notice("You need %d more credits" % (Supplies.COST[id] - book.credits))
 		"buy":
 			if session.purchase(id):
 				if id in Trade.KIT:
@@ -348,6 +360,31 @@ func _field_kit(list: Array) -> void:
 			_text(Vector2(580, y + 43), "%d cr" % cost, 17, GOLD, 80)
 			_button(Rect2(665, y + 16, 102, 41), "Buy", "buy", id, cost <= book.credits, cost > book.credits)
 	_hint = "Your kit stays with this walk   ·   %d of %d owned" % [book.kit.size(), list.size()]
+
+
+func _survival() -> void:
+	var supplies: Supplies = book.supplies
+	var uses := ["[   Bandage", "]   First aid", "Arms", "Torso", "Tab   Guard"]
+	for id in Supplies.ALL:
+		var count: int = supplies.count[id]
+		var limit: int = Supplies.LIMIT[id]
+		var cost: int = Supplies.COST[id]
+		var y: int = 157 + id * 64
+		_stripe(y, 58, supplies.equipped(id))
+		SupplyIcons.paint(self, id, Vector2(75, y + 29))
+		_text(Vector2(116, y + 36), Supplies.NAMES[id], 19, PAPER)
+		_text(Vector2(289, y + 25), Supplies.DESCRIPTION[id], 16, AQUA)
+		_text(Vector2(289, y + 46), uses[id], 14, MUTED)
+		if limit > 1:
+			_text(Vector2(463, y + 35), "%d / %d" % [count, limit], 16, PAPER, 72)
+		if count == limit:
+			var label := "Full" if limit > 1 else ("Worn" if supplies.equipped(id) else "Owned")
+			_text(Vector2(595, y + 35), label, 17, GOLD, 166)
+		else:
+			_text(Vector2(542, y + 35), "%d cr" % cost, 17, GOLD, 82)
+			_button(Rect2(642, y + 9, 125, 40), "Buy" if not count else "Buy more", "supply", id, cost <= book.credits, cost > book.credits)
+	_hint = "I then V    Supplies        ·        %d%% protection worn        ·        %d HP" % [
+		supplies.protection(), session.world.player.health.points]
 
 
 func _stock(list: Array) -> void:
@@ -559,6 +596,24 @@ func _health_bar(at: Vector2, w: float, hp) -> void:
 	_text(at + Vector2(w - 66, 26), "%d HP" % hp.points, 14, PAPER, 60.)
 
 
+func _supply_status(base: Vector2, w: float) -> void:
+	var belt: Supplies = book.supplies
+	if belt.count.count(0) == belt.count.size():
+		return
+	var p := base - Vector2(0, 34)
+	_panel(Rect2(p, Vector2(w, 31)), Color("061c2deb"), Color("476b70"), 5)
+	var gear := "I  ·  V"
+	if belt.count[Supplies.BRIAR]:
+		gear = "Tab  Guard"
+		if belt.guarding:
+			gear = "Guarding"
+		elif belt.cooldown > 0.:
+			gear = "%.1f s" % belt.cooldown
+	_text(p + Vector2(4, 21), "Wrap %d   Kit %d" % [belt.count[Supplies.BANDAGE], belt.count[Supplies.AID]], 14, PAPER, 101)
+	_text(p + Vector2(105, 21), "%d%% armor" % belt.protection(), 14, AQUA, 83)
+	_text(p + Vector2(187, 21), gear, 14, GOLD, w - 190.)
+
+
 func _hit_fade(hp) -> void:
 	if hp.rescued and hp.remaining > 2.75:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("05111e", smoothstep(2.75, 4., hp.remaining)))
@@ -580,10 +635,10 @@ func _hud() -> void:
 	var hp = session.world.player.health
 	_hit_fade(hp)
 	var e = session.encounter
-	if book.equipped:
+	if not session._using_supply and book.equipped:
 		Focus.paint(self, center, book.equipped, e.zoom, e.charge, e.cooldown / e.DELAY,
 			e.focus if _target and _in_ring else -1.)
-	elif not session.haul.busy():
+	elif not session._using_supply and not session.haul.busy():
 		draw_circle(center, 2.4, INK)
 		draw_circle(center, 1.5, PAPER)
 	if hp.remaining > 0.:
@@ -600,6 +655,7 @@ func _hud() -> void:
 	var w := maxf(284., ThemeDB.fallback_font.get_string_size(line, 0, -1., 16).x + 30.)
 	_panel(Rect2(base, Vector2(w, 94)), Color("051a29df"), Color("897c58"), 8)
 	_health_bar(base, w, hp)
+	_supply_status(base, w)
 	_text(base + Vector2(0, 54), line, 16, PAPER, w)
 	_text(base + Vector2(0, 78), "O  Journal     /  Controls     I  Inventory", 14, AQUA, w)
 	if _target:
@@ -641,7 +697,8 @@ func _draw() -> void:
 	_button(Rect2(745, 19, 46, 46), "×", "close")
 	for i in (2 if decorating else SHOP.size()):
 		var id: int = i + TROPHIES if decorating else SHOP[i]
-		_button(Rect2(34 + i * 152, 92, 143, 45), TABS[id], "tab", id, id == tab)
+		var pitch := 152 if decorating else 126
+		_button(Rect2(34 + i * pitch, 92, pitch - 6, 45), TABS[id], "tab", id, id == tab)
 	var info := "%d trophies" % book.trophies.size() if decorating else "At camp   %d" % book.records.size()
 	if decorating:
 		_text(Vector2(622, 121), info, 16, MUTED, 166)
@@ -650,6 +707,8 @@ func _draw() -> void:
 	var list := _entries()
 	if tab == WEAPONS and detail != -1:
 		_workshop()
+	elif tab == SURVIVAL:
+		_survival()
 	elif tab == KIT:
 		_field_kit(list)
 	elif tab in [WEAPONS, TOOLS]:

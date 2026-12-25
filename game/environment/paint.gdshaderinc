@@ -38,6 +38,15 @@ float shade_at(vec3 p) {
 	float dapples = smoothstep(.12,.67, canopy + .59 * broken);
 	return exp(-.00096*fog*fog)*(.34+.66*dapples);
 }
+// Haze shifts from the cool shadow of the nearest crowns to a band of
+// blue-violet scattered light. The far canopy still meets the sky colour.
+vec3 canopy_light(float depth) {
+	float band = 4. * depth * (1. - depth);
+	float twilight = 1. - smoothstep(.28,.67,solar.y);
+	vec3 lilac = haze_color.b * vec3(.54, -.16, .37);
+	return haze_color * (.79 + .21 * depth) + lilac * band * (.57 + .43 * twilight);
+}
+
 vec3 paint(vec3 c, vec3 p, vec3 n) {
 	float d = length(p-walker);
 	float fog = d*visibility;
@@ -61,7 +70,7 @@ vec3 paint(vec3 c, vec3 p, vec3 n) {
 	base+=vec3(0.97,0.55,0.15)*gaplight*daylight*(0.086+0.6*c.r+0.36*c.g);
 	base*=1.-0.18*pool(p,vec3(-26.,2.,6.),13.5);
 	base += vec3(1.0,0.41,0.036)*lights*(0.38+1.4*c.r+0.30*c.g);
-	return mix(base,haze_color*(0.79+0.21*aerial),aerial);
+	return mix(base,canopy_light(aerial),aerial);
 }
 
 // Keep a painted fill in shade. Direct light uses the actual sun shadow map.

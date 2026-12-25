@@ -108,10 +108,13 @@ void fragment() {
 			c = mix(c,vec3(0.99,0.42,0.53),smoothstep(0.60,1.0,abs(UV.x)));
 		}
 		c *= 0.70 + 0.36*sun;
+		c += vec3(.12,.01,.32) * smoothstep(.28,.77,abs(UV.x));
 	} else if (UV.y < 0.0) {
 		c = mix(vec3(0.08,0.18,0.10),gold,sun*0.87);
 		if(species==14) c=mix(vec3(0.38,0.09,0.14),vec3(0.83,0.61,0.15),sun);
 	} else {
+		// The broad leaves carry long chevrons between the ribs. Fine
+		// fern pinnae and grass blades only catch a coloured edge.
 		float x = abs(UV.x);
 		float t = UV.y;
 		float fine = 1.0 - smoothstep(3.0, 13.0, distance(world, walker));
@@ -122,8 +125,20 @@ void fragment() {
 		float spine_width = max(0.028,fwidth(UV.x));
 		c *= (1.0 - 0.43*veins*fine);
 		c = mix(c,gold,(1.0-smoothstep(0.004,spine_width,x))*fine*0.023/spine_width);
-		float edge = smoothstep(0.87,0.953,x);
-		c += vec3(0.016,0.45,0.49)*edge*step(0.48, n.y+green*0.5)*mix(1.0,0.3,lit);
+		float eye = 1.0 - abs(dot(n, normalize(walker-world)));
+		float roll = smoothstep(.05,.91,eye + .46*x - .23*green);
+		vec3 oil = mix(vec3(.03,.89,.69),vec3(.36,.38,1.),roll);
+		oil = mix(oil,vec3(1.,.18,.61),smoothstep(.37,.81,green)*roll);
+		float curve = x + .14*(t-.5) + .062*green + .036*sin(6.28318*ribs);
+		float inlay = 1.-smoothstep(.017,.117,abs(curve-.64));
+		float broad = (species == 0 || species == 1 || species == 2 || species == 10 || species == 11 || species == 14) ? 1. : 0.;
+		float veins_lit = (1.-smoothstep(.12,.49,rib_width)) * broad * fine;
+		c = mix(c,oil,.21*roll*(.86-.50*lit));
+		c += oil * veins_lit * (inlay*.22 + veins*.51*smoothstep(.31,.72,x));
+		float edge = smoothstep(0.79,0.95,x);
+		c += oil * (.27 + .18*roll) * edge * fine;
+		c += vec3(.04,.19,.17)*veins_lit*(1.-x)*(.6 + .4*green);
+		c += vec3(0.016,0.37,0.42)*edge*step(0.48, n.y+green*0.5)*mix(1.0,0.3,lit);
 		float wax = smoothstep(0.972, 0.988,dot(normalize(INV_VIEW_MATRIX[2].xyz + solar), n));
 		c += smoothstep(0.34*shade,1.0,texture(rain_trace,world.xz/6144.0+0.5).r) * wax * vec3(0.32,0.66,0.66) * step(0.24,fract(ribs));
 		c = mix(c,ink,smoothstep(0.946,0.98,x));

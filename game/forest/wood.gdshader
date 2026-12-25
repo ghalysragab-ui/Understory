@@ -43,8 +43,25 @@ void fragment(){
 		c*=mix(0.48,1.,smoothstep(0.049,0.10,bark.b));
 		float scar=step(0.81,flake.g)*step(0.8,bark.r);
 		c+=scar*vec3(0.22,0.11,0.065);
-		float moss=step(0.76,0.38*bark.g+0.27*flake.r+0.22*norm.y+0.27*sin(2.34*p.y+variant*18.+1.23*p.x));
-		c=mix(c,vec3(0.11,0.235,0.116)*(1.0+flake.g),moss*0.86);
+		// Long irregular islands of crust lichen, traced twice along their
+		// contours. Both the contours and grain use the trunk's own UVs.
+		float wash = sin(2.34*p.y + variant*18. + 1.23*p.x);
+		float shelf = .38*bark.g + .27*flake.r + .22*norm.y + .27*wash;
+		float moss = smoothstep(.735,.81,shelf);
+		vec3 spore = mix(vec3(.03,.55,.43),vec3(.62,.23,.68),smoothstep(.29,.8,variant));
+		c = mix(c,vec3(.11,.27,.095)*(1.+flake.g),moss*.86);
+		float facing_sky = smoothstep(-.37,.88,norm.y);
+		float glint = smoothstep(.18,.46,nd) * (1.-smoothstep(.54,.87,nd));
+		c += mix(vec3(.17,.018,.25),vec3(.054,.25,.31),facing_sky) * (.25+.75*k) * glint;
+		if (detail > .5) {
+			float reach = 1.-smoothstep(5.,19.,distance(p,walker));
+			float stroke = .74*wash + .34*sin(15.*UV.x + 1.41*UV.y + 2.8*wash);
+			stroke += .75*(bark.r-.5) + .21*(bark.b-.5);
+			float tip = 1.-smoothstep(.015,.095,abs(stroke-.87));
+			float echo = 1.-smoothstep(.012,.063,abs(stroke-.63));
+			float line = (tip + .38*echo) * (1.-smoothstep(.07,.32,fwidth(stroke)));
+			c += spore * reach * (.36+.51*facing_sky) * (line + moss*.34);
+		}
 		// A broken edge of reflected sky, interrupted by bark ridges.
 		float rim=(1.-smoothstep(0.12,0.29,nd))*smoothstep(0.14,0.32,dot(norm,solar));
 		c+=mix(vec3(0.038,0.23,0.29),vec3(0.68,0.117,0.11),solar.x*0.7+0.3)*rim*(0.56+0.75*k);
@@ -55,6 +72,7 @@ void fragment(){
 		c*=mix(vec3(1.06,0.995,0.96),vec3(0.92,1.10,1.04),season_moisture);
 		c*=0.6+0.21*step(-0.48,facing)+0.36*step(0.33,facing);
 		c+=vec3(0.01,0.165,0.088)*smoothstep(0.47,0.56,facet.y);
+		c+=mix(vec3(.078,.006,.13),vec3(.014,.051,.107),variant) * (1.-smoothstep(.0,.72,facet.y));
 		vec3 dab=texture(ink,UV*0.31).rgb;
 		c+=vec3(0.155,0.22,0.02)*smoothstep(0.62,0.68,dab.g*0.61+dab.r*0.19+norm.y*0.31);
 	} else if(kind<0.36){

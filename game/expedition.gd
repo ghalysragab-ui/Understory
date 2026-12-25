@@ -2,9 +2,13 @@ extends Node
 ## The playable session lives beside the forest. Tests and captures that
 ## instantiate walk.tscn directly never read or overwrite the player's save.
 const Trade := preload("res://trade.gd")
+const Supplies := Trade.Supplies
+const GUARD_HINT := "   ·   Tab to guard"
 const Desk := preload("res://forest/trading_desk.gd")
 var saves := preload("res://save_store.gd").new()
 var ledger := Trade.new()
+var supply_art := preload("res://supply_art.gd").new()
+var _using_supply := false
 var haul := preload("res://hauling.gd").new()
 var instruments := preload("res://ui/instruments.gd").new()
 var controls := preload("res://ui/controls.gd").new()
@@ -46,6 +50,8 @@ func _ready() -> void:
 	prints.setup(world)
 	world.add_child(encounter)
 	encounter.setup(world, ledger)
+	world.add_child(supply_art)
+	supply_art.setup(world, encounter.art)
 	world.add_child(haul)
 	haul.setup(world, ledger)
 	encounter.falling.connect(haul.begin_fall)
@@ -82,6 +88,7 @@ func begin(continuing: bool) -> void:
 	world.wildlife.resume_trails(ledger.tracks)
 	encounter.refresh()
 	encounter.breath = ledger.breath_max()
+	_wear()
 	haul.start()
 	world.minimap.ledger = ledger
 	_last_xp = ledger.xp
@@ -144,11 +151,17 @@ func _physics_process(dt: float) -> void:
 	world.wildlife.defence_enabled = walking and not camp
 	if walking:
 		world.player.health.advance(dt, camp)
+		ledger.supplies.cooldown = maxf(0., ledger.supplies.cooldown - dt)
+	if _using_supply and (not walking or not supply_art.busy()):
+		_end_supply()
 
 
 func _warning(kind: int) -> void:
 	if _on_foot() and not _camp():
-		world.player.health.warn(world.wildlife.H.NAMES[kind])
+		var hp = world.player.health
+		hp.warn(world.wildlife.H.NAMES[kind])
+		if hp.protection <= 0. and ledger.supplies.count[Supplies.BRIAR] and not _using_supply and not haul.busy() and ledger.supplies.cooldown <= 0.:
+			hp.message += GUARD_HINT
 		panel.queue_redraw()
 
 
@@ -156,9 +169,21 @@ func _contact(kind: int, damage: int) -> void:
 	if not _on_foot() or _camp():
 		return
 	var hp = world.player.health
-	if not hp.hurt(world.wildlife.H.NAMES[kind], damage):
+	var belt = ledger.supplies
+	if belt.guarding and supply_art.busy() and damage > 0:
+		belt.guarding = false
+		hp.message = "Blocked   ·   " + world.wildlife.H.NAMES[kind]
+		hp.remaining = 2.
+		hp.last_hit = 0
+		panel.queue_redraw()
 		return
+	var reduced: int = ledger.supplies.reduced(damage)
+	if not hp.hurt(world.wildlife.H.NAMES[kind], reduced):
+		return
+	if reduced < damage:
+		hp.message += "   ·   %d absorbed" % (damage - reduced)
 	if hp.points == 0:
+		_end_supply()
 		# Recovering puts down a load and clears motion and input. The pack,
 		# the wildlife population and the day all belong to the same walk.
 		hp.rescue()
@@ -239,10 +264,96 @@ func in_cabin() -> bool:
 	return not world.player.flying and lodge.inside(world.player.position)
 
 
+func _wear() -> void:
+	supply_art.wear(ledger.supplies.vest, ledger.supplies.bracers)
+
+
+func buy_supply(id: int) -> bool:
+	if not at_desk() or panel.tab != panel.SURVIVAL or not ledger.buy_supply(id):
+		return false
+	_wear()
+	save()
+	return true
+
+
+func toggle_protection(id: int) -> bool:
+	if not active or _modal or not world.inventory.visible or not ledger.supplies.toggle(id):
+		return false
+	_wear()
+	world.inventory.queue_redraw()
+	save()
+	return true
+
+
+func _end_supply() -> void:
+	if not _using_supply:
+		return
+	_using_supply = false
+	ledger.supplies.guarding = false
+	supply_art.stop()
+	encounter.refresh()
+	panel.queue_redraw()
+
+
+# A quick action borrows the visible hands. Equipped gear and its saved
+# inventory slot never change. Opening a menu cancels an unfinished guard.
+func use_supply(id: int) -> bool:
+	if not active or _modal or panel.trading or not _focused or id not in [Supplies.BANDAGE, Supplies.AID, Supplies.BRIAR]:
+		return false
+	var belt: Supplies = ledger.supplies
+	var hp = world.player.health
+	var pack = world.inventory
+	var guard := id == Supplies.BRIAR
+	var reason := ""
+	if haul.busy():
+		reason = "Put down your load first"
+	elif world.player.flying:
+		reason = "Land to use supplies"
+	elif not belt.count[id]:
+		reason = "Buy supplies at the desk   ·   Survival"
+	elif _using_supply:
+		return false
+	elif guard and belt.cooldown > 0.:
+		reason = "Guard ready in %.1f s" % belt.cooldown
+	elif not guard and hp.points >= hp.MAX_HP:
+		reason = "Already at full health"
+	if reason:
+		if pack.visible:
+			pack.save_message = reason
+			pack.queue_redraw()
+		else:
+			_notice(reason)
+		return false
+	if pack.visible:
+		pack.close(true)
+	_cancel_focus()
+	encounter.art.show_gear(0, 0)
+	_using_supply = true
+	hp.message = hp.message.trim_suffix(GUARD_HINT)
+	if guard:
+		belt.raise_guard()
+		supply_art.show_guard()
+	else:
+		var restored := belt.take(id, hp)
+		if hp.last_hit > 0:
+			hp.remaining = 0.
+		supply_art.show_medicine()
+		_notice("%s   ·   +%d HP" % [Supplies.NAMES[id], restored])
+	panel.queue_redraw()
+	save()
+	return true
+
+
 func _command(key: int) -> void:
 	if not active or _modal or panel.trading or world.inventory.visible:
 		return
+	if _using_supply and key in [KEY_E, KEY_X, KEY_Z, KEY_U, KEY_F]:
+		return
 	match key:
+		KEY_TAB:
+			use_supply(Supplies.BRIAR)
+		KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
+			use_supply(Supplies.BANDAGE if key == KEY_BRACKETLEFT else Supplies.AID)
 		KEY_SLASH, KEY_QUESTION:
 			show_controls()
 		KEY_O:
@@ -443,7 +554,7 @@ func _refresh_shelves() -> void:
 
 
 func _hunt(pressed: bool) -> void:
-	if active and not _modal and not panel.trading and not world.inventory.visible and not haul.busy():
+	if active and not _modal and not panel.trading and not world.inventory.visible and not haul.busy() and not _using_supply:
 		encounter.primary(pressed)
 
 

@@ -61,7 +61,7 @@ const PAGES := [
 	]
 ]
 const NOTE := [
-	["Bag  70–110 kg    ·    Drag  80–120 kg total", "Returning to camp leaves the cart and dragged body behind."],
+	["I then V   Supplies    ·    Tab or right-click   Guard", "[  Bandage     ]  First aid kit     ·     Wear protection in Supplies"],
 	["Field kit    ·    K  Goggles    ,  Flag    .  Instruments", "A day lasts 30 minutes. After a time preset, press T to restart."]
 ]
 const PAGE := Vector2(920, 574)

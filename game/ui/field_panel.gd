@@ -1,5 +1,7 @@
 extends Control
 const Trade := preload("res://trade.gd")
+const Supplies := Trade.Supplies
+const SupplyIcons := preload("res://ui/supply_icons.gd")
 const INK := Color("07192a")
 const BRASS := Color("d3b785")
 const GOLD := Color("ffe8a5")

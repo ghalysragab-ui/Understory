@@ -133,6 +133,12 @@ func ell(
 	if not _draft.has(p):
 		return
 	var piece: Piece = _draft[p]
+	# Rounded heads, joints and chests get finer silhouettes. Keep tiny
+	# details such as iris glints and claw tips at their authored density.
+	var size := radii.length_squared()
+	if size >= .01 and sides >= 8:
+		sides = maxi(sides, 14 if size > .036 else 12)
+		rings = maxi(rings, 8 if size > .036 else 7)
 	var basis := Basis.from_euler(rotation)
 	for j in rings + 1:
 		var angle := PI * (float(j) / rings - 0.5)
@@ -145,27 +151,37 @@ func ell(
 			piece.stitch(piece.points.size() - 2 * sides, sides)
 
 
+func _radii(w) -> Vector2:
+	return w if w is Vector2 else Vector2.ONE * w
+
+
 func tube(p: MeshInstance3D, points: Array, widths: Array, color: Color, sides := 7):
 	if not _draft.has(p):
 		return
 	var piece: Piece = _draft[p]
 	var axis := Vector3.RIGHT
+	if sides >= 8 and sides < 12 and _radii(widths[widths.size() / 2]).length_squared() > .004:
+		sides = 12
 	for j in points.size():
-		var dir: Vector3 = (
-			(points[mini(j + 1, points.size() - 1)] - points[maxi(0, j - 1)]).normalized()
-		)
+		var next := mini(j + 1, points.size() - 1)
+		var previous := maxi(0, j - 1)
+		var tangent: Vector3 = points[next] - points[previous]
+		var dir := tangent.normalized()
+		# A taper tilts the surface normal along the axis of the limb.
+		var taper := _radii(widths[next]) - _radii(widths[previous])
+		var slope := taper / maxf(tangent.length(), .00001)
 		if absf(axis.dot(dir)) > 0.99:
 			axis = Vector3.UP if absf(dir.y) < 0.9 else Vector3.BACK
 		axis = axis.slide(dir).normalized()
 		var across := axis.cross(dir)
-		var scale2: Vector2 = widths[j] if widths[j] is Vector2 else Vector2.ONE * widths[j]
+		var scale2 := _radii(widths[j])
 		for i in sides:
 			var circle := Vector2.from_angle(TAU * i / sides)
 			var offset := circle * scale2
 			var normal := circle / scale2.max(Vector2.ONE * 0.00001)
 			piece.vertex(
 				points[j] + axis * offset.x + across * offset.y,
-				(axis * normal.x + across * normal.y).normalized(),
+				(axis * normal.x + across * normal.y - dir * normal.dot(slope * circle)).normalized(),
 				color
 			)
 		if j:

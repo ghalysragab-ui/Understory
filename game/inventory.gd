@@ -9,10 +9,13 @@ const TILE := 94.0
 const PITCH := 104.0
 const GRID := Vector2(36, 98)
 const CLOSE := Rect2(696, 22, 42, 42)
-const DEVELOPER := Rect2(390, 21, 127, 42)
-const KIT := Rect2(256, 21, 123, 42)
+const SUPPLIES := Rect2(222, 21, 108, 42)
+const KIT := Rect2(336, 21, 107, 42)
+const DEVELOPER := Rect2(449, 21, 116, 42)
+const BAG := Rect2(571, 21, 113, 42)
 var kit_open := false
-const BAG := Rect2(529, 21, 150, 42)
+var supplies_open := false
+var _supply_cursor := 0
 const CONTROLS := Rect2(488, 429, 108, 36)
 const JOURNAL := Rect2(367, 429, 108, 36)
 const ACTION := Rect2(494, 358, 232, 42)
@@ -81,6 +84,7 @@ func open() -> void:
 	_player.clear_keys()
 	_player.set_process_input(false)
 	save_message = ""
+	supplies_open = false
 	bag.shown = false
 	kit_open = false
 	selected = slots.find(MAP)
@@ -131,7 +135,7 @@ func _slot(i: int) -> Rect2:
 
 
 func _hit(at: Vector2) -> int:
-	if bag.shown:
+	if bag.shown or kit_open or supplies_open:
 		return -1
 	for i in slots.size():
 		if _slot(i).has_point(at):
@@ -166,11 +170,20 @@ func _input(event: InputEvent) -> void:
 		if expedition and key in [KEY_SLASH, KEY_QUESTION, KEY_O]:
 			_open_guide(key == KEY_O)
 			return
-		if expedition and key == KEY_K:
+		if expedition and key == KEY_V:
+			_toggle_supplies()
+		elif expedition and key == KEY_K:
 			_toggle_kit()
 		elif expedition and key == KEY_B:
 			kit_open = false
+			supplies_open = false
 			bag.toggle()
+		elif supplies_open and key not in [KEY_I, KEY_ESCAPE, KEY_P]:
+			if key in [KEY_UP, KEY_DOWN]:
+				_supply_cursor = posmod(_supply_cursor + (1 if key == KEY_DOWN else -1), Supplies.ALL.size())
+			elif key in [KEY_ENTER, KEY_KP_ENTER]:
+				_use_supply(_supply_cursor)
+			queue_redraw()
 		elif kit_open and key not in [KEY_I, KEY_ESCAPE, KEY_P]:
 			return
 		elif bag.shown and key not in [KEY_I, KEY_ESCAPE, KEY_P]:
@@ -219,10 +232,12 @@ func _input(event: InputEvent) -> void:
 	if visible:
 		var button := CLOSE.has_point(_pointer) or DEVELOPER.has_point(_pointer)
 		if expedition:
-			for area in [SAVE, TITLE, BAG, KIT, CONTROLS, JOURNAL]:
+			for area in [SAVE, TITLE, BAG, KIT, SUPPLIES, CONTROLS, JOURNAL]:
 				if area.has_point(_pointer):
 					button = true
-		if bag.shown:
+		if supplies_open:
+			button = button or _supply_hit() != -1
+		elif bag.shown:
 			button = button or bag.mouse(false)
 		elif ACTION.has_point(_pointer):
 			button = true
@@ -282,13 +297,20 @@ func _press(index: int) -> void:
 		expedition.save(true)
 	elif expedition and TITLE.has_point(_pointer):
 		expedition.return_to_title()
+	elif expedition and SUPPLIES.has_point(_pointer):
+		_toggle_supplies()
 	elif expedition and KIT.has_point(_pointer):
 		_toggle_kit()
 	elif expedition and BAG.has_point(_pointer):
+		supplies_open = false
 		kit_open = false
 		bag.toggle()
 	elif expedition and (CONTROLS.has_point(_pointer) or JOURNAL.has_point(_pointer)):
 		_open_guide(JOURNAL.has_point(_pointer))
+	elif supplies_open:
+		var id := _supply_hit()
+		if id != -1:
+			_use_supply(id)
 	elif kit_open:
 		return
 	elif bag.shown:
@@ -440,30 +462,19 @@ func _draw() -> void:
 		tools.draw()
 		return
 	_pack()
-	_text(Vector2(84, 54), "Game bag" if bag.shown else ("Field kit" if kit_open else "Inventory"), 32, PAPER)
+	var heading := "Game bag" if bag.shown else ("Field kit" if kit_open else "Inventory")
+	_text(Vector2(81, 52), "Supplies" if supplies_open else heading, 27, PAPER)
 	if expedition:
-		_panel(KIT, Color("22594f") if KIT.has_point(_pointer) else Color("184640"), AQUA if kit_open else BRASS)
-		_text(KIT.position + Vector2(10, 27), "Gear" if kit_open else "Field kit", 16, GOLD)
-		_key(KIT.position + Vector2(80, 8), 30, "K")
-		var hot := BAG.has_point(_pointer)
-		_panel(BAG, Color("22594f") if hot else Color("184640"), AQUA if hot else BRASS)
-		_text(BAG.position + Vector2(13, 27), "Gear" if bag.shown else "Game bag", 17, GOLD)
-		_key(BAG.position + Vector2(108, 8), 30, "B")
+		_pack_tab(SUPPLIES, "Supplies", "V", supplies_open)
+		_pack_tab(KIT, "Field kit", "K", kit_open)
+		_pack_tab(BAG, "Game bag", "B", bag.shown)
 	else:
 		var count := slots.size() - slots.count(&"")
-		_text(Vector2(552, 48), "%d of %d slots" % [count, slots.size()], 17, MUTED)
-	var hover := DEVELOPER.has_point(_pointer)
-	_panel(
-		DEVELOPER, Color("22594f") if hover else Color("184640"), AQUA if hover else Color("599981")
-	)
-	_text(
-		DEVELOPER.position + Vector2(6, 27),
-		"Dev on" if dev.enabled else "Dev tools",
-		16,
-		AQUA if dev.enabled else PAPER
-	)
-	_key(DEVELOPER.position + Vector2(78, 8), 36, "F2")
-	if kit_open:
+		_text(Vector2(569, 48), "%d of %d slots" % [count, slots.size()], 16, MUTED)
+	_pack_tab(DEVELOPER, "Dev on" if dev.enabled else "Dev tools", "F2", false)
+	if supplies_open:
+		_draw_supplies()
+	elif kit_open:
 		_draw_kit()
 	elif bag.shown:
 		bag.draw()
@@ -473,10 +484,12 @@ func _draw() -> void:
 	if kit_open:
 		_text(Vector2(36, 452), "K  Goggles    ,  Flag    .  Instruments", 16, AQUA)
 	else:
-		_key(Vector2(36, 434), 70, "Arrows")
-		_text(Vector2(116, 452), "Select", 16, MUTED)
+		_key(Vector2(36, 434), 88, "Up / Down" if supplies_open else "Arrows")
+		_text(Vector2(134, 452), "Select", 16, MUTED)
 		_key(Vector2(200, 434), 64, "Enter")
 		var action := "Place" if held >= 0 else "Pick up"
+		if supplies_open:
+			action = "Use / wear"
 		_text(Vector2(274, 452), "Drop" if bag.shown else action, 16, MUTED)
 	if expedition:
 		for area in [JOURNAL, CONTROLS]:
@@ -535,6 +548,7 @@ func _draw_gear() -> void:
 
 func _toggle_kit() -> void:
 	_cancel()
+	supplies_open = false
 	kit_open = not kit_open
 	bag.shown = false
 	queue_redraw()
@@ -554,3 +568,71 @@ func _draw_kit() -> void:
 		_text(at + Vector2(260, 27), tag, 14, AQUA if owned else GOLD, 77)
 		_text(at + Vector2(74, 49), Trade.DESCRIPTIONS[id], 14, MUTED)
 	_text(Vector2(36, 404), "Buy at the trading desk   ·   Field kit   ·   %d of 8 owned" % book.kit.size(), 15, GOLD)
+
+
+func _pack_tab(box: Rect2, text: String, key: String, active: bool) -> void:
+	_panel(box, Color("22594f") if box.has_point(_pointer) else Color("184640"), AQUA if active else BRASS)
+	var width := 32 if key == "F2" else 26
+	_text(box.position + Vector2(0, 26), "Gear" if active else text, 14, GOLD, box.size.x - width - 6)
+	_key(Vector2(box.end.x - width - 7, box.position.y + 8), width, key)
+
+
+func _toggle_supplies() -> void:
+	_cancel()
+	kit_open = false
+	bag.shown = false
+	supplies_open = not supplies_open
+	_supply_cursor = 0
+	save_message = ""
+
+
+func _supply_hit() -> int:
+	for i in Supplies.ALL:
+		if Rect2(32, 121 + i * 58, 704, 55).has_point(_pointer):
+			return i
+	return -1
+
+
+func _use_supply(id: int) -> void:
+	_supply_cursor = id
+	save_message = ""
+	if not expedition.ledger.supplies.count[id]:
+		save_message = "Trading desk   ·   Survival"
+	elif id in [Supplies.VEST, Supplies.BRACERS]:
+		expedition.toggle_protection(id)
+	else:
+		expedition.use_supply(id)
+	queue_redraw()
+
+
+func _draw_supplies() -> void:
+	var belt: Supplies = expedition.ledger.supplies
+	var hp = _player.health
+	var header := "%d / 100 HP      ·      %d%% protection" % [hp.points, belt.protection()]
+	_text(Vector2(38, 106), header, 16, GOLD)
+	_text(Vector2(465, 106), "Restock at the desk   ·   Survival", 16, MUTED)
+	var hover := _supply_hit()
+	for id in Supplies.ALL:
+		var y: int = 121 + 58 * id
+		var owned: bool = belt.count[id] > 0
+		var lit: bool = id == (hover if hover >= 0 else _supply_cursor)
+		_panel(Rect2(32, y, 704, 55), Color("1c4548") if lit else Color("0f3240"), GOLD if lit else Color("305461"))
+		SupplyIcons.paint(self, id, Vector2(66, y + 27))
+		_text(Vector2(105, y + 34), Supplies.NAMES[id], 18, PAPER if owned else MUTED)
+		_text(Vector2(268, y + 33), Supplies.DESCRIPTION[id], 16, MUTED)
+		var tag := "Ready"
+		var label := "Guard"
+		if id in [Supplies.BANDAGE, Supplies.AID]:
+			tag = "%d / %d" % [belt.count[id], Supplies.LIMIT[id]]
+			label = "Use   [" if id == Supplies.BANDAGE else "Use   ]"
+		elif id == Supplies.BRIAR:
+			tag = "Tab" if belt.cooldown <= 0. else "%.1f s" % belt.cooldown
+		else:
+			tag = "Worn" if belt.equipped(id) else "In pack"
+			label = "Remove" if belt.equipped(id) else "Wear"
+		if owned:
+			_text(Vector2(463, y + 33), tag, 15, AQUA, 95)
+			_panel(Rect2(577, y + 9, 141, 37), GOLD if lit else Color("1c504f"), GOLD if lit else AQUA)
+			_text(Vector2(577, y + 33), label, 16, INK if lit else PAPER, 141)
+		else:
+			_text(Vector2(580, y + 33), "%d cr at desk" % Supplies.COST[id], 15, MUTED, 141)

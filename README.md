@@ -5,6 +5,16 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
+### A brighter Ituri
+
+![Grauer’s gorilla family on the forest floor](docs/screens/prism-family.jpg)
+
+Watch the colour shift along the leaves at [sunset](docs/screens/prism-dusk.jpg) or follow the turquoise water to the [cascade](docs/screens/prism-cascade.jpg). Gorillas and chimpanzees have layered fur. [Compare the coats and feather colours](docs/screens/prism-comparison.jpg) with the previous release on the left and the new one on the right.
+
+At the trading desk, press **F** and choose [Survival](docs/trading.md#survival). The starting 100 credits can buy a bandage, hide bracers and the Briar knife. Open **I** then **V** for [Supplies](docs/screens/prism-pack.jpg). You can use medicine, put on protection or take it off. Wearing the bracers and vest together reduces contact damage by 40%.
+
+On foot, **[** uses a bandage and **]** uses a first aid kit. **Tab** or **right-click** activates the Briar guard. It can [block one charge](docs/screens/prism-encounter.mp4) without hurting the animal.
+
 ### When wildlife stands its ground
 
 Ape families may warn you if you crowd them or approach a youngster. [Grauer’s gorillas](docs/screens/guard-family.jpg) join the chimpanzees. Other predators usually flee and occasionally defend themselves. Give them room when you see a [warning](docs/screens/guard-warning.jpg). They can turn and rush but never stalk a person for food.

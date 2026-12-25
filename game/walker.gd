@@ -110,6 +110,10 @@ func _notification(what):
 
 
 func _input(e):
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			command.emit(KEY_TAB)
+		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			hunt_requested.emit(e.pressed)

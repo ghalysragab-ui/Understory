@@ -11,10 +11,10 @@ const OUT := Vector3.BACK
 var _surface := SurfaceTool.new()
 
 
-func build(cradle := false) -> ArrayMesh:
+func build(cradle := false, sleeve_extension := 0.) -> ArrayMesh:
 	_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wrist := WRIST + Vector3(17, 48, 0) if cradle else WRIST
-	_sleeve(wrist)
+	_sleeve(wrist, "forearm", sleeve_extension)
 	if cradle:
 		_cradle(wrist)
 	else:
@@ -127,9 +127,18 @@ func _finger(i: int) -> void:
 	], Vector3.DOWN, 8)
 
 
-func _sleeve(wrist: Vector3) -> void:
+# Separate surface allows supplies to add or remove a wrist guard without
+# rebuilding the arm, or losing the hand position of an equipped item.
+func build_bracer(cradle := false) -> ArrayMesh:
+	_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_sleeve(WRIST + Vector3(17, 48, 0) if cradle else WRIST, "bracer")
+	_surface.index()
+	return _surface.commit()
+
+
+func _sleeve(wrist: Vector3, layer := "forearm", extension := 0.) -> void:
 	var holder := Node3D.new()
-	var arm := Clothes.new().attach(holder, "forearm", 1.)
+	var arm := Clothes.new().attach(holder, layer, 1.)
 	var arrays := arm.mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
@@ -142,7 +151,10 @@ func _sleeve(wrist: Vector3) -> void:
 		var distance := p.y * Clothes.ARM_LENGTH
 		# Slight perspective widening toward the elbow.
 		var scale := 1040. + 980. * distance
-		p = Vector3(p.x * scale, distance * 1100., p.z * scale)
+		# Raised supply poses need more cloth below the cuff to reach
+		# the bottom of the frame, including on extra-wide displays.
+		var cloth := extension * smoothstep(.21, .313, distance)
+		p = Vector3(p.x * scale, distance * 1100. + cloth, p.z * scale)
 		_vertex(wrist + frame * p, frame * normals[i], colours[i], maxf(0., distance))
 	holder.free()
 

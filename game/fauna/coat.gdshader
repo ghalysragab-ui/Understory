@@ -16,6 +16,7 @@ global uniform float field_vision;
 uniform vec4 moon_mark = vec4(0.);
 varying vec3 p;
 varying vec3 n;
+varying vec3 joint;
 
 // Joint-local pigment. Simple curves and broken tips keep the painted
 // markings legible at close range, with a soft transition at a distance.
@@ -109,6 +110,7 @@ void vertex(){
 			VERTEX.z+=pattern_shift*bend;
 		}
 	}
+	joint = VERTEX;
 	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (support.w > 0.0) {
 		float effort = 1.0 - (1.0 - detail) * smoothstep(9.0, 36.0, length(support.xyz - walker));
@@ -170,18 +172,51 @@ float moon_pattern(vec2 uv, float region, vec3 pigment) {
 	return amount;
 }
 
+// Dashes run with the nap in joint coordinates. Filter both the width
+// and the brightness of the strokes before they become subpixel.
+float fibres(vec2 q, vec2 span) {
+	vec2 seed = fract(floor(q) * vec2(.1031,.1137));
+	seed += dot(seed, seed.yx + 19.19);
+	float jitter = fract(seed.x * seed.y);
+	vec2 local = fract(q) - .5;
+	float d = abs(local.x + (.56*jitter-.28) * local.y);
+	float blade = 1. - smoothstep(.04,.27 + min(.4, span.x),d);
+	blade *= 1. - smoothstep(.05,.5,abs(local.y));
+	return blade * (jitter - .34) * (1. - smoothstep(.4,1.25,max(span.x,span.y)));
+}
+
 void fragment() {
+	// The analytic normals on the curved joints carry the light smoothly.
+	// Face the visible side of two-sided hairs and plumage towards the eye.
+	vec3 eye = journal_portrait ? vec3(0., 0., 1.) : normalize(CAMERA_POSITION_WORLD-p);
 	vec3 normal = normalize(n);
-	vec3 facet = normalize(cross(dFdx(p), dFdy(p)));
-	normal = mix(normal, facet * sign(dot(facet, normal)), 0.32);
-	float facing = dot(normal, vec3(0.53, 0.78, -0.32));
-	// Journal portraits use an orthographic camera in their own world.
-	vec3 eye = journal_portrait ? vec3(0., 0., 1.) : normalize(walker-p);
-	float edge = abs(dot(normalize(normal), eye));
-	float value = 0.58 + 0.19*smoothstep(-0.35,-0.28,facing) + 0.24*smoothstep(0.15,0.22,facing);
+	if (dot(normal,eye) < 0.) normal = -normal;
+	float edge = clamp(dot(normal,eye),0.,1.);
+	float facing = dot(normal, vec3(.53,.78,-.32));
+	float value = .48 + .65 * smoothstep(-.79,.92,facing);
+	float range_to_eye = journal_portrait ? 1. : length(walker-p);
 	vec3 pigment=COLOR.rgb;
 	if (UV2.y > 0.5) {
-		pigment=pelt(pigment,UV,UV2,journal_portrait ? 1. : length(walker-p));
+		pigment = mix(pigment, pelt(pigment, UV, UV2, range_to_eye), COLOR.a);
+	}
+
+	float family = markings.x;
+	bool plumage = family == 1.;
+	bool hair = !plumage && family != 6.;
+	float proximity = 1. - smoothstep(3.,12.,range_to_eye);
+	float ink = smoothstep(.044,.14,max(pigment.r,max(pigment.g,pigment.b)));
+	ink *= 1.-smoothstep(.56,.91,min(pigment.r,min(pigment.g,pigment.b)));
+	// A finer cut on small fur, coarser on the apes' long guard hairs.
+	vec3 q = joint * (family == 0. ? 4.5 : plumage ? 2.4 : 1.);
+	float turn = q.y + .11 * q.z;
+	float grain = q.z - .48 * q.x + turn * (family == 7. ? .13 : .67);
+	vec2 nap = vec2(grain * 196. + .64*sin(turn*21.+q.x*9.), turn*23. + q.x*11.);
+	vec2 footprint = fwidth(nap);
+	float comb = 0.;
+	if (hair && proximity > 0.) {
+		comb = fibres(nap,footprint) + .67 * fibres(nap*.58+vec2(7.23,4.71), footprint*.58);
+		comb *= COLOR.a;
+		pigment += ink * proximity * comb * (pigment * .50 + (family == 7. ? .105 : .036));
 	}
 	if (weathering > 0.) {
 		// Muted umber, with the individual's painted markings still visible.
@@ -189,12 +224,25 @@ void fragment() {
 		vec3 leaf_brown = vec3(.74,.58,.39) * luma + vec3(.051,.034,.018);
 		pigment = mix(pigment, leaf_brown, .89 * weathering);
 	}
+	// A band of structural colour follows the angle of each curved
+	// surface. It settles into the markings and dies away on old coats.
 	vec3 c = pigment*value;
-	// Cool sky on the shoulder, narrow sunset highlights, indigo contours.
-	c += vec3(0.026,0.069,0.106)*smoothstep(0.41,0.91,normal.y);
-	c += (1.0-smoothstep(0.18,0.48,edge))*smoothstep(0.14,0.32,dot(normal,solar))
-		* mix(vec3(0.04,0.33,0.39),vec3(0.71,0.32,0.10),max(0.0,solar.x));
-	c = mix(vec3(0.015,0.018,0.06), c, 0.14 + 0.86*smoothstep(0.035,0.14,edge));
+	float grazing = 1. - edge;
+	float wave = dot(q, vec3(3.6,7.3,4.1)) + markings.w;
+	float flow = wave + .63*sin(wave*2.1 - 4.8*q.z) + grazing*4.5;
+	float hue = .5 + .5*cos(flow);
+	vec3 prism = mix(vec3(.56,.18,.89),vec3(.025,.91,.86),smoothstep(.11,.85,hue));
+	prism = mix(prism,vec3(1.,.46,.17),smoothstep(.49,.96,sin(flow))*smoothstep(-.3,.86,facing));
+	float rim = grazing * grazing;
+	float sheen = .043 + .31*rim + .13*smoothstep(.87,.99,cos(3.*flow))*(.29+.71*grazing);
+	sheen *= (.55+.45*proximity) * (1.-weathering) * ink * (plumage ? 1.49 : 1.);
+	sheen *= (.72 + .28 * COLOR.a) * (1. + .52 * comb);
+	c += prism * sheen;
+	c += vec3(.016,.054,.089)*smoothstep(.18,.96,normal.y);
+	vec3 highlight = normalize(eye + vec3(.48,.86,-.16));
+	float spec = pow(max(.0,dot(highlight,normal)),hair ? 14. : 38.);
+	c += mix(vec3(.13,.12,.19),vec3(.98,.69,.35), max(.0,solar.x)) * spec * (.38+wetness*.34);
+	c = mix(vec3(.03,.035,.102), c, .60 + .40*smoothstep(.008,.09,edge));
 	shade = shade_at(p) * 0.56;
 	// Preserve dark markings in the two strong amber pools on the landing.
 	float warm = max(pool(p,vec3(-1.42,1.92,29.28),3.65),pool(p,vec3(-2.62,0.6,25.82),3.9));
@@ -202,14 +250,14 @@ void fragment() {
 	if (display_lamp) {
 		// The warm light inside each cabinet stays on after nightfall.
 		float top = smoothstep(-.2,.65,normal.y);
-		float rim = top * (1.-smoothstep(.14,.43,edge));
+		float lamp_rim = top * (1.-smoothstep(.14,.43,edge));
 		ALBEDO = mix(ALBEDO,c*vec3(1.16,1.02,.94),.78);
-		ALBEDO += vec3(.65,.34,.13) * (.038+.138*top+.48*rim);
+		ALBEDO += vec3(.65,.34,.13) * (.038+.138*top+.48*lamp_rim);
 	}
 	if (journal_portrait) {
 		float top = smoothstep(-.5,.69,normal.y);
-		float rim = (1.-smoothstep(.07,.5,edge)) * top;
-		ALBEDO = pigment * (value + .14) + vec3(.16,.33,.39)*rim;
+		float portrait_rim = (1.-smoothstep(.07,.5,edge)) * top;
+		ALBEDO = c + pigment * .09 + vec3(.10,.23,.29)*portrait_rim;
 		ALBEDO += vec3(.12,.076,.03)*top;
 		shade = 0.;
 	}
@@ -227,7 +275,7 @@ void fragment() {
 			float fade = 1. - smoothstep(4.,17.,length(walker-p)*visibility);
 			if (night * fade > 0.) {
 				float signal = moon_pattern(UV, UV2.y, pigment);
-				ALBEDO += moon_mark.rgb * signal * night * fade * (.62 + .38*edge);
+				ALBEDO += (moon_mark.rgb + prism * .086) * signal * night * fade * (.62 + .38*edge);
 			}
 		}
 	}

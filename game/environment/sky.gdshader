@@ -19,5 +19,12 @@ void sky() {
 	c=mix(c,zenith*0.74+0.09,puff*0.46);
 	c=mix(c,haze_color,(1.0-smoothstep(0.02,0.23,d.y))*0.97);
 	float sun=max(0.0,dot(d,solar));
-	COLOR=c+vec3(1.0,0.72,0.26)*daylight*(0.32*pow(sun,32.)+step(0.9994,sun));
+	// Thin arcs in the painted cloud layer centred on the moving sun.
+	float halo = 1.0-smoothstep(.003,.096,1.-sun);
+	float angle = length(d-solar) + (strokes.g-.5)*.026;
+	float arcs = 1.-smoothstep(.003,.017,abs(angle-.158));
+	arcs += .60*(1.-smoothstep(.002,.012,abs(angle-.203)));
+	c += mix(vec3(.20,.01,.31),vec3(.31,.014,.12),sun)*t*(1.-clouds)*.64;
+	c += vec3(1.,.56,.19) * (.36*arcs+.24*halo) * daylight * (1.-clouds);
+	COLOR=c+vec3(1.0,0.72,0.26)*daylight*(0.27*pow(sun,32.)+step(0.9994,sun));
 }

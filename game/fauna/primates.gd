@@ -33,6 +33,7 @@ func build(id: String) -> void:
 	else:
 		_lhoest()
 	_hands()
+	_bare_skin()
 	for pin in _ears:
 		pin.scale *= 1. + traits.x * .117
 	_face.scale = Vector3(1. + .046 * traits.y, 1. + .039 * traits.z, 1. - .035 * traits.x)
@@ -63,7 +64,9 @@ func _chimp():
 	_shag()
 	# A bare sternum framed by a hanging ruff. The upper arms move around
 	# this broad chest, leaving a visible gap above the smaller hind feet.
-	ell(_body, Vector3(0, .558, -.191), Vector3(.17, .196, .078), skin, Vector3(.39, 0, 0))
+	ell(
+		_body, Vector3(0, .558, -.191), Vector3(.17, .196, .078), Color(skin, 0.), Vector3(.39, 0, 0)
+	)
 	for s: float in [-1., 1.]:
 		ell(
 			_body,
@@ -381,6 +384,81 @@ func _shag():
 				tri(_body, p, _skin(z + .032, a + .029, s), tip, c)
 
 
+# Pigment alpha stores the strength of the nap, never transparency.
+# Allow dense hair at the sideburns and none on the muzzle or digits.
+func _bare_skin():
+	if _draft.is_empty():
+		return
+	for node in _ears + _brows + _hooves + [_jaw, _face]:
+		if not _draft.has(node):
+			continue
+		var piece: Piece = _draft[node]
+		for i in piece.points.size():
+			var p := piece.points[i]
+			var weight := 0.
+			if node == _face:
+				weight = smoothstep(-.11, -.035, p.z)
+			piece.pigment[i] = Color(piece.pigment[i], weight)
+
+
+# Place tapered locks by skin area, not vertex count. They live in the
+# existing joint mesh, sharing its movement, material and draw call.
+func _locks(node: MeshInstance3D, flow: Vector3, length: float, density: float):
+	if not _draft.has(node):
+		return
+	var piece: Piece = _draft[node]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = piece.points.size() * 373 + piece.indices.size()
+	var carry := 0.
+	var count := piece.indices.size()
+	for j in range(0, count, 3):
+		var a := piece.indices[j]
+		var b := piece.indices[j + 1]
+		var c := piece.indices[j + 2]
+		var ab := piece.points[b] - piece.points[a]
+		var ac := piece.points[c] - piece.points[a]
+		carry += ab.cross(ac).length() * .5 * density
+		var number := floori(carry)
+		carry -= number
+		for k in number:
+			var u := rng.randf()
+			var v := rng.randf()
+			if u + v > 1.:
+				u = 1. - u
+				v = 1. - v
+			var p := piece.points[a] + ab * u + ac * v
+			# Leave the bridge of the nose, eye sockets and forehead bare.
+			if node == _face and p.z < -.08 and absf(p.x) < .14 and p.y < .14:
+				continue
+			if node == _body and p.z < -.2 and absf(p.x) < .178:
+				continue
+			var n := (
+				piece.normals[a] * (1. - u - v) + piece.normals[b] * u + piece.normals[c] * v
+			).normalized()
+			var lay := flow.slide(n)
+			if lay.length_squared() < .05:
+				lay = Vector3.RIGHT.slide(n)
+			var side := n.cross(lay).normalized()
+			lay = (lay + side * rng.randf_range(-.24, .24)).normalized()
+			var size := length * rng.randf_range(.65, 1.26)
+			var width := side * size * rng.randf_range(.09, .17)
+			var root := p - n * .045 * size
+			var bend := p + (lay * .42 + n * .22) * size
+			var tip := p + (lay + n * rng.randf_range(.1, .29)) * size
+			var shade := piece.pigment[a].lightened(rng.randf_range(.004, .092))
+			var left := (n - side * .24).normalized()
+			var right := (n + side * .24).normalized()
+			var i := piece.points.size()
+			piece.vertex(root - width, n, piece.pigment[a])
+			piece.vertex(root + width, n, piece.pigment[a])
+			piece.vertex(bend - width * .72, left, shade)
+			piece.vertex(bend + width * .72, right, shade)
+			piece.vertex(tip, n, shade.lightened(.056))
+			piece.indices.append_array(
+				[i, i + 1, i + 2, i + 1, i + 3, i + 2, i + 2, i + 3, i + 4]
+			)
+
+
 # Arms use a different pair of bone lengths from the legs. The ape's knuckle
 # pads contact the ground while the monkey's four fingers lie flat on it.
 func _hands(powerful := false):
@@ -416,6 +494,8 @@ func _hands(powerful := false):
 			FUR if _ape else EBONY,
 			11
 		)
+		if _ape:
+			_locks(upper, Vector3(0, -1., .24), r * .54, 540. if arm else 290.)
 		ell(upper, Vector3.ZERO, Vector3.ONE * r, FUR if _ape else EBONY)
 		tube(
 			lower,
@@ -424,6 +504,11 @@ func _hands(powerful := false):
 			EBONY,
 			10
 		)
+		if _ape and arm:
+			if powerful:
+				# Broader forearm muscles under the gorilla's coat.
+				ell(lower, Vector3(.008 * s, -.135, -.021), Vector3(.112, .179, .109), FUR)
+			_locks(lower, Vector3(0, -1., .14), r * .42, 495.)
 		for j in 7:
 			var p := Vector3(r * .71 * s, -lengths.x * .073 * j, .045 * sin(j * 4.) * r)
 			tri(

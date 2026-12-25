@@ -2,7 +2,23 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
-## Defensive wildlife, health and sporting artwork
+## Iridescent light, animal coats and survival supplies
+
+At [dusk on the landing](docs/screens/prism-dusk.jpg) there are bands of blue and lilac mist, gold and pink reflections and fine colour shifts along the leaf veins. Look for patterned bark and ripples in the [turquoise water](docs/screens/prism-cascade.jpg). The effect follows the surface, viewing angle, weather and existing clock. The 6 km × 6 km map and its 1.45 km core circuit are unchanged.
+
+[Earlier and current renders](docs/screens/prism-comparison.jpg) show the change in silhouette, fur and feather colour. All 123 species use smoother lighting on tapered forms and more rounded large body parts. Chimpanzees and [Grauer’s gorillas](docs/screens/prism-family.jpg) have additional layers of fur, including the [silverback’s mantle](docs/screens/prism-mantle.jpg). The face, chest and hands retain exposed skin. The models remain stylized. One adult of each species now totals 611,445 vertices, up 11.9% in the model census. Fur shares the animated meshes. All new geometry, materials and icons are original. There are no temporary assets.
+
+Press **F** at the landing desk and choose [Survival](docs/screens/prism-supplies.jpg). **I** then **V** opens [Supplies](docs/screens/prism-pack.jpg). The bracket keys use [a bandage or a first aid kit](docs/screens/prism-medicine.jpg). Wear the [vest and bracers](docs/screens/prism-vest.jpg) independently or together for 40% protection. **Tab** or **right-click** activates the Briar guard. The game gives it a single block, a 2.4-second window and a seven-second recharge. It leaves the animal unharmed. [Prices, limits and controls](docs/trading.md#survival) are in the trading guide. **/** opens help.
+
+### Checks and next review
+
+Godot 4.7.2 headless tests covered the coat geometry, juvenile and adult poses, wildlife responses, health, medicine, hand animation, hauling, equipment, trading, menus, older saves and continued walks. Forest checks covered surface lighting, weather, brush and environment edits. The export verified 246 figures and 5,208 joints. Native Godot captures use staged positions, lighting or purchases. The [4.4-second silent capture](docs/screens/prism-encounter.mp4) uses a stationary player, a staged gorilla and the real warning, contact and retreat logic. HP stayed at 100. The same unguarded encounter left 58 HP. A separate 42-point contact with both protective items worn cost 25 HP.
+
+Local Chromium 156 at 960 × 540 with software WebGL 2 loaded a profile containing two older walks. A new walk in slot 3 bought a bandage, hide bracers and Briar with the starting 100 credits. After restarting Chromium, Continue recovered all three purchases. Removing the bracers took protection from 15% to zero and Tab displayed the guard. Both other slots were byte-for-byte unchanged. The browser check revealed missing arrow glyphs in the pouch footer, which now uses labeled keycaps.
+
+After that label correction, the final Web build reopened a previous-release walk in slot 1. A bandage cost 10 credits and [using it at full health](docs/screens/prism-web.jpg) left one in the pouch. The player saved and the two other slots stayed intact. Both Chromium checks finished with zero console errors. All 816 tracked game files matched the source ZIP, which imported and started from a clean directory. The Web ZIP matched all 11 exported files. Safari, hardware frame times on a Mac and audio playback were not evaluated. The next review is a walk on the target Mac.
+
+## Earlier release · Defensive wildlife, health and sporting artwork
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51801836785) of [Web build 56f61e9](https://github.com/ghalysragab-ui/Understory/commit/56f61e9a396b836f65104b80863a0e94fcb5327f) from [source f8f84b2](https://github.com/ghalysragab-ui/Understory/commit/f8f84b2d55a1977e5540350225ec2c6084f19009). All 11 files on the retrieved Pages branch matched the tested export. The cloud proxy returned HTTP 403 twice for the public site. Browser playback was verified locally only.
 

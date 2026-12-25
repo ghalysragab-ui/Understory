@@ -59,6 +59,8 @@ void fragment(){
 	q.x+=0.12*sign(q.y);
 	float print_wear=1.-smoothstep(0.72,1.,length(vec2(q.x*15.,(abs(q.y)-0.22)*11.))+0.25*t.g);
 	float hollow = smoothstep(0.80,0.865,0.40*b.g+0.22*t.g+0.41*COLOR.a+0.25*damp+0.38*print_wear*trail);
+	// Plum shadow on the banks and coral silt along the worn path.
+	base += mix(vec3(.048,-.019,.09),vec3(.093,-.012,.032),trail)*(.55+.75*streaks);
 	base*=1.0-0.15*print_wear*trail;
 	base *= 1.0-0.35*damp;
 	base += haze_color*hollow*damp*(0.33+0.45*t.r);

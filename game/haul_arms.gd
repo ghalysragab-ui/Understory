@@ -90,6 +90,15 @@ func pose(
 	for i in 2:
 		var side := 2. * i - 1.
 		var arm: Dictionary = _arms[i]
+		# A player may buy or remove protection after the first lift.
+		var worn: Node3D = _body._parts[i].forearm.get_node_or_null(^"Bracer")
+		if worn:
+			var cuff: MeshInstance3D = arm.forearm.get_node_or_null(^"Bracer")
+			if not cuff:
+				cuff = worn.duplicate()
+				arm.forearm.add_child(cuff)
+			cuff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			cuff.visible = worn.visible
 		var shoulder := to_local(_body._torso.to_global(Vector3(.206 * side, .493, 0.)))
 		var grip := anchor + right * side * .29
 		var rear := (-forward + right.cross(forward) * .24).normalized()

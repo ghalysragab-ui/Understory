@@ -154,6 +154,12 @@ void fragment() {
 	shine += edge * smoothstep(0.26,0.68,brush) * 0.58;
 	float glints = (0.85*band + 0.58*dash) * light * (backwater ? 0.56 : 1.0);
 	glints *= (0.41 + 0.59*depth) * (1.0 - 0.46*trunk);
+	// The troughs stay violet, with blue-green or rose colours washing
+	// across the brighter strokes. The same current carries each colour.
+	float sheen = .5 + .5*sin(2.47*u + .76*travel + 2.8*coarse + 1.2*wave);
+	float rose = smoothstep(.65,.96,sheen) * smoothstep(.38,.68,brush);
+	vec3 tint = mix(vec3(.043,.065,.155),vec3(.152,.017,.193),sheen);
+	base += tint * (.47+.53*light) * (.34+.66*depth) * (1.-.72*trunk);
 	base *= 1.0 - min(0.45,trough);
 	// Catch narrow flecks of sky where the flowing layers cross. At sunset
 	// the lowest part of the reflected sky is a broken path of peach.
@@ -162,9 +168,13 @@ void fragment() {
 	spark *= (.39 + .61 * depth) * (1. - trunk) * light;
 	float low_sun = (1. - smoothstep(.24,.64,solar.y)) * smoothstep(.947,1.,dot(ray,normalize(solar.xz)));
 	vec3 reflected_sky = mix(current_color, horizon, low_sun * grazing * .73);
+	vec3 orchid = mix(vec3(.39,.39,1.),vec3(1.,.29,.64),rose);
+	float silk = (.11+.73*rose+.51*wave) * (1.-low_sun*grazing);
+	reflected_sky = mix(reflected_sky,orchid,clamp(silk,0.,.9));
 	base = mix(base,reflected_sky,clamp(shine + glints,0.0,1.0));
 	base = mix(base,silver,clamp(.47*spark + .84*foam + .36*shine*rock,0.,1.));
-	ALBEDO = mix(base,haze_color,smoothstep(19.,54.,range*visibility));
+	float distance_fade = smoothstep(19.,54.,range*visibility);
+	ALBEDO = mix(base,canopy_light(distance_fade),distance_fade);
 	// The longest sightlines still catch the sky. Open a window onto the
 	// bed when looking into the channel, even at its full metre of depth.
 	float through = smoothstep(0.24, 0.88, UV.y) * (1.0 - smoothstep(0.15, 0.78, grazing));

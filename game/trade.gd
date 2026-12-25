@@ -1,6 +1,8 @@
 extends RefCounted
 ## The expedition ledger is shared by the pack, landing counter and cabin.
 signal bodies_aged(market_expired: bool, pack_expired: bool)
+const Supplies := preload("res://supplies.gd")
+var supplies := Supplies.new()
 const Decay := preload("res://fauna/decay.gd")
 const Value := preload("res://fauna/valuation.gd")
 const Loot := preload("res://fauna/yields.gd")
@@ -402,8 +404,17 @@ func furnish(spot: int, id: int) -> bool:
 	return true
 
 
+func buy_supply(id: int) -> bool:
+	if id not in Supplies.ALL or supplies.count[id] >= Supplies.LIMIT[id] or credits < Supplies.COST[id]:
+		return false
+	credits -= Supplies.COST[id]
+	supplies.count[id] += 1
+	supplies.toggle(id)
+	return true
+
+
 func snapshot(gear: Array) -> Dictionary:
-	return {"version": 3, "kit": kit, "vision": vision, "instruments": instruments, "flag": flag,
+	return {"version": 3, "supplies": supplies.snapshot(), "kit": kit, "vision": vision, "instruments": instruments, "flag": flag,
 		"slots": gear.duplicate(), "pack": pack, "xp": xp, "journal": journal, "sightings": sightings,
 		"cart_at": cart_at, "cart_yaw": cart_yaw, "pushing": pushing, "dragging": dragging, "equipped": equipped, "credits": credits,
 		"records": records, "tracks": tracks, "trophies": trophies, "mounts": mounts, "furniture": furniture,
@@ -441,6 +452,8 @@ func _valid_kit(data: Dictionary) -> bool:
 
 
 func valid(data: Dictionary) -> bool:
+	if data.has("supplies") and not Supplies.valid(data.supplies):
+		return false
 	var legacy := not data.has("version")
 	if not legacy and data.version not in [2, 3]:
 		return false
@@ -605,6 +618,9 @@ static func _condition(row: Dictionary) -> bool:
 
 func restore(data: Dictionary, gear: Array) -> void:
 	migrated_credit = 0
+	supplies = Supplies.new()
+	if data.has("supplies"):
+		supplies.restore(data.supplies)
 	gear.assign(data.slots)
 	credits = data.credits
 	equipped = data.equipped

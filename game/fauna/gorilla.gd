@@ -24,6 +24,7 @@ func build(id: String) -> void:
 	_gorilla_head()
 	_hands(true)
 	_knuckles()
+	_bare_skin()
 	_palm = .077
 	_face.scale = Vector3(1. + .041 * traits.y, 1. + .04 * traits.z, 1. - .037 * traits.x)
 	if juvenile:
@@ -54,50 +55,43 @@ func _trunk():
 			Vector4(.495, .528, .553, .043)
 		]
 	)
-	ell(_body, Vector3(0, .636, -.283), Vector3(.239, .232, .088), SLATE, Vector3(-.19, 0, 0), 15)
+	_locks(_body, Vector3(0, -1., .61), .063, 285.)
+	ell(
+		_body, Vector3(0, .621, -.281), Vector3(.224, .209, .092),
+		Color(SLATE, .18), Vector3(-.19, 0, 0), 16
+	)
 	for side: float in [-1., 1.]:
-		ell(_body, Vector3(.123 * side, .754, -.289), Vector3(.163, .111, .092), IRON)
+		ell(
+			_body, Vector3(.135 * side, .728, -.29), Vector3(.147, .123, .104),
+			Color(IRON, .19), Vector3(-.22, -.13 * side, .12 * side), 16
+		)
 		ell(_body, Vector3(.156 * side, .542, .322), Vector3(.132, .175, .126), COAL)
-		for i in 16:
-			var p := Vector3(.21 * side, .823 - .017 * i, -.32 + .013 * sin(i * 2.11))
-			tri(
-				_body,
-				p,
-				p + Vector3(side * .06, -.018, .01),
-				p + Vector3(-.016 * side, -.124, .015),
-				SLATE if i % 3 else COAL
-			)
-		# Paint a ruff over the shoulders, following the slope of the spine.
-		for i in 12:
-			var z := -.269 + i * .031
-			for j in 7:
-				var angle := .23 * j + .09 * sin(1.7 * i)
-				var p := _skin(z, angle, side)
-				var tip := p + Vector3(.02 * side, -.069 - .032 * sin(i + j), .081)
-				tri(_body, p, _skin(z + .029, angle + .14, side), tip, IRON if j % 3 else SLATE)
 	if juvenile:
 		return
 	_mantle = part(_body, Vector3.ZERO)
 	if not _draft.has(_body):
 		return
+	# Interpolated silver streaks flow over both shoulders. The arc and
+	# spine tangents supply a continuous normal across the changing width.
+	var mantle: Piece = _draft[_mantle]
 	for side: float in [-1., 1.]:
-		# Narrow, uneven silver streaks curve down the back and hips.
-		for i in 19:
+		for i in 20:
 			var a := i * .08
 			var front := -.069 + .068 * a + .014 * sin(i * 3.31)
 			var back := .404 - .116 * a + .027 * cos(i * 1.91)
-			for j in 9:
-				var z0 := lerpf(front, back, j / 9.)
-				var z1 := lerpf(front, back, (j + 1.) / 9.)
-				var color := SILVER.lerp(HIGHLIGHT, .19 * sin(i * 1.29 + j * .47) + .24 * a + .18)
-				var v := _skin(z0, a, side)
-				var w := _skin(z1, a, side)
-				var x := _skin(z0, a + .082, side)
-				var y := _skin(z1, a + .082, side)
-				tri(_mantle, v, w, x, color)
-				tri(_mantle, x, w, y, color)
-				if (j + i) % 2 == 0:
-					tri(_mantle, w, y, w + Vector3(.014 * side, -.018, .05), color.lightened(.08))
+			for j in 12:
+				var z := lerpf(front, back, j / 11.)
+				var along := _skin(z + .018, a, side) - _skin(z - .018, a, side)
+				var across := _skin(z, a + .041, side) - _skin(z, a - .041, side)
+				var n := along.cross(across).normalized() * side
+				var tone := .17 * sin(i * 1.29 + j * .47) + .24 * a + .18
+				mantle.vertex(_skin(z, a, side), n, SILVER.lerp(HIGHLIGHT, tone))
+			if i:
+				# Connect adjacent rows without closing the gap at the hips.
+				for j in 11:
+					var k := mantle.points.size() - 24 + j
+					mantle.indices.append_array([k, k + 1, k + 12, k + 1, k + 13, k + 12])
+	_locks(_mantle, Vector3(0, -1., .82), .079, 940.)
 
 
 func _gorilla_head():
@@ -111,8 +105,10 @@ func _gorilla_head():
 		16,
 		10
 	)
+	_locks(_neck, Vector3(0, -1., .48), .076, 540.)
 	_face = part(_neck, Vector3(0, .089, -.159))
 	ell(_face, Vector3(0, .029, .011), Vector3(.193, .221, .203), COAL, Vector3(-.23, 0, 0), 17, 12)
+	_locks(_face, Vector3(0, -1., .32), .06, 960.)
 	if not juvenile:
 		_crest = part(_face, Vector3.UP * .132)
 		ell(
@@ -123,6 +119,7 @@ func _gorilla_head():
 			Vector3(-.22, 0, 0),
 			15
 		)
+		_locks(_crest, Vector3(0, -.62, 1.), .046, 850.)
 		for i in range(-7, 8):
 			var p := Vector3(.013 * i, .158 - .0017 * i * i, .018)
 			tri(_crest, p, p + Vector3(.028, .004, .047), p + Vector3(.015, .022, .089), IRON)
@@ -189,8 +186,20 @@ func _gorilla_head():
 			[.004, .011, .003],
 			HIGHLIGHT
 		)
-		ell(_face, Vector3(.063 * s, .029, -.186), Vector3(.061, .037, .026), NOSE)
+		ell(_face, Vector3(.063 * s, .029, -.186), Vector3(.054, .031, .026), NOSE)
 		_forward_eye(s, Vector3(s * .06, .027, -.204), .0189 if not juvenile else .0224)
+		# Deep-set eyes under a low upper lid.
+		tube(
+			_face,
+			[
+				Vector3(.034 * s, .03, -.214),
+				Vector3(.055 * s, .044, -.22),
+				Vector3(.074 * s, .042, -.218),
+				Vector3(.105 * s, .02, -.191)
+			],
+			[.003, .007, .008, .003],
+			SLATE
+		)
 		tube(
 			_face,
 			[
@@ -230,13 +239,11 @@ func _knuckles():
 		var s := 1. if i % 2 else -1.
 		var arm := i < 2
 		var top := _upper[i]
-		var lower := _lower[i]
 		# The IK step writes the hand basis, so bake the extra width locally.
 		ell(_hooves[i], Vector3(0, -.013, -.022), Vector3(.077, .056, .074), SLATE)
 		if not arm:
 			continue
 		ell(top, Vector3(.016 * s, -.112, .01), Vector3(.158, .218, .159), COAL)
-		ell(lower, Vector3(.008 * s, -.135, -.021), Vector3(.112, .179, .109), SLATE)
 		for j in 14:
 			var p := Vector3(s * (.139 + .01 * sin(j)), -.018 * j, -.072)
 			tri(

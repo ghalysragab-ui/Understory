@@ -38,6 +38,11 @@ func attach(parent: Node3D, part: String, side := 1.0) -> MeshInstance3D:
 	match part:
 		"torso":
 			_jacket()
+		"vest":
+			_vest()
+		"bracer":
+			_length = ARM_LENGTH
+			_bracer(side)
 		"head":
 			_hat()
 		"thigh":
@@ -470,3 +475,75 @@ func _hand(s: float):
 		10,
 		Basis(Vector3.RIGHT, .39) * Basis(Vector3.BACK, -s * .32)
 	)
+
+# Rounded quilts wrapping around the chest. The ridges are separate so the
+# sky and lantern catch their piping from a downward, grazing angle.
+func _vest():
+	const FERN := Color("257267")
+	const SHALE := Color("183444")
+	const KELP := Color("296056")
+	const MINT := Color("59c29b")
+	var tiers := [[.135, .178, .155], [.225, .184, .166],
+		[.31, .202, .181], [.396, .215, .181], [.47, .213, .169]]
+	for i in range(1, tiers.size()):
+		var a: Array = tiers[i-1]
+		var b: Array = tiers[i]
+		_loft([
+			[a[0], a[1] - .006, a[2] - .003, -.008, SHADE],
+			[a[0] + .007, a[1], a[2], -.008, SHALE],
+			[a[0] + .013, a[1] + .002, a[2] + .003, -.008, KELP],
+			[b[0] - .021, b[1] + .002, b[2] + .004, -.008, FERN],
+			[b[0] - .014, b[1] + .002, b[2] + .004, -.008, MINT],
+			[b[0] - .011, b[1] + .002, b[2] + .004, -.008, KELP],
+			[b[0] - .005, b[1], b[2], -.008, SHALE],
+			[b[0], b[1] - .006, b[2] - .003, -.008, SHADE],
+		], Vector3.ZERO, .8, 22)
+	for side in [-1., 1.]:
+		var from := Vector3(side * .105, .368, -.179)
+		var mid := Vector3(side * .126, .468, -.159)
+		var to := Vector3(side * .14, .563, -.058)
+		for segment in [[from, mid], [mid, to]]:
+			var start: Vector3 = segment[0]
+			var end: Vector3 = segment[1]
+			_cord(start, end, .03, DARK, .012)
+			_cord(start + Vector3.FORWARD * .006, end + Vector3.FORWARD * .006, .026, HIDE, .01)
+			for x in [-.021, .021]:
+				var offset := Vector3(x, 0., -.014)
+				_cord(start + offset, end + offset, .0015, EDGE)
+		_block(from.lerp(mid, .54) + Vector3.FORWARD * .013, Vector3(.032, .018, .013), BRASS)
+		_block(from.lerp(mid, .54) + Vector3.FORWARD * .022, Vector3(.023, .011, .008), DARK)
+	for i in range(1, tiers.size()):
+		var start: Array = tiers[i - 1]
+		var end: Array = tiers[i]
+		var low := Vector3(0, start[0], -start[2] - .016)
+		var high := Vector3(0, end[0], -end[2] - .016)
+		_cord(low, high, .021, SHALE, .008)
+		_cord(low + Vector3.FORWARD * .006, high + Vector3.FORWARD * .006, .004, BRASS)
+		_button(low.lerp(high, .7) + Vector3.FORWARD * .008, .009, EDGE)
+
+
+func _bracer(side: float):
+	const SEA := Color("297d74")
+	const GRASS := Color("85d6ac")
+	# Leave room for the watch on the left.
+	var end := .085 if side < 0. else .059
+	_loft([
+		[end, .038, .045, 0., DARK],
+		[end + .003, .043, .049, 0., EDGE],
+		[end + .011, .043, .05, 0., HIDE],
+		[end + .014, .043, .05, 0., BRASS],
+		[end + .017, .043, .05, 0., DARK],
+		[.132, .05, .055, 0., HIDE],
+		[.138, .052, .058, 0., DARK],
+		[.145, .052, .058, 0., SEA],
+		[.148, .052, .059, 0., GRASS],
+		[.155, .053, .06, 0., SEA],
+		[.158, .052, .059, 0., DARK],
+		[.161, .045, .052, 0., SHADE],
+	])
+	var center := Vector3(0., .121, -.054)
+	for sign_x in [-1., 1.]:
+		var corner := center + Vector3(.016 * sign_x, 0., .003)
+		_cord(corner, center + Vector3(0., .016, -.002), .002, BRASS)
+		_cord(corner, center + Vector3(0., -.016, .002), .002, BRASS)
+	_button(center, .007, SEA)
