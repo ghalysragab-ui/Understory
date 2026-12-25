@@ -23,10 +23,19 @@ func run():
 	)
 	var approved := {}
 	for entry in data.species:
-		if entry.occurrence in ["local literature", "province checklist"]:
+		var k := H.IDS.find(entry.id)
+		check((k in H.SITE_CHECK) == (entry.occurrence == "hold for site check"), "Site review " + entry.id)
+		check((k in H.BROAD_WATER) == (entry.occurrence == "broad water required"), "Water " + entry.id)
+		if k in H.SITE_CHECK:
+			check(not H.occupied(k, 1, 0, 0), "Unconfirmed resident")
+			approved[entry.id] = true
+		elif k in H.BROAD_WATER or entry.occurrence in ["local literature", "province checklist"]:
 			approved[entry.id] = true
 		# Regional candidates have DRC range support, not a verified
 		# observation at Epulu. See docs/speeds.md for the range check.
+		elif entry.occurrence == "regional review" and H.IDS.find(entry.id) >= H.WHITE_BELLY:
+			# User requested the full catalogue. Retain the evidence class in docs.
+			approved[entry.id] = true
 		elif entry.occurrence == "regional review" and H.IDS.find(entry.id) in [
 			H.CHEVROTAIN, H.SITATUNGA, H.GIANT_HOG, H.CIVET, H.GENET, H.MONGOOSE, H.GOLDEN_CAT, H.PANGOLIN,
 			H.CANE_RAT, H.CUSIMANSE, H.LHOEST, H.LEOPARD
@@ -46,7 +55,7 @@ func run():
 		species[id] = true
 		check(H.occupied(k, 0, 5, 61283) == H.occupied(k, 0, 5, 61283), "Unstable home roll")
 		check(H.PACE[k] < H.BURST[k] and H.DELAY[k] > 0, "Invalid gait parameters")
-	check(rates.size() == 40 and species.size() == 40, "Need forty distinct species and rates")
+	check(rates.size() == 122 and species.size() == data.species.size(), "Distinct species and rates")
 	check(H.activity(H.MOUSE, 23.0) > H.activity(H.MOUSE, 12.0), "Night preference")
 	check(H.activity(H.IBIS, 13.0) > H.activity(H.IBIS, 23.0), "Day preference")
 	var forest = load("res://walk.tscn").instantiate()
@@ -141,6 +150,6 @@ func run():
 	await physics_frame
 	if not failures:
 		print(
-			"PASS 40 catalogue IDs, distinct rates, shared meshes, step reactions, refuge, recheck, recovery, free branch selection and calendar streaming"
+			"PASS 122 catalogue IDs, distinct rates, shared meshes, step reactions, refuge, recheck, recovery, free branch selection and calendar streaming"
 		)
 	quit(1 if failures else 0)

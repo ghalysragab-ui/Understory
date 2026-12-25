@@ -75,12 +75,14 @@ func _layout():
 	for kind in H.IDS.size():
 		var bank := kind in H.BANK
 		var count := 9 if bank else 12
+		if kind >= H.WHITE_BELLY:
+			count = 3 if kind in H.AQUATIC else 4
 		for index in count:
 			var site := Site.new()
 			site.kind = kind
 			site.index = index
 			var best := -INF
-			for attempt in 6:
+			for attempt in 3 if kind >= H.WHITE_BELLY else 6:
 				var p := _candidate(random, index, bank, kind)
 				if p.distance_squared_to(Vector2(0., 31.)) < 18. * 18.:
 					continue
@@ -89,7 +91,10 @@ func _layout():
 					continue
 				var cover: float = forest.flora.cover_at(at, at.y + H.HEIGHT[kind] * 0.62)
 				var score := random.randf() * 0.82
-				if kind in [H.GRASS_MOUSE, H.IBIS, H.BUFFALO, H.GUINEAFOWL, H.PLUMED]:
+				if (
+					kind in H.EDGE
+					or kind in [H.GRASS_MOUSE, H.IBIS, H.BUFFALO, H.GUINEAFOWL, H.PLUMED]
+				):
 					score -= cover
 				elif (
 					kind
@@ -108,7 +113,7 @@ func _layout():
 					score += cover
 				if kind in [H.HOG, H.BUFFALO, H.IBIS, H.OLIVE_IBIS, H.CANE_RAT, H.BLACK_FRONT]:
 					score -= minf(0.65, absf(at.y - 0.18) * 0.4)
-				if kind in H.CANOPY or kind == H.SQUIRREL:
+				if kind in H.CANOPY or kind in H.CLIMBERS:
 					if forest.boughs.nearby(at, 12.).is_empty():
 						continue
 				# Trail edges offer both clear ground and dense forage.
@@ -137,32 +142,59 @@ func _explore(cell: Vector2i):
 	# Pond and bank candidates can land just across a cell boundary.
 	if not _index.has(cell):
 		_index[cell] = []
-	if cell.x < -10 or cell.x > 9 or cell.y < -10 or cell.y > 9:
+	var edge := int(Country.LIMIT / CELL)
+	if cell.x < -edge or cell.x >= edge or cell.y < -edge or cell.y >= edge:
 		return
 	if cell.x in [-2, -1, 0, 1] and cell.y in [-2, -1, 0, 1]:
 		return
 	var dice := RandomNumberGenerator.new()
 	var number := 100 + (cell.x + 10) * 20 + cell.y
+	if cell.x < -10 or cell.x >= 10 or cell.y < -10 or cell.y >= 10:
+		number = 1000 + (cell.x + edge) * edge * 2 + cell.y + edge
 	dice.seed = population_seed + number * 87139
 	for kind in H.IDS.size():
 		var p := Vector2(cell) * CELL + Vector2(dice.randf(), dice.randf()) * CELL
 		if kind in H.BANK:
+			if kind >= H.WHITE_BELLY and dice.randf() > (.74 if kind in H.AQUATIC else .42):
+				continue
 			if cell.x == 0:
-				p.x = forest.river_x(p.y) + (1. if dice.randf() < 0.5 else -1.) * forest.half_width(p.y)
+				p.x = (
+					forest.river_x(p.y)
+					+ (1. if dice.randf() < 0.5 else -1.) * forest.half_width(p.y)
+				)
+				if kind in H.AQUATIC:
+					p.x = lerpf(p.x, forest.river_x(p.y), dice.randf_range(.28, .81))
 			elif kind not in [H.WATER_RAT, H.HERON, H.OWL] and forest.country.pool_radius(p) < 34.:
 				var pond: Vector2 = forest.country.pools[forest.country._key(p)]
-				p = pond + Vector2.from_angle(dice.randf() * TAU) * Vector2(16., 13.)
+				if kind in H.FISH:
+					continue
+				var along := Vector2.from_angle(dice.randf() * TAU)
+				p = pond + along * (Vector2(8., 7.) if kind in H.AQUATIC else Vector2(16., 13.))
 			else:
 				continue
 		else:
-			if dice.randf() > 0.74:
+			if dice.randf() > (.74 if kind < H.WHITE_BELLY else .32):
 				continue
 			var zone: int = forest.country.biome(
 				p, absf(forest.river_x(p.y) - p.x) - forest.half_width(p.y)
 			)
-			if zone == Country.GRASS and kind in [H.OKAPI, H.TURACO, H.PORCUPINE] and dice.randf() < 0.8:
+			if (
+				zone == Country.GRASS
+				and kind in [H.OKAPI, H.TURACO, H.PORCUPINE]
+				and dice.randf() < 0.8
+			):
 				continue
-		if maxf(absf(p.x), absf(p.y)) > 993.:
+			if kind >= H.WHITE_BELLY:
+				var fit := true
+				if kind in H.EDGE:
+					fit = zone in [Country.GRASS, Country.COPPER, Country.RIDGE]
+				elif kind in H.CLIMBERS or kind in H.CANOPY:
+					fit = zone in [Country.MBAU, Country.FIG, Country.GALLERY, Country.PALM]
+				elif kind in H.SMALL:
+					fit = zone not in [Country.GRASS, Country.RIDGE]
+				if not fit and dice.randf() > .18:
+					continue
+		if maxf(absf(p.x), absf(p.y)) > Country.LIMIT - 7.:
 			continue
 		var site := Site.new()
 		site.kind = kind
@@ -172,11 +204,20 @@ func _explore(cell: Vector2i):
 
 
 func _candidate(random: RandomNumberGenerator, index: int, bank: bool, kind: int) -> Vector2:
+	# Keep the landing neighbourhood sparse. The additional species draw
+	# most sites from the full district, including its quieter outer corners.
+	if kind >= H.WHITE_BELLY and index > 0:
+		if bank:
+			index += 3
+		else:
+			return Vector2(random.randf_range(-190., 190.), random.randf_range(-190., 190.))
 	if bank:
 		# Place river specialists near real banks, never at fixed crossings.
 		var z := random.randf_range(-92., 92.) if index < 3 else random.randf_range(-191., 191.)
 		var side := -1. if random.randf() < 0.5 else 1.
 		var offset := 0. if kind in [H.WATER_RAT, H.HERON] else random.randf_range(0.4, 3.8)
+		if kind in H.AQUATIC:
+			offset = -forest.half_width(z) * random.randf_range(.26, .79)
 		return Vector2(forest.river_x(z) + side * (forest.half_width(z) + offset), z)
 	if index < 3:
 		return Vector2.from_angle(random.randf() * TAU) * random.randf_range(31., 138.)
@@ -198,7 +239,8 @@ func _family(site: Site, rng: RandomNumberGenerator):
 			# Independently travelling subadults, never unattended newborns.
 			age = 0.6 + 0.29 * float(id % 83) / 82.
 		elif (
-			member == flock - 1 and flock >= 2
+			member == flock - 1
+			and flock >= 2
 			and (site.kind in H.BIRDS or site.kind == H.BLUE_DUIKER)
 			and id % 4 == 1
 		):
@@ -215,6 +257,10 @@ func _settle(site: Site, day: int):
 	site.day = day
 	site.asleep = -1.
 	site.encountered = site.last_seen == day and site.encountered
+	if site.kind in H.BROAD_WATER:
+		var q := Vector2(site.anchor.x, site.anchor.z)
+		if forest.half_width(q.y) < 5.55 and forest.country.pool_radius(q) > 24.:
+			return
 	if not H.occupied(site.kind, site.index, day, population_seed):
 		return
 	if site.family.is_empty():
@@ -231,17 +277,25 @@ func _settle(site: Site, day: int):
 		add_child(animal)
 		animal.group = site.residents
 		animal.life = member
-		var destination: Vector3 = site.anchor if site.residents.is_empty() else site.residents[0].position
+		var destination: Vector3 = (
+			site.anchor if site.residents.is_empty() else site.residents[0].position
+		)
 		var saved: Dictionary = site.snapshots.get(member, {})
 		if returning:
 			destination = saved.location
-		if not animal.setup(forest, site.kind, destination, member.individual, site.residents.size()):
+		if not animal.setup(
+			forest, site.kind, destination, member.individual, site.residents.size()
+		):
 			animal.queue_free()
 			continue
 		if (
 			returning
 			and not animal.branches
-			and animal._acceptable(destination)
+			and (
+				animal.swimmer.fits(animal, destination)
+				if animal.swimmer
+				else animal._acceptable(destination)
+			)
 			and not animal._blocked(destination)
 		):
 			animal.position = destination
@@ -339,11 +393,23 @@ func _feeding_sites(dt: float):
 # Only a large animal remains readable through many metres of undergrowth.
 # Smaller group members use their species' adult radius to avoid losing calves.
 func _range(kind: int, eye: Vector3) -> float:
+	if kind >= H.WHITE_BELLY:
+		if kind in H.FROGS or kind in H.SMALL:
+			return 18.
+		if kind in H.AQUATIC:
+			return 21.
+		if kind in H.CLIMBERS or kind in H.BATS:
+			return 24. if H.HEIGHT[kind] < .24 else 31.
+		return clampf(23. + 19. * H.HEIGHT[kind], 24., 42.)
 	if kind in H.SMALL:
 		return 29.
 	var radius := 47. if kind in H.CANOPY else clampf(27. + 22. * H.HEIGHT[kind], 33., 58.)
 	# At the outer boundary only a fraction of the circle contains forest.
-	return lerpf(radius, 58., smoothstep(935., 990., maxf(absf(eye.x), absf(eye.z))))
+	return lerpf(
+		radius,
+		58.,
+		smoothstep(Country.LIMIT - 65., Country.LIMIT - 10., maxf(absf(eye.x), absf(eye.z)))
+	)
 
 
 func _wake_near(candidates: Array, eye: Vector3, day: int):
@@ -464,7 +530,9 @@ func _stream(eye: Vector3, day: int):
 func _loaded(animal: Animal) -> bool:
 	if not "ground" in forest:
 		return true
-	var cell := Vector2i(floori(animal.position.x / forest.TILE), floori(animal.position.z / forest.TILE))
+	var cell := Vector2i(
+		floori(animal.position.x / forest.TILE), floori(animal.position.z / forest.TILE)
+	)
 	return forest.ground.has(cell)
 
 

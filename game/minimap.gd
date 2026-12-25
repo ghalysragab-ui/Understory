@@ -5,7 +5,8 @@ extends Control
 
 const SIDE := 188.0
 const HALF := SIDE / 2.0
-const METRES := 2304.0
+const Country = preload("res://forest/country.gd")
+const METRES := 6912.0
 const LOCAL := 288.0
 const ATLAS := 256
 const ZOOM := METRES / LOCAL
@@ -13,7 +14,12 @@ const INK := Color("07192a")
 const BRASS := Color("d3b785")
 const PAPER := Color("fff0bc")
 
+var _world
+var _detail_map: ImageTexture
+var _noise := FastNoiseLite.new()
+var _tile := Vector2.INF
 var _player: Node3D
+var _nearby := Label.new()
 var _map: ImageTexture
 var _trails: Array[PackedVector2Array] = []
 var _river := PackedVector2Array()
@@ -36,7 +42,11 @@ func setup(world) -> void:
 	_weather = world.weather
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = Vector2(SIDE, SIDE)
-	_map = _terrain(world)
+	_world = world
+	_noise.seed = world.SEED
+	_noise.frequency = .061
+	_noise.fractal_octaves = 3
+	_map = _terrain(world, ATLAS, METRES, Vector2.ZERO)
 	var paths: Array[PackedVector2Array] = [world.route, world.extension, world.frontier]
 	paths.append_array(world.expeditions)
 	for path in paths:
@@ -46,20 +56,25 @@ func setup(world) -> void:
 		_trails.append(line)
 	# A river ten metres wide can fall between adjacent atlas samples.
 	# Draw its centreline continuously at both scales.
-	for z in range(-1004, 1005, 3):
+	for z in range(-3004, 3006, 3):
 		_river.append(_overview(Vector2(world.river_x(z), z)))
 	# Record shorelines independently of the lower resolution relief tint.
 	# Each spoke finds the waterline of one shallow, irregular pool.
 	for p: Vector2 in world.country.POOLS:
 		var shore := PackedVector2Array()
-		for i in 24:
-			var dir := Vector2.from_angle(i * TAU / 24.)
+		var large := p in [Country.LILY, Country.ISLANDS]
+		var spokes := 64 if large else 24
+		for i in spokes:
+			var dir := Vector2.from_angle(i * TAU / spokes)
 			var lo := 0.
-			var hi := 18.
+			var hi := 58. if large else 18.
 			for j in 6:
 				var mid := (lo + hi) * 0.5
 				var q := p + dir * mid
-				if world.height_at(q.x, q.y) < 0.:
+				if (
+					world.height_at(q.x, q.y) < 0.
+					or (p == Country.ISLANDS and world.country.pool_radius(q) < 9.)
+				):
 					lo = mid
 				else:
 					hi = mid
@@ -94,6 +109,15 @@ func setup(world) -> void:
 	_caption.add_theme_color_override("font_outline_color", INK)
 	_caption.add_theme_color_override("font_color", PAPER)
 	_caption.add_theme_font_size_override("font_size", 14)
+	add_child(_nearby)
+	_nearby.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nearby.position = Vector2(0, SIDE + 27.)
+	_nearby.size = Vector2(SIDE, 21.)
+	_nearby.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_nearby.add_theme_font_size_override("font_size", 13)
+	_nearby.add_theme_constant_override("outline_size", 4)
+	_nearby.add_theme_color_override("font_outline_color", INK)
+	_nearby.add_theme_color_override("font_color", PAPER)
 	_marker.draw.connect(_draw_player)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
@@ -118,7 +142,13 @@ func _process(delta: float) -> void:
 	var p := _player.position
 	# Near a boundary let the marker move away from centre so most of
 	# the display remains useful, without ever clipping the arrow.
-	_center = Vector2(p.x, p.z).clampf(-930.0, 930.0)
+	_center = Vector2(p.x, p.z).clampf(-Country.LIMIT + 70., Country.LIMIT - 70.)
+	# Cache a detailed 432 m square for the local canvas instead of
+	# rebuilding the relief tint for all 36 km² at this resolution.
+	if _center.distance_squared_to(_tile) > 63. * 63.:
+		_tile = (_center / 9.).round() * 9.
+		_detail_map = _terrain(_world, 48, 432., _tile)
+		_paper.queue_redraw()
 	_paper.position = Vector2.ONE * (HALF - 4.) - _overview(_center) * ZOOM
 	_marker.position = _project(Vector2(p.x, p.z))
 	_marker.rotation = -_player.rotation.y
@@ -129,6 +159,12 @@ func _process(delta: float) -> void:
 	if _refresh <= 0.0:
 		_refresh = 0.2
 		_update_rain()
+		_nearby.text = ""
+		for title: String in Country.LANDMARKS:
+			var d := _center.distance_to(Country.LANDMARKS[title])
+			if d < 120.:
+				_nearby.text = title if d < 9. else "%s  ·  %d m" % [title, roundi(d)]
+				break
 
 
 func _update_rain() -> void:
@@ -169,22 +205,18 @@ func _overview(p: Vector2) -> Vector2:
 	return Vector2(HALF, HALF) + p * (SIDE / METRES)
 
 
-func _terrain(world) -> ImageTexture:
-	var noise := FastNoiseLite.new()
-	noise.seed = world.SEED
-	noise.frequency = 0.061
-	noise.fractal_octaves = 3
-	var image := Image.create(ATLAS, ATLAS, false, Image.FORMAT_RGBA8)
+func _terrain(world, dim: int, span: float, origin: Vector2) -> ImageTexture:
+	var image := Image.create(dim, dim, false, Image.FORMAT_RGBA8)
 	for j in image.get_height():
-		var z := (j + 0.5 - ATLAS * 0.5) * (METRES / ATLAS)
+		var z := origin.y + (j + .5 - dim * .5) * (span / dim)
 		var river: float = world.river_x(z)
 		for i in image.get_width():
-			var x := (i + 0.5 - ATLAS * 0.5) * (METRES / ATLAS)
-			if maxf(absf(x), absf(z)) > 1002.:
+			var x := origin.x + (i + .5 - dim * .5) * (span / dim)
+			if maxf(absf(x), absf(z)) > Country.LIMIT + 2.:
 				image.set_pixel(i, j, Color("0a242edb"))
 				continue
 			var h: float = world.height_at(x, z)
-			var canopy := noise.get_noise_2d(x, z)
+			var canopy := _noise.get_noise_2d(x, z)
 			var tone := 0.16 + 0.22 * floorf(canopy * 3.0) + minf(h, 12.0) * 0.055
 			var pigment := Color("103032").lerp(Color("397463"), clampf(tone, 0, 1))
 			if h > 2.8 and fmod(h, 2.0) < 0.42:
@@ -230,52 +262,84 @@ func _draw_paper() -> void:
 func draw_atlas(target: CanvasItem, local: bool) -> void:
 	var scale_factor := ZOOM if local else 1.
 	var atlas := Transform2D.IDENTITY.scaled(Vector2.ONE * scale_factor)
-	target.draw_texture_rect(_map, Rect2(Vector2.ZERO, size * scale_factor), false)
-	if local:
-		var corner := atlas * _overview(Vector2(-1000, -1000))
+	if not local:
+		target.draw_texture_rect(_map, Rect2(Vector2.ZERO, size), false)
+	else:
+		var bounds := Rect2(
+			atlas * _overview(_tile - Vector2.ONE * 216.), Vector2.ONE * (SIDE * 432. / LOCAL)
+		)
+		target.draw_texture_rect(_detail_map, bounds, false)
+		var corner := atlas * _overview(-Vector2.ONE * Country.LIMIT)
 		target.draw_rect(Rect2(corner, size * scale_factor - 2. * corner), BRASS, false, 1.)
 	# Exaggerate the width of waterways and tracks in the overview.
 	var river := atlas * _river
+	if local:
+		var middle := roundi((_tile.y + 3004.) / 3.)
+		river = river.slice(maxi(0, middle - 78), mini(middle + 79, river.size()))
 	target.draw_polyline(river, INK, 9. if local else 2.75, true)
 	target.draw_polyline(river, Color("5fdace"), 6.8 if local else 1.5, true)
 	if local:
 		target.draw_polyline(river, Color("1c90a4"), 4.6, true)
 	for path in _shores:
 		var shore := atlas * path
+		if local and shore[0].distance_to(atlas * _overview(_tile)) > 259.:
+			continue
 		if local:
 			target.draw_colored_polygon(shore.slice(0, -1), Color("208c9e"))
 			target.draw_polyline(shore, Color("5fdace"), 1., true)
 		else:
 			target.draw_circle(shore[0] - Vector2.RIGHT, 1.35, Color("5fdace"), true, -1., true)
+	if local:
+		# Show the three wooded knolls inside Palm Islands.
+		for d in [Vector2(-10, 4), Vector2(13, -3), Vector2(-24, -9)]:
+			target.draw_circle(
+				atlas * _overview(Country.ISLANDS + d), 2.36, Color("638663"), true, -1., true
+			)
+	var roads := _local_lines() if local else _trails
+	for line in roads:
+		target.draw_polyline(atlas * line, Color("071625ce"), 3.8 if local else 1.62, true)
+	for line in roads:
+		target.draw_polyline(atlas * line, Color("f2c485"), 1.75 if local else .89, true)
+	for point: Vector2 in Country.LANDMARKS.values():
+		var pos := atlas * _overview(point)
+		var r := 5.6 if local else 2.2
+		target.draw_circle(pos, r + 1., INK, true, -1., true)
+		target.draw_circle(pos, r, PAPER, true, -1., true)
+		target.draw_circle(pos, r * .53, Color("b24c29"), true, -1., true)
+
+
+func _local_lines() -> Array[PackedVector2Array]:
+	var clipped: Array[PackedVector2Array] = []
+	var extent := Vector2.ONE * (SIDE * 244. / METRES)
+	var box := Rect2(_overview(_tile) - extent, extent * 2.)
 	for line in _trails:
-		target.draw_polyline(atlas * line, Color("071625ce"), 3.8 if local else 2.4, true)
-	for line in _trails:
-		target.draw_polyline(atlas * line, Color("f2c485"), 1.75 if local else 1.2, true)
+		var first := -1
+		for i in line.size():
+			if box.has_point(line[i]):
+				if first < 0:
+					first = i
+			elif first >= 0:
+				if i > first + 1:
+					clipped.append(line.slice(first, i))
+				first = -1
+		if first >= 0 and first + 1 < line.size():
+			clipped.append(line.slice(first))
+	return clipped
 
 
 func _draw_rim() -> void:
 	_rim.draw_polyline(_frame(2.5), INK, 6.0, true)
 	_rim.draw_polyline(_frame(2.5), BRASS, 1.25, true)
 	_rim.draw_circle(Vector2(18, 22), 13., Color("041726b0"), true, -1, true)
-	_rim.draw_string(
-		ThemeDB.fallback_font, Vector2(14, 20), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, PAPER
-	)
-	_rim.draw_colored_polygon(
-		[Vector2(18, 21), Vector2(22, 32), Vector2(18, 29), Vector2(14, 32)], PAPER
-	)
+	_rim.draw_string(ThemeDB.fallback_font, Vector2(14, 20), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, PAPER)
+	_rim.draw_colored_polygon([Vector2(18, 21), Vector2(22, 32), Vector2(18, 29), Vector2(14, 32)], PAPER)
 	var a := Vector2(12, 173)
 	var b := a + Vector2(50. * SIDE / LOCAL, 0.)
 	var ruler := PackedVector2Array([a + Vector2.UP * 4., a, b, b + Vector2.UP * 4.])
 	_rim.draw_rect(Rect2(7, 153, 44, 26), Color("041726aa"))
 	_rim.draw_polyline(ruler, PAPER, 1.5, true)
 	_rim.draw_string(
-		ThemeDB.fallback_font,
-		Vector2(12, 167),
-		"50 m",
-		HORIZONTAL_ALIGNMENT_CENTER,
-		b.x - a.x,
-		11,
-		PAPER
+		ThemeDB.fallback_font, Vector2(12, 167), "50 m", HORIZONTAL_ALIGNMENT_CENTER, b.x - a.x, 11, PAPER
 	)
 
 

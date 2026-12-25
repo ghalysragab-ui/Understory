@@ -78,8 +78,8 @@ func pose(actor: Node3D, kind: int, age: String):
 
 
 func run():
-	check(Appearance.PROFILE.size() == H.IDS.size(), "Size table coverage")
-	for k in H.IDS.size():
+	check(Appearance.PROFILE.size() == H.WHITE_BELLY, "Size table coverage")
+	for k in H.WHITE_BELLY:
 		var id: String = H.IDS[k]
 		var reference = Appearance.PROFILE[id]
 		var actor = Animal.model(k)

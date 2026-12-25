@@ -18,6 +18,6 @@ The weather uses monthly averages for the grid cell near Epulu, about 1.40° N, 
 - [CRU CL 2.0](https://doi.org/10.3354/cr021001) supplies wet days and 10 m wind speeds for 1961–1990 from the [monthly grids](https://github.com/dondealban/getcrucldata/tree/8b1b9eb1342015f0c45955fbb242fdb7bc9575d1/tif%20files).
 - January is relatively dry. Conditions generally get wetter in March–May and again later in the year. These are local seasonal tendencies. The wider DRC has several climates.
 
-The [model](../game/environment/climate.gd) uses these historical averages to generate fictional years. Its gusts, short runs of similar days, storm paths, shapes and timing are approximations. The source grids cannot resolve individual trees or the 2 km game map. The [gauge test](../tests/test_climate.gd) checks the long-run simulation at the landing.
+The [model](../game/environment/climate.gd) uses these historical averages to generate fictional years. Its gusts, short runs of similar days, storm paths, shapes and timing are approximations. The source grids cannot resolve individual trees or the 6 km game map. The [gauge test](../tests/test_climate.gd) checks the long-run simulation at the landing.
 
 See the [credits](../game/CREDITS.md) for the field recordings and audio licenses.

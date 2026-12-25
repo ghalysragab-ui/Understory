@@ -52,7 +52,8 @@ func run():
 	clock = world.clock
 	clock.toggle_cycle()
 	clock.advance(Clock.DAY_SECONDS)
-	clock.set_hour(2.625)
+	# Same 2 January front as the full 6 km climate regression.
+	clock.set_hour(2.83)
 	sky.refresh_forecast()
 	sky._process(5.)
 	check(sky.rain > 0.08, "Current storm while held")

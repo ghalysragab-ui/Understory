@@ -27,10 +27,16 @@ void fragment(){
 	base += (fleck*0.4+smoothstep(0.65,0.7,b.g*0.7+t.b*0.3)*0.18)*vec3(1.0,0.52,0.05)*(0.35+0.65*trail);
 	// Oxidised clay, granite with streaks of lichen, and red ravine walls.
 	// Keep the worn path continuous through the outer habitats.
-	if (max(abs(p.x), abs(p.z)) > 106.0) {
+	float reach = max(abs(p.x), abs(p.z));
+	if ((reach > 106. && reach < 203.) || reach > 1280.) {
 		float clay = length((p.xz - vec2(-158.,-39.)) * vec2(0.82,1.15));
 		float dome = length(p.xz - vec2(-137.,-149.));
 		vec2 cut = p.xz - vec2(165.,-44.);
+		if (reach > 1280.) {
+			clay = length((p.xz - vec2(1780., -570.))*vec2(.39,.48));
+			dome = min(length(p.xz-vec2(-2130.,-2220.)),length(p.xz-vec2(2420.,-2470.)))*.75;
+			cut = p.xz - vec2(-1470.,-1420.);
+		}
 		float gorge = abs(cut.x - 3.1 * sin(0.15*cut.y));
 		vec3 silt = mix(vec3(0.28,0.153,0.173),vec3(0.67,0.43,0.22),0.30+b.g*0.55+0.15*fleck);
 		base = mix(base,silt,(1.0-smoothstep(9.,17.,clay+3.0*t.g))*(1.0-0.64*trail));
@@ -44,7 +50,7 @@ void fragment(){
 		base += wall * vec3(0.40,0.14,0.008)*(0.57+0.54*t.g+0.2*sin(p.y*8.+b.r));
 	}
 	base *= 0.88+COLOR.b*0.31;
-	float soak = texture(rain_trace,p.xz/2048.0+0.5).r;
+	float soak = texture(rain_trace,p.xz/6144.0+0.5).r;
 	float damp = soak*(1.0-0.55*daylight*COLOR.b*(1.0-soak));
 	base *= 1.0 - 0.075*season_moisture;
 	// Slope curvature collects water first. Paired shallow impressions

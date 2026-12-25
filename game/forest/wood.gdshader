@@ -48,7 +48,7 @@ void fragment(){
 		// A broken edge of reflected sky, interrupted by bark ridges.
 		float rim=(1.-smoothstep(0.12,0.29,nd))*smoothstep(0.14,0.32,dot(norm,solar));
 		c+=mix(vec3(0.038,0.23,0.29),vec3(0.68,0.117,0.11),solar.x*0.7+0.3)*rim*(0.56+0.75*k);
-		float soak = texture(rain_trace, p.xz/2048.0 + 0.5).r;
+		float soak = texture(rain_trace, p.xz/6144.0 + 0.5).r;
 		c*=1.0-0.25*soak;
 		c+=vec3(0.21,0.24,0.26)*step(0.88,facing)*step(0.63,flake.g)*soak;
 	} else if(kind<0.12) {

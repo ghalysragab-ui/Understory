@@ -12,9 +12,20 @@ const PRESETS := {
 const WIND_MODES := [1.0, 0.35, 1.7]
 
 const Climate = preload("res://environment/climate.gd")
-const GRID := 128
+const GRID := 384
 const CELL := 16.0
-const MAP_AREA := Rect2i(0, 0, GRID, GRID)
+const HISTORY := 1024
+const REACH := 10  # 160 m around the observer, past the last visible mesh.
+
+
+class RainStep:
+	var center: Vector2
+	var radius: float
+	var rain: float
+	var dt: float
+	var evaporation: float
+	var count := 1
+
 
 var automatic := true
 var month := 1
@@ -60,8 +71,13 @@ var _water := PackedFloat32Array()
 var _drainage := PackedFloat32Array()
 var _water_bytes := PackedByteArray()
 var _damp := false
-var _uniform := true
-var _wet_area := Rect2i()
+var _samples: Array[RainStep] = []
+var _seen := PackedInt32Array()
+var _step := 0
+var _run := 0
+var _evaporated := 0.
+var _origin_cell := Vector2i(-1, -1)
+var _dirty := false
 var _grid_delta := 0.0
 var _next_strike := 5.5
 var _thunder_delay := -1.0
@@ -72,6 +88,10 @@ var _ambience := preload("res://environment/ambience.gd").new()
 func setup(world: Node3D, camera: Camera3D) -> void:
 	_forest = world
 	_camera = camera
+	_samples.resize(HISTORY)
+	for i in HISTORY:
+		_samples[i] = RainStep.new()
+	_seen.resize(GRID * GRID)
 	_water.resize(GRID * GRID)
 	_drainage.resize(GRID * GRID)
 	_water_bytes.resize(GRID * GRID)
@@ -205,6 +225,14 @@ func _read(field: PackedFloat32Array, p: Vector2) -> float:
 
 
 func wetness_at(p: Vector2) -> float:
+	# Include remote probes from wildlife even outside the render window.
+	if _damp:
+		var q := (p / CELL + Vector2.ONE * (0.5 * GRID - 0.5)).clampf(0, GRID - 1.001)
+		var i := floori(q.y) * GRID + floori(q.x)
+		_integrate(i)
+		_integrate(i + 1)
+		_integrate(i + GRID)
+		_integrate(i + GRID + 1)
 	return _read(_water, p)
 
 
@@ -216,82 +244,109 @@ func _background() -> Vector4:
 	return _climate.background if automatic else Vector4(0.16 + 0.19 * moisture, 0, 0.85, 0)
 
 
+# Keep the original 16 m samples and 4 Hz cadence without simulating 36 km²
+# per tick. Replay missing rain steps when a sample enters view. Long-absent
+# patches reconstruct from the most recent 256+ seconds of weather.
+func _integrate(k: int) -> void:
+	var first := _seen[k]
+	if first == _step:
+		return
+	var water := _water[k]
+	var runoff := _drainage[k]
+	if first < _step - HISTORY:
+		first = _step - HISTORY
+		water = 0.
+		runoff = 0.
+	@warning_ignore("integer_division")
+	var p := (Vector2(k % GRID, k / GRID) - Vector2.ONE * (.5 * GRID - .5)) * CELL
+	var index := first
+	while index < _step:
+		var tick := _samples[index % HISTORY]
+		index += tick.count
+		var rate := tick.rain
+		if tick.radius > 0.:
+			rate *= Climate.footprint(p.distance_to(tick.center) / tick.radius)
+		water = clampf(water + rate * .23 * tick.dt - tick.evaporation, 0., 1.)
+		runoff = move_toward(runoff, minf(1., rate * 2.), (.032 if rate < .1 else .27) * tick.dt)
+	_seen[k] = _step
+	_water[k] = water
+	_drainage[k] = runoff
+	var value := roundi(water * 255.)
+	if value != _water_bytes[k]:
+		_water_bytes[k] = value
+		_dirty = true
+
+
 func _soak_ground(delta: float) -> void:
-	# Sample the full 2 km basin at 4 Hz, even where mesh tiles are unloaded.
-	# UV = world.xz / (GRID * CELL) + 0.5. Keep floats to resolve slow drying.
 	var post := not automatic and preset == 0 and _elapsed <= 6.0
 	if not _damp and rain_rate == 0.0 and not post:
 		return
 	_grid_delta += delta
-	if _grid_delta < 0.25:
+	var cell := Vector2i((_eye() / CELL + Vector2.ONE * (.5 * GRID)).floor())
+	if _grid_delta >= .25:
+		_record(_grid_delta, post)
+		_grid_delta = 0.
+	elif cell == _origin_cell:
 		return
-	var dt := _grid_delta
-	_grid_delta = 0.0
-	# At this latitude the sun is above the horizon for about twelve hours.
-	# Moving the camera under a cloud must not slow evaporation across the basin.
+	_origin_cell = cell
+	for j in range(maxi(0, cell.y - REACH), mini(GRID, cell.y + REACH + 1)):
+		for i in range(maxi(0, cell.x - REACH), mini(GRID, cell.x + REACH + 1)):
+			_integrate(j * GRID + i)
+	if _dirty:
+		wetness_map.update(_water_image())
+		_dirty = false
+
+
+func _record(dt: float, post: bool) -> void:
+	# Evaporation depends on regional sky, independent of the observer.
 	var sun := maxf(0.0, sin((_forest.clock.hour - 6.0) * TAU / 24.0))
 	var drying := (0.004 + sun * 0.020) * (1.0 - 0.32 * moisture)
 	var sky := _background().x if cell_radius > 0 else cover
 	drying *= 1.0 - 0.65 * sky
 	if not automatic_temp:
 		drying *= pow(2.0, (temperature - 24.0) / 10.0)
-	# The initial map and a completely dried map are uniform. A global
-	# shower can then integrate one cell and fill the same full-resolution
-	# packed buffers. Quantise only the final texture, never the simulation.
-	var localized := cell_radius > 0. and rain_rate > 0. and not post
-	if localized and _uniform:
-		# Even a moving front can put every sample inside its flat core.
-		var farthest := cell_center.abs() + Vector2.ONE * ((GRID - 1) * CELL * .5)
-		localized = farthest.length() / cell_radius > .48
-	var rate := 1. if post else rain_rate
-	if _uniform and not localized:
-		_water.fill(clampf(_water[0] + (rate * .23 - drying) * dt, 0., 1.))
-		_drainage.fill(move_toward(_drainage[0], minf(1., rate * 2.), (.032 if rate < .1 else .27) * dt))
-		_damp = _water[0] > 0. or _drainage[0] > 0.
-		_wet_area = MAP_AREA if _damp else Rect2i()
-		var value := roundi(_water[0] * 255)
-		if value != _water_bytes[0]:
-			_water_bytes.fill(value)
-			wetness_map.update(_water_image())
-		return
-
-	# The moving front and all previously damp cells still evolve offscreen.
-	# Only cells that started dry and cannot be reached are skipped.
-	var center := 0.5 * GRID - 0.5
-	if localized:
-		var origin := cell_center / CELL + Vector2.ONE * center
-		var radius := Vector2.ONE * (cell_radius / CELL)
-		var lo := Vector2i((origin - radius).floor())
-		var hi := Vector2i((origin + radius).ceil()) + Vector2i.ONE
-		var area := MAP_AREA.intersection(Rect2i(lo, hi - lo))
-		if area.has_area():
-			_wet_area = _wet_area.merge(area) if _damp else area
-		elif not _damp:
-			return
-	elif rate > 0.:
-		_wet_area = MAP_AREA
-	_damp = false
-	var changed := false
-	for j in range(_wet_area.position.y, _wet_area.end.y):
-		var z := (j - center) * CELL
-		for i in range(_wet_area.position.x, _wet_area.end.x):
-			var k := j * GRID + i
-			var soak := rate
-			if localized:
-				var p := Vector2((i - center) * CELL, z)
-				soak *= Climate.footprint(p.distance_to(cell_center) / cell_radius)
-			if soak == 0. and _water[k] == 0. and _drainage[k] == 0.:
-				continue
-			_water[k] = clampf(_water[k] + (soak * .23 - drying) * dt, 0., 1.)
-			var speed := .032 if soak < .1 else .27
-			_drainage[k] = move_toward(_drainage[k], minf(1., soak * 2.), speed * dt)
-			var value := roundi(_water[k] * 255)
-			changed = changed or _water_bytes[k] != value
-			_water_bytes[k] = value
-			_damp = _damp or _water[k] > 0. or _drainage[k] > 0.
-	_uniform = not _damp
-	if changed:
-		wetness_map.update(_water_image())
+	var tick := _samples[_step % HISTORY]
+	tick.dt = dt
+	tick.evaporation = drying * dt
+	tick.rain = 1. if post else rain_rate
+	tick.radius = cell_radius if tick.rain > 0. and not post else 0.
+	tick.center = cell_center
+	tick.count = 1
+	# A long dry interval or a held front has a constant target. Let cold
+	# samples take up to 64 steps at once. Keep every intermediate tick for
+	# observers who are already within the run. In wet weather combine
+	# only equal drying rates, so saturation is still integrated exactly.
+	var lead := _samples[_run % HISTORY]
+	if (
+		_step > _run
+		and lead.count < 64
+		and lead.rain == tick.rain
+		and (
+			tick.rain == 0.
+			or (
+				lead.center == tick.center
+				and lead.radius == tick.radius
+				and is_equal_approx(lead.evaporation / lead.dt, drying)
+			)
+		)
+	):
+		lead.count += 1
+		lead.dt += dt
+		lead.evaporation += tick.evaporation
+	else:
+		_run = _step
+	_step += 1
+	_damp = true
+	_evaporated = 0. if tick.rain > 0. else _evaporated + minf(.032, drying) * dt
+	if _evaporated >= 1.:
+		# The wettest possible soil and canopy sample have both dried out.
+		_step = 0
+		_seen.fill(0)
+		_water.fill(0.)
+		_drainage.fill(0.)
+		_water_bytes.fill(0)
+		_dirty = true
+		_damp = false
 
 
 func _conditions(clock, eye: Vector2, delta: float) -> void:

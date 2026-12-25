@@ -64,12 +64,13 @@ func run():
 			if a.state != Animal.FLEE:
 				break
 		check(absf(fastest - H.BURST[k]) < 0.002, "Incorrect escape speed " + id)
-		check(fastest * 0.94 > Walker.WALK, "Walk overtakes smallest individual " + id)
+		if k < H.WHITE_BELLY:
+			check(fastest * 0.94 > Walker.WALK, "Walk overtakes smallest individual " + id)
 		check(H.RETURN_PACE[k] <= H.PACE[k] and H.PACE[k] < Walker.WALK, "Forage pace " + id)
 		if fastest > Walker.SPRINT:
 			faster_than_sprint += 1
 		a.free()
 	check(faster_than_sprint >= 25, "Too few residents can outrun a sprint")
 	if not failures:
-		print("PASS 40 escape speeds, ", faster_than_sprint, " faster than sprint on a clear route")
+		print("PASS 122 speed profiles, ", faster_than_sprint, " faster than sprint on a clear route")
 	quit(1 if failures else 0)

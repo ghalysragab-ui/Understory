@@ -3,7 +3,8 @@ extends RefCounted
 ## checked legs, so a detour need not erase the reason for travelling.
 const H := preload("res://fauna/habitats.gd")
 const Diet := preload("res://fauna/diet.gd")
-enum { EXPLORE, APPROACH, REJOIN, STALK, COVER, FOLLOW }
+enum { EXPLORE, APPROACH, REJOIN, STALK, COVER, FOLLOW, DRINK, BASK }
+var needs := preload("res://fauna/needs.gd").new()
 var hunt := preload("res://fauna/hunt.gd").new()
 var purpose := EXPLORE
 var goal := Vector3.INF
@@ -32,6 +33,7 @@ func save(a) -> Dictionary:
 		"yaw": a.rotation.y,
 		"home": a.home,
 		"hunger": a._hunger,
+		"needs": Vector3(needs.thirst, needs.warmth, needs.rest_due),
 		"recovery": hunt.rest,
 		"memory": _memory,
 		"when": a._age - _success_age,
@@ -42,6 +44,10 @@ func save(a) -> Dictionary:
 
 func restore(data: Dictionary, a):
 	a._hunger = data.hunger
+	if data.has("needs"):
+		needs.thirst = data.needs.x
+		needs.warmth = data.needs.y
+		needs.rest_due = data.needs.z
 	hunt.rest = data.get("recovery", 0.)
 	_memory = data.memory
 	_success_age = a._age - data.when
@@ -82,7 +88,7 @@ func _attention(a, w: Vector3) -> bool:
 	var eye: Vector3 = a._ear()
 	var face: float = (-a.basis.z).dot(eye.direction_to(w))
 	var view: float = H.SIGHT[a.kind] * a.temper * (0.60 + 0.40 * smoothstep(-0.60, 0.5, face))
-	if a.party and a.party.lookout(a):
+	if a._age < needs.wary_until or (a.party and a.party.lookout(a)):
 		view *= 1.26
 	return eye.distance_squared_to(w) < view * view and not a._occluded(eye, w)
 
@@ -90,16 +96,22 @@ func _attention(a, w: Vector3) -> bool:
 # Neighbours come from the streamed population. No knowledge of an
 # unseen pursuer, just a short memory of the last visible position.
 func observe(a):
-	if a._age < _next_observation or a.branches or not "wildlife" in a.forest:
+	if a._age < _next_observation or not "wildlife" in a.forest:
 		return
 	_next_observation = a._age + (.105 if hunt.rushing else .38 + .18 * a.temper)
+	if a.branches:
+		a.branches.watch(a)
+		return
 	var hungry: bool = hunt.seeking(a)
 	var best := 0.
 	var selected: Node3D
+	var most_urgent: Node3D
+	var urgency := 0.
+	needs.crowd = Vector3.ZERO
 	for other in a.forest.wildlife.active:
 		if (
 			other == a
-			or other.kind == a.kind
+			or (other.kind == a.kind and a.party and a.party == other.party)
 			or other.branches
 			or other.dead
 			or not other.visible
@@ -110,17 +122,31 @@ func observe(a):
 		var d: float = a.position.distance_squared_to(other.position)
 		if d > 324.:
 			continue
+		if d < 9. and (not a.party or a.party != other.party):
+			var gap := sqrt(d)
+			var comfort: float = .55 + 2.4 * (H.WIDTH[a.kind] + H.WIDTH[other.kind])
+			if gap < comfort and a._age >= needs.wary_until:
+				needs.crowd += other.position.direction_to(a.position) * (1. - gap / comfort)
+		if not hungry:
+			needs.witness(a, other, d)
 		var danger: bool = not other.young and Diet.prey(other.kind, a.kind, Diet.small_young(a))
 		if other.kind == H.CHIMP:
 			danger = danger and other.mind.hunt.quarry == a
-		if not danger and (not hungry or (hunt.seen.is_finite() and other != hunt.quarry) or other._arc > 0.):
+		if (
+			not danger
+			and (not hungry or (hunt.seen.is_finite() and other != hunt.quarry) or other._arc > 0.)
+		):
 			continue
-		var weight := Diet.preference(a.kind, other.kind, Diet.small_young(other)) if not danger else 1.
+		var weight := (
+			Diet.preference(a.kind, other.kind, Diet.small_young(other)) if not danger else 1.
+		)
 		if weight <= 0.:
 			continue
 		if not _attention(a, other._ear()):
 			continue
 		if danger:
+			if other.kind in [H.VIPER, H.PYTHON] and not other.mind.hunt.rushing and d > .62:
+				continue
 			# A crouching cat approaching from behind is hard to spot until
 			# it commits. An alert lookout can warn the whole group earlier.
 			if (
@@ -131,18 +157,28 @@ func observe(a):
 				and not (a.party and a.party.lookout(a))
 			):
 				continue
-			a._notice(other.position)
-			# A close rush leaves only a startle beat before escape.
-			if other.mind.hunt.rushing and a.state == a.WATCH:
-				a._wait = minf(a._wait, .07 + .02 * sqrt(d))
-			return
-		var cover: float = a.forest.flora.cover_at(other.position, other._ear().y) if a.forest.flora else 0.
+			# The closest animal may be passing by while another is rushing.
+			# Resolve every visible threat before considering a potential meal.
+			var rush: bool = other.mind.hunt.rushing and other.mind.hunt.quarry == a
+			var priority := (3.6 if rush else 1.) / (.36 + sqrt(d))
+			if priority > urgency:
+				urgency = priority
+				most_urgent = other
+			continue
+		var cover: float = (
+			a.forest.flora.cover_at(other.position, other._ear().y) if a.forest.flora else 0.
+		)
 		if d > 4. and cover > .8:
 			continue
 		var score := weight * (1. - .45 * cover) / (1. + .32 * sqrt(d))
 		if score > best:
 			selected = other
 			best = score
+	if most_urgent:
+		a._notice(most_urgent.position)
+		if most_urgent.mind.hunt.rushing and a.state == a.WATCH:
+			a._wait = minf(a._wait, .07 + .02 * a.position.distance_to(most_urgent.position))
+		return
 	if selected:
 		hunt.sight(a, selected)
 		if hunt.rushing:
@@ -152,7 +188,7 @@ func observe(a):
 func waiting_for_party(a) -> bool:
 	if hunt.duration > 0. or hunt.seen.is_finite():
 		return false
-	if not a.party or a.leader or a.branches:
+	if not a.party or a.leader or (a.branches and a.kind not in H.PRIMATES):
 		return false
 	var straggler: Vector3 = a.party.straggler()
 	if not straggler.is_finite():
@@ -206,6 +242,7 @@ func _select_food(a) -> Vector3:
 		if a.party and a.leader and p.distance_to(a.leader.position) > a.party.spacing * 2.75:
 			continue
 		var score := 1. - d / radius
+		score += .57 * needs.crowd.dot(a.position.direction_to(p))
 		score += a._last_heading.dot(a.position.direction_to(p)) * 0.17
 		if a.party:
 			score += a.party.fit(a, p) * 0.53
@@ -244,20 +281,14 @@ func plan(a):
 		):
 			_set_goal(FOLLOW, a.party.rally(a), 4.)
 			return
-	if purpose in [APPROACH, COVER] and remaining > 0. and a._avoidance(goal) < 0.35:
+	if purpose in [APPROACH, COVER, DRINK, BASK] and remaining > 0. and a._avoidance(goal) < 0.35:
 		return
-	if a.forest.weather.rain > 0.58 and a.kind not in H.BANK and a._hunger < 0.66 and a.forest.flora:
-		var roof := _cover(a)
-		if roof.is_finite():
-			_set_goal(COVER, roof, 8.)
-			return
 	if a.kind == H.CHIMP and a.party and a.party.council.decide(a):
 		return
-	if a._hunger > 0.25:
-		var place := _select_food(a)
-		if place.is_finite():
-			_set_goal(APPROACH, place, clampf(2.3 * place.distance_to(a.position) / H.PACE[a.kind], 6., 22.))
-			return
+	var place := _select_food(a) if a._hunger > .25 else Vector3.INF
+	if needs.choose(a, place):
+		return
+	if a._hunger > .25:
 		# A known productive area can be worth revisiting after the
 		# immediate resources have had time to replenish.
 		var elapsed: float = a._age - _success_age
@@ -278,7 +309,9 @@ func plan(a):
 	if line.length_squared() < 0.2:
 		line = -a.basis.z
 	var heading: Vector3 = line.rotated(Vector3.UP, a._rng.randf_range(-1.17, 1.17))
-	_set_goal(EXPLORE, a.position + heading * 4., 4.)
+	var away := needs.crowd.limit_length(1.2)
+	heading = (heading + away * 1.7).normalized()
+	_set_goal(EXPLORE, a.position + heading * (4. + 2. * away.length()), 4.)
 
 
 func travel(a, length: float) -> float:
@@ -318,9 +351,19 @@ func arrived(a):
 			_give_up()
 	elif purpose in [REJOIN, FOLLOW] and a.party and a.party.separated(a):
 		a._wait = 0.22
+	elif purpose in [DRINK, BASK]:
+		if a.position.distance_to(goal) < .44:
+			a._wait = 3.4 if purpose == DRINK else 7.8
+			remaining = a._wait
+		elif remaining > 0.:
+			a._wait = .12
+		else:
+			needs.backoff = 8.
+			_give_up()
 	elif purpose == COVER:
 		if a.position.distance_to(goal) < 0.6:
 			a._wait += 5.
+			needs.pause = 9.
 			cancel()
 		else:
 			a._wait = 0.39
@@ -330,6 +373,8 @@ func arrived(a):
 
 func check_meal(a) -> String:
 	if a.branches:
+		if _recent_bite(a, a.position):
+			return ""
 		return Diet.canopy_name(a.forest, a.kind, a.position, a.branches.support.kind)
 	var p: Vector3 = a._muzzle(a.position, -a.basis.z)
 	if _recent_bite(a, p):
@@ -354,7 +399,11 @@ func eat(a, dt: float) -> bool:
 		return false
 	if a.party and (a.party.separated(a) or a.party.lookout(a)):
 		return false
-	if purpose in [COVER, REJOIN, STALK] or a._supply <= 0.22:
+	if (
+		purpose in [COVER, REJOIN, STALK, DRINK, BASK]
+		or a._age < needs.wary_until
+		or a._supply <= 0.22
+	):
 		return false
 	# Confirm that the specific food is still at the muzzle. Another
 	# member can take the last fruit during the approach.
@@ -391,6 +440,9 @@ func eat(a, dt: float) -> bool:
 
 func update(a, dt: float):
 	remaining -= dt
+	needs.progress(a, dt)
+	if purpose in [DRINK, BASK]:
+		needs.settle(a, dt)
 	hunt.rest = maxf(0., hunt.rest - dt)
 	if hunt.seen.is_finite():
 		hunt.advance(a)
@@ -403,7 +455,13 @@ func update(a, dt: float):
 		inspection -= dt
 		if inspection <= 0.:
 			a._supply = a._suitability(a.position, -a.basis.z)
-	if hunt.duration <= 0. and a.party and a.party.separated(a) and a.state == a.REST and a._memory <= 0.:
+	if (
+		hunt.duration <= 0.
+		and a.party
+		and a.party.separated(a)
+		and a.state == a.REST
+		and a._memory <= 0.
+	):
 		a._wait = minf(a._wait, 0.38)
 
 
@@ -415,7 +473,9 @@ func look(a, dt: float):
 	var delta := 0.
 	if a.state in [a.REST, a.FORAGE] and a._feeding < 0.08 and a._arc <= 0.:
 		var gaze := Vector3.ZERO
-		if a.party and a.party.lookout(a):
+		if a._age < needs.wary_until:
+			gaze = needs.glance - a.position
+		elif a.party and a.party.lookout(a):
 			gaze = a.party.scans_toward(a)
 		elif purpose == STALK and _found_prey.is_finite():
 			gaze = _found_prey - a.position
@@ -433,6 +493,8 @@ func hunger_change(a, delta: float) -> void:
 	# Charge only an actual mouthful. The decaying animation at the
 	# end of feeding does not continue to award food.
 	var need := .023
+	if a.kind in H.REPTILES:
+		need = .004
 	if a.kind in [H.LEOPARD, H.GOLDEN_CAT]:
 		need = .005
 	elif a.kind in [H.GENET, H.CIVET, H.MONGOOSE]:

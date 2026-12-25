@@ -1,6 +1,8 @@
 # Wildlife in First Walk
 
-All forty species are free to explore beyond their starting habitats. Watch for a shrew nosing through leaves, a hornbill gliding over the trail or a family of hogs rooting near wet ground. Crouch with **C** to soften your steps. The animals stay unmarked on the map.
+See [the full 122-species field guide](decisions.md) for the new residents, habitat choices and six preview-only entries. The tables below record the original forty.
+
+Residents are free to explore beyond their starting habitats. Watch for a shrew nosing through leaves, a hornbill gliding over the trail or a family of hogs rooting near wet ground. Crouch with **C** to soften your steps. The animals stay unmarked on the map.
 
 ![Ten animal portraits rendered in the Ituri forest](screens/wildlife.jpg)
 

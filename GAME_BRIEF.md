@@ -1,5 +1,42 @@
 # First Walk · The Ituri forest
 
+[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
+
+## The 6 km × 6 km forest
+
+The new map covers 36 km², nine times the previous area. It has 35 mapped ponds, twelve named destinations and 69,275.59 m of expedition trails. The original three walks are still present, including the 211.62 m forest circuit from the landing. [Explore the outer habitats](docs/expansion.md) or see [four landscape views](docs/screens/outer-basin.jpg).
+
+**I → Enable developer mode → Places → Travel** goes to the chosen viewpoint. The [travel panel](docs/screens/travel.png) retains the previous wildlife selection. Use **Landing** to return to the river. **N** switches the local map. The 30-minute day and 1 January start are unchanged.
+
+![Amber Gorge in the browser](docs/screens/amber-gorge.png)
+
+## Wildlife and decisions
+
+There are 122 selectable species with both adult and juvenile models. The 82 additions include 42 mammals, 11 birds, 12 reptiles, 13 frogs and four fish. Of the full roster, 116 are eligible for natural encounters, including 49 provisional regional records and seven species that need broad water. The six marked Preview are held for local occurrence review. The reference catalogue remains outside the game. The walk is observation-only.
+
+- [How animals choose](docs/decisions.md) covers sources, decision rules, uncertainty and encounters. Hunger competes with thirst, crowding, heat, fatigue and rain. Animals can interrupt a meal to watch a fleeing neighbour. A predator rushing at them can take priority over a closer animal. Visible feeding companions can lead a troop to a productive crown.
+- There are 39 social species. Try **Family** for a mantled guereza on page 9 at Mbau Cathedral or a [shoal of barbs](docs/screens/barbs.png) on page 25 at the landing. Fish coordinate direction and spacing and probe the bed and banks. Vipers wait within striking distance. Four fishing birds can miss moving fish mid-strike.
+- [Rendered portraits](docs/screens/river-wildlife.jpg) show staged animals in the game forest. The camera distance varies by subject. See the [new mammal](docs/mammals-new.md) and [river animal](docs/river-new.md) measurement notes. Measurements outside the documented references, behaviour rates, growth, population probabilities and the additional 164 synthesized cues are approximations.
+
+## Verification and remaining work
+
+Godot 4.7.2 stable, Compatibility and the existing single-thread Web preset. The project and wildlife checks passed. The catalogue validator still reports missing optional research fields. Runtime tuning is in GDScript. The strict export verified 244 figure variants and 5,164 packaged joints. The source ZIP booted after extraction. Package checks covered the 246 wildlife WAVs, recording credits, Web files and offline HTML.
+
+Controlled tests covered all 122 species, distinct rates, alarms, cover and recovery, all 39 social groups, route selection, life stages and sight. The new decision tests cover a drink at a real bank profile, basking, crowding, priority between predators, ambush, an interrupted fishing attempt and shoal boundaries. Testing found two reed frogs could end a sweep overlapping geometry. A final overlap check for the smallest capsules fixed both.
+
+The terrain tests sampled 278,920 trail grades and checked junctions. The maximum angle along these samples was 40.7°. Tests included the named destinations, four outer corners, both new fords and the original paths. The long network was sampled geometrically with selected sections physically traversed. The 200-year simulated landing gauge averaged 150.12 wet days and 1,686 mm per year. Wetness reconstruction for long-absent locations retains the last 1,024 updates.
+
+A fixed-seed headless profile compared the previous revision with a development build after spreading the new sites out and narrowing initial activation distances for small newcomers. Both used pre-baked figures. At the landing, mean wildlife time fell from 3.20 to 2.41 ms per 30 Hz tick. During a sprint the average active population rose from 31.7 to 41.0 and mean wildlife time rose from 3.55 to 3.99 ms. The 99th percentile rose from 23.26 to 24.88 ms. These are single CPU runs on a shared machine, excluding rendering. The 84 m encounter and 120 m retention distances are unchanged.
+
+All 35 headless test scripts passed during development. The expanded storm boundary changed the 2 January arrival time, so the calendar editing test now uses the same 02:50 landing storm as the climate test. The original circuit and ridge extension completed in both directions. The 1.45 km branch and both distant crossings also passed their controller checks.
+
+Chromium 156 at 960 × 540 on Mesa llvmpipe loaded the WebGL 2 build. The test captured and released the pointer, opened inventory, placed and aged a family of barbs, travelled to Amber Gorge and Mbau Cathedral, placed a guereza troop, flew, landed, disabled the tools and exercised walk, crouch and sprint. The audio meter showed zero signal before clicking and while muted, with nonzero output after clicking and unmuting. Both the Web build and standalone HTML opened with zero console errors. The software renderer was slow. This run cannot establish Mac performance. Native portrait capture reported that the software driver could not change V-Sync.
+
+The next review should check browser frame pacing in dense groups, long jumps between landmarks and how easily the smallest residents can be seen in water and foliage. Source stays on `codex/first-walk` pending merge. Only the exported Web files go to `gh-pages`.
+
+## Earlier release history
+
+
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). GitHub [deployed](https://github.com/ghalysragab-ui/Understory/actions/runs/51722201037) Web revision [`ea8d192`](https://github.com/ghalysragab-ui/Understory/commit/ea8d1925990415d348bb0625a50852fe075d391e) from [`49d550f`](https://github.com/ghalysragab-ui/Understory/commit/49d550f629d0ebc058f40eef75afc461f315a2df) on `codex/first-walk`. Only the Web export goes to `gh-pages`.
 
 ## Following a fleeing animal

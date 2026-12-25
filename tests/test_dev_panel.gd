@@ -55,13 +55,18 @@ func run() -> void:
 	for i in 4:
 		button(panel.MONTH, Vector2(145, 0))
 	check(dev.month == 4 and panel._season() == "First rains", "Month and season change")
-	for page in 8:
-		for row in 5:
+	for page in 25:
+		for row in mini(5, dev.names.size() - page * 5):
 			button(panel.SPECIES, Vector2(0, (row - 2) * panel.ROW))
 			check(panel.kind == page * 5 + row, "Species selection")
 		button(panel.PAGE, Vector2(54, 0))
-	check(panel.kind == 4, "Last page wraps to first")
+	check(panel.kind == 1, "Last page wraps to first")
 	button(panel.PAGE, Vector2(-54, 0))
+	check(panel.kind == 121, "Last species selected")
+	button(panel.PAGE, Vector2(54, 0))
+	for i in 7:
+		button(panel.PAGE, Vector2(54, 0))
+	button(panel.SPECIES, Vector2(0, 2 * panel.ROW))
 	check(panel.kind == 39, "Leopard selected")
 	if "--capture" in OS.get_cmdline_user_args():
 		if DisplayServer.get_name() == "headless":
@@ -96,6 +101,26 @@ func run() -> void:
 	for guest in world.wildlife.guests:
 		check(guest.party and guest.group.size() == dev.count, "One shared party")
 	button(panel.CLEAR)
+	button(panel.PLACES)
+	check(panel.places and panel.destinations.size() == 13, "Twelve landmarks plus landing")
+	button(panel.SPAWN)
+	await physics_frame
+	check(dev.flying and world.player.position.x < -2050., "Flight to Crown Rock")
+	button(panel.FLIGHT)
+	button(panel.PAGE, Vector2(54, 0))
+	button(panel.SPECIES, Vector2(0, panel.ROW))
+	button(panel.SPAWN)
+	for i in 5:
+		await physics_frame
+	check(not dev.flying and world.player.position.x > 1500., "On-foot travel to Mbau Cathedral")
+	button(panel.PAGE, Vector2(54, 0))
+	button(panel.SPECIES)
+	button(panel.SPAWN)
+	await physics_frame
+	check(world.player.position.distance_to(world.player.START) < 1., "Return to landing")
+	button(panel.FLIGHT)
+	button(panel.PLACES)
+	check(panel.kind == 38, "Travelling lost wildlife selection")
 	button(panel.AUTO)
 	button(panel.CLOCK)
 	check(dev.cycling and dev.automatic_temp, "Restore clock and automatic temperature")
@@ -123,5 +148,5 @@ func run() -> void:
 	tap(KEY_ESCAPE)
 	check(not menu.visible and world.player.is_processing_input(), "Back to ordinary play")
 	if failures == 0:
-		print("PASS developer controls, sliders, 40 species, keyboard focus, flight and cleanup")
+		print("PASS developer controls, sliders, 122 species, keyboard focus, flight and cleanup")
 	quit(0 if failures == 0 else 1)

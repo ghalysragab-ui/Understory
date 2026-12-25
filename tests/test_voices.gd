@@ -177,6 +177,6 @@ func run():
 		OS.delay_msec(15)
 	if failures == 0:
 		print(
-			"PASS 40 calm/alarm pairs, spatial tracking, range, obstruction, two group answers, mute and unloading"
+			"PASS 122 calm/alarm pairs, spatial tracking, range, obstruction, two group answers, mute and unloading"
 		)
 	quit(1 if failures else 0)

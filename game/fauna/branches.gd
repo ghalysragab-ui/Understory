@@ -8,6 +8,8 @@ var recent: Array[Boughs.Stem] = []
 var support: Boughs.Stem
 var limb := -1
 var previous_flex := 0.
+var shared_crop := Vector3.INF
+var report_until := -1.
 var flex := 0.
 
 
@@ -16,6 +18,29 @@ class Option:
 	var branch: int
 	var end: Vector3
 	var score: float
+
+
+# Find a feeding companion by sight. A report locates a productive crown,
+# not a particular foothold. A group member may still find better food.
+func watch(a):
+	if a._arc > 0. or a.state != a.REST:
+		return
+	if a.kind in H.PRIMATES or a.kind in H.BATS or a.kind == H.SQUIRREL:
+		for bird in a.forest.wildlife.active:
+			if bird.kind != H.CROWNED or bird.dead or not bird.visible or bird.young:
+				continue
+			if a.mind._attention(a, bird._ear()):
+				a._notice(bird.position)
+				return
+	if not a.party or a._hunger <= .32:
+		return
+	for other in a.group:
+		if other == a or other._feeding < .45 or not a.mind._attention(a, other._ear()):
+			continue
+		shared_crop = other.position
+		report_until = a._age + 13.
+		a._wait = minf(a._wait, .65 + .46 * a.rank_in_party)
+		return
 
 
 func _score(animal, end: Vector3, tree: Boughs.Stem, flee: bool) -> float:
@@ -47,10 +72,10 @@ func _score(animal, end: Vector3, tree: Boughs.Stem, flee: bool) -> float:
 		var threat: Vector3 = animal._threat
 		var gain := end.distance_to(threat) - origin.distance_to(threat)
 		var toward := heading.dot(origin.direction_to(threat))
-		if kind != H.SQUIRREL and (gain < 0.45 or toward > 0.52):
+		if kind not in H.CLIMBERS and (gain < 0.45 or toward > 0.52):
 			return -INF
 		score += minf(gain, 18. + 5. * animal._pressure) - 3.2 * toward
-		if kind == H.SQUIRREL:
+		if kind in H.CLIMBERS:
 			score += 2.5 * gain
 			if tree != support:
 				score += 1.7
@@ -61,7 +86,24 @@ func _score(animal, end: Vector3, tree: Boughs.Stem, flee: bool) -> float:
 	else:
 		var reach := 7. if kind == H.TURACO else (9. if kind == H.OWL else 13.)
 		score += (3. + animal._hunger * 4.) * food
-		if kind != H.SQUIRREL:
+		if animal._age < report_until and food > .29:
+			score += 2.8 * (1. - smoothstep(1.2, 5.5, end.distance_to(shared_crop)))
+		for mouthful in animal._bites:
+			if mouthful.distance_squared_to(end) < .69:
+				score -= 2.3
+		if animal.party and not animal.leader and kind in H.PRIMATES:
+			# Keep the next leap within reach of trailing young.
+			for follower in animal.group:
+				if follower.young:
+					score -= .49 * maxf(0., end.distance_to(follower.position) - 5.6)
+		if kind in H.BATS:
+			# Roost fidelity becomes more important near daylight.
+			score -= (
+				.31
+				* end.distance_to(animal.home)
+				* (1. - H.activity(kind, animal.forest.clock.hour))
+			)
+		if kind not in H.CLIMBERS:
 			score -= 0.20 * absf(span - reach)
 			score -= 0.22 * absf(above - (7. if kind == H.TURACO else 4.))
 		score += animal._habitat_bias(end, 18.) + 0.46 * heading.dot(animal._last_heading)
@@ -70,25 +112,41 @@ func _score(animal, end: Vector3, tree: Boughs.Stem, flee: bool) -> float:
 
 
 func choose(animal, flee: bool) -> bool:
-	var squirrel: bool = animal.kind == H.SQUIRREL
+	var climber: bool = animal.kind in H.CLIMBERS
 	var origin: Vector3 = animal.position
-	var radius := 6. if squirrel and support else (21. if not support else 26.)
+	var reach := 2.28
+	if animal.kind in H.PRIMATES:
+		reach = 6.8 if animal.kind in [H.GUEREZA, H.COLOBUS] else 5.4
+	elif animal.kind == H.ANOMALURE:
+		reach = 15.
+	elif animal.kind in [H.TREE_PANGOLIN, H.POTTO, H.OWEN]:
+		reach = .62
+	elif animal.kind in H.CLIMBERS and H.HEIGHT[animal.kind] < .047:
+		reach = 1.08
+	var radius := 3.72 + reach if climber and support else (21. if not support else 26.)
 	var options: Array[Option] = []
 	for tree: Boughs.Stem in animal.forest.boughs.nearby(origin, radius):
-		if not squirrel and (tree == support or (not recent.is_empty() and tree == recent[-1])):
+		if not climber and (tree == support or (not recent.is_empty() and tree == recent[-1])):
 			continue
 		# Sample a new point every time, even if a tree is visited again.
 		var n := tree.segments.size()
-		for branch in range(maxi(0, n - 2), n) if squirrel else range(n):
+		for branch in range(maxi(0, n - 2), n) if climber else range(n):
 			var end := tree.sample(branch, animal._rng.randf_range(0.18, 0.94))
 			var span := origin.distance_to(end)
 			if support:
-				if squirrel:
-					if span < 0.32 or span > 2.28 or absf(end.y - origin.y) > 1.08:
+				if climber:
+					# A gliding membrane can trade height for distance, never gain it.
+					if animal.kind == H.ANOMALURE and span > 2.28 and origin.y - end.y < span * .23:
+						continue
+					if (
+						span < minf(.32, reach * .23)
+						or span > reach
+						or absf(end.y - origin.y) > .48 * reach
+					):
 						continue
 				elif span < 3.4 or span > 25. or absf(end.y - origin.y) > 0.7 * span:
 					continue
-			if maxf(absf(end.x), absf(end.z)) > 1000.:
+			if maxf(absf(end.x), absf(end.z)) > preload("res://forest/country.gd").LIMIT:
 				continue
 			var score := _score(animal, end, tree, flee)
 			if not is_finite(score):
@@ -112,6 +170,8 @@ func choose(animal, flee: bool) -> bool:
 		# Feet can run directly along a single limb. A change of
 		# bough needs a clear leap or a checked flight between trees.
 		var jump: bool = support != null and (support != pick.tree or limb != pick.branch)
+		if jump and reach < 1. and pick.end.distance_to(origin) > .27:
+			continue
 		if jump and not animal._clear_flight(pick.end):
 			continue
 		if support and not jump and not _walkable(animal, pick.end):
@@ -139,7 +199,10 @@ func choose(animal, flee: bool) -> bool:
 	for t in [0.09, 0.52, 0.91]:
 		var end := support.sample(limb, t)
 		var distance := origin.distance_to(end)
-		if distance <= best or maxf(absf(end.x), absf(end.z)) > 1000.:
+		if (
+			distance <= best
+			or maxf(absf(end.x), absf(end.z)) > preload("res://forest/country.gd").LIMIT
+		):
 			continue
 		if flee and end.distance_to(animal._threat) < origin.distance_to(animal._threat) - 0.05:
 			continue

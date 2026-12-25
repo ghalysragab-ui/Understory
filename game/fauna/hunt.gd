@@ -4,7 +4,20 @@ extends RefCounted
 const H := preload("res://fauna/habitats.gd")
 const Diet := preload("res://fauna/diet.gd")
 # Hunger threshold and ambush distance in metres.
+const FISHERS := [H.GOLIATH, H.PURPLE, H.SADDLE, H.DARTER]
 const PROFILE := {
+	H.GOLIATH: Vector2(.57, .91),
+	H.PURPLE: Vector2(.6, .54),
+	H.SADDLE: Vector2(.54, .95),
+	H.DARTER: Vector2(.52, .42),
+	H.GIANT_GENET: Vector2(.54, 1.97),
+	H.VIPER: Vector2(.62, .49),
+	H.MAMBA: Vector2(.6, 1.42),
+	H.GREEN_SNAKE: Vector2(.54, .75),
+	H.WATER_SNAKE: Vector2(.52, .65),
+	H.COBRA: Vector2(.57, .96),
+	H.PYTHON: Vector2(.67, 1.19),
+	H.MONITOR: Vector2(.52, 1.48),
 	H.LEOPARD: Vector2(.38, 3.65),
 	H.GOLDEN_CAT: Vector2(.4, 2.8),
 	H.GENET: Vector2(.48, 1.8),
@@ -90,6 +103,29 @@ func _invite(a, other) -> bool:
 
 
 func sight(a, other, invited := false):
+	if a.kind in FISHERS:
+		if seen.is_finite():
+			# Commit to a single jab. New sightings must not restart the windup.
+			return
+		# Do not pathfind over deep water. Watch from the bank, then jab if
+		# the fish passes within bill reach, and allow a startled fish to turn.
+		if a.state != a.REST:
+			return
+		var reach: float = a._reach() + H.WIDTH[other.kind] + .05
+		a.mind.turn = a._heading(other.position - a.position)
+		a.mind.inspection = .38
+		if a.position.distance_to(other.position) > reach:
+			if a.position.distance_to(other.position) < reach * 2.:
+				a._wait = maxf(a._wait, .63)
+			return
+		a.rotation.y = rotate_toward(a.rotation.y, a.mind.turn, .51)
+	if a.kind in [H.VIPER, H.PYTHON] and a.position.distance_to(other.position) > PROFILE[a.kind].y:
+		# Stay coiled until a warm target passes within striking range.
+		if a.state == a.REST:
+			a._wait = maxf(a._wait, .92)
+			a.mind.inspection = .43
+			a.mind.turn = a._heading(other.position - a.position)
+		return
 	var start := not seen.is_finite()
 	if start:
 		if a.kind == H.CHIMP and not invited and not _invite(a, other):
@@ -106,6 +142,7 @@ func sight(a, other, invited := false):
 		not rushing
 		and (
 			a.kind == H.CHIMP
+			or a.kind in FISHERS
 			or distance <= range_m
 			or (other.state == other.FLEE and distance <= 1.6 * range_m)
 		)
@@ -126,6 +163,10 @@ func sight(a, other, invited := false):
 			a._target = a.position
 		elif a.state == a.REST:
 			a._wait = .64
+		return
+	if a.kind in FISHERS:
+		a._wait = maxf(a._wait, .76)
+		a.mind.inspection = .31
 		return
 	if a.state == a.REST:
 		if a.mind.inspection <= 0.:
@@ -154,7 +195,15 @@ func advance(a):
 	if not active(a):
 		_miss(a)
 		return
-	if not rushing or a._hop or a._arc > 0. or quarry._arc > 0. or (quarry._hop and quarry._hop.phase >= 0.):
+	if a.kind in FISHERS and a.mind.inspection > .14:
+		return
+	if (
+		not rushing
+		or a._hop
+		or a._arc > 0.
+		or quarry._arc > 0.
+		or (quarry._hop and quarry._hop.phase >= 0.)
+	):
 		return
 	# The only check against a live position is physical contact. A log
 	# can obstruct the muzzle even when the two heads remain in sight.
@@ -200,7 +249,9 @@ func eating(a, delta: float) -> bool:
 		a._supply = 0.
 		a.mind.cancel()
 		return false
-	a.rotation.y = rotate_toward(a.rotation.y, a._heading(body.position - a.position), H.TURN[a.kind] * delta)
+	a.rotation.y = rotate_toward(
+		a.rotation.y, a._heading(body.position - a.position), H.TURN[a.kind] * delta
+	)
 	a.mind.feeding_time += delta
 	if a.mind.feeding_time >= duration:
 		a._supply = 0.

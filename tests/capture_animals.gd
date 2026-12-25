@@ -85,7 +85,7 @@ func portrait(
 	subject.forest = forest
 	subject.kind = kind
 	var pos := subject._floor(Vector3(at.x, 0, at.y))
-	var perched := kind == H.SQUIRREL or kind in H.CANOPY
+	var perched := kind in H.CLIMBERS or kind in H.CANOPY
 	if perched:
 		# Use the lower fork of the selected tree, irrespective of the day's visitors.
 		var trees = forest.boughs.nearby(pos, 0.1)

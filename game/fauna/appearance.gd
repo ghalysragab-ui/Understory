@@ -48,6 +48,8 @@ const PROFILE := {
 
 
 static func stage(rig, id: String) -> Vector4:
+	if rig.has_method("stage_traits"):
+		return rig.stage_traits(id)
 	var profile: Vector2 = PROFILE[id]
 	var family := int(profile.y)
 	var juvenile: bool = rig.juvenile

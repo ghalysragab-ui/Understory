@@ -73,6 +73,8 @@ var _wayback := PackedVector3Array()
 var _pause := 0.0
 var _attempts := 0
 var _last_warned := -100.0
+const Swimming := preload("res://fauna/swimming.gd")
+var swimmer: Swimming
 var branches: Branches
 var _hop: Crossing
 var _compression := 0.
@@ -107,6 +109,7 @@ func setup(world, species: int, anchor: Vector3, individual: int, member: int) -
 	if not life:
 		life = Life.new(individual, 0.2 if young else 1., Life.now(world))
 	life.advance(kind, Life.now(world))
+	mind.needs.initialise(self)
 	female = life.female
 	maturity = life.progress
 	young = maturity < 1.
@@ -115,7 +118,13 @@ func setup(world, species: int, anchor: Vector3, individual: int, member: int) -
 	temper = _rng.randf_range(0.86, 1.16)
 	_ray.collision_mask = 1
 	_ray.hit_from_inside = true
-	if kind in H.CANOPY or kind == H.SQUIRREL:
+	if kind in H.AQUATIC:
+		swimmer = Swimming.new()
+		home = swimmer.place(self, anchor, member)
+		if not home.is_finite():
+			return false
+		rotation.y = _rng.randf_range(-PI, PI)
+	elif kind in H.CANOPY or kind in H.CLIMBERS:
 		position = anchor
 		branches = Branches.new()
 		if not branches.choose(self, false):
@@ -198,7 +207,11 @@ func grow(extra := 0.):
 
 static func model(species: int, variation := Vector3.ZERO, juvenile := false) -> Node3D:
 	var actor
-	if species <= H.SQUIRREL:
+	if species >= H.THIGH:
+		actor = preload("res://fauna/river_new.gd").create(H.IDS[species])
+	elif species >= H.WHITE_BELLY:
+		actor = preload("res://fauna/mammals_new.gd").create(H.IDS[species])
+	elif species <= H.SQUIRREL:
 		actor = Small.new()
 	elif species in [H.GUINEAFOWL, H.IBIS, H.HORNBILL]:
 		actor = Birds.new()
@@ -286,10 +299,16 @@ func _waterline(anchor: Vector3) -> Vector3:
 
 
 func _acceptable(p: Vector3) -> bool:
-	if maxf(absf(p.x), absf(p.z)) > 1000.0:
+	if swimmer:
+		return swimmer.fits(self, p)
+	if maxf(absf(p.x), absf(p.z)) > preload("res://forest/country.gd").LIMIT:
 		return false
 	if absf(p.x) < 2.42 and absf(p.z - 31.25) < 3.48:
 		return false
+	if kind >= H.WHITE_BELLY and kind in H.WADERS:
+		return p.y > -.28 * H.HEIGHT[kind]
+	if kind in [H.MONITOR, H.WATER_SNAKE, H.PYTHON] or kind in H.FROGS:
+		return p.y > -.73 * H.HEIGHT[kind]
 	match kind:
 		H.BLACK_FRONT:
 			return p.y > -0.085
@@ -338,6 +357,10 @@ func _occluded(start: Vector3, end: Vector3) -> bool:
 
 
 func _ear() -> Vector3:
+	if kind in H.BATS:
+		return position + Vector3.UP * H.HEIGHT[kind] * size * lerpf(-.88, .03, _flight)
+	if swimmer:
+		return position
 	return position + Vector3.UP * H.HEIGHT[kind] * size
 
 
@@ -541,7 +564,7 @@ func _sense(eye: Vector3, movement: float, light: float, traces: Array[Vector4])
 	var sight: float = H.SIGHT[kind] * temper * (0.54 + 0.48 * clampf(light, 0, 1))
 	if H.PERIOD[kind] == H.NIGHT:
 		sight = H.SIGHT[kind] * temper * (1.0 - 0.16 * light)
-	if party and party.lookout(self) and state == REST:
+	if state == REST and (_age < mind.needs.wary_until or (party and party.lookout(self))):
 		sight *= 1.25
 		facing = maxf(facing, -0.05)
 	# A wary animal picks up a moving pursuer sooner than a relaxed one.
@@ -610,6 +633,8 @@ func _avoidance(p: Vector3) -> float:
 
 
 func _suitability(p: Vector3, direction: Vector3) -> float:
+	if swimmer:
+		return swimmer.supply(self, p)
 	if branches:
 		return Diet.canopy_food(forest, kind, p, branches.support.kind)
 	return Diet.food_at(forest, kind, _muzzle(p, direction))
@@ -637,6 +662,13 @@ func _reach() -> float:
 			reach *= 1.52
 	if kind in [H.HERON, H.WATER_RAT]:
 		reach *= 0.27
+	elif kind in H.SNAKES:
+		# Curling shortens the straight-line reach of a long body.
+		reach = [.39, .3, .24, 1.02, .54, .51][H.SNAKES.find(kind)] * size
+	elif kind in [H.GOLIATH, H.PURPLE, H.SADDLE, H.DARTER]:
+		reach = H.HEIGHT[kind] * .58 * size
+	elif kind == H.MONITOR:
+		reach = .46 * size
 	return reach
 
 
@@ -799,6 +831,10 @@ func _choose(flee: bool):
 						score += (1. - smoothstep(0.35, 2.6, absf(bank))) * travel * 0.48
 				H.GOLDEN_CAT, H.LEOPARD:
 					score += (cover + absf(sin(turn)) * _pressure) * travel * 0.26
+			if kind in H.FROGS or kind in [H.MONITOR, H.WATER_SNAKE]:
+				score += (1. - smoothstep(.04, .6, absf(last.y))) * travel * .68
+			elif kind in H.SNAKES:
+				score += cover * travel * .55
 			if forest.path_distance(last.x, last.z) < 1.36:
 				score -= travel * 0.15
 			if leader and leader.state in [FLEE, SHELTER]:
@@ -836,6 +872,10 @@ func _choose(flee: bool):
 func _swoop(start: Vector3, end: Vector3, t: float) -> Vector3:
 	var at := start.lerp(end, t)
 	var arch := 0.18 if kind == H.OWL else (0.24 if kind == H.HERON else 0.33)
+	if kind == H.ANOMALURE:
+		arch = .06
+	elif kind in [H.OWEN, H.POTTO, H.TREE_PANGOLIN]:
+		arch = .026
 	at.y += sin(PI * t) * minf(2.35, start.distance_to(end) * arch)
 	return at
 
@@ -848,8 +888,10 @@ func _clear_flight(end: Vector3) -> bool:
 	if kind == H.BLACK_CASQUE:
 		spread = 0.68
 	var wing := position.direction_to(end).cross(Vector3.UP).normalized() * spread * size
-	if kind == H.SQUIRREL:
-		wing *= 0.12
+	if kind in [H.CROWNED, H.FISH_EAGLE, H.SADDLE, H.GOLIATH]:
+		wing *= 2.1
+	elif kind in H.CLIMBERS:
+		wing *= clampf(H.WIDTH[kind] * 3., .06, .41)
 	var path := PackedVector3Array([position])
 	var previous_wing := Vector3.ZERO
 	for i in n:
@@ -878,7 +920,10 @@ func _bank_escape() -> bool:
 	if away.is_zero_approx():
 		away = -basis.z
 	var reach := minf(_budget - _retreat, 34. + 7. * _pressure)
-	if kind == H.HERON:
+	if kind == H.HERON or (
+		kind in [H.SADDLE, H.GOLIATH, H.PURPLE, H.DARTER]
+		and absf(position.x - forest.river_x(position.z)) < forest.half_width(position.z) + 6.
+	):
 		# Try both banks in the escape direction first. A small displacement
 		# downstream can clear an overhanging root that blocks a direct arc.
 		var side := signf(position.x - forest.river_x(position.z))
@@ -890,6 +935,8 @@ func _bank_escape() -> bool:
 				var shore := _waterline(Vector3(edge, 0., z))
 				if not shore.is_finite() or shore.distance_to(position) < 2.:
 					continue
+				if shore.distance_to(position) > reach * 1.15:
+					continue
 				if shore.distance_to(_threat) < position.distance_to(_threat) + 1.:
 					continue
 				if position.direction_to(shore).dot(away.normalized()) < -0.32:
@@ -899,7 +946,8 @@ func _bank_escape() -> bool:
 					_departure = position
 					_arc = 0.001
 					return true
-		return false
+		if kind == H.HERON:
+			return false
 	for angle in [0., 0.55, -0.55, 1.13, -1.13, 1.54, -1.54]:
 		var line := away.normalized().rotated(Vector3.UP, angle)
 		for fraction in [1., 0.68, 0.43, 0.24]:
@@ -1024,7 +1072,7 @@ func _arrived():
 		if branches:
 			# Finish each checked landing before committing to another.
 			# Squirrels can make several short bounds on a single tree.
-			var limit := 3 if kind == H.SQUIRREL else 1
+			var limit := 3 if kind in H.CLIMBERS else 1
 			if _attempts < limit and _retreat < trust * _budget and _wait > 0.45:
 				_attempts += 1
 				speed = 0.
@@ -1194,7 +1242,9 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 		_sense(eye, movement, light, traces)
 		if state in [REST, FORAGE]:
 			mind.observe(self)
-	if state in [FORAGE, FLEE, RETURNING]:
+	if swimmer:
+		swimmer.advance(self, delta)
+	elif state in [FORAGE, FLEE, RETURNING]:
 		if state == RETURNING and _settling:
 			if _memory > 0.:
 				_look_back(delta, false)
@@ -1235,7 +1285,9 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 				_return_leg()
 	elif _wait <= 0.0:
 		var activity := H.activity(kind, forest.clock.hour) * (0.72 + _hunger * 0.54)
-		var intent := mind.remaining > 0. and mind.purpose in [Mind.APPROACH, Mind.COVER, Mind.STALK]
+		if kind in H.FROGS:
+			activity *= .7 + 2.3 * forest.weather.rain
+		var intent := mind.remaining > 0. and mind.purpose in [Mind.APPROACH, Mind.COVER, Mind.STALK, Mind.DRINK, Mind.BASK]
 		if mind.waiting_for_party(self):
 			pass
 		elif (
@@ -1267,7 +1319,7 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 	if speed > 0:
 		motion = 0.28 + 0.72 * motion
 	# A relaxed animal can inspect a poor site without eating there.
-	var eat := mind.eat(self, delta)
+	var eat: bool = swimmer.graze(self, delta) if swimmer else mind.eat(self, delta)
 	_feeding = move_toward(_feeding, smoothstep(0.19, 0.52, _supply) if eat else 0., delta * 3.)
 	mind.hunger_change(self, delta)
 	if branches:
@@ -1275,9 +1327,16 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 		if _arc > 0. and _arc < 0.5:
 			weight = branches.previous_flex
 		rig.follow_branch(position, weight * (1. - _flight))
-	rig.jump_phase = _hop.phase if _hop else (_arc if kind == H.SQUIRREL and _arc > 0. else -1.)
+	rig.jump_phase = _hop.phase if _hop else (_arc if kind in H.CLIMBERS and _arc > 0. else -1.)
+	if kind in H.FROGS and not swimmer:
+		if not _hop and speed > .01:
+			rig.jump_phase = fposmod(_phase / TAU, 1.)
+		var height := maxf(0., sin(PI * rig.jump_phase)) if not _hop else 0.
+		rig.position.y = height * H.HEIGHT[kind] * size * (1.5 + 2.8 * motion)
+	if rig.has_method("swim"):
+		rig.swim(maxf(0., -position.y))
 	rig.compression = _compression
-	rig.appetite = _feeding
+	rig.appetite = .82 if mind.purpose == Mind.DRINK and state == REST and position.distance_to(mind.goal) < .46 else _feeding
 	if mind._head:
 		mind._head.rotation.y -= mind._head_yaw
 	rig.animate(_age, _phase, motion, alarm, _flight)

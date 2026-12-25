@@ -1,6 +1,6 @@
 # First Walk • the playable brief
 
-Make the forest worth exploring before adding anything else. Build in game/ with Godot 4, GDScript, Compatibility and metric scale. The first demo is a continuous **120 × 120 m** core. The first stage of [the expansion plan](../future/ROADMAP.md) extended the forest to 250 × 250 m. The current walk covers **2 km × 2 km**. Stream terrain, understory and wildlife around the player. Include open glades, ponds and distinct forest communities. Keep the original walk intact. Build the core in the following order. A missing browser tool must not stop work on the playable source.
+Make the forest worth exploring before adding anything else. Build in game/ with Godot 4, GDScript, Compatibility and metric scale. The first demo is a continuous **120 × 120 m** core. The first stage of [the expansion plan](../future/ROADMAP.md) extended the forest to 250 × 250 m. The current walk covers [**6 km × 6 km**](expansion.md). Stream terrain, understory and wildlife around the player. Include open glades, ponds and distinct forest communities. Keep the original walk intact. Build the core in the following order. A missing browser tool must not stop work on the playable source.
 
 ## 1 · Open on the bend
 
@@ -74,9 +74,9 @@ Looking down reveals a hunter in field clothes with a wristwatch, moving hands, 
 
 Use the visible curved root shape for collision. Step up when grounded and the body fits, up to 35 cm standing or 22 cm crouched. Smooth the eye through the step. Taller roots require a jump or a route around their lower ends. Keep trunks, high rocks and low ceilings solid.
 
-## 6 · Thirty forest residents
+## 6 · Forest residents
 
-The [forty species](WILDLIFE.md) are part of the walk. Keep the original ten occurrence rates. Keep distinct rates for the additional species. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
+The [122 species](decisions.md) include 116 eligible for natural placement and six preview-only entries under local review. Keep the original ten occurrence rates. Keep distinct rates for the additional species. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
 
 Roll starting habitats on a fresh launch. Keep the landing clear and retain only nearby wild models. Crouching softens footfalls and sprinting makes them carry. Nearby residents have distinct calm and alarm sounds. Tie sounds to actual activity and position. Let startled companions answer each other at different times, including natural overlaps. A renewed approach should extend a retreat. Animals use their last observations, seek safe cover and scan before moving back to feed. Retain encountered groups to 120 m, with active pursuit up to 84 m on loaded ground. Keep the original quality settings, geometry, shadows, weather and resolution.
 
@@ -88,6 +88,6 @@ Check the space above each obstacle and beyond it. Use [short detours](navigatio
 
 I opens a 12-slot inventory with the existing trail map. Support dragging and keyboard navigation, a map preview and the minimap toggle. Keep the world running while blocking movement and camera input. Store slot positions for this walk only. Leave the economy, missions and save system for later.
 
-Include an optional [developer panel](screens/developer.png), off by default. Flight bypasses solid obstacles without footsteps. Find room to stand when landing. Let the player change the month and seasonal forecast, hold or resume the shared clock, vary air temperature and place any of the forty animals nearby. Place social species in groups and solitary species individually. Support previewing natural growth for placed young. Clearing them must leave natural residents alone.
+Include an optional [developer panel](screens/developer.png), off by default. Flight bypasses solid obstacles without footsteps. Find room to stand when landing. Let the player change the month and seasonal forecast, hold or resume the shared clock, vary air temperature and place any of the 122 animals nearby in suitable terrain. Include direct travel to the twelve landmarks. Place social species in groups and solitary species individually. Support previewing natural growth for placed young. Clearing them must leave natural residents alone.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

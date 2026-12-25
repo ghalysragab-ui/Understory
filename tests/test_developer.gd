@@ -124,6 +124,6 @@ func run():
 	)
 	if not failures:
 		print(
-			"PASS gated flight, ascent, descent, safe landing, no footsteps, calendar, temperature, 40 spawns and cleanup"
+			"PASS gated flight, ascent, descent, safe landing, no footsteps, calendar, temperature, 122 spawns and cleanup"
 		)
 	quit(1 if failures else 0)

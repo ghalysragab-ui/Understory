@@ -10,14 +10,30 @@ func _initialize():
 	var samples := 0
 	var max_grade := 0.
 	var length := 0.
+	# The outer ring and its cross-links join one another at internal
+	# vertices. Trace the whole graph from the original three walks.
+	var junctions := {}
+	var reached := {}
+	for path in [world.route, world.extension, world.frontier]:
+		for point in path:
+			reached[point] = true
+			junctions[point] = 1
+	for path in trails:
+		for point in path:
+			junctions[point] = junctions.get(point, 0) + 1
+	for pass_index in trails.size():
+		var before := reached.size()
+		for path in trails:
+			for p in path:
+				if reached.has(p):
+					for point in path:
+						reached[point] = true
+					break
+		if reached.size() == before:
+			break
 	for i in trails.size():
 		var line := trails[i]
-		var source := world.route if i == 0 else world.frontier
-		var destination := line if i < 2 else trails[1]
-		if (
-			not source.has(line[0])
-			or not destination.slice(0, destination.size() - int(i < 2)).has(line[-1])
-		):
+		if not reached.has(line[0]) or junctions[line[0]] < 2 or junctions[line[-1]] < 2:
 			push_error("Disconnected trail %d" % i)
 			world.free()
 			quit(1)

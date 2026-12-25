@@ -96,7 +96,7 @@ func run():
 	test_prey()
 	test_mock()
 	if failures == 0:
-		print("PASS 40 diets, targeted food, perches, water, depletion, recovery and prey cues")
+		print("PASS land diets, targeted food, perches, water, depletion, recovery and prey cues")
 	quit(1 if failures else 0)
 
 
@@ -242,7 +242,10 @@ func test_targets():
 	check(Diet.food_name(world, H.CANE_RAT, GRASS) == "grass and sedges", "No sedge grazing")
 	for k in H.IDS.size():
 		check(Diet.food_name(world, k, EMPTY) == "", "Feed on bare soil: " + H.IDS[k])
-		if k in H.CANOPY or k == H.SQUIRREL:
+		if k in H.CANOPY or k in H.CLIMBERS or k in H.AQUATIC:
+			continue
+		if k in [H.COBRA, H.VIPER, H.MAMBA, H.GREEN_SNAKE, H.PYTHON]:
+			check(not Diet.PREY[k].is_empty(), "No hunting diet " + H.IDS[k])
 			continue
 		var found := false
 		for spot in [origin, GRASS, SHOOTS, BROAD, SHORE]:

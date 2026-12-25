@@ -18,7 +18,8 @@ enum {
 	BACK,
 	PLAY,
 	DISABLE,
-	GROW
+	GROW,
+	PLACES
 }
 const BOX := [
 	Rect2(253, 94, 107, 36),  # Flight switch
@@ -35,7 +36,8 @@ const BOX := [
 	Rect2(36, 429, 137, 36),
 	Rect2(589, 429, 143, 36),
 	Rect2(554, 12, 116, 36),
-	Rect2(272, 429, 224, 36)
+	Rect2(188, 429, 172, 36),
+	Rect2(402, 429, 158, 36)
 ]
 const MONTHS := [
 	"January",
@@ -57,6 +59,9 @@ const TRACK_INSET := 44.0
 
 var shown := false
 var kind := 0
+var places := false
+var landmark := 0
+var destinations := preload("res://forest/country.gd").LANDMARKS.keys() + ["River landing"]
 var status := ""
 var _ui
 var _dev
@@ -91,8 +96,19 @@ func _hit() -> int:
 	return -1
 
 
+func _entries() -> Array:
+	return destinations if places else _dev.names
+
+
+func _current() -> int:
+	return landmark if places else kind
+
+
 func _select(index: int) -> void:
-	kind = posmod(index, _dev.names.size())
+	if places:
+		landmark = posmod(index, destinations.size())
+	else:
+		kind = posmod(index, _dev.names.size())
 	status = ""
 
 
@@ -105,9 +121,13 @@ func _step(id: int, amount: int) -> void:
 		MONTH:
 			_dev.set_month(1 + posmod(_dev.month - 1 + amount, 12))
 		PAGE:
-			_select(kind + amount * PAGE_SIZE)
+			var count := _entries().size()
+			var pages := ceili(float(count) / PAGE_SIZE)
+			var current := _current()
+			var page := posmod(floori(float(current) / PAGE_SIZE) + amount, pages)
+			_select(mini(count - 1, page * PAGE_SIZE + current % PAGE_SIZE))
 		SPECIES:
-			_select(kind + amount)
+			_select(_current() + amount)
 
 
 func _activate(id: int) -> void:
@@ -122,8 +142,15 @@ func _activate(id: int) -> void:
 			else:
 				_dev.auto_temperature()
 		SPAWN, SPECIES:
-			status = _dev.spawn(kind)
+			status = _dev.travel(landmark) if places else _dev.spawn(kind)
+		PLACES:
+			places = not places
+			status = ""
 		GROUP:
+			if places:
+				_select(destinations.size() - 1)
+				status = _dev.travel(landmark)
+				return
 			status = _dev.spawn(kind, true)
 		GROW:
 			status = _dev.grow_young()
@@ -207,8 +234,10 @@ func mouse(event: InputEventMouse) -> void:
 							_dragging = id
 							_slide(id)
 					SPECIES:
-						var base := kind - kind % PAGE_SIZE
-						_select(base + floori((_ui._pointer.y - box.position.y) / ROW))
+						var base := _current() - _current() % PAGE_SIZE
+						var row := floori((_ui._pointer.y - box.position.y) / ROW)
+						if base + row < _entries().size():
+							_select(base + row)
 					MONTH, PAGE:
 						_step(id, direction)
 					_:
@@ -256,7 +285,9 @@ func _arrows(id: int, label: String) -> void:
 		var point := center + Vector2((box.size.x * 0.5 - 17) * side, 0.)
 		var hot: bool = box.has_point(_ui._pointer) and (_ui._pointer.x - center.x) * side > 0.
 		var chevron := [
-			point + Vector2(-side * 4, -6), point + Vector2(side * 2, 0), point + Vector2(-side * 4, 6)
+			point + Vector2(-side * 4, -6),
+			point + Vector2(side * 2, 0),
+			point + Vector2(-side * 4, 6)
 		]
 		_ui.draw_polyline(chevron, _ui.AQUA if hot else _ui.GOLD, 2., true)
 
@@ -275,12 +306,17 @@ func _slider(id: int, title: String, value: String, fraction: float) -> void:
 	for i in 5:
 		_ui.draw_circle(start.lerp(end, i * 0.25), 2., _ui.PAPER, true, -1, true)
 	_ui.draw_circle(knob, 10., _ui.INK, true, -1, true)
-	_ui.draw_circle(knob, 7.5, _ui.GOLD if box.has_point(_ui._pointer) else _ui.PAPER, true, -1, true)
+	_ui.draw_circle(
+		knob, 7.5, _ui.GOLD if box.has_point(_ui._pointer) else _ui.PAPER, true, -1, true
+	)
 	for side in [-1., 1.]:
 		var point := center + Vector2((box.size.x * 0.5 - 15) * side, 0)
 		var rect := Rect2(point - Vector2(15, 15), Vector2(30, 30))
 		_ui._panel(
-			rect, Color("204650") if rect.has_point(_ui._pointer) else Color("143546"), Color("406572"), 5
+			rect,
+			Color("204650") if rect.has_point(_ui._pointer) else Color("143546"),
+			Color("406572"),
+			5
 		)
 		_ui.draw_line(point - Vector2(6, 0), point + Vector2(6, 0), _ui.GOLD, 2., true)
 		if side > 0:
@@ -299,26 +335,30 @@ func _season() -> String:
 
 
 func _animals() -> void:
-	_ui._text(Vector2(402, 120), "Wildlife", 22, _ui.PAPER)
-	var pages := ceili(float(_dev.names.size()) / PAGE_SIZE)
-	var page := floori(float(kind) / PAGE_SIZE)
+	_ui._text(Vector2(402, 120), "Fast travel" if places else "Wildlife", 22, _ui.PAPER)
+	var pages := ceili(float(_entries().size()) / PAGE_SIZE)
+	var page := floori(float(_current()) / PAGE_SIZE)
 	_arrows(PAGE, "%d / %d" % [page + 1, pages])
 	var box: Rect2 = BOX[SPECIES]
 	_ui._panel(box, _ui.INK, Color("355565"))
 	for row in PAGE_SIZE:
 		var i := page * PAGE_SIZE + row
-		if i >= _dev.names.size():
+		if i >= _entries().size():
 			break
 		var cell := Rect2(box.position + Vector2(0, row * ROW), Vector2(box.size.x, ROW))
-		if i == kind:
+		if i == _current():
 			_ui._panel(cell.grow(-1), Color("1d4949"), _ui.BRASS, 6)
 		elif cell.has_point(_ui._pointer):
 			_ui._panel(cell.grow(-1), Color("163748"), Color.TRANSPARENT, 6)
 		var center := cell.position + Vector2(17, ROW * 0.5)
-		_ui.draw_circle(center, 5.5, _ui.GOLD if i == kind else Color("48727d"), false, 1.5, true)
-		if i == kind:
+		_ui.draw_circle(
+			center, 5.5, _ui.GOLD if i == _current() else Color("48727d"), false, 1.5, true
+		)
+		if i == _current():
 			_ui.draw_circle(center, 2.75, _ui.GOLD, true, -1, true)
-		var name: String = _dev.names[i]
+		var name: String = _entries()[i]
+		if not places and i in Party.H.SITE_CHECK:
+			name += "  ·  Preview"
 		var px := 16
 		while (
 			px > 11
@@ -328,19 +368,27 @@ func _animals() -> void:
 			)
 		):
 			px -= 1
-		_ui._text(center + Vector2(15, 6), name, px, _ui.GOLD if i == kind else _ui.PAPER)
+		_ui._text(center + Vector2(15, 6), name, px, _ui.GOLD if i == _current() else _ui.PAPER)
 	var party := Party.label(kind)
-	_button(SPAWN, "Adult" if party.is_empty() else "Adults", true)
-	_button(GROUP, "Young" if party.is_empty() else "Family", true)
+	if places:
+		_button(SPAWN, "Travel", true)
+		_button(GROUP, "Landing")
+	else:
+		_button(SPAWN, "Adult" if party.is_empty() else "Adults", true)
+		_button(GROUP, "Young" if party.is_empty() else "Family", true)
 	_button(CLEAR, "Clear (%d)" % _dev.count)
 	_ui.draw_multiline_string(
 		ThemeDB.fallback_font,
 		Vector2(402, 393),
 		(
 			(
-				"Place one adult or youngster"
-				if party.is_empty()
-				else party + "  ·  Choose adults or include a youngster"
+				"Choose a destination and press Travel"
+				if places
+				else (
+					"Place one adult or youngster"
+					if party.is_empty()
+					else party + "  ·  Choose adults or include a youngster"
+				)
 			)
 			if status.is_empty()
 			else status
@@ -373,14 +421,17 @@ func draw() -> void:
 	var clock := "%02d:%02d" % [floori(_dev.hour) % 24, floori(_dev.hour * 60.) % 60]
 	_slider(TIME, "Time of day", clock, _dev.hour / 24.)
 	_button(CLOCK, "Pause" if _dev.cycling else "Resume", _dev.cycling)
-	_slider(TEMPERATURE, "Temperature", "%.1f °C" % _dev.temperature, (_dev.temperature - 14.) / 24.)
+	_slider(
+		TEMPERATURE, "Temperature", "%.1f °C" % _dev.temperature, (_dev.temperature - 14.) / 24.
+	)
 	_button(AUTO, "Auto" if _dev.automatic_temp else "Use auto", _dev.automatic_temp)
 	_ui._text(Vector2(36, 348), "Season", 18, _ui.PAPER)
 	_arrows(MONTH, "%s   ·   %s" % [MONTHS[_dev.month - 1], _season()])
 	_animals()
 	_ui.draw_line(Vector2(26, 420), Vector2(742, 420), Color("345563"), 1, true)
 	_button(BACK, "Inventory")
-	_button(GROW, "Grow young +25%", _dev.can_grow())
+	_button(GROW, "Grow +25%", _dev.can_grow())
+	_button(PLACES, "Wildlife" if places else "Places", places)
 	_button(PLAY, "Resume play", true)
 	if _focus >= 0:
 		_ui._panel(BOX[_focus].grow(3), Color.TRANSPARENT, _ui.GOLD, 7., 1.5)

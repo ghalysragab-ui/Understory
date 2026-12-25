@@ -72,7 +72,61 @@ const FOODS := {
 	H.LHOEST: {F.FIG: 1., F.MUSANGA: .93, F.BERRY: .84, F.POD: .83, F.SHOOT: .47, F.PALM: .79},
 	H.CHIMP:
 	{F.FIG: 1., F.PALM: .95, F.MUSANGA: .94, F.BERRY: .88, F.SHOOT: .66, F.BROWSE: .61, F.TERMITE: .5},
-	H.LEOPARD: {F.CACHE: 1., F.HOOF: .96, F.TRACK: .57}
+	H.LEOPARD: {F.CACHE: 1., F.HOOF: .96, F.TRACK: .57},
+	H.WHITE_BELLY: {F.FIG: 1.0, F.BROWSE: 0.86, F.SHOOT: 0.72},
+	H.GIANT_GENET: {F.TRACK: 1.0, F.ANTS: 0.86},
+	H.OWL_FACE: {F.FIG: 1.0, F.SHOOT: 0.86, F.BERRY: 0.72, F.ANTS: 0.58},
+	H.BABOON: {F.POD: 1.0, F.ROOT: 0.86, F.GRASS: 0.72, F.FIG: 0.58, F.ANTS: 0.45},
+	H.CONGO_SHREW: {F.ANTS: 1.0, F.TERMITE: 0.86},
+	H.DENT: {F.TERMITE: 1.0, F.ANTS: 0.86},
+	H.HILDEGARDE: {F.ANTS: 1.0, F.TERMITE: 0.86},
+	H.LATONA: {F.TERMITE: 1.0, F.ANTS: 0.86},
+	H.HERO: {F.ANTS: 1.0, F.TERMITE: 0.86},
+	H.CHESTNUT: {F.ANTS: 1.0, F.GRASS: 0.86, F.POD: 0.72},
+	H.CONGO_MOUSE: {F.ANTS: 1.0, F.POD: 0.86, F.FIG: 0.72},
+	H.DUDU: {F.ANTS: 1.0, F.GRASS: 0.86, F.POD: 0.72},
+	H.BRUSH: {F.ANTS: 1.0, F.TERMITE: 0.86, F.FIG: 0.72},
+	H.SWAMP: {F.AQUATIC: 1.0, F.GRASS: 0.86, F.ANTS: 0.72},
+	H.PYGMY: {F.GRASS: 1.0, F.POD: 0.86},
+	H.RUFOUS: {F.GRASS: 1.0, F.SHOOT: 0.86, F.POD: 0.72},
+	H.MISONNE: {F.FIG: 1.0, F.MUSANGA: 0.86, F.POD: 0.72},
+	H.VERSCHUREN: {F.ANTS: 1.0, F.FIG: 0.86, F.POD: 0.72},
+	H.BLACK_RAT: {F.POD: 1.0, F.ROOT: 0.86, F.FIG: 0.72, F.PALM: 0.58, F.ANTS: 0.45},
+	H.TARGET: {F.FIG: 1.0, F.POD: 0.86, F.BERRY: 0.72},
+	H.SPOT_IBIS: {F.AQUATIC: 1.0, F.ANTS: 0.86, F.TERMITE: 0.72},
+	H.GOLIATH: {F.FISH: 1.0},
+	H.PURPLE: {F.FISH: 1.0, F.AQUATIC: 0.86},
+	H.SADDLE: {F.FISH: 1.0, F.AQUATIC: 0.86},
+	H.WOOLLY: {F.AQUATIC: 1.0, F.ANTS: 0.86},
+	H.DARTER: {F.FISH: 1.0},
+	H.VIPER: {F.TRACK: 1.0},
+	H.WATER_SNAKE: {F.AQUATIC: 1.0, F.FISH: 0.86},
+	H.GREEN_SNAKE: {F.TRACK: 1.0},
+	H.BOULENGER: {F.ANTS: 1.0, F.TERMITE: 0.86},
+	H.SKINK: {F.ANTS: 1.0, F.TERMITE: 0.86},
+	H.MONITOR: {F.FISH: 1.0, F.AQUATIC: 0.86, F.TRACK: 0.72},
+	H.PYTHON: {F.TRACK: 1.0},
+	H.MAMBA: {F.TRACK: 1.0},
+	H.TORTOISE: {F.FUNGI: 1.0, F.FIG: 0.86, F.SHOOT: 0.72, F.ANTS: 0.58},
+	H.COBRA: {F.TRACK: 1.0, F.AQUATIC: 0.86},
+	H.SOFTSHELL: {F.FISH: 1.0},
+	H.DWARF_CLAW: {F.AQUATIC: 1.0},
+	H.PETERS_CLAW: {F.AQUATIC: 1.0},
+	H.CONGO_CLAW: {F.AQUATIC: 1.0},
+	H.PUDDLE: {F.ANTS: 1.0, F.AQUATIC: 0.86},
+	H.BANANA: {F.ANTS: 1.0},
+	H.FOUR_LINE: {F.ANTS: 1.0},
+	H.SMOOTH: {F.ANTS: 1.0},
+	H.LANG: {F.ANTS: 1.0},
+	H.FLAT_HEAD: {F.ANTS: 1.0},
+	H.ROSS: {F.ANTS: 1.0},
+	H.CHRISTY: {F.ANTS: 1.0, F.TERMITE: 0.86},
+	H.MILLSON: {F.ANTS: 1.0, F.TERMITE: 0.86},
+	H.SQUEAKER: {F.ANTS: 1.0, F.TERMITE: 0.86},
+	H.EPULU: {F.AQUATIC: 1.0},
+	H.TAIL_STRIPE: {F.AQUATIC: 1.0},
+	H.MAWAMBI: {F.AQUATIC: 1.0},
+	H.LONG_DORSAL: {F.AQUATIC: 1.0}
 }
 
 
@@ -120,7 +174,9 @@ static func _sample(world, kind: int, p: Vector3) -> Vector2:
 	var result := Vector2(0., -1.)
 	if not FOODS.has(kind):
 		return result
-	if p.y < 0.:
+	if kind in H.AQUATIC:
+		return result # Swimmers sample at their depth, never at the bottom.
+	if p.y < 0. and not (kind >= H.WHITE_BELLY and kind in H.BANK and p.y >= -.19):
 		match kind:
 			H.HERON, H.WATER_RAT:
 				pass
@@ -138,7 +194,7 @@ static func _sample(world, kind: int, p: Vector3) -> Vector2:
 		if not store or store.available(F.water_key(p)):
 			var value := _water(world, kind, p)
 			if value > 0.:
-				result = Vector2(value, F.FISH if kind == H.HERON else F.AQUATIC)
+				result = Vector2(value, F.FISH if diet.has(F.FISH) else F.AQUATIC)
 		if kind in [H.WATER_RAT, H.HERON]:
 			return result
 	if store:
@@ -190,16 +246,27 @@ static func food_name(world, kind: int, p: Vector3) -> String:
 
 static func canopy_food(world, kind: int, position: Vector3, tree_kind: int) -> float:
 	var q := Vector2(position.x, position.z)
-	if kind == H.OWL:
+	if kind in [H.OWL, H.FISH_EAGLE]:
 		var distance := maxf(0., _bank(world, q))
 		var low := 1. - smoothstep(3.35, 7.5, position.y)
 		return (1. - smoothstep(.35, 5.2, distance)) * (.43 + .57 * low)
 	var crop := _crop(world, q)
-	if kind == H.SQUIRREL and tree_kind in [Timber.MBAU, Timber.JULBERNARDIA, Timber.CYNOMETRA]:
-		return .64 + .36 * crop
-	if kind == H.TURACO and tree_kind in [Timber.SAPLING, Canopy.FLUSH]:
+	if kind in [H.GUEREZA, H.COLOBUS, H.THICKET, H.ANOMALURE]:
+		return (.82 if tree_kind in [Timber.SAPLING, Canopy.FLUSH] else .45) + .16 * crop
+	if kind in [H.OWEN, H.TREE_PANGOLIN, H.DORMOUSE, H.LINSANG]:
+		# The same patch of bark yields more arthropods in wet weather.
+		return .22 + .56 * crop + .2 * _wetness(world, q)
+	if kind == H.CROWNED:
+		# A potential meal in the crown. This is a diet proxy like owl fishing.
+		return .74 * smoothstep(.28, .95, crop) * smoothstep(2., 6., position.y)
+	if kind == H.PALM_VULTURE:
+		return .76 + .23 * crop if tree_kind == Canopy.OIL else 0.
+	if kind in [H.SQUIRREL, H.GIANT_SQUIRREL, H.ROPE, H.SUN_SQUIRREL, H.MANGABEY]:
+		if tree_kind in [Timber.MBAU, Timber.JULBERNARDIA, Timber.CYNOMETRA]:
+			return .64 + .36 * crop
+	if kind in [H.TURACO, H.BLUE_MONKEY] and tree_kind in [Timber.SAPLING, Canopy.FLUSH]:
 		return .47 + .18 * crop
-	if kind not in [H.HORNBILL, H.BLACK_CASQUE, H.TURACO, H.SQUIRREL]:
+	if kind not in H.CLIMBERS and kind not in H.CANOPY:
 		return 0.
 	var ripe := .56 + .44 * crop
 	match tree_kind:
@@ -215,8 +282,14 @@ static func canopy_food(world, kind: int, position: Vector3, tree_kind: int) -> 
 static func canopy_name(world, kind: int, p: Vector3, tree_kind: int) -> String:
 	if canopy_food(world, kind, p, tree_kind) <= .28:
 		return ""
-	if kind == H.OWL:
+	if kind in [H.OWL, H.FISH_EAGLE]:
 		return "fish"
+	if kind in [H.GUEREZA, H.COLOBUS, H.THICKET, H.ANOMALURE]:
+		return "young leaves" if tree_kind in [Timber.SAPLING, Canopy.FLUSH] else "canopy leaves"
+	if kind in [H.OWEN, H.TREE_PANGOLIN, H.DORMOUSE, H.LINSANG]:
+		return "ants along bark" if kind == H.TREE_PANGOLIN else "canopy insects"
+	if kind == H.CROWNED:
+		return "small arboreal prey"
 	match tree_kind:
 		Canopy.FIG:
 			return "ripe fig"
@@ -254,7 +327,7 @@ static func targets(world, kind: int, position: Vector3, radius: float) -> Packe
 	var ranked: Array[Vector4] = []
 	if radius <= 0.:
 		return result
-	if kind in H.CANOPY or kind == H.SQUIRREL:
+	if kind in H.CANOPY or kind in H.CLIMBERS:
 		if "boughs" in world and world.boughs:
 			for tree in world.boughs.nearby(position, radius + 5.):
 				for i in tree.segments.size():
@@ -317,8 +390,17 @@ static func _bank_targets(world, kind: int, p: Vector3, radius: float, store: F,
 # Relative interest at the same distance. Restrict oversized prey to
 # immature individuals, and leave canopy and fish feeding to their own systems.
 const PREY := {
+	H.GIANT_GENET: {H.MOUSE: .96, H.GRASS_MOUSE: 1., H.RAT: .82, H.SKINK: .68},
+	H.VIPER: {H.MOUSE: 1., H.GRASS_MOUSE: 1., H.RAT: .75, H.SHREW: .54},
+	H.MAMBA: {H.MOUSE: 1., H.GRASS_MOUSE: .84, H.SKINK: .86},
+	H.GREEN_SNAKE: {H.SKINK: 1., H.BOULENGER: .68, H.SQUEAKER: .74},
+	H.COBRA: {H.MOUSE: 1., H.SWAMP: .85, H.WATER_RAT: .87, H.SKINK: .72},
+	H.WATER_SNAKE: {H.PUDDLE: 1., H.LANG: .8, H.ROSS: .72},
+	H.PYTHON: {H.RAT: .78, H.CANE_RAT: 1., H.GUINEAFOWL: .85, H.BLUE_DUIKER: .58},
+	H.MONITOR: {H.WATER_RAT: .87, H.SKINK: .76, H.PUDDLE: 1., H.MOUSE: .54},
 	H.LEOPARD:
 	{
+		H.WHITE_BELLY: .97,
 		H.DUIKER: 1.,
 		H.BAY: 1.,
 		H.BLACK_FRONT: .96,
@@ -355,10 +437,18 @@ const YOUNG_PREY := {
 
 
 static func preference(kind: int, candidate: int, young := false) -> float:
+	if candidate in H.FISH and kind in [H.GOLIATH, H.PURPLE, H.SADDLE, H.DARTER]:
+		return .82 if candidate == H.TAIL_STRIPE else .91
 	if young and kind in YOUNG_PREY and candidate in YOUNG_PREY[kind]:
 		return YOUNG_PREY[kind][candidate]
 	if kind in PREY:
-		return PREY[kind].get(candidate, 0.)
+		if candidate in PREY[kind]:
+			return PREY[kind][candidate]
+		if candidate >= H.WHITE_BELLY and candidate in H.SMALL:
+			if candidate in H.FROGS:
+				return .74 if kind in [H.COBRA, H.MONITOR, H.MONGOOSE, H.GREEN_SNAKE] else 0.
+			if kind in [H.VIPER, H.GIANT_GENET, H.GENET, H.MAMBA, H.COBRA, H.GOLDEN_CAT, H.CIVET]:
+				return .72
 	return 0.
 
 

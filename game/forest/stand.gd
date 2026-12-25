@@ -157,7 +157,7 @@ func put_tree(id: int, x: float, z: float, s: float, sy: float, yaw: float):
 	if x < 0 and z > 34. and z < 85. and x > -69. and path_distance(x, z) < 1.4 + s * 3.7:
 		return
 	instance(id, pos, yaw, Vector3(s, sy, s))
-	if maxf(absf(x), absf(z)) < 1024:
+	if maxf(absf(x), absf(z)) < Country.LIMIT + TILE:
 		var tree = trunks[id]
 		boughs.register(
 			id, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(s, sy, s)), pos), tree

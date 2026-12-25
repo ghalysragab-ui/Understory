@@ -82,7 +82,12 @@ void fragment() {
 	}
 	// Blue vertex channel selects the papyrus rays, ginger bracts or petals.
 	if (COLOR.b > 0.1) {
-		if (species==13) {
+		if (species==15) {
+			// Cream tepals, a rose throat, and an ochre tongue.
+			c = COLOR.b > 0.78 ? mix(vec3(0.97,0.28,0.085),vec3(1.0,0.88,0.14), UV.y)
+				: mix(vec3(0.75,0.035,0.23),vec3(1.,0.915,0.9),smoothstep(.06,.69,UV.y));
+			c *= 1.-.17*smoothstep(.76,.96,abs(UV.x));
+		} else if (species==13) {
 			c = mix(vec3(0.13,0.06,0.56),vec3(0.21,0.87,1.),UV.y*UV.y);
 		} else if(species==12 && COLOR.b>0.80){
 			c = mix(vec3(0.91,0.87,1.),vec3(0.53,0.23,0.99),smoothstep(0.35,0.92,UV.y));
@@ -112,7 +117,7 @@ void fragment() {
 		float edge = smoothstep(0.87,0.953,x);
 		c += vec3(0.016,0.45,0.49)*edge*step(0.48, n.y+green*0.5)*mix(1.0,0.3,lit);
 		float wax = smoothstep(0.972, 0.988,dot(normalize(INV_VIEW_MATRIX[2].xyz + solar), n));
-		c += smoothstep(0.34*shade,1.0,texture(rain_trace,world.xz/2048.0+0.5).r) * wax * vec3(0.32,0.66,0.66) * step(0.24,fract(ribs));
+		c += smoothstep(0.34*shade,1.0,texture(rain_trace,world.xz/6144.0+0.5).r) * wax * vec3(0.32,0.66,0.66) * step(0.24,fract(ribs));
 		c = mix(c,ink,smoothstep(0.946,0.98,x));
 	}
 	// Evergreen foliage stays green. New growth is cooler in the wet months.

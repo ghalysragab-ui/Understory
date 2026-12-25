@@ -34,6 +34,8 @@ func run():
 	var meals := {}
 	var total := 0
 	for k in Party.SOCIAL:
+		if k in H.AQUATIC:
+			world.player.position = world.player.START
 		dev._random.seed = 102 + k
 		world.clock.set_hour(
 			22. if H.PERIOD[k] == H.NIGHT else (6. if H.PERIOD[k] == H.CREPUSCULAR else 12.)

@@ -5,9 +5,9 @@
 
 Begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and follow the copper leaves to Mbau Hall. Keep right for the 212 m walk, or turn left at the ginger flowers for the flooded grove. The 1.45 km circuit takes you through a mineral clearing, granite summit, broadleaf thicket, ravine and raffia swamp.
 
-The walk now covers **2 km × 2 km**, with about **13 km of additional trails**. To find the nearest pond, turn around on the landing. At the south end, take the west fork towards the palms. Press **I** for a map of the whole forest.
+The walk now covers **6 km × 6 km**, with [twelve landmarks and about 69 km of expedition trails](docs/expansion.md). To find the nearest pond, turn around on the landing. At the south end, take the west fork towards the palms. Press **I** for a map of the whole forest.
 
-![Water lilies, a grassy clearing and forest trails in Godot](docs/screens/regions.jpg)
+![The outer forest around Amber Gorge, Lily Reach, Mbau Cathedral and Crown Rock](docs/screens/outer-basin.jpg)
 
 ![Rendered dusk on the landing](docs/screens/basin-landing.jpg)
 
@@ -15,13 +15,19 @@ The walk now covers **2 km × 2 km**, with about **13 km of additional trails**.
 
 ## Wildlife
 
-Forty [forest residents](docs/WILDLIFE.md) now forage, rest and react to the walker. A shrew may be common and still disappear before you reach it. Approach slowly with C to hear foraging sounds. A startled guineafowl can call out to its flock. Watch how a pursued bird chooses its next branch. Animals can leave familiar areas when you approach and settle somewhere else. Where they eat depends on [nearby vegetation, water and soil](docs/diets.md). Each walk randomises the initial population.
+The [wildlife catalogue](docs/decisions.md) now includes 122 species. You can encounter 116 naturally. The other six have uncertain local records and are marked **Preview** in developer mode.
+
+![Forest residents rendered in Godot](docs/screens/river-wildlife.jpg)
+
+*Staged portraits with separate framing. The walk uses the same models at their own body scales.*
+
+Watch a troop inspect a fruiting tree, a monitor bask or a shoal turn away from a footfall. A buffalo can leave a crowded patch and seek a safe place to drink. A shrew may be common and still disappear before you reach it. Approach slowly with C to hear foraging sounds. A startled guineafowl can call out to its flock. Watch how a pursued bird chooses its next branch. Animals can leave familiar areas when you approach and settle somewhere else. Where they eat depends on [nearby vegetation, water and soil](docs/diets.md). Each walk randomises the initial population.
 
 ![Bongo herd in a clearing](docs/screens/herd.jpg)
 
 [Herds, flocks and troops](docs/parties.md) travel together, leave room to feed and check back for stragglers. A hungry leopard can [stalk, chase and catch a duiker](docs/hunting.md). A quick turn into cover gives the duiker a chance to escape. Look under fruiting trees for fallen figs or palm fruit.
 
-[Compare adults and young](docs/screens/growth.jpg) and see [how a chimpanzee learns](docs/life.md) from its troop. All 40 species grow and carry stable individual markings. Wild animals remember the paths they followed and [check for obstacles](docs/navigation.md) before the next move.
+[Compare adults and young](docs/screens/growth.jpg) and see [how a chimpanzee learns](docs/life.md) from its troop. All 122 species grow and carry stable individual markings. Wild animals remember the paths they followed and [check for obstacles](docs/navigation.md) before the next move.
 
 [See the ten newest species in the forest](docs/screens/fourth-wildlife.jpg) or [compare individuals of the same species](docs/screens/individuals.jpg). Watch a hog tuck its legs to clear a root. A mouse may go around the same obstacle.
 
@@ -40,7 +46,9 @@ Low roots and rocks are automatic steps. Approach taller ones upright and use Sp
 
 ## Developer mode
 
-Press **I** and click **Enable developer mode**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 40 animals and click **Adult** or **Young** for a solitary species. For a group, try **Family** with bongos on page 4 or chimpanzees on page 8. Use **Grow young +25%** to see the changes as they mature. Press **I** to return to the forest. **F** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
+Press **I** and click **Enable developer mode**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 122 animals and click **Adult** or **Young** for a solitary species. For a group, try **Family** with bongos on page 4 or chimpanzees on page 8. Use **Grow +25%** to see the changes as they mature. Press **I** to return to the forest. **F** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
+
+**Places → Travel** takes you directly to a landmark. Try Amber Gorge or Mbau Cathedral. The **Landing** button takes you back to the river. Use **Wildlife** to return to your last species. To find barbs, try page 25 while standing on the landing.
 
 [View the controls](docs/screens/developer.png). **Disable** lands you, restores automatic temperature and clears all the animals you placed. The clock keeps your selection. Press **T** to restart the day cycle if you left it on hold.
 

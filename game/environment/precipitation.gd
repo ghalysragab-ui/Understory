@@ -23,7 +23,8 @@ func setup(camera: Camera3D) -> void:
 	multimesh.mesh = _build_drop()
 	multimesh.instance_count = CAPACITY
 	multimesh.visible_instance_count = 0
-	multimesh.custom_aabb = AABB(Vector3(-256, -6, -256), Vector3(512, 60, 512))
+	# World-space raindrops have one camera-relative instance budget.
+	multimesh.custom_aabb = AABB(Vector3(-3080, -12, -3080), Vector3(6160, 112, 6160))
 	material_override = ShaderMaterial.new()
 	material_override.render_priority = 1
 	material_override.shader = preload("res://environment/precipitation.gdshader")

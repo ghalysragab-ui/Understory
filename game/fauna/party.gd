@@ -24,7 +24,28 @@ const SOCIAL := {
 	H.LHOEST: Vector3(3, 5, 1.65),
 	H.CHIMP: Vector3(3, 5, 2.30),
 	H.CUSIMANSE: Vector3(3, 5, 0.91),
-	H.CANE_RAT: Vector3(2, 3, 1.05)
+	H.CANE_RAT: Vector3(2, 3, 1.05),
+	H.GUEREZA: Vector3(3, 6, 3.9),
+	H.COLOBUS: Vector3(3, 6, 3.9),
+	H.REDTAIL: Vector3(3, 6, 3.9),
+	H.BLUE_MONKEY: Vector3(3, 6, 3.9),
+	H.BRAZZA: Vector3(3, 6, 3.9),
+	H.OWL_FACE: Vector3(3, 6, 2.1),
+	H.BABOON: Vector3(3, 6, 2.1),
+	H.MANGABEY: Vector3(3, 6, 3.9),
+	H.HAMMER_BAT: Vector3(2, 4, 3.3),
+	H.STRAW_BAT: Vector3(2, 4, 3.3),
+	H.FRUIT_BAT: Vector3(2, 4, 3.3),
+	H.EPAULETTE: Vector3(2, 4, 3.3),
+	H.THIGH: Vector3(2, 2, 4.6),
+	H.TRUMPETER: Vector3(2, 2, 4.6),
+	H.SPOT_IBIS: Vector3(2, 2, 2.7),
+	H.SADDLE: Vector3(2, 2, 2.7),
+	H.WOOLLY: Vector3(2, 2, 2.7),
+	H.EPULU: Vector3(4, 7, 0.58),
+	H.TAIL_STRIPE: Vector3(4, 7, 0.58),
+	H.MAWAMBI: Vector3(4, 7, 0.58),
+	H.LONG_DORSAL: Vector3(4, 7, 0.58)
 }
 const FAMILY := [
 	H.ELEPHANT,
@@ -38,7 +59,9 @@ const FAMILY := [
 	H.GUINEAFOWL,
 	H.PLUMED,
 	H.PEAFOWL,
-	H.CANE_RAT
+	H.CANE_RAT,
+	H.GUEREZA, H.COLOBUS, H.REDTAIL, H.BLUE_MONKEY,
+	H.BRAZZA, H.OWL_FACE, H.BABOON, H.MANGABEY
 ]
 var spacing: float
 var trail := PackedVector3Array()
@@ -60,7 +83,11 @@ static func label(kind: int) -> String:
 		return "Pair"
 	if kind in H.BIRDS:
 		return "Flock"
-	if kind in [H.CHIMP, H.LHOEST]:
+	if kind in H.FISH:
+		return "Shoal"
+	if kind in H.BATS:
+		return "Colony"
+	if kind in H.PRIMATES or kind in [H.CHIMP, H.LHOEST]:
 		return "Troop"
 	if kind in [H.CUSIMANSE, H.CANE_RAT]:
 		return "Group"

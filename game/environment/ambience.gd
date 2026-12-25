@@ -87,11 +87,20 @@ func _place_sources(eye: Vector3) -> void:
 	var pool: Vector2 = _world.MARSH
 	var point := Vector2(eye.x, eye.z)
 	var flood := 1.0 - smoothstep(5.0, 14.0, _world.marsh_distance(point.x, point.y))
-	for pond in [_world.BAI, _world.FEN] + preload("res://forest/country.gd").POOLS:
+	for pond in [_world.BAI, _world.FEN]:
 		var influence := 1.0 - smoothstep(4.0, 18.0, point.distance_to(pond))
 		if influence > flood:
 			flood = influence
 			pool = pond
+	if "country" in _world:
+		var country = _world.country
+		var radius: float = country.pool_radius(point)
+		var influence := 1. - smoothstep(7., 17., radius)
+		if influence > flood:
+			flood = influence
+			# Keep the near shore in earshot on wide lily pools.
+			var center: Vector2 = country.pools[country._key(point)]
+			pool = point + (center - point).limit_length(7.)
 	var falls := Vector2(_world.fall_bank + 1.2, _world.Cascade.FALL_Z)
 	var cascade := 1.0 - smoothstep(2.0, 12.0, point.distance_to(falls))
 	_water_gain = 0.105 + cascade * 0.020

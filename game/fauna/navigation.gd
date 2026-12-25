@@ -110,6 +110,13 @@ func blocked(a, end: Vector3, start: Vector3 = Vector3.INF) -> bool:
 	if moving:
 		if space.cast_motion(_query)[0] < 1.:
 			return true
+		# Millimetre-scale capsules can be inside the solver's contact
+		# tolerance at the end of a sweep. Check the final overlap too.
+		if _shape.radius < .018:
+			_query.motion = Vector3.ZERO
+			_query.transform = Transform3D(Basis.IDENTITY, end + _offset)
+			if not space.intersect_shape(_query, 1).is_empty():
+				return true
 	elif not space.intersect_shape(_query, 1).is_empty():
 		return true
 	return _low_branches(a, origin, end)

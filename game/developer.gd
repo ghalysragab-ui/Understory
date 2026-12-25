@@ -44,7 +44,89 @@ var names := [
 	"Black-casqued hornbill",
 	"L’Hoest’s monkey",
 	"Chimpanzee",
-	"Leopard"
+	"Leopard",
+	"White-bellied duiker",
+	"Giant forest genet",
+	"African linsang",
+	"White-bellied pangolin",
+	"Mantled guereza",
+	"Angola colobus",
+	"Red-tailed monkey",
+	"Blue monkey",
+	"De Brazza’s monkey",
+	"Owl-faced monkey",
+	"Olive baboon",
+	"Grey-cheeked mangabey",
+	"Central African potto",
+	"Hammer-headed bat",
+	"Straw-coloured fruit bat",
+	"Egyptian fruit bat",
+	"Franquet’s epauletted fruit bat",
+	"Forest giant squirrel",
+	"Red-legged sun squirrel",
+	"Derby’s anomalure",
+	"Congo white-toothed shrew",
+	"Dent’s shrew",
+	"Hildegarde’s shrew",
+	"Latona shrew",
+	"Hero shrew",
+	"Chestnut climbing mouse",
+	"Congo forest mouse",
+	"Thomas’s rope squirrel",
+	"Eastern rainforest thicket rat",
+	"Lorrain dormouse",
+	"Beaded wood mouse",
+	"Little wood mouse",
+	"Stella wood mouse",
+	"Dudu’s brush-furred rat",
+	"Yellow-bellied brush-furred rat",
+	"Big-eared swamp rat",
+	"African pygmy mouse",
+	"Rufous-nosed rat",
+	"Misonne’s soft-furred mouse",
+	"Verschuren’s soft-furred mouse",
+	"Black rat",
+	"Target rat",
+	"White-thighed hornbill",
+	"Trumpeter hornbill",
+	"Crowned eagle",
+	"Palm-nut vulture",
+	"African fish eagle",
+	"Spot-breasted ibis",
+	"Goliath heron",
+	"Purple heron",
+	"Saddle-billed stork",
+	"African woolly-necked stork",
+	"African darter",
+	"Gaboon viper",
+	"Ornate water snake",
+	"Angola green snake",
+	"Owen’s chameleon",
+	"Boulenger’s pygmy chameleon",
+	"Striped skink",
+	"Nile monitor",
+	"African rock python",
+	"Jameson’s mamba",
+	"Forest hinge-back tortoise",
+	"Forest cobra",
+	"African softshell turtle",
+	"Boulenger’s dwarf clawed frog",
+	"Peters’ clawed frog",
+	"Congolese clawed frog",
+	"Forest puddle frog",
+	"Equatorial banana frog",
+	"Four-lined banana frog",
+	"Smooth banana frog",
+	"Lang’s reed frog",
+	"Flat-headed reed frog",
+	"Ross’s reed frog",
+	"Christy’s tree frog",
+	"Millson’s tree frog",
+	"Variable squeaker",
+	"Large-headed Epulu barb",
+	"Tail-striped barb",
+	"Mawambi barb",
+	"Long-dorsal barb"
 ]
 var enabled := false
 var world
@@ -224,7 +306,9 @@ func _place(kind: int, juvenile: bool) -> String:
 	var cost := INF
 	for i in 16:
 		var angle := (1. if i % 2 else -1.) * ceili(i * 0.5) * 0.31
-		var aim: Vector3 = player.position + front.rotated(Vector3.UP, angle) * (distance + i * 0.29)
+		var aim: Vector3 = (
+			player.position + front.rotated(Vector3.UP, angle) * (distance + i * 0.29)
+		)
 		var anchor: Vector3 = world.floor_point(aim.x, aim.z)
 		var animal := Animal.new()
 		animals.add_child(animal)
@@ -249,6 +333,8 @@ func _place(kind: int, juvenile: bool) -> String:
 		if obscured == 0.:
 			break
 	if not best:
+		if kind in H.AQUATIC:
+			return "Stand beside water or travel to the river landing"
 		return "Move to an open view and retry"
 	animals.guests.append(best)
 	animals.active.append(best)
@@ -259,7 +345,8 @@ func _place(kind: int, juvenile: bool) -> String:
 	if not best.branches:
 		# Present a three-quarter view for the brief initial look.
 		best.rotation.y = (
-			player.rotation.y + _random.randf_range(1.85, 2.36) * (-1. if _random.randi() % 2 else 1.)
+			player.rotation.y
+			+ _random.randf_range(1.85, 2.36) * (-1. if _random.randi() % 2 else 1.)
 		)
 		best._supply = best._suitability(best.position, -best.basis.z)
 	return (
@@ -318,3 +405,27 @@ func spawn_party(kind: int, include_young := true) -> String:
 	if include_young:
 		count_text += " + 1 young"
 	return "%s  ·  %s" % [label, count_text]
+
+
+func travel(index: int) -> String:
+	var points := preload("res://forest/country.gd").LANDMARKS
+	if not enabled or index < 0 or index > points.size():
+		return ""
+	var landing := index == points.size()
+	var title: String = "River landing" if landing else points.keys()[index]
+	var p: Vector2 = Vector2(0., 31.) if landing else points[title]
+	var was_flying := flying
+	var player = world.player
+	set_flight(true)
+	player.clear_keys()
+	player.velocity = Vector3.ZERO
+	player.position = world.floor_point(p.x, p.y) + Vector3.UP * (6. if was_flying else 1.)
+	player.rotation.y = -PI / 2. if title.ends_with("Ford") else 0.
+	player.camera.rotation.x = -.22 if was_flying else -.05
+	world.stream_ground(player.position)
+	if not was_flying:
+		if landing:
+			player.position = player.START
+		set_flight(false)
+	world.wildlife._stream(player.position, world.clock.day)
+	return "Arrived at " + title

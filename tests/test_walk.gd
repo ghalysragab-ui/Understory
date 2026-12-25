@@ -36,7 +36,7 @@ func run() -> void:
 	var atlas = forest.minimap
 	check(atlas._trails.size() == 3 + forest.expeditions.size(), "Atlas includes all routes")
 	check(atlas._shores.size() == forest.country.POOLS.size(), "All pond waterlines traced")
-	for p in [Vector2(-1000, -1000), Vector2(1000, 1000)]:
+	for p in [Vector2(-3000, -3000), Vector2(3000, 3000)]:
 		check(Rect2(12, 12, 164, 164).has_point(atlas._overview(p)), "Whole map fits overview")
 	check(player.body._clock == forest.clock, "Watch uses the forest clock")
 	if not "route" in forest or forest.route.size() < 3:

@@ -16,19 +16,24 @@ enum {
 	ASPLENIUM,
 	LILY,
 	POLLIA,
-	ENSETE
+	ENSETE,
+	ORCHID
 }
 const CELL := 12.0
-const HEIGHT := [0.55, 1.9, 1.35, 1.1, 0.26, 1.35, 2.45, 1.1, 0.59, 1.41, 1.65, 0.74, 0.18, 0.88, 3.2]
-const REACH := [29.0, 42.0, 33.0, 31.0, 23.0, 29.0, 43.0, 28.0, 28.0, 42., 32., 24., 36., 22., 48.]
+const HEIGHT := [0.55, 1.9, 1.35, 1.1, 0.26, 1.35, 2.45, 1.1, 0.59, 1.41, 1.65, 0.74, 0.18, 0.88, 3.2, 1.23]
+const REACH := [29.0, 42.0, 33.0, 31.0, 23.0, 29.0, 43.0, 28.0, 28.0, 42., 32., 24., 36., 22., 48., 32.]
 const INK := preload("res://forest/flora.gdshader")
 const UP := Vector3.UP
 
 # Touch samples share the leaf generators' local space. Only a handful of
 # nearby instances are tested, and only bent plants send data to the GPU.
 const PROXIMITY_CELL := 5.0
-const WIDTH := [0.92, 1.48, 1.12, 1.32, 0.19, 0.78, 2.15, 0.73, 0.55, 0.74, 1.26, 0.67, 0.48, 0.52, 2.28]
-const FLEX := [0.36, 0.19, 0.22, 0.27, 0.48, 0.23, 0.13, 0.24, 0.41, 0.54, 0.20, 0.42, 0.12, 0.35, 0.11]
+const WIDTH := [
+	0.92, 1.48, 1.12, 1.32, 0.19, 0.78, 2.15, 0.73, 0.55, 0.74, 1.26, 0.67, 0.48, 0.52, 2.28, .48
+]
+const FLEX := [
+	0.36, 0.19, 0.22, 0.27, 0.48, 0.23, 0.13, 0.24, 0.41, 0.54, 0.20, 0.42, 0.12, 0.35, 0.11, .39
+]
 # Segments from feet to knees, knees to hips, hands to chest and torso.
 const JOINT_END := [2, 3, 6, 6, 7, 7, 7]
 const THICKNESS := [0.107, 0.107, 0.125, 0.125, 0.086, 0.086, 0.218]
@@ -387,6 +392,8 @@ func _make_plant(kind: int) -> ArrayMesh:
 			_lily()
 		ENSETE:
 			_banana()
+		ORCHID:
+			_orchid()
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = _points
@@ -869,3 +876,41 @@ func _banana():
 				if j % 2 == 0:
 					_probe(mid + wing * 0.6, 0.105)
 			last = mid
+
+
+# A terrestrial orchid with alternating, widely spaced flowers on two
+# scapes. The frilled lower lip and the upper hood are separate folds.
+func _orchid():
+	for i in 7:
+		var dir := Vector3.RIGHT.rotated(UP, i * 2.4)
+		_blade(-UP * .032, dir, .46 - i * .033, .04 + i * .067, .16, .089, i)
+	for stem in 2:
+		var out := Vector3.RIGHT.rotated(UP, stem * 2.18)
+		var last := -UP * .058
+		for j in 6:
+			var axis := out.rotated(UP, 1.28 if j % 2 else -.94)
+			var joint := UP * (.57 - .17 * stem + .112 * j) + out * (.043 + .009 * j * j)
+			_stalk(last, joint, .011 - .0011 * j)
+			last = joint
+			_probe(joint, .068)
+			var throat := joint + .093 * axis + UP * .032
+			_stalk(joint, throat, .006, false)
+			for k in 5:
+				var ray := UP.rotated(axis, (k - 2) * 1.14)
+				var span := axis.cross(ray) * (.047 if k % 2 else .031)
+				_strap(
+					throat,
+					throat + ray * .059 + axis * .035,
+					throat + ray * .125 + axis * .051,
+					span,
+					.82,
+					.5
+				)
+			_strap(
+				throat,
+				throat + axis * .043 - UP * .038,
+				throat + axis * .13 - UP * .062,
+				axis.cross(UP) * .046,
+				.8,
+				.95
+			)

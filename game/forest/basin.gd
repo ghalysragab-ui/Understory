@@ -248,7 +248,8 @@ var expeditions: Array[PackedVector2Array]:
 # The dense path texture covers the original basin only. Beyond it, look
 # up the nearest trail segment in a sparse, world-space grid.
 const EXTENT := 216
-const HORIZON := 1056
+const HORIZON := 3096
+const CORE_RIVER := 1056
 const SIDE := 4 * EXTENT + 1
 const TILE := 24
 const DIVISIONS := TILE * 2
@@ -257,11 +258,21 @@ var ground_faces := PackedInt32Array()
 
 
 func river_x(z: float) -> float:
-	return 10.0 + 4.4 * sin((z + 8) * 0.123) + 1.2 * sin(z * 0.24)
+	var x := 10.0 + 4.4 * sin((z + 8) * 0.123) + 1.2 * sin(z * 0.24)
+	if absf(z) <= CORE_RIVER:
+		return x
+	# Broad bends in the outer floodplain, with two shallow crossings.
+	var d := minf(absf(z + 2380.), absf(z - 2460.))
+	var bend := 26. * sin(z * .015) + 8. * cos(z * .042)
+	x += bend * smoothstep(CORE_RIVER, 1250., absf(z))
+	return lerpf(10., x, smoothstep(2., 78., d))
 
 
 func half_width(z: float) -> float:
-	return 5.25 + 0.57 * cos(z * 0.42) + 0.33 * sin(0.75 * z)
+	var w := 5.25 + 0.57 * cos(z * 0.42) + 0.33 * sin(0.75 * z)
+	if absf(z) > CORE_RIVER:
+		w += smoothstep(CORE_RIVER, 1280., absf(z)) * (1.27 + 2.16 * sin(z * .067))
+	return w
 
 
 func marsh_distance(x: float, z: float) -> float:
@@ -278,6 +289,13 @@ func height_at(x: float, z: float) -> float:
 	var wave := (
 		0.45 * sin(x * 0.21 + z * 0.15) + 0.22 * sin(z * 0.42 - x * 0.24) + 0.055 * cos(x * 1.7 + z * 0.64)
 	)
+	var edge := maxf(absf(x), absf(z))
+	if edge >= 1096.:
+		var level := country.uplands(Vector2(x, z), bank, wave)
+		if edge > Country.LIMIT - 1.:
+			level += smoothstep(Country.LIMIT, Country.LIMIT + 7., edge + wave) * (3.7 + wave)
+			level += smoothstep(Country.LIMIT + 5., Country.LIMIT + 8., edge + wave) * 6.4
+		return level
 	var rise := 1.1 + wave + 0.63 * cos(z * 0.15) + 0.37 * sin(x * 0.33)
 	rise = lerpf(0.43, rise, smoothstep(3, 14, Vector2(x, z - 27).length()))
 	var exit := minf(absf(z + 22.5), absf(z - 36.5))
@@ -307,7 +325,7 @@ func height_at(x: float, z: float) -> float:
 	if absf(z - Cascade.FALL_Z) < 11.0:
 		y = Cascade.shape_bank(x - fall_bank, z - Cascade.FALL_Z, y)
 	# The old headwalls have receded to the outside of the expanded forest.
-	var edge := maxf(absf(x), absf(z)) + wave
+	edge += wave
 	if edge > 101.0:
 		y = outer_relief(x, z, y, wave)
 	if edge > 186.:
@@ -323,7 +341,9 @@ func height_at(x: float, z: float) -> float:
 			y = lerpf(basin, maxf(0.09, y), smoothstep(15., 46., radius))
 			if edge < 180.:
 				y = lerpf(y, before_pool, smoothstep(15., 20., radius))
-	return y + smoothstep(1000., 1007., edge) * (3.7 + wave) + smoothstep(1005., 1008., edge) * 6.4
+	if edge - wave > 1000.:
+		y = lerpf(y, country.uplands(Vector2(x, z), bank, wave), smoothstep(1000., 1096., edge - wave))
+	return y
 
 
 # Landscape relief in the new belt. The hot inner terrain path skips these
@@ -379,7 +399,8 @@ func gap(x: float, z: float) -> bool:
 
 func surface_at(pos: Vector3) -> String:
 	var point := Vector2(pos.x, pos.z)
-	var flooded := absf(pos.x - river_x(pos.z)) < 7.5 or point.distance_to(MARSH) < 20
+	var remote := maxf(absf(pos.x), absf(pos.z)) >= CORE_RIVER
+	var flooded := remote or absf(pos.x - river_x(pos.z)) < 7.5 or point.distance_to(MARSH) < 20
 	flooded = flooded or point.distance_to(BAI) < 27 or point.distance_to(FEN) < 27
 	flooded = flooded or country.pool_radius(point) < 14.
 	if flooded and pos.y < 0.025 and height_at(pos.x, pos.z) < 0:
@@ -467,6 +488,7 @@ var _samples: Dictionary[Vector2i, PackedFloat64Array] = {}
 class TerrainJob:
 	var cell: Vector2i
 	var row := 0
+	var wet := false
 	var samples := PackedFloat64Array()
 	var heights := PackedFloat32Array()
 	var vertices := PackedVector3Array()
@@ -518,6 +540,7 @@ func _build_rows(job: TerrainJob, rows: int):
 			var x := start.x + i * 0.5
 			var k := (j + 1) * stride + i + 1
 			job.vertices.append(Vector3(x, heights[k], z))
+			job.wet = job.wet or heights[k] < 0.
 			var path := 1 - smoothstep(0.32, 1.73 + 0.16 * cos(z * 2.34 + x), path_distance(x, z))
 			var exposure := 0.5 + 0.25 * sin(x * 0.85 + z * 1.47) + 0.25 * sin(z * 1.2 - x * 1.4)
 			var laplace := (
@@ -545,7 +568,41 @@ func _finish_ground(job: TerrainJob) -> MeshInstance3D:
 	var inst := patch(arrays, ground_mat)
 	inst.create_trimesh_collision()
 	_samples[job.cell] = job.samples
+	if job.wet:
+		var center := Vector2(job.cell) * TILE + Vector2.ONE * (TILE * .5)
+		if maxf(absf(center.x), absf(center.y)) >= CORE_RIVER:
+			_wet_surface(inst, job, absf(center.x) < 96.)
 	return inst
+
+
+# Reuse the collision samples for local depths. A transparent quad grid
+# covers only wet tiles. Dry banks occlude it depth-exactly, even across
+# seams, and the parent terrain tile owns the surface's lifetime.
+func _wet_surface(parent: MeshInstance3D, job: TerrainJob, running: bool):
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	v.resize(job.vertices.size())
+	uv.resize(v.size())
+	for row in TILE_WIDTH:
+		var middle := river_x(job.vertices[row * TILE_WIDTH].z) if running else 0.
+		for i in TILE_WIDTH:
+			var index := row * TILE_WIDTH + i
+			var p := job.vertices[index]
+			uv[index] = Vector2(middle, -p.y)
+			v[index] = Vector3(p.x, 0., p.z)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_INDEX] = ground_faces
+	var surface := MeshInstance3D.new()
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	surface.mesh = mesh
+	surface.material_override = water if running else pool_mat
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	surface.name = "Channel" if running else "Backwater"
+	parent.add_child(surface)
 
 
 func terrain_tile(cell: Vector2i) -> MeshInstance3D:
@@ -668,11 +725,13 @@ func make_basin():
 			path_grid[idx] = minf(path_grid[idx], country.trail(Vector2(i, j) * 0.5))
 	ground_faces = grid_faces(TILE_WIDTH, TILE_WIDTH)
 	water = material(preload("res://environment/current.gdshader"))
-	for z in range(-HORIZON, HORIZON, TILE):
+	for z in range(-CORE_RIVER, CORE_RIVER, TILE):
 		water_tile(z, 31, TILE_WIDTH)
 	pool_mat.set_shader_parameter("backwater", true)
 	water_tile(MARSH.y - 16, 81, 65, MARSH.x)
-	for center in Country.POOLS:
+	for center: Vector2 in Country.POOLS:
+		if maxf(absf(center.x), absf(center.y)) >= CORE_RIVER:
+			continue
 		water_tile(center.y - 14, 73, 57, center.x)
 	for center in [BAI, FEN]:
 		water_tile(center.y - 20, 97, 81, center.x)

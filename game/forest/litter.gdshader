@@ -31,6 +31,6 @@ void fragment() {
 		c *= (0.67 + 0.44*sun + 0.5*stroke)*(0.45+0.65*smoothstep(-0.35,0.53,n.y));
 	}
 	shade = shade_at(p);
-	ALBEDO = paint(c*(1.0 - 0.24*texture(rain_trace,p.xz/2048.0+0.5).r - 0.06*season_moisture), p, n);
+	ALBEDO = paint(c*(1.0 - 0.24*texture(rain_trace,p.xz/6144.0+0.5).r - 0.06*season_moisture), p, n);
 	EMISSION = ALBEDO;
 }

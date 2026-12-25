@@ -207,7 +207,7 @@ func _place(items: Array[Patch], cell: Vector2i, point: Vector3, food: int, yaw:
 		var q := point + Vector3.FORWARD.rotated(Vector3.UP, yaw + 2.4 * i) * (.22 * i)
 		if key(q) != cell or (absf(q.x) < 2.4 and absf(q.z - 31.25) < 3.5):
 			continue
-		if maxf(absf(q.x), absf(q.z)) > 1000.:
+		if maxf(absf(q.x), absf(q.z)) > preload("res://forest/country.gd").LIMIT:
 			continue
 		var p := ground(_world, q)
 		if p.y < .025:

@@ -39,7 +39,8 @@ func run() -> void:
 	check(sky.automatic and sky.rain == 0 and sky.cover < 0.1, "Clear January opening")
 	check_local(sky, camera)
 	check(sky.automatic, "Passing shower hands back to calendar")
-	clock.advance((24.0 - clock.hour + 2.625) * 75.0)
+	# With a 4,243 m storm margin the 2 January front crosses around 02:50.
+	clock.advance((24.0 - clock.hour + 2.83) * 75.0)
 	sky._process(4.0)
 	check(clock.day == 1 and sky.month == 1, "2 January")
 	check(sky.rain > 0.08 and sky.cell_radius > 0, "Natural rain at the landing")
@@ -59,8 +60,14 @@ func run() -> void:
 	check(sky.drips > 0 and sky.wetness > 0, "Water persists after rain")
 	sky.select_preset(9)
 	sky._process(7.0)
-	check(sky.rain_at(Vector2(-199, 199)) == 1 and sky.rain == 1, "Storm override is global")
+	check(sky.rain_at(Vector2(-2999, 2999)) == 1 and sky.rain == 1, "Storm override is global")
 	check(sky.wind == 3 and sky.flash == 0, "Nominal storm strength, flashes off")
+	# Soil that has never been in view must also remember the storm.
+	var asleep := Vector2(-2992, 2992)
+	check(sky.wetness_at(asleep) > .95, "Storm wets the opposite corner")
+	camera.position = Vector3(asleep.x, 2, asleep.y)
+	sky._process(.1)
+	check(sky.wetness > .95 and sky.drips > .95, "Wet soil and canopy on arrival at far corner")
 	sky.toggle_auto()
 	sky._process(5.0)
 	check(sky.automatic and sky._climate.date == clock.day, "Rejoin current forecast")
@@ -72,7 +79,7 @@ func run() -> void:
 
 func check_local(sky, camera: Camera3D) -> void:
 	var here := Vector2(0, 31)
-	var elsewhere := Vector2(176, -176)
+	var elsewhere := Vector2(2998, -2998)
 	sky.local_shower()
 	for i in 40:
 		sky._process(0.25)
@@ -119,7 +126,7 @@ func check_years() -> void:
 	var wet_days := 0
 	const GAUGE := Vector2(0, 31)
 	const SAMPLES := 60
-	while clock.year <= 100:
+	while clock.year <= 200:
 		climate.plan(clock)
 		repeat.plan(clock)
 		check(climate.radius == repeat.radius and climate.onset == repeat.onset, "Repeatability")
@@ -132,8 +139,8 @@ func check_years() -> void:
 				mm += climate.mm_per_hour(GAUGE, phase) * climate.duration / SAMPLES
 				if clock.year == 1 and i % 3 == 0:
 					var count := 0
-					for x in range(-960, 961, 320):
-						for z in range(-960, 961, 320):
+					for x in range(-2880, 2881, 960):
+						for z in range(-2880, 2881, 960):
 							if climate.mm_per_hour(Vector2(x, z), phase) > 0.1:
 								count += 1
 					coverage[count] = true
@@ -143,19 +150,19 @@ func check_years() -> void:
 			amounts[clock.month - 1] += mm
 			total += mm
 		clock.advance(1800)
-	check(clock.day == 36524, "Leap days and non-leap century")
+	check(clock.day == 73048, "Leap days and non-leap century")
 	check(coverage.has(0) and coverage.has(49) and coverage.size() > 35, "Continuous spatial coverage")
 	check(sizes.size() > 1000, "Range of storm scales")
 	for i in 12:
-		var actual := days[i] / 100.0
-		var depth := amounts[i] / 100.0
+		var actual := days[i] / 200.0
+		var depth := amounts[i] / 200.0
 		check(absf(actual - Climate.WET_DAYS[i]) < 1.0, "Wet days in month %d" % (i + 1))
 		check(absf(depth / Climate.MONTHLY_MM[i] - 1.0) < 0.10, "Depth in month %d" % (i + 1))
 		print("%s  %.2f days, %.1f mm" % [Clock.MONTH_NAMES[i], actual, depth])
 	check(is_equal_approx(Climate.season(12, 1.0), Climate.season(1, 0.0)), "Continuous new year")
 	print(
 		(
-			"100 years, gauge mean %.2f wet days, %.2f mm. First year had %d distinct coverages on 49 probes."
-			% [wet_days / 100.0, total / 100.0, coverage.size()]
+			"200 years, gauge mean %.2f wet days, %.2f mm. First year had %d distinct coverages on 49 probes."
+			% [wet_days / 200.0, total / 200.0, coverage.size()]
 		)
 	)
