@@ -2,7 +2,7 @@
 
 Open project.godot with Godot 4.7.2 stable and press F5. Click for mouse look and sound. Use WASD, Shift to sprint, C to crouch, Space to jump and R to return. Esc releases the pointer. I opens or closes the inventory. Move the trail map by dragging or with the arrow keys and Enter. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep and M for mute.
 
-With inventory open, click Enable developer mode or use F2. Adjust the month, hour and temperature or choose a species and spawn it. Close with I. Use F to fly or land, WASD to move, Shift for speed, Space to rise and C to descend. Disabling developer mode lands you and clears the animals you spawned.
+With inventory open, click Enable developer mode or use F2. Adjust the month, hour and temperature or choose one of 40 species and spawn an individual or a travelling group. Close with I. Use F to fly or land, WASD to move, Shift for speed, Space to rise and C to descend. Disabling developer mode lands you and clears the animals you spawned.
 
 All runtime geometry, materials and shaders are original to this project, including the articulated walker in forest field gear, map, wind strokes and water reflections. The trees, ferns, broad leaves, roots, seeds, fallen leaves, stone shapes, lantern and boards are built in GDScript. The supplied River, Habitats and Plants illustrations guided the design. They are not included in the runtime.
 
@@ -26,19 +26,19 @@ Powered by [Godot Engine](https://godotengine.org/license/) under the MIT licens
 
 ## Wildlife
 
-All thirty species use original procedural geometry, vertex colours and articulated animation. The catalogue supplied the species names, markings, habitat and behaviour cues. Body proportions draw on [PanTHERIA](https://doi.org/10.1890/08-1494.1), [AVONET](https://doi.org/10.1111/ele.13898) and Walker’s Mammals of the World (Nowak, 1999). Some dimensions are estimates. Individual variation, movement and occurrence rates are design choices. There are no imported animal models or wildlife sound loops.
+All forty species use original procedural geometry, vertex colours and articulated animation. The catalogue supplied the species names, markings, habitat and behaviour cues. Body proportions draw on [PanTHERIA](https://doi.org/10.1890/08-1494.1), [AVONET](https://doi.org/10.1111/ele.13898) and Walker’s Mammals of the World (Nowak, 1999). Some dimensions are estimates. Individual variation, movement and occurrence rates are design choices. There are no imported animal models or wildlife sound loops.
 
 
 ### Animal sounds
 
 The sound library has two cues per species and separate answering calls for the hog and guineafowl. Field recordings and foley stand in for most of the species and their behaviour. [Bird credits](https://github.com/ghalysragab-ui/Understory/blob/codex/first-walk/docs/bird-audio.md) and [mammal credits](https://github.com/ghalysragab-ui/Understory/blob/codex/first-walk/docs/mammal-audio.md) list recording authors, source URLs, licenses and edits. [Download the individual edited WAVs](https://github.com/ghalysragab-ui/Understory/tree/codex/first-walk/game/fauna/audio).
 
-The two hadada ibis clips by Frank shirima and two trumpeter hornbill clips by Chris Vynbos, including their edits, carry [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The Indian peafowl adaptations by way of Perlscrypt use [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Excerpts of the British Library great blue turaco, Ian Rainbow’s powerful owl and Hersson Ramírez’s bare-throated tiger heron use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Other animal clips use CC0 material. Playback varies slightly with each animal’s size, position and role in a group.
+The four clips adapted from Frank shirima’s hadada ibis and the four clips adapted from Chris Vynbos’s trumpeter hornbill carry [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The Indian peafowl adaptations by way of Perlscrypt use [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Excerpts of the British Library great blue turaco, Ian Rainbow’s powerful owl, Hersson Ramírez’s bare-throated tiger heron, Roland McVicker’s yellow baboon (British Library), the chimpanzee pant-hoot by Paweł Fedurek and colleagues and the jaguar call by About Zoos use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Other animal clips use CC0 material. Playback varies slightly with each animal’s size, position and role in a group.
 
 
 # Bird recording credits
 
-The filenames in `game/fauna/audio/birds/` identify the animals in UNDERSTORY. The ibis and turaco recordings match the species. The other five birds use recordings of relatives as stand-ins. “Calm”, “alarm” and “reply” describe how the game uses each clip. The birds' emotional states at the time of recording are unknown.
+The filenames in `game/fauna/audio/birds/` identify the animals in UNDERSTORY. The hadada ibis and turaco recordings match the species. The other eight birds use recordings of relatives as stand-ins. “Calm”, “alarm” and “reply” describe how the game uses each clip. The birds' emotional states at the time of recording are unknown.
 
 Times below refer to the linked source excerpts. Each calm call comes from a different section of its recording than the corresponding alarm.
 
@@ -112,18 +112,45 @@ Hersson Ramírez recorded [Bare-throated Tiger Heron, iNaturalist sound 123985](
 | `tigriornis_leucolopha.wav` | 1.355–2.350 s | One low grunt |
 | `tigriornis_leucolopha_alarm.wav` | 5.460–7.940 s | Longer rasping double call |
 
+## Plumed guineafowl
+
+These two cues use the [helmeted guineafowl recording by Kileo Jumah](https://xeno-canto.org/1149015), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The bird stands in for *Guttera plumifera*. Source intervals refer to the same ZilpZalp excerpt credited under [black guineafowl](#black-guineafowl).
+
+| File | Source interval | Treatment |
+| --- | --- | --- |
+| `guttera_plumifera.wav` | 0.076–0.960 s | Brief clucks at 87% speed |
+| `guttera_plumifera_alarm.wav` | 3.674–4.583 s and 1.210–1.943 s | Two cries played at 109% and 105% speed, second entrance at 0.707 s |
+
+## Olive ibis
+
+Frank shirima's [hadada ibis recording](https://xeno-canto.org/1163454) stands in for *Bostrychia olivacea*. The source and both adaptations are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Source intervals refer to the ZilpZalp excerpt credited under [hadada ibis](#hadada-ibis).
+
+| File | Source interval | Treatment |
+| --- | --- | --- |
+| `bostrychia_olivacea.wav` | 3.776–4.348 s | Short note at 114% speed |
+| `bostrychia_olivacea_alarm.wav` | 2.052–3.796 s | Longer phrase at 108% speed |
+
+## Black-casqued hornbill
+
+Chris Vynbos's [trumpeter hornbill recording](https://www.inaturalist.org/observations/35369117) stands in for *Ceratogymna atrata*. The source and both adaptations are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Source intervals refer to the Birdclock excerpt credited under [black-and-white-casqued hornbill](#black-and-white-casqued-hornbill). A noise profile from 6.755–7.144 s reduces the steady background in both excerpts.
+
+| File | Source interval | Treatment |
+| --- | --- | --- |
+| `ceratogymna_atrata.wav` | 1.080–2.207 s | Nasal call at 91% speed |
+| `ceratogymna_atrata_alarm.wav` | 8.183–10.199 s | Rapid calls at 103% speed |
+
 ## Processing and source checks
 
-All fifteen clips were trimmed, frequency filtered, converted to mono 22,050 Hz 16-bit PCM WAV, faded, normalized and peak limited. Keep these credits with distributions of the clips. Share adaptations of the ibis and hornbill recordings under CC BY-SA 4.0 and the peafowl recordings under CC BY-SA 3.0.
+All 21 clips were trimmed, frequency filtered, converted to mono 22,050 Hz 16-bit PCM WAV, faded, normalized and peak limited. Keep these credits with distributions of the clips. Share adaptations of both ibis and both hornbill recordings under CC BY-SA 4.0 and the peafowl recordings under CC BY-SA 3.0.
 
 The two Xeno-canto excerpts were verified against the SHA-256 hashes and license entries in the [ZilpZalp Africa pack manifest](https://github.com/schnaq/zilpzalp/blob/edb441d4693ec8d692ad2e5ce66f7b8079847a05/data/packs/afrika/manifest.json). The embedded credits and licenses of the hornbill, peafowl, owl and heron recordings match [Birdclock's audio sources](https://github.com/Ben-Keller/birdclock/blob/4b858e48d892ef58818f590446e460ec59859dbb/assets/bird-audio-sources.json). The original archive pages were inaccessible from the build environment.
 
 
 # Mammal sound credits
 
-The [47 mammal cues](../game/fauna/audio/mammals/) use recordings and effects released under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Each animal has a quiet cue named after its catalogue ID and a separate startle cue ending in `_alarm.wav`. Red river hogs also have a short `_reply.wav` for another member of the group.
+The [61 mammal cues](../game/fauna/audio/mammals/) use [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) recordings and effects, except for four attributed clips listed under [primate and leopard calls](#primate-and-leopard-calls). Each animal has a quiet cue named after its catalogue ID and a separate startle cue ending in `_alarm.wav`. Red river hogs also have a short `_reply.wav` for another member of the group.
 
-**All 23 species use stand-ins.** The recordings could not be verified as these exact Ituri species. The calm and alarm roles are sound design choices. They describe when the game plays each clip. They do not establish what the recorded animal was communicating.
+**Both chimpanzee cues use a real chimpanzee recording.** The other 29 species use stand-ins. The calm and alarm roles are sound design choices. They describe when the game plays each clip. They do not establish what the recorded animal was communicating.
 
 ## Quiet encounters for the first seven mammals
 
@@ -235,3 +262,39 @@ These 20 edits reuse the credited CC0 cues above. Each source name refers to the
 | `smutsia_gigantea_alarm.wav` | Scales and leaf litter scrape | `crocidura_olivieri_alarm` 0.04–0.575 s at 53% | `okapia_johnstoni` 0.046–0.65 s at 73% after 0.145 s × 0.74 |
 | `loxodonta_cyclotis.wav` | Breaks a branch and breathes | `okapia_johnstoni` 0.17–1.13 s at 61% | `syncerus_caffer_nanus` 0.085–0.74 s at 65% after 0.531 s × 0.91 |
 | `loxodonta_cyclotis_alarm.wav` | Deep rumbling exhale | `syncerus_caffer_nanus_alarm` 0.15–1.345 s at 71% | `okapia_johnstoni_alarm` 0–0.522 s at 58% after 0.609 s × 0.69 |
+
+## Seven additional mammals
+
+All source intervals are in seconds before playback speed adjustments. The following edits use the existing CC0 recordings credited above. The gain in the second layer is relative to its normalized peak. Both layers receive a band-pass filter, fades and peak normalization before mixing. All 14 new cues receive soft limiting and level adjustment and use the same 22,050 Hz mono PCM format.
+
+| File | Intended effect | First layer | Second layer |
+|---|---|---|---|
+| `thryonomys_swinderianus.wav` | A cane rat bites into a grass stem | `lemniscomys_striatus` 0.013–0.476 at 76% | `atherurus_africanus` 0.105–0.733 at 117% after 0.221 s × 0.81 |
+| `thryonomys_swinderianus_alarm.wav` | A short squeal and wet scramble | `cricetomys_emini_alarm` 0.067–0.430 at 59% | `colomys_goslingi` 0.016–0.520 at 76% after 0.239 s × 0.76 |
+| `crossarchus_alexandri.wav` | A cusimanse sniffs under leaves | `crocidura_olivieri` 0.078–0.591 at 139% | `potamochoerus_porcus` 0.019–0.310 at 156% after 0.133 s × 0.53 |
+| `crossarchus_alexandri_alarm.wav` | Chatter and sudden movement | `paraxerus_boehmi_alarm` 0.028–0.394 at 76% | `crocidura_olivieri_alarm` 0.082–0.586 at 103% after 0.292 s × 0.64 |
+| `cephalophus_nigrifrons.wav` | Black-fronted duiker browsing at a wet edge | `cephalophus_silvicultor` 0.081–0.728 at 108% | `colomys_goslingi` 0.032–0.430 at 73% after 0.316 s × 0.51 |
+| `cephalophus_nigrifrons_alarm.wav` | Two breathy snorts | `cephalophus_callipygus_alarm` 0.003–0.503 at 116% | `cephalophus_silvicultor_alarm` 0.059–0.417 at 91% after 0.350 s × 0.78 |
+| `cephalophus_dorsalis.wav` | A bay duiker chews fallen fruit | `atherurus_africanus` 0.106–0.468 at 79% | `cephalophus_callipygus` 0.241–0.788 at 114% after 0.243 s × 0.78 |
+| `cephalophus_dorsalis_alarm.wav` | A blow and a bark | `cephalophus_silvicultor_alarm` 0.010–0.180 at 97% | `tragelaphus_eurycerus_alarm` 0.010–0.688 at 151% after 0.197 s × 0.94 |
+| `allochrocebus_lhoesti.wav` | L’Hoest’s monkey picks at food | `okapia_johnstoni` 0.030–0.510 at 127% | `paraxerus_boehmi` 0.005–0.599 at 74% after 0.181 s × 0.79 |
+| `panthera_pardus.wav` | A leopard pads through low plants | `crocidura_olivieri` 0.027–0.585 at 63% | `lemniscomys_striatus` 0.017–0.505 at 71% after 0.517 s × 0.61 |
+
+## Primate and leopard calls
+
+These four clips use three field or zoo recordings shared through Wikimedia Commons. Intervals below refer to the [mono MP3 excerpts][mp3] in the [animal sound archive][archive], which applied trims, fades and level adjustments. We checked the mirrored Commons records for permissions and authors. Our edits add frequency filtering, fades and level adjustment. We credit and distribute these adaptations under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+- `allochrocebus_lhoesti_alarm.wav` uses two barks of a yellow baboon (*Papio cynocephalus*) standing in for L’Hoest’s monkey. [Roland McVicker, Ramis, Kenya, 4 September 1983, British Library W1CDR0001419 BD20][baboon], [CC BY 4.0][by4]. See the [recordist and licence entry][baboon-record]. We used `baboon.mp3` from 0.069–0.580 s at 126% speed and 2.438–2.985 s at 121%, starting the second at 0.384 s with a relative gain of 0.92.
+- `pan_troglodytes.wav` and `pan_troglodytes_alarm.wav` use an adult male chimpanzee's pant-hoot. [Paweł Fedurek et al. (2017), supplementary audio][chimp-paper], [Wikimedia Commons][chimp], [CC BY 4.0][by4]. See the [licence entry][chimp-record]. The low opening of `chimpanzee.mp3` from 0.018–0.907 s provides the quiet cue. The higher phrase from 1.393–2.973 s provides the alarm. Both retain their original speed. The recording gives no basis to infer the same behaviour or location as the game.
+- `panthera_pardus_alarm.wav` uses [Jaguar saw][jaguar] by About Zoos, recorded at Attica Zoological Park, Greece. A jaguar (*Panthera onca*) stands in for the leopard. We used 0.023–1.193 s of `jaguar.mp3` at 106% speed. The archive index lists the recording under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Its [copy of the Commons attribution][jaguar-record] credits About Zoos and gives [CC BY 4.0][by4] for the extracted audio.
+
+[mp3]: https://github.com/orkuneyb/animal_sounds_flutter/tree/ca2a371d1b3e4336a7ad94b39454f5e941bc7dca/animal-sound-research/processed
+[archive]: https://github.com/orkuneyb/animal_sounds_flutter/blob/ca2a371d1b3e4336a7ad94b39454f5e941bc7dca/animal-sound-research/credits.json
+[baboon]: https://commons.wikimedia.org/wiki/File:Yellow_Baboon_(Papio_cynocephalus)_(W_PAPIO_CYNOCEPHALUS_R1_C1).ogg
+[baboon-record]: https://github.com/orkuneyb/animal_sounds_flutter/blob/ca2a371d1b3e4336a7ad94b39454f5e941bc7dca/animal-sound-research/reports/pages/File_Yellow_Baboon_Papio_cynocephalus_W_PAPIO_CYNOCEPHALUS_R1_C1_ogg.txt
+[chimp-paper]: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5674848/#MOESM1
+[chimp]: https://commons.wikimedia.org/wiki/File:Pant-hoot_call_made_by_a_male_chimpanzee.ogg
+[chimp-record]: https://github.com/orkuneyb/animal_sounds_flutter/blob/ca2a371d1b3e4336a7ad94b39454f5e941bc7dca/animal-sound-research/reports/pages/File_Pant_hoot_call_made_by_a_male_chimpanzee_ogg.txt
+[jaguar]: https://commons.wikimedia.org/wiki/File:Jaguar_saw.flac
+[jaguar-record]: https://github.com/orkuneyb/animal_sounds_flutter/blob/ca2a371d1b3e4336a7ad94b39454f5e941bc7dca/animal-sound-research/reports/pages/File_Jaguar_saw_flac.txt
+[by4]: https://creativecommons.org/licenses/by/4.0/
