@@ -3,9 +3,13 @@
 
 Begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and follow the copper leaves to Mbau Hall. Keep right for the 212 m walk, or turn left at the ginger flowers for the flooded grove. The outermost trail adds 1.45 km through a mineral clearing, granite summit, broadleaf thicket, ravine and raffia swamp.
 
-![Rendered dusk on the landing](docs/screens/arrival.jpg)
+![Rendered dusk on the landing](docs/screens/wildlife-landing.jpg)
 
 *WebGL 2 capture of the Godot 4.7.2 build. The [river painting](docs/art/River.png) guided the composition.*
+
+## Wildlife
+
+Ten [forest residents](docs/WILDLIFE.md) now forage, rest and react to the walker. A shrew may be common and still disappear before you reach it. Approach slowly with C and listen for the difference between the wet and dry leaves underfoot. The new walk randomises which habitats are occupied.
 
 ## Play First Walk
 
@@ -29,7 +33,8 @@ Click for sound and mouse look, then follow the trail with WASD. Shift moves fas
 | [Verification](docs/VERIFY.md) | Godot tests, export and camera comparisons |
 | [Runtime](game/) | Godot project location, clock and Web preset |
 | [Expansion plan](future/ROADMAP.md) | Larger world and future systems |
-| [Wildlife](future/wildlife/) | Deferred catalogue and movement notes |
+| [Wildlife](docs/WILDLIFE.md) | Current species, habitat rates and behaviour |
+| [Research catalogue](future/wildlife/) | Full roster and design references |
 | [Original documents](archive/) | Preserved for historical reference only |
 
 The cloud environment provides tools. A published environment alone does not publish a game. Check the status file for build availability.

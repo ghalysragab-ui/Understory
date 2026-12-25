@@ -1,6 +1,16 @@
 # First Walk · The Ituri forest
 
-**Game revision `93f33c0` on `codex/first-walk`.** This is the version for visual and sound review. The separate GitHub Pages deployment still contains the earlier build. Merging into `main` and updating the public site are pending. Wildlife, missions and progression remain outside this milestone.
+**Wildlife revision `8d273cb` on `codex/first-walk`.** This build introduces ten species for observation. The public GitHub Pages deployment and `main` remain on earlier versions. The next review is of the animal models and movement on the target device.
+
+## First wildlife group
+
+[See all ten species and their in-game rates](docs/WILDLIFE.md). A new walk randomises occupancy across 120 candidate sites. Shrews can be frequent yet flee very quickly. Each species has a distinct response to footsteps, a normal pace, an escape speed and a recovery period. The existing weather and calendar influence activity. The initial sound mix and controls are unchanged.
+
+![Wildlife in the browser build](docs/screens/wildlife-landing.jpg)
+
+The Godot 4.7.2 animal checks passed for all ten IDs, distinct rates, articulated movement, shared meshes, startle responses, recovery, perches and calendar streaming. [Native close-ups](docs/screens/wildlife.jpg) use controlled poses with a separate inspection camera. The single HTML loaded in [Chromium over HTTP](docs/screens/wildlife-browser.txt) with click, movement, active audio, release and recapture and zero console errors. The source ZIP also imported and ran headlessly after extraction. The short and ridge loops passed in both directions with wildlife enabled, including recovery, footfall and clock checks.
+
+The source catalogue has no rarity values. The rates are gameplay choices. Several body dimensions are provisional and contact with irregular ground or leaves can clip. Animals use simple local routes. No discovery difficulty test was performed. Mac performance and direct opening from disk remain unverified.
 
 ## Play
 
@@ -39,7 +49,7 @@ Look down to see the plain black body. The visible sole landing on the floor det
 
 Hands, torso and legs press nearby foliage aside. Flexible growth springs back around a fixed base. Moving through a plant can trigger a rustle at most once every 1.6 seconds. The canopy, river, waterfall and pools fade with location. Footsteps respond to boards, soil, sand, dry litter, wet litter and water. Three [CC0 recordings](game/CREDITS.md) supply wind, stream and leaf sounds.
 
-## Verification
+## Baseline verification before wildlife
 
 The [checks](docs/VERIFY.md) cover brief integrity, Godot import, 120-frame headless launch, 1,440 lighting samples, the calendar, wind, wetness and seasonal behaviour. Strict single-thread Web export passed. The source ZIP imported and launched from a clean unpack.
 
@@ -55,7 +65,7 @@ The [checks](docs/VERIFY.md) cover brief integrity, Godot import, 120-frame head
 
 Godot viewport captures use 1280 × 720, world seed 61283 and a 67° vertical field of view. The [river](docs/screens/poses.txt), [ridge](docs/screens/outer-poses.txt) and [outer trail](docs/screens/frontier-poses.txt) capture logs include lighting and exact camera transforms. The short recording was made during development before minor minimap and weather adjustments. The [browser image](docs/screens/arrival.jpg) shows the packaged build.
 
-## Performance and remaining review
+## Performance before wildlife and remaining review
 
 The benchmark uses Mesa llvmpipe software rendering at 960 × 540 with one warm-up lap and three measured laps of 48 camera samples each along the original trail at dusk. Run `godot --path game --disable-vsync --resolution 960x540 --script ../tests/performance.gd -- --samples=48`, adding `--low` for Low.
 
@@ -74,4 +84,4 @@ Run `python3 tools/check_web.py --strict --export` with matching standard Web te
 - `build/UNDERSTORY-Web.zip` contains the Web export for HTTP hosting. Keep the extracted contents together.
 - `build/UNDERSTORY-Source.zip` has the Godot project at its root.
 
-Generated builds and video stay outside Git. The next step is review of the movement, local sounds, water and new habitats on the target device.
+Generated builds and video stay outside Git. The next step is review of wildlife in the expanded forest.

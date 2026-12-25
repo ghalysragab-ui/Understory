@@ -6,11 +6,12 @@ Run from the repository root. Report failed, blocked and unrun checks separately
 
 ```sh
 python3 tools/check_brief.py
+python3 tools/check_wildlife.py
 python3 tools/check_web.py
 godot --headless --script tests/test_clock.gd
 ```
 
-The first check validates the active brief, links, four times, reference integrity and folder boundaries. The second reports the editor, standard templates and project status. Use strict mode to require the game and matching templates. The clock test needs no project. The separate deferred catalogue check is `python3 tools/check_wildlife.py`.
+The first check validates the active brief, links, four times, reference integrity and folder boundaries. The second checks catalogue IDs and permissions. The third reports the editor, standard templates and project status. Use strict mode to require the game and matching templates. The clock test needs no project.
 
 Use Godot 4.7.2 stable to reproduce this build. Use GDScript, gl_compatibility and the committed single-threaded Web preset. For the official Godot 4.8 stable standard editor, if templates are missing and the environment allows downloads, run this once in the cloud environment setup. Prefer an existing package via `--archive /path/to/file.tpz` if available.
 
@@ -29,7 +30,7 @@ See [Godot export templates](https://docs.godotengine.org/en/stable/tutorials/ex
 godot --headless --path game --import
 godot --headless --path game --quit-after 120
 godot --headless --path game --fixed-fps 60 --script ../tests/test_walk.gd
-for check in frontier body brush litter sound breeze climate
+for check in animals frontier body brush litter sound breeze climate
 do
   godot --headless --path game --fixed-fps 60 --script "../tests/test_${check}.gd" || exit 1
 done
@@ -75,6 +76,17 @@ godot --path game --write-movie "$PWD/build/steps.avi" --fixed-fps 30 --script .
 ```
 
 The movie uses a fixed frame rate. Measure interactive frame times separately.
+
+## Animal checks
+
+The headless animal check uses a fixed population seed. It verifies ten distinct catalogue IDs and occupancy rates, mesh reuse, activity periods, branch anchors, reactions to nearby steps, locomotion, recovery and continuity across midnight. Keep encounter difficulty outside this check.
+
+Use a display for portraits. The test scene disables normal animal placement and positions each model for close inspection. It uses the same geometry, lighting and poses as the game. The optional silent movie shows feeding and alert animations.
+
+```sh
+godot --path game --audio-driver Dummy --resolution 960x540 --script ../tests/capture_animals.gd
+godot --path game --audio-driver Dummy --fixed-fps 20 --write-movie "$PWD/build/wildlife.avi" --script ../tests/capture_animals.gd -- --showcase
+```
 
 ## Completion report
 

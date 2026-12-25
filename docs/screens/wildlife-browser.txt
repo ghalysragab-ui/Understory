@@ -1,0 +1,17 @@
+browser 156.0.8078.79
+log log Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+log log OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+log log Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support.
+log log Route plan: 211.62 m
+log log Route plan: 677.33 m
+log log Route plan: 1434.01 m
+renderer ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL 4.5)
+start {"frames":36,"lock":false,"changes":[],"audio":[{"state":"running","now":26.470748299319727,"peak":0},{"state":"running","now":26.470748299319727,"peak":0}]}
+click {"frames":39,"lock":true,"changes":[true],"audio":[{"state":"running","now":28.72018140589569,"peak":0.013942617923021317},{"state":"running","now":28.72018140589569,"peak":0}]}
+look {"frames":54,"lock":true,"changes":[true],"audio":[{"state":"running","now":36.620770975056686,"peak":0.05385224521160126},{"state":"running","now":36.620770975056686,"peak":0}]}
+stride {"frames":65,"lock":true,"changes":[true],"audio":[{"state":"running","now":42.370612244897956,"peak":0.04100482910871506},{"state":"running","now":42.370612244897956,"peak":0}]}
+walk {"frames":72,"lock":true,"changes":[true],"audio":[{"state":"running","now":46.64018140589569,"peak":0.04188127815723419},{"state":"running","now":46.64018140589569,"peak":0}]}
+esc {"frames":76,"lock":false,"changes":[true,false],"audio":[{"state":"running","now":49.060861678004535,"peak":0.05437839776277542},{"state":"running","now":49.060861678004535,"peak":0}]}
+recapture {"frames":79,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":51.56281179138322,"peak":0.041351236402988434},{"state":"running","now":51.57151927437642,"peak":0}]}
+recover {"frames":83,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":53.8615873015873,"peak":0.0466679148375988},{"state":"running","now":53.8702947845805,"peak":0}]}
+console errors 0

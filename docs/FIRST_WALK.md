@@ -72,4 +72,8 @@ WASD move, mouse look, Shift brisk pace, C crouch, Space small grounded jump, R 
 
 Looking down reveals a plain black human body with hands, legs and moving feet. Plant the feet on the terrain and use each sole to move only the leaves under it. Preserve their size and let them settle back on the ground. Nearby soft plants bend under contact and spring back.
 
-The first walk contains no wildlife, animal calls, carried equipment, economy, missions, saves or menu. The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.
+## 6 · Add the first ten forest residents
+
+The [first wildlife group](WILDLIFE.md) is part of the walk. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
+
+The first walk contains no animal calls, carried equipment, economy, missions, saves or menu. The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.
