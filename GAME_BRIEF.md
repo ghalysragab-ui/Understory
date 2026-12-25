@@ -4,6 +4,8 @@
 
 ## Defensive wildlife, health and sporting artwork
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51801836785) of [Web build 56f61e9](https://github.com/ghalysragab-ui/Understory/commit/56f61e9a396b836f65104b80863a0e94fcb5327f) from [source f8f84b2](https://github.com/ghalysragab-ui/Understory/commit/f8f84b2d55a1977e5540350225ec2c6084f19009). All 11 files on the retrieved Pages branch matched the tested export. The cloud proxy returned HTTP 403 twice for the public site. Browser playback was verified locally only.
+
 [Longview](docs/screens/guard-longview.jpg) and [Nightjar](docs/screens/guard-nightjar.jpg) have new sporting rifle silhouettes. [Lowland](docs/screens/guard-lowland.jpg) is the new field shotgun design and [Copperwood](docs/screens/guard-copperwood.jpg) is a carved bow. The [trading desk](docs/screens/guard-shop.jpg), inventory and walking display share the new names. First-person art uses the existing camera-space relief system, a second support-hand pose and original wood and metal finishes. Saved equipment IDs, upgrades, prices and encounter rules for the gear stay intact.
 
 [Grauer’s gorillas](docs/screens/guard-family.jpg) live in family groups with young. The eastern DRC species joins this fictional forest as its 123rd resident species. The original research catalogue still contains 122. Its two calls are synthetic. The updated [illustrated guide](docs/landing-collection.pdf) shows all 381 collectible pieces.
