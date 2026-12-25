@@ -1,6 +1,6 @@
 # First Walk · The Ituri forest
 
-[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). GitHub [deployed](https://github.com/ghalysragab-ui/Understory/actions/runs/51719841217) Web revision [`74b6e8c`](https://github.com/ghalysragab-ui/Understory/commit/74b6e8ca3c1dcf19b61418327eee6ee4bcc6449f) from [`98ecab0`](https://github.com/ghalysragab-ui/Understory/commit/98ecab09594af0b56eed7c56c5e1ec5dcf786eff) on `codex/first-walk`. Only the Web export goes to `gh-pages`.
+[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). GitHub [deployed](https://github.com/ghalysragab-ui/Understory/actions/runs/51722201037) Web revision [`ea8d192`](https://github.com/ghalysragab-ui/Understory/commit/ea8d1925990415d348bb0625a50852fe075d391e) from [`49d550f`](https://github.com/ghalysragab-ui/Understory/commit/49d550f629d0ebc058f40eef75afc461f315a2df) on `codex/first-walk`. Only the Web export goes to `gh-pages`.
 
 ## Following a fleeing animal
 
@@ -27,6 +27,21 @@ The [fixed-route CPU check](docs/VERIFY.md#check-pursuit-and-pauses-during-a-spr
 | Mean active residents on the sprint | 23.0 | 31.7 |
 
 The largest pauses shortened in this test. Tracking more animals also increased ordinary wildlife work during a sprint. Browser frame rate and the feel of movement on a Mac still need review.
+
+### Rendered comparison and publication
+
+Both exported packages ran in native Godot Compatibility on the same Mesa llvmpipe software renderer at 960 × 540 on High. Each run used seed 61283, the same 16 camera positions at dusk, one warm-up lap and three measured laps. These samples move the camera in large jumps. The driver could not change VSync.
+
+| Web data | Median FPS | Median frame | 95th percentile frame | Median draws | Static / render memory on final lap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Previous | 1.98 | 505.89 ms | 893.31 ms | 743.0 | 373.81 / 45.54 MiB |
+| Current | 1.87 | 533.39 ms | 815.89 ms | 905.0 | 383.89 / 45.55 MiB |
+
+Software rendering remained well below the frame rate target. The controlled CPU tests above measure specific work that can interrupt movement. They cannot predict the GPU load in Safari on a Mac.
+
+The controller completed the 212 m and 730 m routes both ways during development. The final checks covered alarm persistence, navigation, escape behaviour, jumps, hunting, travelling groups, growth, appearance, voices, weather, wind and the developer calendar. A fresh source ZIP import and launch passed. Chromium 156 loaded the WebGL 2 export, captured the mouse, placed three adult chimpanzees and a youngster, advanced growth, flew, landed, walked, crouched, sprinted and toggled audio. The Web export and separately served single-file build logged zero console errors.
+
+GitHub confirmed the deployment above. The retrieved branch matched the tested HTML, PCK, scripts, audio worklets, WebAssembly and credits. Both requests to the public address returned HTTP 403 from the cloud network. Browser checks used a local HTTP copy. Next, review sustained chases near the riverbank on the target Mac and press **H** to check frame rate while moving.
 
 ## Hunting, growth and chimpanzee families
 
