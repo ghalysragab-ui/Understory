@@ -29,6 +29,7 @@ func run():
 	var field := Course.new()
 	root.add_child(field)
 	await physics_frame
+	var faster_than_walk := 0
 	var faster_than_sprint := 0
 	var tables := [
 		H.PACE, H.BURST, H.STRIDE, H.EXTENSION, H.ACCEL, H.TURN, H.ENDURANCE,
@@ -64,13 +65,18 @@ func run():
 			if a.state != Animal.FLEE:
 				break
 		check(absf(fastest - H.BURST[k]) < 0.002, "Incorrect escape speed " + id)
-		if k < H.WHITE_BELLY:
+		if k == H.PANGOLIN:
+			check(fastest * 1.04 < Walker.WALK, "Giant pangolin outpaces walk")
+		elif k < H.WHITE_BELLY:
 			check(fastest * 0.94 > Walker.WALK, "Walk overtakes smallest individual " + id)
 		check(H.RETURN_PACE[k] <= H.PACE[k] and H.PACE[k] < Walker.WALK, "Forage pace " + id)
+		if fastest > Walker.WALK:
+			faster_than_walk += 1
 		if fastest > Walker.SPRINT:
 			faster_than_sprint += 1
 		a.free()
 	check(faster_than_sprint >= 25, "Too few residents can outrun a sprint")
 	if not failures:
-		print("PASS 122 speed profiles, ", faster_than_sprint, " faster than sprint on a clear route")
+		print("PASS %d speed profiles, %d faster than walk, %d faster than sprint on a clear route"
+			% [H.IDS.size(), faster_than_walk, faster_than_sprint])
 	quit(1 if failures else 0)

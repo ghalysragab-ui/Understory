@@ -1,0 +1,10 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="168" height="96" viewBox="0 0 168 96" fill="#ffdc91">
+  <!-- A pair of unfurling fronds and a central spear. -->
+  <g id="frond">
+    <path d="M83 91 Q64 52 6 38 Q61 49 86 90Z"/>
+    <path d="M32 47 Q14 46 2 34 Q16 34 32 47 M43 52 Q26 43 22 28 Q38 36 43 52 M55 58 Q42 48 39 28 Q53 38 55 58 M66 66 Q53 51 56 35 Q68 50 66 66 M76 77 Q66 63 70 49 Q79 61 76 77"/>
+    <path d="M44 52 Q27 59 14 52 Q29 48 44 52 M56 59 Q40 69 25 63 Q34 58 56 59 M67 67 Q52 78 38 73 Q46 66 67 67 M78 80 Q62 87 52 82 Q61 76 78 80"/>
+  </g>
+  <use xlink:href="#frond" transform="translate(168 0) scale(-1 1)"/>
+  <path d="M84 54 Q66 37 84 1 Q102 37 84 54L84 18Z M84 57 L89 67 84 82 79 67Z"/>
+</svg>

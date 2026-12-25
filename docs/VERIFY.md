@@ -29,6 +29,8 @@ See [Godot export templates](https://docs.godotengine.org/en/stable/tutorials/ex
 ```sh
 godot --headless --path game --import
 godot --headless --path game --quit-after 120
+godot --headless --path game --fixed-fps 60 --script ../tests/test_start.gd
+godot --headless --path game --fixed-fps 60 --script ../tests/test_start.gd -- --keyboard
 godot --headless --path game --fixed-fps 60 --script ../tests/test_walk.gd
 for check in steps offtrail crossings animals appearance navigation life hunting speeds range trails expeditions roaming diet retreat parties herds voices inventory developer dev_panel environment_edits frontier body brush litter sound breeze climate
 do
@@ -59,11 +61,12 @@ Save the seed, transform, field of view, resolution, weather, quality and engine
 
 | Test | Acceptance |
 |---|---|
+| Start screen | New Game opens one map, Congo Jungle in Africa. Back and Esc return to the title. Verify WASD and I stay inactive, the clock holds at 18:15 and the minimap stays hidden until map selection. Use the mouse and repeat with Return. |
 | Landing at 06:15, 12:30, 18:15 and 22:00 | Same framing. Shadows change direction and length. The path stays visible at night. At sunset a warm left path and bright river marks on the right lead around a dark buttress. |
 | Walk away and return | Visible parallax, no backdrop tricks, crawling texture, detached shadow, obvious disappearing plant or flat rear of a root. |
 | Ford before, during and after rain | Current moves downstream at every time. Rings occur at contact. Drips and wet patches persist after the rain. |
 | Wind and canopy | A gust reaches the crown and undergrowth at different times. Root bases remain fixed. Touch a fern and wait for it to settle. |
-| Movement | Traverse the loop both ways, leave the trail and recover to the landing. No stuck keys after focus loss. No snag on soft plants, sinking through rocks or standing into a low branch. Ten seconds of steady walking on level ground covers 16.5 m within 2%. |
+| Movement | Traverse the loop both ways, leave the trail and recover to the landing. No stuck keys after focus loss. No snag on soft plants, sinking through rocks or standing into a low branch. Ten seconds of steady walking on level ground covers 23 m within 2%. |
 | Clock | Hold sunset for an entire walk. Change time during a blend, cross midnight, then pause. Confirm rain and water motion continue. |
 | Browser | In a WebGL 2 browser verify loading, click capture, mouse movement, click-enabled sound, Esc release and recapture. Record browser, resolution, device or software renderer and any console errors. |
 | Performance | After warm-up, walk the same loop three times. Record median FPS, 95th percentile frame time, draw calls and memory trend. Aim for 60 FPS, with 30 on Low as a fallback. Give actual measurements. Never infer Mac performance from a cloud renderer. |
@@ -83,6 +86,7 @@ Check the minimap marker against movement and rotation. Use N to hide and restor
 For repeatable views and an audio/video sample, run from the repository root with a display.
 
 ```sh
+godot --path game --audio-driver Dummy --resolution 1280x720 --fixed-fps 30 --script ../tests/test_start.gd -- --capture
 godot --path game --audio-driver Dummy --resolution 1152x648 --fixed-fps 30 --script ../tests/capture_world.gd
 godot --path game --audio-driver Dummy --fixed-fps 60 --script ../tests/capture_hunter.gd
 godot --path game --audio-driver Dummy --resolution 1024x576 --fixed-fps 30 --script ../tests/capture_third.gd
@@ -104,7 +108,7 @@ The steps test includes low and tall ledges, a crouched approach, a ceiling, a t
 
 The developer test spawns all 122 species, fills the 24 available places, flies away and returns, then checks cleanup and landing near a trunk. The panel test drives inventory input and checks the 25 wildlife pages, group placement and return trips to landmarks. The environment test covers calendar edits, temperature, mist and evaporation.
 
-In the browser click for mouse look. Open I, click Enable developer mode, select a different month, drag the sliders and choose Chimpanzee on page 8. Click Family and verify that the count includes one youngster. Press Grow young +25% and check that maturity reaches 45%. Look for the troop when you return to the forest. Use F, Space, C and Shift to fly and land. Check that disabling tools clears placed animals, restores the normal temperature and leaves ordinary movement working. Press T to resume a held clock.
+In the browser select New Game, then Congo Jungle for sound and mouse look. Open I, click Enable developer mode, select a different month, drag the sliders and choose Chimpanzee on page 8. Click Family and verify that the count includes one youngster. Press Grow young +25% and check that maturity reaches 45%. Look for the troop when you return to the forest. Use F, Space, C and Shift to fly and land. Check that disabling tools clears placed animals, restores the normal temperature and leaves ordinary movement working. Press T to resume a held clock.
 
 ## Animal checks
 

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
+  <!-- Geographic locator. Equator y=92, Greenwich x=57, two units per degree. -->
+  <g fill="none" stroke="#80dfc7" stroke-width="1">
+    <circle cx="90" cy="90" r="84" opacity=".5"/>
+    <g opacity=".21">
+      <ellipse cx="90" cy="90" rx="46" ry="84"/>
+      <ellipse cx="90" cy="90" rx="75" ry="84"/>
+      <path d="M18 49H162 M6 92H174 M18 132H162 M90 6V174"/>
+    </g>
+    <path d="M90 0V12 M90 168V180 M0 90H12 M168 90H180"/>
+  </g>
+  <g fill="#5b9981" stroke="#a4dbc0" stroke-width="1.6" stroke-linejoin="round">
+    <path d="M22 62 24 55 23 52 29 44 37 37 38 32 46 28 48 20 54 22 62 19 75 18 79 22 77 25 82 27 83 30 95 33 98 28 104 28 107 31 115 31 120 29 126 31 125 35 121 33 128 45 132 47 135 53 143 63 144 69 149 68 159 68 155 76 148 82 143 87 140 96 137 103 138 114 136 122 128 127 128 131 121 136 121 143 111 155 97 161 93 154 89 148 86 134 81 128 84 116 82 106 75 99 74 88 69 85 65 81 56 82 48 82 42 84 35 81 26 72Z"/>
+    <path d="M156 117 158 122 153 139 147 143 145 139 146 134 149 131 149 124 154 122Z"/>
+  </g>
+  <g stroke="#ffdb83">
+    <circle cx="113" cy="88" r="11" fill="none" stroke-width="2"/>
+    <circle cx="113" cy="88" r="6" fill="#ffde7e" stroke="#15323b" stroke-width="2"/>
+  </g>
+</svg>

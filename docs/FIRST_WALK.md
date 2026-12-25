@@ -6,7 +6,7 @@ Make the forest worth exploring before adding anything else. Build in game/ with
 
 ![River concept](art/River.png)
 
-Place the first-person camera on a low timber landing. Give control immediately. Move the pictured lantern onto a fixed post at the left edge. Replace the duiker's focal point with a patch of amber-lit bark, ochre earth and curled leaves. Keep the warm trail on the left, a split indigo buttress near centre, and flowing teal water on the right. Frame a sliver of coral sky beyond the bend. Keep dark space between light sources.
+Place the first-person camera on a low timber landing. Show the UNDERSTORY title over the landing. New Game opens a map picker with just Congo Jungle in Africa. Keep the clock, player and wildlife still until the player chooses that map, then give control immediately. Move the pictured lantern onto a fixed post at the left edge. Replace the duiker's focal point with a patch of amber-lit bark, ochre earth and curled leaves. Keep the warm trail on the left, a split indigo buttress near centre, and flowing teal water on the right. Frame a sliver of coral sky beyond the bend. Keep dark space between light sources.
 
 Author the view by hand. Use three-dimensional branching forms, bold curved leaves, two or three bands of colour, a few sharp navy edges and short painted marks that follow the surface. Keep bark strokes anchored when turning. Use cool receding crowns for distance and broad foreground leaves for parallax. No billboard forest, background PNGs, crawling screen-space dots, excessive bloom or noisy photo textures.
 
@@ -16,7 +16,7 @@ Author the view by hand. Use three-dimensional branching forms, bold curved leav
 
 ![Habitats in reading order, shaded mbau stand, mixed forest, storm gap and river](art/Habitats.png)
 
-Build a winding 180–220 m route. A 198 m route takes two minutes at 1.65 m/s on level ground. Keep lateral space to explore. Place landmarks in this core independently of the archived map coordinates.
+Build a winding 180–220 m route. The 212 m route takes about 92 seconds at 2.30 m/s on level ground. Keep lateral space to explore. Place landmarks in this core independently of the archived map coordinates.
 
 | Segment | What the player notices | Detail at their feet |
 |---|---|---|
@@ -68,7 +68,7 @@ Use the calendar to set seasonal tendencies and the movement of weather across t
 
 ## 5 · Controls and limits
 
-WASD move, mouse look, hold Shift to sprint, C crouch, Space small grounded jump, R recover to landing. Eye heights 1.65 m and 1.05 m. Speeds 1.65, 6.30 and 0.75 m/s for walk, sprint and crouch. Normalise diagonals and check head clearance. Add a slight vertical dip on foot contact. B toggles it off or on. Keep the horizon level. First click captures the pointer and enables sound, Esc releases, click resumes. Clear input on focus loss. Use browser-safe keys H for optional statistics, G for wind intensity, Q for quality and M for mute. Show a compact north-up map with a heading marker, date and time in the upper right. N toggles it. Keep statistics hidden by default.
+WASD move, mouse look, hold Shift to sprint, C crouch, Space small grounded jump, R recover to landing. Eye heights 1.65 m and 1.05 m. Speeds 2.30, 6.30 and 0.75 m/s for walk, sprint and crouch. Normalise diagonals and check head clearance. Add a slight vertical dip on foot contact. B toggles it off or on. Keep the horizon level. First click captures the pointer and enables sound, Esc releases, click resumes. Clear input on focus loss. Use browser-safe keys H for optional statistics, G for wind intensity, Q for quality and M for mute. Show a compact north-up map with a heading marker, date and time in the upper right. N toggles it. Keep statistics hidden by default.
 
 Looking down reveals a hunter in field clothes with a wristwatch, moving hands, trouser legs and boots. Plant the feet on the terrain and use each sole to move only the leaves under it. Preserve their size and let them settle back on the ground. Nearby soft plants bend under contact and spring back.
 

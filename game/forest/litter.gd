@@ -2,6 +2,7 @@ extends Node3D
 ## Evergreen litter falls in drifts under the mbau. At the edge of the river,
 ## twigs and leaves are caught in a thin strand along the high-water mark.
 const Brush := preload("res://forest/brush.gd")
+const Walker := preload("res://walker.gd")
 const COPPER := ["7d4642", "71393b", "985041", "ab5636", "663542", "4e3443", "dd7833"]
 const HUMUS := ["593342", "4f3553", "66383c", "452c3e", "794141", "794023", "34283c"]
 const CELL := 10
@@ -149,7 +150,7 @@ func footfall(at: Vector3, direction: Vector3, facing := Vector3.ZERO, wetness :
 
 func _scuff(id: int, forward: Vector2, offset: Vector2, speed: float, wetness: float) -> bool:
 	var side := forward.orthogonal()
-	var impulse := clampf(speed / 1.65, 0.56, 1.25) * (1.0 - 0.58 * wetness)
+	var impulse := clampf(speed / Walker.WALK, 0.56, 1.25) * (1.0 - 0.58 * wetness)
 	var lateral := signf(side.dot(offset)) * _rand(0.04, 0.113) * impulse
 	var reach := _rand(0.076, 0.215) * impulse
 	var target := _centers[id] + side * lateral + forward * reach

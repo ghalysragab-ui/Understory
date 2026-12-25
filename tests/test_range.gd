@@ -226,7 +226,7 @@ func check_scuff():
 			if foot.distance_to(player.position) > 30.:
 				continue
 			check(litter.density_at(pos) > 0., "Missing food signal in remote litter")
-			litter.footfall(foot, Vector3.FORWARD * 1.65)
+			litter.footfall(foot, Vector3.FORWARD * player.WALK)
 			if not patch._airborne.is_empty():
 				litter.advance(0.7)
 				check(patch._airborne.is_empty(), "Remote leaf never settled")

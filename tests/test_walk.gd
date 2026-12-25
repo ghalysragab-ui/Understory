@@ -127,8 +127,8 @@ func test_controller() -> void:
 	check(player.is_on_floor(), "Ground contact")
 	check(is_equal_approx(player.camera.position.y, 1.65), "Standing eye height")
 	for trial in [
-		["Walk", {KEY_W: true}, 10, 1.65],
-		["Diagonal", {KEY_W: true, KEY_A: true}, 1, 1.65],
+		["Walk", {KEY_W: true}, 10, 2.30],
+		["Diagonal", {KEY_W: true, KEY_A: true}, 1, 2.30],
 		["Sprint", {KEY_D: true, KEY_SHIFT: true}, 1, 6.3],
 		["Crouch", {KEY_W: true, KEY_C: true}, 1, 0.75],
 	]:

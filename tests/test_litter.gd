@@ -1,5 +1,7 @@
 extends SceneTree
 ## godot --headless --path game --script ../tests/test_litter.gd
+const Walker := preload("res://walker.gd")
+const Body := preload("res://player_body.gd")
 
 var errors := 0
 
@@ -53,11 +55,11 @@ func exercise(litter, path: PackedVector2Array, label: String) -> void:
 		var distance := 0.0
 		while distance < start.distance_to(path[i]):
 			var foot: Vector3 = litter._on_ground(start + dir * distance, 0.0)
-			distance += 0.73
+			distance += Body.WALK_STEP
 			if foot.y <= 0 or (label == "Outer" and maxf(absf(foot.x), absf(foot.z)) <= 60):
 				continue
 			steps += 1
-			litter.footfall(foot, forward * 1.65)
+			litter.footfall(foot, forward * Walker.WALK)
 			if litter._airborne.is_empty():
 				continue
 			contacts += 1

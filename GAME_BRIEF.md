@@ -2,6 +2,16 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Start screen and walking pace
+
+The [title screen](docs/screens/start-title.jpg) opens over the 3D river landing. Select **New Game** and choose [**Congo Jungle** in **Africa**](docs/screens/start-map.jpg), the only map. The marker locates Ituri in northeastern DR Congo. Return or Space activates the focused button. Back and Esc return to the title from map selection. The player, clock and wildlife wait for confirmation. The same landing becomes playable at 18:15 on 1 January, Year 1. R returns to the landing during play.
+
+The walker covers **23 m in ten seconds** at 2.30 m/s, up from 1.65 m/s. The stride now gives about 2.8 footfalls per second and leaf movement uses the new walking speed as its reference. Crouching stays at 0.75 m/s and sprinting at 6.30 m/s. In the [speed test](tests/test_speeds.gd), 99 of 122 standard adult profiles can outpace a walk on clear ground.
+
+Godot 4.7.2 passed [mouse and keyboard entry](tests/test_start.gd), including the single map, return to title, clock hold, sound activation, walking, inventory and recovery. The two menu captures use the 1280 × 720 Compatibility renderer. The controller walked the short loop in 92.30 s forward and 92.35 s back. The 730 m loop took 317.37 s forward and 317.43 s back. Tests covered stepping, root crossings, hearing, sound, planted feet, brush and 20,739 loose leaves. Adjusting the step impulse fixed excess leaf lift at the higher speed.
+
+The strict Web export verified 5,164 joints. The unpacked source booted, and all three packages include the font license and audio credits. In Chromium 156 at 960 × 540 the local export accepted New Game, Back, Return, Esc and the map click. Audio was silent in the menu, then audible on arrival. Mouse capture, inventory, walking, sprinting, release and recapture worked with zero browser console errors. At 1152 × 720 pressing Return twice also entered the forest with sound and mouse capture. The cloud renderer uses Mesa llvmpipe and cannot establish Mac performance.
+
 ## Wildlife behaviour
 
 GitHub [confirmed the Pages deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51740454812) of [Web build 3b7e349](https://github.com/ghalysragab-ui/Understory/commit/3b7e349d0d169e63baaa9ade15c9afd397c68d28) from [source 059eb5d](https://github.com/ghalysragab-ui/Understory/commit/059eb5d341fe17831b72c65f51066ead193ca34f) on `codex/first-walk`. Every Web archive entry matched the retrieved `gh-pages` branch byte for byte. Two direct requests to the live URL returned HTTP 403 from this cloud environment. The Chromium test used the local export.
@@ -138,7 +148,7 @@ Turn around at the landing, walk south to the end of the deck and take the west 
 The game adds nine ponds and nine glades. Moving between riverbank forest, palms, fig groves, copper-tipped crowns, mbau, grass and ridge woodland changes the mix of trees, shrubs, ferns and grasses. The paths and terrain stay fixed. Each fresh game chooses new wildlife sites and rolls their occupancy. **R** returns you to the landing in the same game.
 
 - The [previous ten mammals](docs/screens/third-wildlife.jpg) remain in the forest. See the [species guide](docs/WILDLIFE.md), [escape speeds and evidence](docs/speeds.md) and [food preferences](docs/diets.md). Speeds are estimates. Eight new species await confirmation in this part of the DRC. The twenty new audio cues are edits of CC0 stand-ins.
-- **Shift** sprints at 6.30 m/s. **C** crouches at 0.75 m/s. Walking is 1.65 m/s. Short bursts let 26 species outpace a sprint at standard size on clear ground. Weather and surface affect the reach of footsteps. Look down to see your [field clothes, boots and working watch](docs/screens/hunter.jpg).
+- **Shift** sprints at 6.30 m/s. **C** crouches at 0.75 m/s. Walking is 2.30 m/s. Short bursts let 52 of 122 species outpace a sprint at standard size on clear ground. Weather and surface affect the reach of footsteps. Look down to see your [field clothes, boots and working watch](docs/screens/hunter.jpg).
 - Starting wildlife ranges vary from 29 to 58 m. Encounters extend beyond those starting ranges. Ground positions, hunger, alarm and recent meals are remembered for the same day.
 - Outer terrain, collisions, branches, understory and loose leaves load in 24 m squares. A separate unload boundary reduces repeated work while turning. The first 12 m around the landing are clear of wildlife on arrival.
 
@@ -247,7 +257,8 @@ Open `game/project.godot` with Godot 4.7.2 stable and press F5. On the command l
 
 | Controls | Effect |
 |---|---|
-| Click, mouse, Esc | Enable sound and mouse look, turn, release the pointer. Click again to resume. |
+| New Game, Congo Jungle | Choose the sole map in Africa. Back or Esc returns to the title from map selection. |
+| Mouse, Esc | Selecting the map enables sound and mouse look. Press Esc to release the pointer and click to resume. |
 | WASD, Shift, C, Space | Walk, sprint, crouch, jump. R returns to the landing. |
 | I | Open or close the inventory. Drag the map or use arrows and Enter. |
 | Enable developer mode or F2 in the inventory | Open tools for flight, time, temperature, month and animals. Use Tab, arrows and Enter or the mouse. |
@@ -263,12 +274,12 @@ The [daylight cycle](docs/screens/daylight.jpg) runs from 18:15 on 1 January, Ye
 
 ## Where to walk
 
-The 120 × 120 m core, ridge loop and 400 m forest all sit inside the larger landscape. The map extends 1 km from the centre in each direction. Slopes, trees and rocks affect which routes can be walked.
+The 120 × 120 m core, ridge loop and 400 m forest all sit inside the larger landscape. The current map extends 3 km from the centre in each direction. Slopes, trees and rocks affect which routes can be walked.
 
 Start on the [timber landing](docs/screens/arrival.jpg). Walk under the arch and follow copper leaves into Mbau Hall.
 
 - **River loop** · Keep right for a 212 m walk through mixed forest and the windthrow gap. Look for the lantern on the return across the ford.
-- **Flooded grove and ridge** · Turn left by the pink ginger. Walk past two root islands, the cascade, the upstream ford, the ridge and finally umbrella trees before the southern ford. The extension is 677 m in plan. The full walk from the landing takes about 7 minutes 22 seconds at normal pace.
+- **Flooded grove and ridge** · Turn left by the pink ginger. Walk past two root islands, the cascade, the upstream ford, the ridge and finally umbrella trees before the southern ford. The extension is 677 m in plan. The full walk from the landing takes about 5 minutes 17 seconds at 2.30 m/s.
 - **Mineral clearing circuit** · Follow the western branch at the flooded grove. The new 1.45 km trail joins the grove at two points. From the northern fork it runs through a muddy mineral clearing, over a granite summit, through a dense broadleaf tunnel, down a vine-hung ravine and into a raffia swamp. Look for two more river crossings along the way.
 
 ![Clearing, outcrop, broadleaf tunnel, ravine, raffia swamp and a step in Mbau Hall](docs/screens/forest.jpg)
@@ -290,7 +301,7 @@ The [checks](docs/VERIFY.md) cover brief integrity, Godot import, 120-frame head
 | Short loop | Forward 212.24 m in 128.58 s and reverse 212.25 m in 128.57 s of simulation. All 30 and 31 water contacts produced rings. The 37.12 m split-root detour covered all six surfaces. |
 | Flooded grove and ridge | Forward 729.80 m in 442.15 s and reverse 729.94 m in 442.28 s. All 55 and 57 water contacts produced rings. Both walks returned to the landing. |
 | Outermost trail | The 1,434.01 m plan measured 1,448.00 m and 1,447.88 m with controller physics, streaming ground and collision at brisk pace. The walker reached both fords and a high point of 16.39 m in both directions. |
-| Controller and body | 16.500 m in ten seconds on level ground. Foot placement, visible feet and hands, six gaits, stopping, jump, head clearance, focus loss, return, camera motion and B passed. |
+| Controller and body | 16.500 m in ten seconds on level ground at the original walking speed. Foot placement, visible feet and hands, six gaits, stopping, jump, head clearance, focus loss, return, camera motion and B passed. |
 | Foliage | Checked 19,759 loose leaves, contact under the sole, lift, shape retention and settlement. Of 260, 789 and 1,902 sampled land strides, 118, 284 and 642 moved leaves respectively. Nine plant forms passed bend and recovery checks. |
 | Audio | In comparable four-second stationary captures of the stereo master at the landing, RMS fell from −28.8 to −39.8 dBFS. Voice routing, brush cooldown and step length passed. A fixed 30 FPS, 18.7 s Godot recording captured 22 distinct loose leaves and five rooted plants responding to the walk. |
 | [Browser evidence](docs/screens/browser.txt) | Chromium 156, WebGL 2, 960 × 540, ANGLE Mesa llvmpipe. Multi-file export and single HTML both loaded over local HTTP. Click capture, looking down, walking, Esc, recapture and audio passed with zero console errors on both. The multi-file run also checked map visibility, month advance, controls and mute. |

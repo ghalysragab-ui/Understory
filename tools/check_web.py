@@ -127,7 +127,8 @@ def continuous_audio(launcher):
 
 
 def recording_credits():
-    paths = [GAME / "CREDITS.md", ROOT / "docs/bird-audio.md", ROOT / "docs/mammal-audio.md"]
+    paths = [GAME / "CREDITS.md", ROOT / "docs/bird-audio.md", ROOT / "docs/mammal-audio.md",
+             GAME / "ui/OFL.txt"]
     return "\n\n".join(p.read_text(encoding="utf-8") for p in paths)
 
 
@@ -171,7 +172,7 @@ def export_web(editor):
         continuous_audio(stage / "index.js")
         (stage / "index.credits.txt").write_text(recording_credits(), encoding="utf-8")
         page = stage / "index.html"
-        credits = '<link rel="license" href="index.credits.txt" title="Recording credits">'
+        credits = '<link rel="license" href="index.credits.txt" title="Game credits and licenses">'
         page.write_text(page.read_text(encoding="utf-8").replace(
             "</head>", credits + "\n\t</head>"), encoding="utf-8")
         shutil.copytree(stage, WEB, dirs_exist_ok=True)

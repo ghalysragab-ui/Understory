@@ -4,6 +4,7 @@ extends Node3D
 const Meshes := preload("res://player_mesh.gd")
 const ANKLE := Vector3(0, 0.084, 0.059)
 const STANCE := 0.123
+const WALK_STEP := 0.82  # About 2.8 footfalls per second at 2.30 m/s.
 var joints := PackedVector3Array()
 var foot_forward := Vector3.FORWARD
 var _torso: MeshInstance3D
@@ -115,7 +116,7 @@ func advance(delta: float, travel: Vector3, grounded: bool, crouch: float, brisk
 	else:
 		var dir := travel.normalized()
 		var lateral := dir.dot(get_parent().global_basis.x)
-		var stride := lerpf(1.39 if brisk else 0.69, 0.43, crouch)
+		var stride := lerpf(1.39 if brisk else WALK_STEP, 0.43, crouch)
 		# At speed a shorter ground-contact time puts the heel down under
 		# the body, then lifts the trailing foot before the next impact.
 		var stance := 0.56 if brisk else 1.0

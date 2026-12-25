@@ -66,7 +66,7 @@ func run() -> void:
 		player.keys = keys
 		var sprint: bool = keys.has(KEY_SHIFT) and not keys.has(KEY_C)
 		var expected_gain := 0.22 if keys.has(KEY_C) else (2.25 if sprint else 1.0)
-		var speed := 0.75 if keys.has(KEY_C) else (6.3 if sprint else 1.65)
+		var speed := 0.75 if keys.has(KEY_C) else (6.3 if sprint else 2.30)
 		var airborne := false
 		var start := steps
 		planted = -1
@@ -89,6 +89,8 @@ func run() -> void:
 				check(player.body.joints[planted] == anchor, "Planted foot slid")
 			high = maxf(high, player.body.joints[1 - planted].y)
 		check(steps - start >= 3 and steps - start <= 10, "Step cadence")
+		if not sprint and not keys.has(KEY_C):
+			check(steps - start in [5, 6], "Walk cadence over two seconds")
 		check(airborne == sprint, "Only running has a flight phase")
 		check(high > 0.05 and high < (0.36 if sprint else 0.18), "Swinging foot lifted")
 		player.clear_keys()

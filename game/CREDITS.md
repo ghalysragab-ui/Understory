@@ -1,6 +1,6 @@
 # UNDERSTORY · First Walk
 
-Open project.godot with Godot 4.7.2 stable and press F5. Click for mouse look and sound. Use WASD, Shift to sprint, C to crouch, Space to jump and R to return. Esc releases the pointer. I opens or closes the inventory. Move the trail map by dragging or with the arrow keys and Enter. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep and M for mute.
+Open project.godot with Godot 4.7.2 stable and press F5. Select New Game, then Congo Jungle in Africa to start with mouse look and sound. Use WASD, Shift to sprint, C to crouch, Space to jump and R to return. Esc releases the pointer. I opens or closes the inventory. Move the trail map by dragging or with the arrow keys and Enter. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep and M for mute.
 
 With inventory open, click Enable developer mode or use F2. Adjust the month, hour and temperature or choose any of 122 species. Select Places, then Travel to visit a named part of the forest. Six species marked Preview are available only by explicit placement. For aquatic species, stand near water. The Family or Young button includes a youngster. Grow +25% advances the animals you placed by 25% of their growth span. Close with I. Use F to fly or land, WASD to move, Shift for speed, Space to rise and C to descend. Disabling developer mode lands you and clears the animals you spawned.
 
@@ -11,6 +11,10 @@ The expanded walk adds original models inspired by raffia palm (*Raphia laurenti
 The 6 km × 6 km landscape adds oil palms, strangler figs, copper-coloured new growth, umbrella crowns, coffee, blue-fruited Pollia, strap ferns, Ensete, plume grass and flowering water lilies. The layout of the forest and the ponds is fictional.
 
 The ink mask was built with the repository's tools/brush.py using Pillow. The source includes the finished mask and sounds. No network service or Python installation is needed to play.
+
+## Start screen
+
+The fern and Africa locator were drawn for UNDERSTORY. [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) is copyright 2020 The Cinzel Project Authors, licensed under the [SIL Open Font License 1.1](ui/OFL.txt).
 
 ## Sound recordings
 

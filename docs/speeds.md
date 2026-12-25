@@ -2,7 +2,9 @@
 
 A [pursuing hunter](hunting.md) moves slowly while stalking, then accelerates towards 97% of the species’ escape speed for a short, limited chase.
 
-The [player](../game/walker.gd) crouch-walks at **0.75 m/s**, walks at **1.65 m/s** and sprints at **6.30 m/s**. All 40 residents can outpace a walk in a clear burst. Twenty-six at nominal size can outpace a sprint. A mouse can still evade a faster runner by disappearing into nearby plants.
+The [player](../game/walker.gd) crouch-walks at **0.75 m/s**, walks at **2.30 m/s** and sprints at **6.30 m/s**. On level ground a walk covers 23 m in ten seconds, with about 2.8 [footfalls](../game/player_body.gd) per second.
+
+On a clear course, 99 of the 122 standard adult profiles can outpace a walk in a short burst and 52 can outpace a sprint. Of the 40 species in the table below, only the giant pangolin moves more slowly than a walking player, even at its largest adult size. A mouse can still evade a faster runner by disappearing into nearby plants.
 
 ## How to read the table
 
@@ -68,7 +70,7 @@ The [PanTHERIA range extrema][mass] span the study point near Epulu (1.40° N, 2
 
 ## Reproduce the movement check
 
-Run `godot --headless --path game --script ../tests/test_speeds.gd` from the repository root. It measures distance each tick on a clear course, checks acceleration and compares observed peaks to the profiles. The retreat, crossings and animals tests separately exercise obstacles, escape decisions, perching and recovery. None measures encounter difficulty.
+Run `godot --headless --path game --script ../tests/test_speeds.gd` from the repository root. It measures distance each tick on a clear course, checks acceleration and compares each peak speed with the species profile and the player’s walk and sprint. The retreat, crossings and animals tests separately exercise obstacles, escape decisions, perching and recovery. None measures encounter difficulty.
 
 [data]: https://github.com/vincentarelbundock/Rdatasets/blob/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv/quantreg/Mammals.csv
 [notes]: https://github.com/vincentarelbundock/Rdatasets/blob/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/doc/quantreg/rst/Mammals.rst

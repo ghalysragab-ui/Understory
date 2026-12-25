@@ -3,7 +3,7 @@
 
 **[Play UNDERSTORY in your browser](https://ghalysragab-ui.github.io/Understory/)**
 
-Begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and follow the copper leaves to Mbau Hall. Keep right for the 212 m walk, or turn left at the ginger flowers for the flooded grove. The 1.45 km circuit takes you through a mineral clearing, granite summit, broadleaf thicket, ravine and raffia swamp.
+Choose **New Game** and select **Congo Jungle** in **Africa**. You can also press Return twice. You begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and follow the copper leaves to Mbau Hall. Keep right for the 212 m walk, or turn left at the ginger flowers for the flooded grove. The 1.45 km circuit takes you through a mineral clearing, granite summit, broadleaf thicket, ravine and raffia swamp.
 
 The walk now covers **6 km × 6 km**, with [twelve landmarks and about 69 km of expedition trails](docs/expansion.md). To find the nearest pond, turn around on the landing. At the south end, take the west fork towards the palms. Press **I** for a map of the whole forest.
 
@@ -44,7 +44,7 @@ godot --headless --path game --import
 godot --path game
 ```
 
-Click for sound and mouse look, then follow the trail with WASD. Hold Shift to sprint or C to sneak, Space jumps and R returns to the landing. Look down to see your [field gear and wristwatch](docs/screens/hunter.jpg). Brush past a fern or step into the litter to see the leaves move. I opens your inventory. Drag the trail map or use the arrow keys and Enter to move it. N hides the minimap, B toggles the camera dip and Y advances to the next month. See [the handoff](GAME_BRIEF.md) for all controls, measured performance and Web packaging.
+Selecting the map enables sound and mouse look. Follow the trail with WASD at 2.30 m/s. Hold Shift to sprint or C to sneak, Space jumps and R returns to the landing. Look down to see your [field gear and wristwatch](docs/screens/hunter.jpg). Brush past a fern or step into the litter to see the leaves move. I opens your inventory. Drag the trail map or use the arrow keys and Enter to move it. N hides the minimap, B toggles the camera dip and Y advances to the next month. See [the handoff](GAME_BRIEF.md) for all controls, measured performance and Web packaging.
 
 Low roots and rocks are automatic steps. Approach taller ones upright and use Space before the edge. Follow the taper away from a trunk to find a lower crossing.
 
