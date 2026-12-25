@@ -306,7 +306,7 @@ func _settle(site: Site, day: int):
 			animal.queue_free()
 			continue
 		if returning:
-			animal.mind.restore(saved, animal)
+			animal.mind.restore(saved, animal, _seconds - saved.departed)
 			if saved.has("alarm"):
 				animal.restore_alarm(saved.alarm, _seconds - saved.departed)
 		site.residents.append(animal)

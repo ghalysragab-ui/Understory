@@ -4,6 +4,26 @@ A buffalo with its head down may be drinking. A deer looking up at a fleeing nei
 
 [The expanded walk](expansion.md) has 116 species eligible for natural encounters. Six more can be placed through **I → Enable developer mode**. All 122 have separate adult and juvenile geometry. See the [mammal studies](mammals-new.md), [river and canopy studies](river-new.md) and [original residents](WILDLIFE.md).
 
+## Watching a family reunite
+
+![Two adult chimpanzees turn back when a youngster falls behind](screens/reunion.webp)
+
+The guide on the left waits and turns around. The other adult doubles back. The youngster closes the gap to the guide from 6.0 to 3.1 metres in 3.8 seconds. [The capture](../tests/capture_reunion.gd) stages the starting positions on a forest path and uses a fixed observer camera. All three animals use their normal decision and movement code. The last frame holds briefly before the clip repeats.
+
+To watch without disturbing a family, use **I → Enable developer mode → Flight → page 8 → Chimpanzee → Family**. Close the panel with **I**. Press **F** over a safe part of the trail to land. Try standing still, then walking toward the group. The timing and outcome depend on the terrain, the individuals and what they have already detected.
+
+## Listening before running
+
+An animal can break off a bite, raise its head and turn toward one faint footstep. The first listener keeps its current route. A second step from a similar direction, a sound confirmed by sight or a closing approach can turn hesitation into an alarm. A sprint within sight or a close disturbance can prompt an immediate escape. A distant visitor standing still can lose the animal’s attention. Wind transports scent. Several samples of the same faint scent alone cannot imitate approaching footsteps.
+
+A small animal typically makes a shorter check than a chimpanzee or elephant. Juveniles react to a smaller approach than adults. Individual temperament affects these thresholds. A fleeing animal can check for a pursuing predator it has seen. Once a trunk hides the pursuer, it continues to evade the last known danger. See [awareness](../game/fauna/awareness.gd) and [the controlled tests](../tests/test_awareness.gd).
+
+## Finding food again
+
+An exploring animal gives less weight to ground it walked over in the last 24 seconds. A real feeding target, a straggler or danger can outweigh that preference. After finishing a meal it remembers the feeding patch at its mouth. The last four feeding spots have separate recovery times. Tender shoots take 53 seconds and a fallen fig 104 seconds. After that time a hungry animal may return to the area even outside its normal search radius. It still has to find food when it arrives. A competitor can get there first. The clock for these memories accounts for time spent away from the active area.
+
+When the species’ active period ends, a ground animal can take a short route to a leafy resting place. Cover must be high enough for that animal and the party must be together. A nearby alarm still interrupts the rest.
+
 ## What changes an animal's mind
 
 - **Immediate danger** interrupts ordinary activity. Animals check what they can see before picking a threat. An animal rushing directly at them can outrank a closer animal walking past. A fleeing neighbour outside the party can draw a glance and interrupt a meal. The observer still needs its own evidence to flee.

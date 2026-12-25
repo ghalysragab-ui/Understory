@@ -67,6 +67,12 @@ var spacing: float
 var trail := PackedVector3Array()
 var members: Array
 var heading := Vector3.FORWARD
+var _next_check := -1.
+var _lost_at := Vector3.INF
+var _last_sighting := -100.
+var _escort: Node3D
+var _escort_goal := Vector3.INF
+var _look_again := -1.
 
 
 static func count(kind: int, rng: RandomNumberGenerator, _requested := false) -> int:
@@ -130,6 +136,12 @@ func start(animals: Array, knowledge: Council = null):
 # state and timers, and transfer the lead before the next decision.
 func lose(victim):
 	members.erase(victim)
+	# A new guide has its own clock and must establish contact again.
+	if victim.rank_in_party == 0 or victim.young or victim == _escort:
+		_next_check = -1.
+		_look_again = -1.
+		_lost_at = Vector3.INF
+		_escort = null
 	victim.leader = null
 	victim.party = null
 	victim.group = []
@@ -149,6 +161,8 @@ func lose(victim):
 # Remember the bend around a buttress rather than cutting a straight
 # line through the trunk. Sample by distance, independent of frame rate.
 func record(at: Vector3):
+	if members[0]._age >= _next_check:
+		_check_family()
 	var step := at - trail[-1]
 	if step.length_squared() < pow(maxf(0.38, 0.4 * spacing), 2):
 		return
@@ -156,6 +170,84 @@ func record(at: Vector3):
 	trail.append(at)
 	if trail.size() > 22:
 		trail.remove_at(0)
+
+
+# One youngster can be present at the tail of a party. When it drops
+# behind, the guide checks back and one free adult can double back. Use a
+# sampled sighting and a short search, so cover can break visual contact.
+func _check_family():
+	var guide = members[0]
+	_next_check = guide._age + .56
+	var child = members[-1]
+	if not child.young or guide.swimmer:
+		_escort = null
+		_lost_at = Vector3.INF
+		return
+	var radius := spacing * lerpf(1.48, 2.18, child.maturity)
+	if child.branches:
+		radius *= 1.48
+	var d: float = guide.position.distance_squared_to(child.position)
+	if d <= radius * radius:
+		_escort = null
+		_lost_at = Vector3.INF
+		return
+	var clear: bool = (
+		d <= H.WARN_RANGE[guide.kind] * H.WARN_RANGE[guide.kind]
+		and not guide._occluded(guide._ear(), child._ear())
+	)
+	if clear:
+		_lost_at = child.position
+		_last_sighting = guide._age
+	elif guide._age - _last_sighting > 3.6:
+		_lost_at = Vector3.INF
+	if (
+		clear and guide._age >= _look_again and guide.state == guide.REST
+		and guide.mind.inspection <= 0. and guide.mind.hunt.duration <= 0.
+		and guide.mind.purpose in [guide.Mind.EXPLORE, guide.Mind.FOLLOW, guide.Mind.REJOIN]
+	):
+		guide.mind.turn = guide._heading(_lost_at - guide.position)
+		guide.mind.inspection = .67
+		guide._wait = .84
+		_look_again = guide._age + 5.
+	# A helper steers toward a point beside the youngster, leaving its
+	# route to the guide open. Birds and climbers have their own perches.
+	if guide.branches or guide.kind not in FAMILY or child.state in [child.FLEE, child.WATCH]:
+		_escort = null
+		return
+	var best := INF
+	var helper: Node3D
+	var destination := Vector3.INF
+	for i in range(1, members.size() - 1):
+		var m = members[i]
+		if (
+			m.young or m.state not in [m.FORAGE, m.REST] or m._memory > 0.
+			or m.mind.hunt.duration > 0. or m.mind.hunt.seen.is_finite()
+			or m.mind.purpose in [m.Mind.DRINK, m.Mind.COVER] or m._feeding > .14
+		):
+			continue
+		var gap: float = m.position.distance_to(child.position)
+		if gap > H.WARN_RANGE[m.kind] or gap > spacing * 3.9:
+			continue
+		var score: float = gap * (.67 if m == _escort else 1.)
+		if score >= best or m._occluded(m._ear(), child._ear()):
+			continue
+		if gap < spacing * 1.05:
+			# A companion is already within reach.
+			_escort = null
+			return
+		var side: Vector3 = child.position.direction_to(guide.position).cross(Vector3.UP)
+		if side.dot(m.position - child.position) < 0.:
+			side = -side
+		for sign_x in [1., -1.]:
+			var aim: Vector3 = m._floor(child.position + side * spacing * .87 * sign_x)
+			if not m._acceptable(aim) or m._avoidance(aim) > .18 or m._blocked(aim):
+				continue
+			best = score
+			helper = m
+			destination = aim
+			break
+	_escort = helper
+	_escort_goal = destination
 
 
 func lookout(a) -> bool:
@@ -182,21 +274,27 @@ func scans_toward(a) -> Vector3:
 func separated(a) -> bool:
 	if not a.leader:
 		return false
-	var limit := spacing * (1.46 if a.young else 2.18)
+	if a == _escort and members[-1].young:
+		return true
+	var limit := spacing * (lerpf(1.33, 1.95, a.maturity) if a.young else 2.18)
 	if a.branches:
 		limit *= 1.48
 	return a.position.distance_squared_to(a.leader.position) > limit * limit
 
 
 func straggler() -> Vector3:
+	if _next_check < 0.:
+		_check_family()
+	if _lost_at.is_finite() and members[-1].young:
+		return _lost_at
 	var at: Vector3 = members[0].position
 	var far := spacing * 2.75
 	var point := Vector3.INF
 	for i in range(1, members.size()):
 		var m = members[i]
+		if m.young or m == _escort:
+			continue
 		var d := at.distance_to(m.position)
-		if council and m.young and d > spacing * 1.53:
-			return m.position
 		if d > far:
 			far = d
 			point = m.position
@@ -205,7 +303,9 @@ func straggler() -> Vector3:
 
 func rally(a) -> Vector3:
 	var guide = members[0]
-	var close := spacing * ((0.59 if council else 0.83) if a.young else 1.)
+	if a == _escort and members[-1].young:
+		return _escort_goal
+	var close := spacing * (lerpf(.62 if council else .72, 1., a.maturity) if a.young else 1.)
 	var gap: float = a.position.distance_to(guide.position)
 	if gap > 2.2 * spacing and trail.size() > 2:
 		var nearest := INF
@@ -217,15 +317,35 @@ func rally(a) -> Vector3:
 			if d < nearest:
 				next = i + 1
 				nearest = d
-		if next >= 0 and next < trail.size() - 1 and nearest < gap * gap * 0.70:
+		if (
+			next >= 0 and next < trail.size() - 1 and nearest < gap * gap * 0.70
+			and a._avoidance(trail[next]) < .48
+		):
 			return trail[next]
 	var rank: int = a.rank_in_party
 	var aim: Vector3 = guide.position
 	if guide.speed > 0.:
 		aim = aim.move_toward(guide._target, 0.8 * spacing)
-	# Offset at the shoulder when moving, spread into the patch when feeding.
-	var offset := heading.rotated(Vector3.UP, (1. if rank % 2 else -1.) * (1.55 + rank * 0.32))
-	return aim + offset * close
+	# Compare the two shoulders. A follower can keep its current side,
+	# switch away from a remembered scare, or yield space to a companion.
+	var angle := (1. if rank % 2 else -1.) * (1.55 + rank * .23)
+	var best := -INF
+	var destination := aim
+	for side in [angle, -angle]:
+		var option := aim + heading.rotated(Vector3.UP, side) * close
+		var risk: float = a._avoidance(option)
+		var score: float = fit(a, option) - 3.2 * risk
+		# Both shoulders can be inside the same broad danger zone. Avoid
+		# stepping directly onto the point of the most recent sighting.
+		if risk > 0. and not a._hazards.is_empty():
+			var h: Vector4 = a._hazards[-1]
+			var proximity := option.distance_to(Vector3(h.x, h.y, h.z)) / spacing
+			score -= 2. * risk * (1. - smoothstep(.14, 1., proximity))
+		score -= .36 * a.position.distance_to(option) / spacing
+		if score > best:
+			destination = option
+			best = score
+	return destination
 
 
 func fit(a, at: Vector3) -> float:
@@ -241,8 +361,42 @@ func fit(a, at: Vector3) -> float:
 			value += 0.54 * (1. - smoothstep(1.15, 3.4, d))
 		if m.speed > 0.:
 			value -= 0.74 * (1. - smoothstep(0.3, 0.98, at.distance_to(m._target) / spacing))
+	if a == _escort and members[-1].young:
+		return value
 	if a.leader:
 		var gap := at.distance_to(a.leader.position) / spacing
 		value -= maxf(0., gap - (1.03 if a.young else 1.65)) * 1.47
 		value += 0.47 * heading.dot(a.position.direction_to(at))
 	return value
+
+
+# Animals compare only escape legs that already passed the terrain probes.
+# An adult near a youngster favours the exposed flank. A calf or piglet can
+# slip to the sheltered side, but neither turns back just to form a group.
+func escape_fit(a, at: Vector3, travel: float) -> float:
+	var guide = members[0]
+	var weight := 0.
+	if a != guide and guide.state in [a.FLEE, a.SHELTER]:
+		var range_m: float = H.WARN_RANGE[a.kind]
+		if a.position.distance_squared_to(guide.position) < range_m * range_m:
+			var aim: Vector3 = guide.position
+			if guide.state == a.FLEE:
+				aim = aim.move_toward(guide._target, travel)
+			var gap := spacing * (lerpf(.7, .97, a.maturity) if a.young else 1.)
+			weight -= minf(travel * .55, .63 * absf(at.distance_to(aim) - gap))
+			if a.young:
+				var behind: Vector3 = a._threat.direction_to(aim)
+				weight += .38 * minf(travel, gap) * behind.dot(aim.direction_to(at))
+	if a.young or a.kind not in [H.BUFFALO, H.ELEPHANT, H.HOG, H.GIANT_HOG, H.CHIMP]:
+		return weight
+	var child = members[-1]
+	if not child.young or a.position.distance_squared_to(child.position) > 5.76 * spacing * spacing:
+		return weight
+	if at.distance_squared_to(a._threat) <= a.position.distance_squared_to(a._threat):
+		return weight
+	var center: Vector3 = child.position
+	if child.state == a.FLEE:
+		center = center.move_toward(child._target, travel)
+	var midway := center.move_toward(a._threat, spacing * .74)
+	var room := 1. - smoothstep(.45, 2., at.distance_to(midway) / spacing)
+	return weight + .54 * minf(travel, spacing) * room

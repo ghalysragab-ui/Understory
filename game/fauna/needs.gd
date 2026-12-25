@@ -27,12 +27,38 @@ var crowd := Vector3.ZERO
 var wary_until := 0.
 var glance := Vector3.INF
 var last_report := -100.
+var rest_search := -1.
 
 
 func initialise(a):
 	# Stable individual differences without consuming any population draws.
 	thirst = .11 + .61 * float(a.life.individual % 97) / 97.
 	warmth = .23 + .41 * float(a.life.individual % 71) / 71.
+
+
+# When its active period ends, a ground animal gets a chance to settle
+# under real leaves. A bed is local, optional and never worth losing family.
+func find_rest(a) -> bool:
+	if (
+		a._age < rest_search or a.branches or a.swimmer or a._memory > 0.
+		or a.mind.hunt.seen.is_finite() or a.mind.hunt.duration > 0.
+		or H.activity(a.kind, a.forest.clock.hour) > .08
+		or (a.party and (a.party.separated(a) or a.party.straggler().is_finite()))
+	):
+		return false
+	rest_search = a._age + 54. * a.temper
+	if not a.forest.flora:
+		return false
+	var height: float = H.HEIGHT[a.kind] * a.size * .72
+	if a.forest.flora.cover_at(a.position, a.position.y + height) > .4:
+		return false
+	var spot: Vector3 = a.mind._cover(a)
+	if not spot.is_finite() or a._blocked(spot):
+		return false
+	if a.party and a.leader and spot.distance_to(a.leader.position) > a.party.spacing * 1.6:
+		return false
+	a.mind._set_goal(a.mind.COVER, spot, clampf(2. * a.position.distance_to(spot) / H.PACE[a.kind], 6., 32.))
+	return true
 
 
 func _temperature(a) -> float:

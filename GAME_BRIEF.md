@@ -2,6 +2,18 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Wildlife behaviour
+
+[Watch a chimpanzee family regroup](docs/screens/reunion.webp). On the Mbau trail, the guide checks behind it and an adult walks back to meet a youngster. The capture uses a fixed observer camera and staged starting positions. The animals choose their own routes. [How the animals decide](docs/decisions.md) explains what to watch for and how to try it in developer mode.
+
+All 122 species use the new response to uncertain sights, footsteps and scent where applicable. Animals can pause and look without alerting the whole group. A closing approach, a sprint or corroborating evidence can trigger an escape. Prey can look back for a visible pursuer. Ground foragers avoid recent loops and remember when a meal might be available again. [Family check-ins](docs/parties.md), [predator tactics](docs/hunting.md) and [canopy and river behaviour](docs/river-new.md) depend on species, circumstances and age. The forest, player controls, animal sizes and 30-minute day remain unchanged.
+
+The clock and 23 headless wildlife and developer tests passed during this update. They include all 122 placements, movement and recovery for the full roster, 147 animals across 39 social species on forest terrain and all 18 live hunting profiles. In the controlled chase fixture there were six moving catches and fourteen escapes. Those outcomes do not estimate wild success rates. A test found that the extra visual range from movement could make a departing visitor trigger an immediate escape. Capping the close approach threshold fixed the test. The same animal now distinguishes approach from retreat under the tested conditions.
+
+Godot 4.7.2 verified 244 Web figures and 5,164 packaged joints. The extracted source booted. Source, Web and offline package contents passed. Chromium 156 at 960 × 540 on Mesa llvmpipe loaded the local Web export, placed two adult chimpanzees and a youngster, advanced growth, resumed movement, crouched, sprinted, released and recaptured the pointer and produced audio after clicking. The console recorded zero errors. The native software driver could not change V-Sync. This environment cannot establish Mac frame rates.
+
+The next playtest should compare quietly observing families with a close approach, especially when vegetation breaks contact. Perched raptors inspect visible targets but do not perform live aerial captures. The darter still strikes from the bank. Reaction thresholds, roles and timings are game approximations.
+
 ## Larger animals at eye level
 
 [Compare the same chimpanzee family from the same spot](docs/screens/chimp-scale.jpg). Both frames use the player’s 1.65 m eye height and 67° field of view. Chimpanzees are now **65% larger** throughout their lives. Nine other primates gained 20–38%. The two cats, two hogs and yellow-backed duiker gained 12–22%. All other animals keep their previous sizes. See [the settings by species](docs/appearance.md). Clearance, reach, contact shadows and strides follow the new bodies. The changes preserve the animals’ speeds and calls.

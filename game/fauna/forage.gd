@@ -369,14 +369,16 @@ func available(pos: Vector3) -> bool:
 
 # An animal can be slightly off centre when its muzzle meets the food.
 # Use the position of the actual resource as a shared, reload-stable key.
-func spend(pos: Vector3, food: String) -> void:
+func spend(pos: Vector3, food: String) -> Vector3:
 	var item := NAMES.find(food)
 	if item < 0 or COOLDOWN[item] <= 0.:
-		return
+		return Vector3.INF
 	var until: float = _elapsed + COOLDOWN[item]
 	if item in [FISH, AQUATIC]:
+		if not available(water_key(pos)):
+			return Vector3.INF
 		_spent[water_key(pos)] = until
-		return
+		return pos
 	var best := INF
 	var point := Vector3.INF
 	for patch in nearby(pos, 1.5):
@@ -390,6 +392,7 @@ func spend(pos: Vector3, food: String) -> void:
 		_spent[point] = until
 		if item < GRASS and pos.distance_squared_to(_last_eye) < DRAW * DRAW:
 			_last_eye = Vector3.INF
+	return point
 
 
 static func water_key(p: Vector3) -> Vector3:

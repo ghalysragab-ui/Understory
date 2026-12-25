@@ -23,6 +23,7 @@ var _grid
 var kind: int
 var staged := false
 var mind := Mind.new()
+var awareness := preload("res://fauna/awareness.gd").new()
 var nav := preload("res://fauna/navigation.gd").new()
 var party: Party
 var rank_in_party := 0
@@ -123,6 +124,7 @@ func setup(world, species: int, anchor: Vector3, individual: int, member: int) -
 	_adult_size = _rng.randf_range(0.94, 1.04) * _presentation
 	size = _adult_size * life.scale_at(kind)
 	temper = _rng.randf_range(0.86, 1.16)
+	awareness.initialise(self)
 	_ray.collision_mask = 1
 	_ray.hit_from_inside = true
 	if kind in H.AQUATIC:
@@ -431,6 +433,8 @@ func resume_after(seconds: float):
 	if seconds <= 0.:
 		return
 	accumulated = 0.
+	mind.age_patches(self, seconds)
+	awareness.clear()
 	if young:
 		grow()
 	if _memory <= 0.:
@@ -465,7 +469,8 @@ func hear(at: Vector3, volume: float):
 	if d < reach:
 		# A footfall gives a rough direction, not the live position.
 		var error := Vector3(_rng.randf_range(-0.2, 0.2), 0, _rng.randf_range(-0.2, 0.2)) * d
-		_notice(at + error, false, volume > 0.38)
+		var strong := volume >= 1.48 or d < maxf(.88, .73 * reach)
+		awareness.cue(self, at + error, awareness.STEP, strong, volume > .38)
 
 
 func _warn_group():
@@ -488,6 +493,7 @@ func _notice(where: Vector3, indirect := false, moving := false):
 	if indirect and _age - _last_notice < 0.9:
 		_warning_in = -1.
 		return
+	awareness.clear()
 	mind.cancel()
 	if state != FLEE and nav.pending:
 		nav.invalidate()
@@ -585,14 +591,20 @@ func _sense(eye: Vector3, movement: float, light: float, traces: Array[Vector4])
 		(ear.distance_to(lower) < maxf(sight, 0.88) or d < sight)
 		and (not _occluded(ear, lower) or not _occluded(ear, eye))
 	):
-		_notice(eye, false, movement > 0.65)
+		# Movement makes a visitor easier to see, but a faster retreat
+		# should not by itself turn a distant sighting into a close one.
+		var near := minf(sight * .46, H.SIGHT[kind] * temper * .31)
+		var close := minf(d, ear.distance_to(lower)) < maxf(.95, near)
+		awareness.cue(self, eye, awareness.SIGHT, close or movement > 3., movement > .65)
 		return
 	if H.SCENT[kind] <= 0 or (_memory > H.RECOVER[kind] and state in [FLEE, WATCH]):
 		return
 	for trace in traces:
 		var source := Vector3(trace.x, trace.y, trace.z)
-		if position.distance_to(source) < H.SCENT[kind] * trace.w * 0.42 * temper:
-			_notice(source)
+		var reach: float = H.SCENT[kind] * trace.w * .42 * temper
+		var distance := position.distance_to(source)
+		if distance < reach:
+			awareness.cue(self, source, awareness.SCENT, distance < reach * .46)
 			return
 
 
@@ -706,6 +718,8 @@ func _food(p: Vector3) -> float:
 			/ maxf(0.14, p.distance_to(position))
 		)
 		score += progress * (0.76 if mind.purpose == Mind.EXPLORE else 4.7)
+	if mind.purpose == Mind.EXPLORE:
+		score -= mind.backtrack_cost(self, p)
 	if party:
 		score += party.fit(self, p)
 	elif leader:
@@ -844,10 +858,10 @@ func _choose(flee: bool):
 				score += cover * travel * .55
 			if forest.path_distance(last.x, last.z) < 1.36:
 				score -= travel * 0.15
-			if leader and leader.state in [FLEE, SHELTER]:
-				# Keep followers within call range, leaving a body-length gap.
-				var offset := absf(last.distance_to(leader._target) - _spacing())
-				score -= 0.63 * offset
+			if party:
+				score += party.escape_fit(self, last, travel)
+			elif leader and leader.state in [FLEE, SHELTER]:
+				score -= .63 * absf(last.distance_to(leader._target) - _spacing())
 		elif state == RETURNING:
 			score = position.distance_to(destination) - last.distance_to(destination)
 		else:
@@ -1249,7 +1263,15 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 		_sense(eye, movement, light, traces)
 		if state in [REST, FORAGE]:
 			mind.observe(self)
-	if swimmer:
+		elif awareness.pursuer:
+			awareness.check_chase(self)
+	var listening := awareness.pausing(self)
+	if listening:
+		# Turn toward uncertain evidence without discarding a checked route.
+		speed = 0.
+		_wait += delta
+		rotation.y = rotate_toward(rotation.y, _heading(awareness.point - position), H.TURN[kind] * delta * .54)
+	elif swimmer:
 		swimmer.advance(self, delta)
 	elif state in [FORAGE, FLEE, RETURNING]:
 		if state == RETURNING and _settling:
@@ -1295,7 +1317,9 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 		if kind in H.FROGS:
 			activity *= .7 + 2.3 * forest.weather.rain
 		var intent := mind.remaining > 0. and mind.purpose in [Mind.APPROACH, Mind.COVER, Mind.STALK, Mind.DRINK, Mind.BASK]
-		if mind.waiting_for_party(self):
+		if not intent and mind.needs.find_rest(self):
+			_depart(false)
+		elif mind.waiting_for_party(self):
 			pass
 		elif (
 			intent
@@ -1309,7 +1333,7 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 	if state == RETURNING:
 		var fading := clampf(_memory / H.RECHECK[kind], 0., 1.)
 		vigilance = (0.73 if _pause > 0.0 else 0.40) + 0.26 * fading
-	alarm = move_toward(alarm, vigilance, delta * 7.)
+	alarm = move_toward(alarm, .61 if listening else vigilance, delta * 7.)
 	if _shade:
 		var airborne := _hop != null and _hop.phase >= 0.
 		_shade.visible = _arc <= 0 and position.y > 0.0 and not airborne
@@ -1326,9 +1350,9 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 	if speed > 0:
 		motion = 0.28 + 0.72 * motion
 	# A relaxed animal can inspect a poor site without eating there.
-	var eat: bool = swimmer.graze(self, delta) if swimmer else mind.eat(self, delta)
+	var eat: bool = not listening and (swimmer.graze(self, delta) if swimmer else mind.eat(self, delta))
 	_feeding = move_toward(_feeding, smoothstep(0.19, 0.52, _supply) if eat else 0., delta * 3.)
-	mind.hunger_change(self, delta)
+	mind.hunger_change(self, delta, eat)
 	if branches:
 		var weight := branches.flex
 		if _arc > 0. and _arc < 0.5:
@@ -1343,7 +1367,7 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 	if rig.has_method("swim"):
 		rig.swim(maxf(0., -position.y))
 	rig.compression = _compression
-	rig.appetite = .82 if mind.purpose == Mind.DRINK and state == REST and position.distance_to(mind.goal) < .46 else _feeding
+	rig.appetite = .82 if not listening and mind.purpose == Mind.DRINK and state == REST and position.distance_to(mind.goal) < .46 else _feeding
 	if mind._head:
 		mind._head.rotation.y -= mind._head_yaw
 	rig.animate(_age, _phase, motion, alarm, _flight)

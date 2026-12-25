@@ -8,6 +8,16 @@ On the ground a Gaboon viper carries its diamonds on a more tightly bent body th
 
 The frogs tuck, extend and collect their legs around each hop. The aquatic species kick with webbed feet. Banana and reed frogs have individual toe pads and pulsing throats. The four barbs have independently moving gill covers, jaws, paired fins and two caudal joints. The forked tail and fin rays follow the stroke.
 
+## What to watch for
+
+Try the river landing in daylight with a shoal of barbs. A hungry fish can turn toward a feeding neighbour it can see. A fish remembers where it just finished eating for fourteen seconds. On alarm, individuals fan out and give each other more space. The shoal can divide around a shallow bank. If a submerged root interrupts a stroke, the swimmer remembers the blocked direction briefly and can turn aside.
+
+The softshell and the three aquatic frogs periodically swim up from their usual depths, pause just below the surface and descend. An alarm interrupts the trip and a blocked ascent prompts another attempt elsewhere. The timing and depth margins are illustrative. The game does not track blood oxygen.
+
+In the trees, watch for a fishing owl or fish eagle turning to inspect a shallow fish. A crowned eagle can watch a climber. These glances require sight and the birds still use local feeding opportunities. An animal under threat in the canopy can favour lower, inner branches when danger comes from above, and higher ones when it comes from below. The last six footholds gradually lose their influence. Even on an isolated bough, an animal can stay put instead of pacing back and forth. A hungry animal can revisit the vicinity of a productive crown once its food has had time to recover.
+
+[Controlled encounters](../tests/test_canopy_water.gd) exercise all eight aquatic species, including surfacing, interrupted trips, meal choices and a submerged obstacle. A single branch tests whether a fish eagle reverses immediately and whether its memory fades.
+
 ## Scale and evidence
 
 All unsourced dimensions, colours, motions and age effects are modelling choices. The measurements below describe a neutral adult before individual variation. They do not establish local sex or size distributions. The game controls growth separately from juvenile markings and proportions. The juvenile frog is a small post-metamorphic frog.

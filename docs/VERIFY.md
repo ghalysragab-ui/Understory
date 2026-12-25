@@ -154,6 +154,21 @@ godot --path game --audio-driver Dummy --resolution 1152x648 --fixed-fps 30 --sc
 
 The last command needs a display. It saves staged portraits at the in-game scale with the lens repositioned for each animal. For browser verification, step back from page one to the partial final page, place a family of barbs from the river landing, try Grow and clear the shoal. Visit Amber Gorge and Mbau Cathedral through Places and verify that walking, flight, sound and the local map resume.
 
+## Verify animal decisions
+
+Run the following from the repository root. The four headless checks use controlled stimuli and terrain. The last two commands need a display and FFmpeg to reproduce the [chimp reunion](screens/reunion.webp).
+
+```sh
+godot --headless --path game --fixed-fps 60 --script ../tests/test_awareness.gd
+godot --headless --path game --fixed-fps 60 --script ../tests/test_pursuit.gd
+godot --headless --path game --fixed-fps 60 --script ../tests/test_families.gd
+godot --headless --path game --fixed-fps 60 --script ../tests/test_canopy_water.gd
+godot --path game --audio-driver Dummy --resolution 768x432 --fixed-fps 30 --script ../tests/capture_reunion.gd -- --sequence
+ffmpeg -framerate 15 -pattern_type glob -i 'build/shots/reunion/sequence/*.png' -vf 'tpad=stop_mode=clone:stop_duration=0.72' -c:v libwebp_anim -quality 76 -compression_level 3 -loop 0 build/reunion.webp
+```
+
+Omit `-- --sequence` for three stills. In the walk, compare approaching on foot with observing from flight. Try watching a family, then a single leopard. Compare a quiet pause near the edge of hearing with a sustained approach. After leaving the area, check for renewed feeding where the vegetation has recovered. These checks establish possible outcomes. Encounter probabilities remain unmeasured.
+
 ## Check animal size at eye level
 
 Run the growth and speed checks, then capture the same family at both sizes with a display attached.

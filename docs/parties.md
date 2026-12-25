@@ -8,20 +8,33 @@ The image uses developer placement with a fixed seed. The normal movement contro
 
 ## Group sizes in the walk
 
-A suitable site gets a single [occupancy roll](WILDLIFE.md). All 18 social species arrive in groups. Where terrain limits room for companions the group can be smaller. A lone placement is rejected. After a disturbance a group can scatter, and a hunt can leave a survivor alone.
+A suitable site gets a single [occupancy roll](WILDLIFE.md). The 39 social species start in groups, including groups placed in developer mode. Where terrain limits room for companions the group can be smaller. A lone placement is rejected. After a disturbance a group can scatter, and a hunt can leave a survivor alone.
 
 | Species | Starting size |
 | --- | --- |
 | Bongo, forest buffalo, red river hog | 3–5 |
 | Giant forest hog, forest elephant | 3–4 |
-| Blue duiker, olive ibis and both hornbills | 2 |
+| Blue duiker, olive and spot-breasted ibises, all four hornbills, both storks | 2 |
 | Chimpanzee, L’Hoest’s monkey, Alexander’s cusimanse | 3–5 |
 | Greater cane rat, Congo peafowl, hadada ibis, great blue turaco | 2–3 |
 | Black and plumed guineafowl | 3–6 |
+| Mantled guereza, Angola colobus, red-tailed, blue, De Brazza’s and owl-faced monkeys, olive baboon and grey-cheeked mangabey | 3–6 |
+| All four bats | 2–4 |
+| All four barbs | 4–7 |
 
-The other 22 species start singly, including the okapi, sitatunga, Peters’ duiker, black-fronted duiker, bay duiker, yellow-backed duiker and leopard. In nature some species use both social arrangements. The walk uses the typical one chosen for this population. [Juveniles](life.md) grow into adults with their own stable traits.
+The other 83 species start singly, including the okapi, sitatunga, Peters’ duiker, black-fronted duiker, bay duiker, yellow-backed duiker and leopard. In nature some species use both social arrangements. The walk uses the typical one chosen for this population. [Juveniles](life.md) grow into adults with their own stable traits.
 
 The developer panel follows these rules too. Choose **Adults** for an all-adult group or **Family** for a group with one youngster. For a solitary species the options are **Adult** and **Young**. There is space for 24 placed animals. Use **Clear** to remove them.
+
+## Watch for a reunion
+
+If a young chimp falls behind, watch the guide turn to look. One nearby adult can double back beside the youngster, leaving a path open between the youngster and the guide. A companion busy drinking, taking cover or hunting will leave the job to another adult. If a trunk blocks the guide’s view, the guide remembers the last sighting for a few seconds. The guide can lose track of the youngster.
+
+Try following a red river hog family from a distance. As the piglet grows, it can wander farther before turning back. While fleeing, a piglet favours the far side of the guide relative to the alarm. Adult hogs, buffalo, elephants and chimps have a preference for an escape route that screens nearby young. A root, intervening trunk or the location of the threat can split the group anyway.
+
+Ground followers compare both sides of the guide as they rejoin. The nearest shoulder can lose out if a sibling is in the way or the follower remembers danger there. After a detour, a familiar bend in the route can still bring them back together.
+
+[Controlled family tests](../tests/test_families.gd) check turns, a helper walking back, sight blocked by a wall, a change of guide, age and the choice of flank. [Live terrain tests](../tests/test_herds.gd) exercise every social species. These are game behaviours. The distance, timing and division of roles are design choices.
 
 ## What changes a decision
 
