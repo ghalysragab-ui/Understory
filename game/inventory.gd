@@ -1,0 +1,375 @@
+extends Control
+## The field pack is local to this walk. An item stays in its source slot
+## until a successful drop so cancellation can never lose or duplicate it.
+const COLUMNS := 4
+const ROWS := 3
+const MAP := &"trail_map"
+const FRAME := Vector2(768, 474)
+const TILE := 94.0
+const PITCH := 104.0
+const GRID := Vector2(36, 98)
+const CLOSE := Rect2(696, 22, 42, 42)
+const ACTION := Rect2(494, 358, 232, 42)
+const INK := Color("07192a")
+const BRASS := Color("d3b785")
+const GOLD := Color("ffe8a5")
+const PAPER := Color("fff3d1")
+const AQUA := Color("80dfc7")
+const MUTED := Color("abcdca")
+
+var slots: Array[StringName] = []
+var selected := 0
+var held := -1
+var _player
+var _map
+var _recapture := false
+var _zoom := 1.0
+var _origin := Vector2.ZERO
+var _pointer := Vector2(-1, -1)
+var _pressed := -1
+var _start := Vector2.ZERO
+var _drag := false
+
+
+func setup(player, minimap) -> void:
+	_player = player
+	_map = minimap
+	slots.resize(COLUMNS * ROWS)
+	slots[0] = MAP
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hide()
+	set_process_input(false)
+	resized.connect(_fit)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+func _fit() -> void:
+	var screen := maxf(0.01, get_viewport().get_screen_transform().get_scale().x)
+	_zoom = minf(
+		clampf(0.65 + 0.35 / screen, 0.95, 1.4),
+		minf(size.x / (FRAME.x + 40), size.y / (FRAME.y + 40))
+	)
+	_origin = ((size - FRAME * _zoom) * 0.5).round()
+	queue_redraw()
+
+
+func open() -> void:
+	if visible:
+		return
+	_recapture = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_player.clear_keys()
+	_player.set_process_input(false)
+	selected = slots.find(MAP)
+	_pointer = Vector2(-1, -1)
+	show()
+	set_process_input(true)
+	_fit()
+
+
+func close(resume: bool) -> void:
+	_cancel()
+	hide()
+	set_process_input(false)
+	_player.clear_keys()
+	_player.set_process_input(true)
+	if resume and _recapture:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT] and visible:
+		_recapture = false
+		_cancel()
+
+
+func _cancel() -> void:
+	_pressed = -1
+	held = -1
+	_drag = false
+	mouse_default_cursor_shape = Control.CURSOR_ARROW
+	queue_redraw()
+
+
+func _slot(i: int) -> Rect2:
+	return Rect2(
+		GRID + Vector2(i % COLUMNS, floori(float(i) / COLUMNS)) * PITCH, Vector2.ONE * TILE
+	)
+
+
+func _hit(at: Vector2) -> int:
+	for i in slots.size():
+		if _slot(i).has_point(at):
+			return i
+	return -1
+
+
+func _activate(index: int) -> void:
+	if held >= 0:
+		var target := slots[index]
+		slots[index] = slots[held]
+		slots[held] = target
+		_cancel()
+	elif not slots[index].is_empty():
+		held = index
+
+
+func _input(event: InputEvent) -> void:
+	# Handle events before they can reach walker._input or the GUI behind us.
+	get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed:
+		var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
+		if event.echo and key not in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
+			return
+		_pointer = Vector2(-1, -1)
+		match key:
+			KEY_I, KEY_ESCAPE:
+				close(key == KEY_I)
+			KEY_N:
+				_map.visible = not _map.visible
+			KEY_LEFT:
+				if selected % COLUMNS > 0:
+					selected -= 1
+			KEY_RIGHT:
+				if selected % COLUMNS < COLUMNS - 1:
+					selected += 1
+			KEY_UP:
+				if selected >= COLUMNS:
+					selected -= COLUMNS
+			KEY_DOWN:
+				if selected + COLUMNS < slots.size():
+					selected += COLUMNS
+			KEY_ENTER, KEY_KP_ENTER:
+				if _pressed == -1:
+					_activate(selected)
+	elif event is InputEventMouse:
+		_pointer = (event.position - _origin) / _zoom
+		var index := _hit(_pointer)
+		if event is InputEventMouseMotion:
+			if _pressed >= 0 and _pointer.distance_to(_start) > 5.0:
+				_drag = true
+				held = _pressed
+			if index >= 0:
+				selected = index
+		elif event is InputEventMouseButton:
+			if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+				_cancel()
+			elif event.button_index == MOUSE_BUTTON_LEFT:
+				if event.pressed:
+					_press(index)
+				elif _pressed >= 0:
+					if _drag:
+						if index >= 0:
+							selected = index
+							_activate(index)
+						else:
+							_cancel()
+					else:
+						_activate(_pressed)
+						_pressed = -1
+	if visible:
+		var button := CLOSE.has_point(_pointer) or ACTION.has_point(_pointer)
+		var hover := _hit(_pointer)
+		var item := hover >= 0 and (held >= 0 or not slots[hover].is_empty())
+		mouse_default_cursor_shape = (
+			Control.CURSOR_DRAG
+			if _drag
+			else (Control.CURSOR_POINTING_HAND if button or item else Control.CURSOR_ARROW)
+		)
+		queue_redraw()
+
+
+func _press(index: int) -> void:
+	if CLOSE.has_point(_pointer):
+		close(true)
+	elif ACTION.has_point(_pointer):
+		_map.visible = not _map.visible
+	elif index >= 0:
+		selected = index
+		if held >= 0:
+			_activate(index)
+		elif not slots[index].is_empty():
+			_pressed = index
+			_start = _pointer
+	else:
+		_cancel()
+
+
+func _panel(rect: Rect2, fill: Color, line: Color, cut := 7.0, weight := 1.0) -> void:
+	var a := rect.position
+	var b := rect.end
+	var corners := PackedVector2Array(
+		[
+			a + Vector2(cut, 0),
+			Vector2(b.x - cut, a.y),
+			Vector2(b.x, a.y + cut),
+			b - Vector2(0, cut),
+			b - Vector2(cut, 0),
+			Vector2(a.x + cut, b.y),
+			Vector2(a.x, b.y - cut),
+			a + Vector2(0, cut)
+		]
+	)
+	draw_colored_polygon(corners, fill)
+	if line.a > 0:
+		corners.append(corners[0])
+		draw_polyline(corners, line, weight, true)
+
+
+func _text(at: Vector2, content: String, px: int, color: Color, width := -1.0) -> void:
+	draw_string(
+		ThemeDB.fallback_font,
+		at,
+		content,
+		HORIZONTAL_ALIGNMENT_CENTER if width > 0 else HORIZONTAL_ALIGNMENT_LEFT,
+		width,
+		px,
+		color
+	)
+
+
+func _key(at: Vector2, width: float, label: String) -> void:
+	_panel(Rect2(at, Vector2(width, 26)), Color("153546"), Color("49717a"), 4)
+	_text(at + Vector2(0, 18), label, 14, PAPER, width)
+
+
+func _pack() -> void:
+	_panel(Rect2(47, 23, 10, 8), INK, BRASS, 2, 2)
+	_panel(Rect2(35, 39, 34, 16), INK, BRASS, 3, 1.5)
+	_panel(Rect2(39, 28, 26, 31), Color("154a4b"), GOLD, 4, 1.8)
+	_panel(Rect2(38, 28, 28, 13), Color("266562"), GOLD, 4, 1.8)
+	draw_line(Vector2(44, 49), Vector2(60, 49), BRASS, 1.8, true)
+	for x in [44, 56]:
+		draw_rect(Rect2(x, 38, 4, 6), GOLD)
+
+
+# A little paper map painted over three differently lit folds.
+func _icon(at: Vector2) -> void:
+	draw_set_transform(_origin + at * _zoom, -0.12, Vector2.ONE * _zoom)
+	var edges := [Vector2(-32, -18), Vector2(-11, -26), Vector2(11, -18), Vector2(32, -26)]
+	var bottom := Vector2(0, 45)
+	for j in 3:
+		var a: Vector2 = edges[j]
+		var b: Vector2 = edges[j + 1]
+		draw_colored_polygon(
+			[a, b, b + bottom, a + bottom], [Color("f3d89f"), Color("cb9c64"), PAPER][j]
+		)
+		draw_line(a, a + bottom, BRASS, 1, true)
+	draw_polyline([edges[0], edges[1], edges[2], edges[3]], GOLD, 2, true)
+	draw_polyline(
+		[
+			Vector2(-24, -21),
+			Vector2(-22, -10),
+			Vector2(-12, -4),
+			Vector2(-8, 8),
+			Vector2(8, 16),
+			Vector2(10, 25)
+		],
+		Color("288a91"),
+		5,
+		true
+	)
+	for pt in [
+		Vector2(-24, 13),
+		Vector2(-18, 8),
+		Vector2(-10, 7),
+		Vector2(-2, 10),
+		Vector2(6, 9),
+		Vector2(13, 4)
+	]:
+		draw_circle(pt, 1.55, Color("733927"), true, -1, true)
+	var pin := Vector2(16, -8)
+	draw_colored_polygon(
+		[pin + Vector2(-6, 2), pin + Vector2(6, 2), pin + Vector2(0, 12)], Color("b54024")
+	)
+	draw_circle(pin, 6.8, Color("d04926"), true, -1, true)
+	draw_circle(pin, 2.9, PAPER, true, -1, true)
+	draw_set_transform(_origin, 0, Vector2.ONE * _zoom)
+
+
+func _draw_slot(index: int) -> void:
+	var rect := _slot(index)
+	var center := rect.get_center()
+	var has_item := slots[index] == MAP
+	var active := selected == index
+	var edge := GOLD if active else (BRASS if has_item else Color("32515c"))
+	var bg := Color("174448") if has_item else (Color("133342") if active else Color("081c2c"))
+	_panel(rect, bg, edge, 8, 2.0 if active else 1.0)
+	if has_item and not _drag:
+		_icon(center)
+	else:
+		draw_circle(center, 2, Color("446673"), true, -1, true)
+	if active:
+		for corner in [rect.position, rect.end]:
+			var sign_x := 1 if corner == rect.position else -1
+			draw_line(
+				corner + Vector2(3, 16) * sign_x, corner + Vector2(16, 3) * sign_x, GOLD, 2.6, true
+			)
+	if held == index:
+		_panel(rect.grow(-5), Color("1089772c"), AQUA, 6, 1.4)
+
+
+func _preview() -> void:
+	# Reuse the terrain texture and projected paths. No new viewport or terrain bake.
+	var at := Vector2(516, 151)
+	draw_set_transform(_origin + at * _zoom, 0, Vector2.ONE * _zoom)
+	draw_texture(_map._map, Vector2.ZERO)
+	for line in _map._trails:
+		draw_polyline(line, INK, 4, true)
+		draw_polyline(line, Color("f2c485"), 1.85, true)
+	draw_polyline(_map._frame(2.5), BRASS, 1.15, true)
+	_text(Vector2(14, 21), "N", 12, PAPER)
+	var player: Vector2 = _map._marker.position
+	draw_set_transform(_origin + (at + player) * _zoom, _map._marker.rotation, Vector2.ONE * _zoom)
+	draw_circle(Vector2.ZERO, 11, INK, true, -1, true)
+	var point := PackedVector2Array(
+		[Vector2(0, -10), Vector2(7, 7), Vector2(0, 4), Vector2(-7, 7), Vector2(0, -10)]
+	)
+	draw_colored_polygon(point, Color("ff7043"))
+	draw_polyline(point, PAPER, 1.8, true)
+	draw_set_transform(_origin, 0, Vector2.ONE * _zoom)
+
+
+func _draw() -> void:
+	if not _map:
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), Color("03122583"))
+	draw_set_transform(_origin, 0, Vector2.ONE * _zoom)
+	var frame := Rect2(Vector2.ZERO, FRAME)
+	_panel(frame.grow(7), Color("03101dbd"), Color.TRANSPARENT, 21)
+	_panel(frame, Color("0b2636"), BRASS, 17, 1.4)
+	_panel(Rect2(2, 2, 764, 77), Color("103641"), Color.TRANSPARENT, 16)
+	draw_line(Vector2(26, 79), Vector2(742, 79), Color("47706a"), 1, true)
+	_pack()
+	_text(Vector2(84, 54), "Inventory", 32, PAPER)
+	var count := slots.size() - slots.count(&"")
+	_text(Vector2(552, 48), "%d of %d slots" % [count, slots.size()], 17, MUTED)
+	var close_color := GOLD if CLOSE.has_point(_pointer) else MUTED
+	var center := CLOSE.get_center()
+	draw_line(center - Vector2(8, 8), center + Vector2(8, 8), close_color, 2.5, true)
+	draw_line(center - Vector2(-8, 8), center + Vector2(-8, 8), close_color, 2.5, true)
+	draw_line(Vector2(465, 100), Vector2(465, 398), Color("2b515a"), 1, true)
+	for i in slots.size():
+		_draw_slot(i)
+	_text(Vector2(494, 128), "Trail map", 23, PAPER, 232)
+	_preview()
+	var hot := ACTION.has_point(_pointer)
+	_panel(ACTION, Color("22594f") if hot else Color("184640"), AQUA if hot else Color("599981"))
+	_text(
+		ACTION.position + Vector2(20, 27),
+		"Hide minimap" if _map.visible else "Show minimap",
+		17,
+		PAPER
+	)
+	_key(ACTION.position + Vector2(183, 8), 33, "N")
+	draw_line(Vector2(26, 420), Vector2(742, 420), Color("345563"), 1, true)
+	_key(Vector2(36, 434), 70, "Arrows")
+	_text(Vector2(116, 452), "Select", 16, MUTED)
+	_key(Vector2(200, 434), 64, "Enter")
+	_text(Vector2(274, 452), "Place" if held >= 0 else "Pick up", 16, MUTED)
+	_text(Vector2(369, 452), "Drag to move", 16, MUTED)
+	_key(Vector2(608, 434), 48, "Esc")
+	_text(Vector2(667, 452), "Close", 16, MUTED)
+	if _drag:
+		_icon(_pointer)

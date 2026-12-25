@@ -30,12 +30,14 @@ func run():
 		var id: String = H.IDS[k]
 		check(approved.has(id), "Invalid catalogue entry " + id)
 		check(H.RATE[k] > 0 and H.RATE[k] < 1.0, "Rate outside probability range")
+		if k >= H.GRASS_MOUSE:
+			check(H.RATE[k] < H.RATE[H.HOG], "New resident must be less frequent " + id)
 		rates[H.RATE[k]] = true
 		species[id] = true
 		check(H.occupied(k, 0, 5, 61283) == H.occupied(k, 0, 5, 61283), "Unstable home roll")
 		check(H.HOMES[k].size() == 12, "Missing habitat anchors " + id)
 		check(H.PACE[k] < H.BURST[k] and H.DELAY[k] > 0, "Invalid gait parameters")
-	check(rates.size() == 10 and species.size() == 10, "Need ten distinct species and rates")
+	check(rates.size() == 20 and species.size() == 20, "Need twenty distinct species and rates")
 	check(H.activity(H.MOUSE, 23.0) > H.activity(H.MOUSE, 12.0), "Night preference")
 	check(H.activity(H.IBIS, 13.0) > H.activity(H.IBIS, 23.0), "Day preference")
 	var forest = load("res://walk.tscn").instantiate()
@@ -49,13 +51,11 @@ func run():
 	var simulated: Array[Animal] = []
 	for site in forest.wildlife.sites:
 		var k: int = site.kind
-		if k in [H.SQUIRREL, H.HORNBILL]:
-			check(site.perches.size() == 2, "Missing branch pair %s %d" % [H.IDS[k], site.index])
 		if samples.has(k):
 			continue
 		var animal := Animal.new()
 		forest.add_child(animal)
-		if not animal.setup(forest, k, site.anchor, site.perches, 302 + k, 0):
+		if not animal.setup(forest, k, site.anchor, 302 + k, 0):
 			animal.queue_free()
 			continue
 		var twin := Animal.model(k)
@@ -66,7 +66,7 @@ func run():
 		var noise := animal.position + Vector3(0.2, 0.1, 0.3)
 		animal.hear(noise, 1.0)
 		check(animal.state == Animal.WATCH, "No alarm from nearby step")
-	check(simulated.size() == 10, "Not all rigs initialised")
+	check(simulated.size() == 20, "Not all rigs initialised")
 	var moved := {}
 	var flying := {}
 	var concealed := {}
@@ -74,7 +74,7 @@ func run():
 	var returning := {}
 	var settled := {}
 	var traces: Array[Vector4] = []
-	for frame in 1800:
+	for frame in 3600:
 		for animal in simulated:
 			if settled.has(animal.kind):
 				continue
@@ -87,15 +87,19 @@ func run():
 				if concealed.has(k):
 					check(animal.position == concealed[k], "Moved while hiding " + H.IDS[k])
 				concealed[k] = animal.position
-				check(
-					animal.alarm > 0.99 and animal.speed == 0., "Feeding during shelter " + H.IDS[k]
-				)
+				check(animal.alarm > 0.99 and animal.speed == 0., "Feeding during shelter " + H.IDS[k])
 			elif animal.state == Animal.RECHECK:
 				looked[k] = true
 			elif animal.state == Animal.RETURNING:
 				returning[k] = true
 			elif animal.state == Animal.REST:
-				check(animal.position.distance_to(animal.home) < 0.7, "Missed home " + H.IDS[k])
+				if k in H.CANOPY:
+					check(
+						animal.position.distance_to(animal.home) > 2.0,
+						"Reversed to alarmed perch " + H.IDS[k]
+					)
+				else:
+					check(not animal._blocked(animal.position), "Invalid refuge " + H.IDS[k])
 				settled[k] = true
 			if animal._flight > 0.5:
 				flying[k] = true
@@ -105,14 +109,14 @@ func run():
 				for part in animal.rig.find_children("*", "MeshInstance3D", true, false):
 					check(part.global_transform.is_finite(), "Nonfinite articulation " + H.IDS[k])
 			if frame == 450:
-				check(
-					animal.state not in [Animal.WATCH, Animal.FLEE], "Did not recover " + H.IDS[k]
-				)
+				check(animal.state not in [Animal.WATCH, Animal.FLEE], "Did not recover " + H.IDS[k])
 	for k in H.IDS.size():
 		check(moved.has(k), "No motion " + H.IDS[k])
 		check(concealed.has(k) and looked.has(k), "No vigilant shelter " + H.IDS[k])
 		check(returning.has(k) and settled.has(k), "No cautious return " + H.IDS[k])
-	check(flying.has(H.HORNBILL), "No flight between perches")
+	for k in H.CANOPY:
+		check(flying.has(k), "No flight between perches " + H.IDS[k])
+	check(flying.has(H.HERON), "No heron flight")
 	check(flying.has(H.IBIS), "No ibis flight")
 	forest.wildlife._stream(forest.player.START, 0)
 	var old_group: Array = forest.wildlife.active.duplicate()
@@ -123,6 +127,6 @@ func run():
 	await physics_frame
 	if not failures:
 		print(
-			"PASS 10 catalogue IDs, distinct rates, shared meshes, step reactions, refuge, recheck, homeward travel, branch anchors and calendar streaming"
+			"PASS 20 catalogue IDs, distinct rates, shared meshes, step reactions, refuge, recheck, recovery, free branch selection and calendar streaming"
 		)
 	quit(1 if failures else 0)

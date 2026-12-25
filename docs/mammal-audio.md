@@ -1,10 +1,10 @@
 # Mammal sound credits
 
-The [15 mammal cues](../game/fauna/audio/mammals/) use recordings and effects released under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Each animal has a quiet cue named after its catalogue ID and a separate startle cue ending in `_alarm.wav`. Red river hogs also have a short `_reply.wav` for another member of the group.
+The [27 mammal cues](../game/fauna/audio/mammals/) use recordings and effects released under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Each animal has a quiet cue named after its catalogue ID and a separate startle cue ending in `_alarm.wav`. Red river hogs also have a short `_reply.wav` for another member of the group.
 
-**All seven species use stand-ins.** The recordings could not be verified as these exact Ituri species. The calm and alarm roles are sound design choices. They describe when the game plays each clip. They do not establish what the recorded animal was communicating.
+**All thirteen species use stand-ins.** The recordings could not be verified as these exact Ituri species. The calm and alarm roles are sound design choices. They describe when the game plays each clip. They do not establish what the recorded animal was communicating.
 
-## Quiet encounters
+## Quiet encounters for the first seven mammals
 
 | Cue | Sound in the scene | Recording and credit |
 |---|---|---|
@@ -16,7 +16,7 @@ The [15 mammal cues](../game/fauna/audio/mammals/) use recordings and effects re
 | `cricetomys_emini.wav` | Forest giant pouched rat shuffles and gives a quiet squeak | A mouse moving in [mouse](https://freesound.org/people/jimmyfisher/sounds/415230/) by jimmyfisher, followed by one quiet note from [ratSqueak](https://freesound.org/people/Zabuhailo/sounds/143125/) by Zabuhailo. |
 | `paraxerus_boehmi.wav` | Böhm’s bush squirrel cracks a nut | [ckracking a hazelnut stereo](https://freesound.org/people/rolle%20Andersson/sounds/371544/) by rolle Andersson, with a bite from [hamster eating](https://freesound.org/people/Yuval/sounds/204762/) by Yuval. |
 
-## Startle and response
+## Startle and response for the first seven mammals
 
 | Cue | Sound in the scene | Recording and credit |
 |---|---|---|
@@ -60,3 +60,30 @@ The clips came from public mirrors of the recordings. Direct access to the Frees
 | Mouse | [Freesound source files](https://github.com/RSheepDV/brackeys2025-2/tree/9eee39c6beb407d2cccfd1930be1fa93dcaccc0e/Audio/Sources), [original credits](https://github.com/Kitenite/little-mouse/blob/3ddcf3ee8408c5b042abde45694ca2ceef31d7f7/little-mouse/public/assets/audio/CREDITS.md), [edit credits](https://github.com/choganhq/chogan/blob/9a7cb26f29cf4f5a4f5f5f6f31680d09d281ce8c/www/games/petgame/audio/SOURCES.md) | `536753__egomassive__rat.ogg` 0.061–0.473 at 93% |
 | Rat | [Freesound source files](https://github.com/RSheepDV/brackeys2025-2/tree/9eee39c6beb407d2cccfd1930be1fa93dcaccc0e/Audio/Sources), [CC0 listing](https://github.com/cryus-2000/squeak-for-you/blob/556629a07f61ffe00a66860ff1a71ba8021e7f35/audio/CREDITS.md) | `143125__zabuhailo__ratsqueak.wav` 7.314–8.104 at 100% |
 | Squirrel | [Chatter file and source details](https://github.com/indexable-inc/blaze/tree/6cb7e7a409d3251f7ef01cf484a9bd75eb261b6c/packages/site-web/static/sound) | `squirrel.wav` 1.596–2.124 at 87% |
+
+## Six more mammals
+
+These additional pairs follow the same CC0 licence, file format and filtering process. Calm clips have a lower average level than their alarm counterparts. Source times below refer to each mirrored excerpt before editing. A second layer starts at the indicated delay, measured from the beginning of the new cue.
+
+| Cue | Source and sound design | Cut and playback rate |
+|---|---|---|
+| `colomys_goslingi.wav` | Gosling’s water rat touches the water. [Tiny Splash](https://freesound.org/people/dslrguide/sounds/321490/) by dslrguide. | [water_splash_tiny.mp3][field] 0.045–0.630 at 104% |
+| `colomys_goslingi_alarm.wav` | A pet rat squeak fades into a wet scramble. [ratSqueak](https://freesound.org/people/Zabuhailo/sounds/143125/) by Zabuhailo and [Small Puddle Splash](https://freesound.org/people/Robo9418/sounds/841834/) by Robo9418. | [143125__zabuhailo__ratsqueak.wav][rat-file] 9.728–10.014 at 104%. [water_puddle_step.mp3][field] 0.002–0.400 at 126% after 0.131 s. |
+| `lemniscomys_striatus.wav` | A striped grass mouse shifts in the grass and takes a bite. [Rustling Grass 1](https://freesound.org/people/morganpurkis/sounds/396014/) by morganpurkis and [Mouse eating cracker](https://freesound.org/people/Jon285/sounds/75166/) by Jon285. | [nature_grass_rustle.mp3][field] 0.021–0.592 at 108%. [cracker-04.wav][rodents] 0.126–0.511 at 111% after 0.254 s. |
+| `lemniscomys_striatus_alarm.wav` | Two short chirps from [Mouse squeak](https://freesound.org/people/Alexepoch_YT/sounds/435708/) by Alexepoch_YT. | [mouse1.mp3][squeak] 0.028–0.804 at 98% |
+| `cephalophus_silvicultor.wav` | Yellow-backed duiker feeding, from a sheep grazing in [sheep chewing gras](https://freesound.org/people/krnd/sounds/319782/) by krnd. | [broute-3.mp3][graze] 0.262–1.488 at 95% |
+| `cephalophus_silvicultor_alarm.wav` | Two blackbuck warning blows from [Snort, Single](https://freesound.org/people/TheKingOfGeeks360/sounds/850008/) and [Two Snorts](https://freesound.org/people/TheKingOfGeeks360/sounds/839917/) by TheKingOfGeeks360. | [antelope_alarm_1.ogg][wild] 0–0.132 at 86%. [antelope_alarm_3.ogg][wild] 0–0.229 at 92% after 0.246 s. |
+| `tragelaphus_eurycerus.wav` | A bongo pulls vegetation and exhales. [sheep chewing gras](https://freesound.org/people/krnd/sounds/319782/) by krnd and [Four Horse Snorts](https://freesound.org/people/craigsmith/sounds/437111/) by craigsmith. | [broute-2.mp3][graze] 0.883–1.942 at 93%. [horse_idle_1.ogg][wild] 0.003–0.767 at 88% after 0.210 s. |
+| `tragelaphus_eurycerus_alarm.wav` | A single lowered bark from [Deer barking](https://freesound.org/people/Spamanator/sounds/569926/) by Spamanator. | [deer_alarm_2.ogg][wild] 0.003–0.661 at 79% |
+| `syncerus_caffer_nanus.wav` | The forest buffalo snuffles, using a [water buffalo snort](https://freesound.org/people/TheKingOfGeeks360/sounds/844327/) by TheKingOfGeeks360. | [buffalo.ogg][buffalo] 0.106–0.850 at 96% |
+| `syncerus_caffer_nanus_alarm.wav` | A low bellow from [Bison bellowing – Yellowstone National Park](https://freesound.org/people/Nivatius/sounds/519594/) by Nivatius. | [519594__nivatius__bison-bellowing-yellowstone-national-park.mp3][bison] 6.084–7.444 at 101% |
+| `okapia_johnstoni.wav` | The okapi pulls leaves from a twig. [20 Rustles of dry leaves](https://opengameart.org/content/20-rustles-dry-leaves) by qubodup and [branch breaking forest twig snap crunch](https://freesound.org/people/kyles/sounds/452570/) by kyles. | [rustle07.flac][leaves] 1.106–2.080 at 86%. [nature_branch_snap.mp3][field] 0.005–0.250 at 91% after 0.576 s. |
+| `okapia_johnstoni_alarm.wav` | A forceful breath from a separate part of [Four Horse Snorts](https://freesound.org/people/craigsmith/sounds/437111/) by craigsmith. | [horse_idle_3.ogg][wild] 0.003–0.573 at 102% |
+
+[field]: https://github.com/juggernautjake/juggernautjake.github.io/blob/ae1f07717c98c5072363fb7c954803c0e56f1301/pip/sounds/library/CREDITS.md
+[rat-file]: https://github.com/RSheepDV/brackeys2025-2/tree/9eee39c6beb407d2cccfd1930be1fa93dcaccc0e/Audio/Sources
+[squeak]: https://github.com/choganhq/chogan/blob/9a7cb26f29cf4f5a4f5f5f6f31680d09d281ce8c/www/games/petgame/audio/SOURCES.md
+[graze]: https://github.com/alejandrosml/mouflon-code/blob/232178a83d7d200cc4ff11b141d46cda48eab6c1/tools/audio/voix.py
+[wild]: https://github.com/boobser1488/Primitive/blob/bc7783b7d45fb6f992e8efe90b8039b4c62e3e48/assets/sounds/SOURCES.md
+[buffalo]: https://github.com/vivekg7/talekit/blob/3b341bedd474773a8330445679b49fbffb868f3d/sounds/CREDITS.md
+[bison]: https://github.com/storystage/backstage-assets/blob/7549942d41c1911a1fc4ea7ddfe0320a5cf7c99e/shelf/freesound.json

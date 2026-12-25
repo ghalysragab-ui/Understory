@@ -7,6 +7,13 @@ const WOOD := Color("bd5936")
 const VINE := Color(0.085, 0.048, 0.126, 0.82)
 var supports := []
 var radius: float
+var segments: Array[PackedVector3Array] = []
+var stem := PackedVector3Array()
+
+
+# Store the walkable upper surface along the length of a tapered branch.
+func _span(a: Vector3, b: Vector3, start: float, end: float):
+	segments.append(PackedVector3Array([a + UP * start, b + UP * end]))
 
 
 func canopy(pos: Vector3, r: float, light: float, far: bool):
@@ -75,6 +82,7 @@ func tree(kind: int):
 	]
 	if pioneer:
 		trunk[0] = UP * 1.06
+	stem = PackedVector3Array(trunk)
 	limb(trunk, [r * 1.54, r * 1.03, r * 0.86, r * 0.69, r * 0.36], bark, 6 if far else 10, 0.17)
 	if kind in [MBAU, CYNOMETRA, JULBERNARDIA]:
 		for j in 7 if kind == CYNOMETRA else 5:
@@ -104,6 +112,7 @@ func tree(kind: int):
 		var tip: Vector3 = trunk[4] + UP * h * rand(-0.07, 0.13) + dir * span * rand(0.38, 1.04)
 		var elbow: Vector3 = joint.lerp(tip, 0.58) + dir * span * 0.18
 		limb([joint, elbow, tip], [r * 0.65, r * 0.34, r * 0.11], bark, 5)
+		_span(elbow, tip, r * 0.34, r * 0.11)
 		if pioneer:
 			umbrella(tip, j * 1.31)
 		else:
@@ -114,5 +123,23 @@ func tree(kind: int):
 	if kind == CYNOMETRA:
 		var branch: Vector3 = trunk[2] + radial(a) * 4.5 + UP
 		limb([trunk[2], branch - UP * 0.75, branch], [0.29, 0.16, 0.06], ROOT)
+		_span(trunk[2].lerp(branch - UP * 0.75, 0.33), branch - UP * 0.75, 0.25, 0.16)
 		canopy(branch, 2.2, 0.47, false)
 		hanging(branch, trunk[2], 5.1)
+
+	# Low lateral growth on the shade trees. These forks are part of the
+	# instanced tree mesh, independent of which animals inhabit this forest.
+	if kind in [JULBERNARDIA, CYNOMETRA, DISTANT, SAPLING]:
+		var base: Vector3 = trunk[1].lerp(trunk[2], (3.48 - trunk[1].y) / (trunk[2].y - trunk[1].y))
+		var out := radial(a + 1.74)
+		var side := out.cross(UP)
+		var fork := base + out * (r + 0.42) + UP * rand(0.34, 0.77)
+		var bend := fork + out * rand(1.22, 1.86) + side * 0.38 + UP * rand(0., 0.41)
+		var spur := fork + side * rand(0.76, 1.31) + out * 0.51 + UP * 0.27
+		limb([base, fork, bend, bend + out * 0.64 + UP * 0.53], [0.155, 0.106, 0.066, 0.009], bark, 6)
+		limb([fork, spur, spur + side * 0.48 + UP * 0.25], [0.10, 0.056, 0.011], bark, 5)
+		_span(fork, bend, 0.106, 0.066)
+		_span(fork, spur, 0.106, 0.056)
+		for edge: Vector3 in [bend + out * 0.64 + UP * 0.53, spur + side * 0.48 + UP * 0.25]:
+			for i in 3:
+				leaf(edge, i * 2.09, 0.34, 0.082, 0.1, Color(0.12, 0.34, 0.19, 0.2))

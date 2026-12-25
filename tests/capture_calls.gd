@@ -71,7 +71,7 @@ func observe(k: int, at: Vector2, angle: float, distance: float):
 		forest.add_child(actor)
 		var origin := center + side * (i - 0.5) * (height * 2.2)
 		actor.group = subjects
-		if not actor.setup(forest, k, origin, [], 302 + k + i, 0):
+		if not actor.setup(forest, k, origin, 302 + k + i, 0):
 			quit(1)
 			return
 		actor.position = actor._floor(origin)

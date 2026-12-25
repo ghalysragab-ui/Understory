@@ -316,7 +316,7 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 	var bounce := motion * lift + breath * 0.48 * foraging
 	_body.position.y = _unit * bounce
 	_face.rotation.x = (
-		0.32 * alert + (0.07 * sniff + 0.035 * breath) * foraging + sin(phase + 1.75) * 0.07 * motion
+		0.32 * alert - 0.17 * appetite * foraging * absf(sniff) + (0.07 * sniff + 0.035 * breath) * foraging + sin(phase + 1.75) * 0.07 * motion
 	)
 	_face.rotation.y = (sin(time * 2.25) * 0.22 + 0.06 * sniff) * foraging
 	for i in 2:

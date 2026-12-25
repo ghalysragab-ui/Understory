@@ -4,8 +4,36 @@ extends Node3D
 const Animal := preload("res://fauna/animal.gd")
 const H := preload("res://fauna/habitats.gd")
 # Metres to silence and alarm trims in dB, in H.IDS order.
-const REACH := [5.8, 6.0, 7.2, 12.0, 15.0, 24.0, 8.5, 23.0, 14.0, 12.0]
-const LEVEL := [-11., -14., -12., -13., -11., -10., -10., -10., -9., -10.]
+const REACH := [
+	5.8, 6.0, 7.2, 12.0, 15.0, 24.0, 8.5, 23.0, 14.0, 12.0, 6., 6.3, 22., 16., 17., 14., 23., 18., 17., 16.
+]
+const LEVEL := [
+	-11.,
+	-14.,
+	-12.,
+	-13.,
+	-11.,
+	-10.,
+	-10.,
+	-10.,
+	-9.,
+	-10.,
+	-11.,
+	-10.,
+	-12.,
+	-11.,
+	-11.,
+	-10.,
+	-10.,
+	-9.,
+	-10.,
+	-10.
+]
+# These clips depict a bite, nibble or water contact. Save them for
+# the matching behaviour, even when the animal is searching for food.
+const FEEDING := [
+	H.MOUSE, H.SQUIRREL, H.PORCUPINE, H.DUIKER, H.GRASS_MOUSE, H.WATER_RAT, H.YELLOW_BACK, H.BONGO, H.OKAPI
+]
 var calm: Array[AudioStreamWAV] = []
 var alarms: Array[AudioStreamWAV] = []
 var replies: Dictionary[int, AudioStreamWAV] = {}
@@ -39,7 +67,7 @@ class Voice:
 
 func _ready():
 	for k in H.IDS.size():
-		var folder := "birds" if k in [H.GUINEAFOWL, H.IBIS, H.HORNBILL] else "mammals"
+		var folder := "birds" if k in H.BIRDS else "mammals"
 		var path := "res://fauna/audio/%s/%s" % [folder, H.IDS[k]]
 		calm.append(load(path + ".wav"))
 		alarms.append(load(path + "_alarm.wav"))
@@ -64,6 +92,13 @@ func track(animal: Animal):
 	var caller := Caller.new()
 	caller.animal = animal
 	animal.state_changed.connect(_changed.bind(caller))
+	if animal.kind in FEEDING:
+		animal.feeding_started.connect(_on_bite.bind(caller))
+
+
+func _on_bite(caller: Caller):
+	if _listening and caller.animal._age >= caller.next_calm:
+		_events.append(caller)
 
 
 func _changed(previous: int, state: int, caller: Caller):
@@ -73,7 +108,7 @@ func _changed(previous: int, state: int, caller: Caller):
 	# Shrews make their escape sound in the leaves as they actually move.
 	# Other residents sound the alarm on noticing danger, before bolting.
 	var alarm := Animal.FLEE if animal.kind == H.SHREW else Animal.WATCH
-	if state == Animal.FORAGE and animal._age >= caller.next_calm:
+	if state == Animal.FORAGE and animal.kind not in FEEDING and animal._age >= caller.next_calm:
 		_events.append(caller)
 	elif (
 		(state == alarm or (state == Animal.FLEE and previous != Animal.WATCH))
@@ -92,7 +127,8 @@ func _cue(caller: Caller, eye: Vector3):
 	if not is_instance_valid(animal) or not animal.is_visible_in_tree():
 		return
 	var alarm := animal.state in [Animal.WATCH, Animal.FLEE]
-	if not alarm and (animal.state != Animal.FORAGE or _quiet_gap > 0.):
+	var quiet_state := Animal.REST if animal.kind in FEEDING else Animal.FORAGE
+	if not alarm and (animal.state != quiet_state or _quiet_gap > 0.):
 		return
 	if _gain(animal, eye, alarm) < 0.10:
 		return

@@ -53,7 +53,7 @@ func check(ok: bool, message: String):
 func resident(kind: int, at: Vector3, member := 0) -> Animal:
 	var animal := Animal.new()
 	wood.add_child(animal)
-	check(animal.setup(wood, kind, at, [], 6801 + member, member), "Resident setup")
+	check(animal.setup(wood, kind, at, 6801 + member, member), "Resident setup")
 	animal.home = at
 	animal.position = at
 	return animal
@@ -68,9 +68,7 @@ func run():
 	test_pursuit()
 	test_cutoff()
 	if failures == 0:
-		print(
-			"PASS grounded escape, vegetation cover, memory, alarm renewal, group warning and regrouping"
-		)
+		print("PASS grounded escape, vegetation cover, memory, alarm renewal, group warning and regrouping")
 	quit(1 if failures else 0)
 
 
@@ -99,8 +97,7 @@ func test_retreat():
 		check(animal.position.distance_to(threat) > 1.8, "Ran towards remembered threat")
 		if i == 8:
 			check(
-				animal._threat == threat and animal._memory < memory,
-				"Lost contact follows last evidence"
+				animal._threat == threat and animal._memory < memory, "Lost contact follows last evidence"
 			)
 		if animal.state == Animal.SHELTER:
 			check(animal.alarm > 0.99 and animal.speed == 0., "Feeding while hidden")
@@ -120,20 +117,16 @@ func test_retreat():
 	check(
 		(
 			states
-			== [
-				Animal.WATCH,
-				Animal.FLEE,
-				Animal.SHELTER,
-				Animal.RECHECK,
-				Animal.RETURNING,
-				Animal.REST
-			]
+			== [Animal.WATCH, Animal.FLEE, Animal.SHELTER, Animal.RECHECK, Animal.RETURNING, Animal.REST]
 		),
 		"Incomplete alarm sequence %s" % [states]
 	)
 	check(farthest > 4. and turns > 2, "Retreat ended at first obstacle")
 	check(recheck_yaw.y - recheck_yaw.x > 0.6, "No scan before return")
-	check(animal.position.distance_to(animal.home) < 0.65, "Did not return to patch")
+	check(animal.position.distance_to(animal.home) > 2., "Returned to a disturbed feeding site")
+	check(animal._avoidance(animal.home) > animal._avoidance(animal.position), "Forgot the unsafe area")
+	animal._age += 60.
+	check(animal._avoidance(animal.home) == 0., "Avoided a safe area forever")
 	check(animal._memory <= 0. and animal._threat == Vector3.ZERO, "Stale memory persisted")
 
 
@@ -183,6 +176,13 @@ func test_pursuit():
 			check(animal.state == Animal.WATCH, "Ignored pursuit into shelter")
 			renewed = true
 	check(renewed and first.distance_to(animal.position) > 1., "No second retreat")
+	check(animal._pressure > 0., "No reaction to repeated pursuit")
+	var refuge := animal.position
+	for i in 900:
+		animal.tick(DT, FAR, 0., 1., empty)
+		if animal.state == Animal.REST:
+			break
+	check(animal.position.distance_to(refuge) < 0.1, "Pursued rat retraced its escape")
 
 
 # A fresh disturbance directly ahead must interrupt a partly completed leg,
@@ -202,6 +202,5 @@ func test_cutoff():
 		animal.tick(DT, FAR, 0., 1., empty)
 		nearest = minf(nearest, animal.position.distance_to(approach))
 	check(
-		nearest > 0.80 and animal.position.distance_to(approach) > 4.,
-		"Ran through an approaching threat"
+		nearest > 0.80 and animal.position.distance_to(approach) > 4., "Ran through an approaching threat"
 	)

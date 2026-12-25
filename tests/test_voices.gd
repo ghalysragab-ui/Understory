@@ -54,6 +54,11 @@ func run():
 		var a := source(k)
 		voices.mix(EYE, 3.)
 		a.state = Animal.FORAGE
+		if k in Voices.FEEDING:
+			voices.mix(EYE, DT)
+			check(active().is_empty(), "Chewing before food was found")
+			a.state = Animal.REST
+			a.feeding_started.emit()
 		voices.mix(EYE, DT)
 		var current = active()
 		check(current.size() == 1, "No calm cue for " + H.IDS[k])
@@ -95,7 +100,7 @@ func run():
 		voices.mix(EYE, DT)
 		check(active().is_empty(), "Repeated startle spam")
 		a.free()
-	check(sounds.size() == 20, "Separate sound pair per species")
+	check(sounds.size() == 40, "Separate sound pair per species")
 	for k in [H.GUINEAFOWL, H.HOG]:
 		var a := source(k, -0.61)
 		var b := source(k, 0.63)
@@ -151,5 +156,7 @@ func run():
 		await process_frame
 		OS.delay_msec(15)
 	if failures == 0:
-		print("PASS 10 calm/alarm pairs, spatial tracking, range, obstruction, two group answers, mute and unloading")
+		print(
+			"PASS 20 calm/alarm pairs, spatial tracking, range, obstruction, two group answers, mute and unloading"
+		)
 	quit(1 if failures else 0)

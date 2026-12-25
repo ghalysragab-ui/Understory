@@ -1,6 +1,6 @@
 # UNDERSTORY · First Walk
 
-Open project.godot with Godot 4.7.2 stable and press F5. Click for mouse look and sound. Use WASD, Shift for brisk walking, C to crouch, Space to jump and R to return. Esc releases the pointer. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep and M for mute.
+Open project.godot with Godot 4.7.2 stable and press F5. Click for mouse look and sound. Use WASD, Shift for brisk walking, C to crouch, Space to jump and R to return. Esc releases the pointer. I opens or closes the inventory. Move the trail map by dragging or with the arrow keys and Enter. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep and M for mute.
 
 All runtime geometry, materials and shaders are original to this project, including the black articulated walker, map, wind strokes and water reflections. The trees, ferns, broad leaves, roots, seeds, fallen leaves, stone shapes, lantern and boards are built in GDScript. The supplied River, Habitats and Plants illustrations guided the design. They are not included in the runtime.
 
@@ -22,11 +22,11 @@ Powered by [Godot Engine](https://godotengine.org/license/) under the MIT licens
 
 ## Wildlife
 
-All ten species use original procedural geometry, vertex colours and articulated animation. The catalogue supplied the species names, markings, habitat and behaviour cues. Body proportions draw on [PanTHERIA](https://doi.org/10.1890/08-1494.1), [AVONET](https://doi.org/10.1111/ele.13898) and Walker’s Mammals of the World (Nowak, 1999). Some dimensions are estimates. Individual variation, movement and occurrence rates are design choices. There are no imported animal models or wildlife sound loops.
+All twenty species use original procedural geometry, vertex colours and articulated animation. The catalogue supplied the species names, markings, habitat and behaviour cues. Body proportions draw on [PanTHERIA](https://doi.org/10.1890/08-1494.1), [AVONET](https://doi.org/10.1111/ele.13898) and Walker’s Mammals of the World (Nowak, 1999). Some dimensions are estimates. Individual variation, movement and occurrence rates are design choices. There are no imported animal models or wildlife sound loops.
 
 
 ### Animal sounds
 
 The sound library has two cues per species and separate answering calls for the hog and guineafowl. Field recordings and foley stand in for most of the species and their behaviour. [Bird credits](https://github.com/ghalysragab-ui/Understory/blob/codex/first-walk/docs/bird-audio.md) and [mammal credits](https://github.com/ghalysragab-ui/Understory/blob/codex/first-walk/docs/mammal-audio.md) list recording authors, source URLs, licenses and edits. [Download the individual edited WAVs](https://github.com/ghalysragab-ui/Understory/tree/codex/first-walk/game/fauna/audio).
 
-The two hadada ibis clips by Frank shirima and two trumpeter hornbill clips by Chris Vynbos, including their edits, carry [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Other animal clips use CC0 material. Playback varies slightly with each animal’s size, position and role in a group.
+The two hadada ibis clips by Frank shirima and two trumpeter hornbill clips by Chris Vynbos, including their edits, carry [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The Indian peafowl adaptations by way of Perlscrypt use [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Excerpts of the British Library great blue turaco, Ian Rainbow’s powerful owl and Hersson Ramírez’s bare-throated tiger heron use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Other animal clips use CC0 material. Playback varies slightly with each animal’s size, position and role in a group.

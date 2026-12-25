@@ -65,6 +65,23 @@ func _rest(id: int) -> void:
 	_loose[cell].append(id)
 
 
+# Only count settled blades. A scuffed leaf contributes at its new location
+# after it lands. Five nearby blades are enough to indicate a thick drift.
+func density_at(p: Vector2) -> float:
+	var density := 0.
+	for z in range(floori(p.y - 0.8), floori(p.y + 0.8) + 1):
+		for x in range(floori(p.x - 0.8), floori(p.x + 0.8) + 1):
+			var cell := Vector2i(x, z)
+			if not _loose.has(cell):
+				continue
+			for id in _loose[cell]:
+				var d2 := p.distance_squared_to(_centers[id])
+				density += 0.2 * (1. - smoothstep(0.09, 0.64, d2))
+				if density >= 1.:
+					return 1.
+	return density
+
+
 # Outline of the loose leaf in the packed 4 x 3 blade mesh.
 const EDGE := [0, 3, 6, 9, 11, 8, 5, 2]
 const REACH := 0.46

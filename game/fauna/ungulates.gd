@@ -495,7 +495,7 @@ func _stride(phase: float, motion: float) -> void:
 func animate(time: float, phase: float, motion: float, alert: float, _flight: float) -> void:
 	_stride(phase, motion)
 	var calm := (1. - alert) * (1. - smoothstep(0., 0.48, motion))
-	var down := smoothstep(-0.1, 0.63, sin(time * 1.32)) * calm
+	var down := appetite * smoothstep(-0.1, 0.63, sin(time * 1.32)) * calm
 	var rhythm := sin(phase) * motion
 	var nose := sin(time * 8.7) * down
 	_neck.rotation.y = calm * 0.18 * sin(time * 1.6) + 0.054 * rhythm

@@ -332,7 +332,7 @@ func animate(time: float, phase: float, motion: float, alert: float, flight: flo
 	var feeding := (
 		smoothstep(-0.22, 0.81, sin(time * 1.36)) * (1.0 - alert) * (1.0 - motion) * (1.0 - flight)
 	)
-	feeding *= 0.91 + 0.09 * sin(time * 11.7)
+	feeding *= appetite * (0.91 + 0.09 * sin(time * 11.7))
 	var bow := feeding * (0.19 if _horn else (0.28 if _ibis else 0.53))
 	var flap := time * (19.5 if _horn else 24.2)
 	var beats := 1.0 - smoothstep(0.42, 0.92, sin(time * 2.34)) if _horn else 1.0

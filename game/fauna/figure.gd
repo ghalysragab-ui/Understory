@@ -7,6 +7,9 @@ static var _library := {}
 var _parts: Array[MeshInstance3D] = []
 var _draft := {}
 var _key := ""
+var appetite := 1.0
+var _on_wood: ShaderMaterial
+var _contact := Vector4.ZERO
 
 
 class Piece:
@@ -142,3 +145,15 @@ func bake():
 		_library[_key] = meshes
 	_draft.clear()
 	_parts.clear()
+
+# Only arboreal residents need their own wind transform. Share all meshes.
+func follow_branch(at: Vector3, flex: float):
+	var contact := Vector4(at.x, at.y, at.z, flex)
+	if _contact == contact:
+		return
+	if not _on_wood:
+		_on_wood = _material.duplicate()
+		for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+			part.material_override = _on_wood
+	_contact = contact
+	_on_wood.set_shader_parameter("support", contact)

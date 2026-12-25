@@ -8,6 +8,7 @@ var flora := Flora.new()
 var prototypes := []
 var cells := {}
 var trunks := []
+var boughs := preload("res://forest/boughs.gd").new()
 var rock_index := 0
 var rock_vertices := PackedVector3Array()
 
@@ -126,6 +127,7 @@ func put_tree(id: int, x: float, z: float, s: float, sy: float, yaw: float):
 	instance(id, pos, yaw, Vector3(s, sy, s))
 	if maxf(absf(x), absf(z)) < 202:
 		var tree = trunks[id]
+		boughs.register(id, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(s, sy, s)), pos), tree)
 		column(pos, tree.radius * s * 1.13, 5.6)
 		root_collisions(tree, pos, yaw, s, sy)
 

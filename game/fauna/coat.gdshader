@@ -2,11 +2,20 @@ shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "res://environment/paint.gdshaderinc"
 
+// All pieces of a resting animal move together with the wood underfoot.
+uniform vec4 support = vec4(0.0);
 varying vec3 p;
 varying vec3 n;
 
 void vertex(){
 	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (support.w > 0.0) {
+		float effort = 1.0 - (1.0 - detail) * smoothstep(9.0, 36.0, length(support.xyz - walker));
+		p.xz += gust_direction * gust(support.xyz, TIME) * effort * 0.32 * support.w;
+		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
+	} else {
+		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	}
 	n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 

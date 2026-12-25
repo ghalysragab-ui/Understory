@@ -44,6 +44,46 @@ var _cooldown := 0.0
 func _bin(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / PROXIMITY_CELL), floori(p.z / PROXIMITY_CELL))
 
+
+# Ground shoots, raised broad leaves, grass/sedges and fleshy root clumps.
+# Use the strongest accessible plant in each layer so densely planted
+# scenery does not automatically offer the best food to every species.
+func forage_at(p: Vector3) -> Vector4:
+	var food := Vector4.ZERO
+	var low := _bin(p - Vector3(2.4, 0, 2.4))
+	var high := _bin(p + Vector3(2.4, 0, 2.4))
+	for z in range(low.y, high.y + 1):
+		for x in range(low.x, high.x + 1):
+			var cell := Vector2i(x, z)
+			if not _bins.has(cell):
+				continue
+			for id in _bins[cell]:
+				var pose := _poses[id]
+				var d2 := pose.origin.distance_squared_to(p)
+				if d2 > 2.4 * 2.4:
+					continue
+				var form := _instances[id].z
+				var radius := minf(2.4, 0.47 + 0.85 * WIDTH[form] * pose.basis.x.length())
+				var strength := 1. - smoothstep(0.04, radius * radius, d2)
+				if strength <= 0.:
+					continue
+				match form:
+					TUSSOCK, SEDGE:
+						food.z = maxf(food.z, strength * (1. if form == TUSSOCK else 0.75))
+					SEEDLING, ROSETTE, FERN:
+						food.x = maxf(food.x, strength * (0.66 if form == FERN else 1.))
+					_:
+						var top: float = pose.origin.y - p.y + HEIGHT[form] * pose.basis.y.length()
+						var high_leaf := smoothstep(0.55, 1.16, top)
+						food.y = maxf(food.y, strength * high_leaf * (0.45 if form == PALM else 1.))
+						food.x = maxf(food.x, strength * (1. - 0.74 * high_leaf))
+				var root := strength * (1. - smoothstep(0.05, 0.92, d2))
+				if form != GINGER and form != PADDLE and form != PURPLE:
+					root *= 0.44
+				food.w = maxf(food.w, root)
+	return food
+
+
 # A low rosette can conceal a rodent but leaves a taller animal exposed.
 func cover_at(p: Vector3, head_height: float) -> float:
 	var cell := _bin(p)
