@@ -1,12 +1,14 @@
 # UNDERSTORY · First Walk
 
-Open project.godot with Godot 4.7.2 stable and press F5. Click for mouse look and sound. Use WASD, Shift for brisk walking, C to crouch, Space to jump and R to return. Esc releases the pointer. I opens or closes the inventory. Move the trail map by dragging or with the arrow keys and Enter. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep and M for mute.
+Open project.godot with Godot 4.7.2 stable and press F5. Click for mouse look and sound. Use WASD, Shift to sprint, C to crouch, Space to jump and R to return. Esc releases the pointer. I opens or closes the inventory. Move the trail map by dragging or with the arrow keys and Enter. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep and M for mute.
 
 With inventory open, click Enable developer mode or use F2. Adjust the month, hour and temperature or choose a species and spawn it. Close with I. Use F to fly or land, WASD to move, Shift for speed, Space to rise and C to descend. Disabling developer mode lands you and clears the animals you spawned.
 
-All runtime geometry, materials and shaders are original to this project, including the black articulated walker, map, wind strokes and water reflections. The trees, ferns, broad leaves, roots, seeds, fallen leaves, stone shapes, lantern and boards are built in GDScript. The supplied River, Habitats and Plants illustrations guided the design. They are not included in the runtime.
+All runtime geometry, materials and shaders are original to this project, including the articulated walker in forest field gear, map, wind strokes and water reflections. The trees, ferns, broad leaves, roots, seeds, fallen leaves, stone shapes, lantern and boards are built in GDScript. The supplied River, Habitats and Plants illustrations guided the design. They are not included in the runtime.
 
 The expanded walk adds original models inspired by raffia palm (*Raphia laurentii*), papyrus (*Cyperus papyrus*) and African spiral ginger (*Costus afer*). Their distribution and growth forms are an artistic interpretation of Congo Basin habitats. The cascade, mist, backwater, ridge, footstep motion and individual leaf animation also use locally authored geometry and code.
+
+The 2 km × 2 km landscape adds oil palms, strangler figs, copper-coloured new growth, umbrella crowns, coffee, blue-fruited Pollia, strap ferns, Ensete, plume grass and flowering water lilies. The layout of the forest and the ponds is fictional.
 
 The ink mask was built with the repository's tools/brush.py using Pillow. The source includes the finished mask and sounds. No network service or Python installation is needed to play.
 
@@ -24,7 +26,7 @@ Powered by [Godot Engine](https://godotengine.org/license/) under the MIT licens
 
 ## Wildlife
 
-All twenty species use original procedural geometry, vertex colours and articulated animation. The catalogue supplied the species names, markings, habitat and behaviour cues. Body proportions draw on [PanTHERIA](https://doi.org/10.1890/08-1494.1), [AVONET](https://doi.org/10.1111/ele.13898) and Walker’s Mammals of the World (Nowak, 1999). Some dimensions are estimates. Individual variation, movement and occurrence rates are design choices. There are no imported animal models or wildlife sound loops.
+All thirty species use original procedural geometry, vertex colours and articulated animation. The catalogue supplied the species names, markings, habitat and behaviour cues. Body proportions draw on [PanTHERIA](https://doi.org/10.1890/08-1494.1), [AVONET](https://doi.org/10.1111/ele.13898) and Walker’s Mammals of the World (Nowak, 1999). Some dimensions are estimates. Individual variation, movement and occurrence rates are design choices. There are no imported animal models or wildlife sound loops.
 
 
 ### Animal sounds
@@ -119,9 +121,9 @@ The two Xeno-canto excerpts were verified against the SHA-256 hashes and license
 
 # Mammal sound credits
 
-The [27 mammal cues](../game/fauna/audio/mammals/) use recordings and effects released under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Each animal has a quiet cue named after its catalogue ID and a separate startle cue ending in `_alarm.wav`. Red river hogs also have a short `_reply.wav` for another member of the group.
+The [47 mammal cues](../game/fauna/audio/mammals/) use recordings and effects released under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Each animal has a quiet cue named after its catalogue ID and a separate startle cue ending in `_alarm.wav`. Red river hogs also have a short `_reply.wav` for another member of the group.
 
-**All thirteen species use stand-ins.** The recordings could not be verified as these exact Ituri species. The calm and alarm roles are sound design choices. They describe when the game plays each clip. They do not establish what the recorded animal was communicating.
+**All 23 species use stand-ins.** The recordings could not be verified as these exact Ituri species. The calm and alarm roles are sound design choices. They describe when the game plays each clip. They do not establish what the recorded animal was communicating.
 
 ## Quiet encounters for the first seven mammals
 
@@ -206,3 +208,30 @@ These additional pairs follow the same CC0 licence, file format and filtering pr
 [wild]: https://github.com/boobser1488/Primitive/blob/bc7783b7d45fb6f992e8efe90b8039b4c62e3e48/assets/sounds/SOURCES.md
 [buffalo]: https://github.com/vivekg7/talekit/blob/3b341bedd474773a8330445679b49fbffb868f3d/sounds/CREDITS.md
 [bison]: https://github.com/storystage/backstage-assets/blob/7549942d41c1911a1fc4ea7ddfe0320a5cf7c99e/shelf/freesound.json
+
+## Ten additional mammals
+
+These 20 edits reuse the credited CC0 cues above. Each source name refers to the existing WAV in the same folder. The times select a portion **before** changing playback speed. The delay places a second layer at the given relative gain. Both layers receive a band-pass filter, fades and peak normalization before mixing, then soft limiting and level adjustment. The clips use the same mono PCM format as above. The elephant uses slowed breath, wood and bison textures. None of these sounds is an authenticated species recording.
+
+| File | Intended effect | First layer | Second layer |
+|---|---|---|---|
+| `philantomba_monticola.wav` | Plucks a young leaf | `cephalophus_callipygus` 0.09–0.62 s at 128% | `crocidura_olivieri` 0.1–0.53 s at 108% after 0.14 s × 0.53 |
+| `philantomba_monticola_alarm.wav` | Light barking blow | `cephalophus_silvicultor_alarm` 0.208–0.495 s at 132% | `cephalophus_callipygus_alarm` 0–0.49 s at 121% after 0.162 s × 0.71 |
+| `hyemoschus_aquaticus.wav` | Fruit in damp cover | `colomys_goslingi` 0.03–0.45 s at 85% | `atherurus_africanus` 0.14–0.68 s at 89% after 0.2 s × 0.85 |
+| `hyemoschus_aquaticus_alarm.wav` | Feet splash into the shallows | `colomys_goslingi` 0–0.56 s at 56% | `crocidura_olivieri_alarm` 0.04–0.6 s at 89% after 0.07 s × 0.76 |
+| `tragelaphus_spekii.wav` | Reeds part above water | `colomys_goslingi` 0.01–0.48 s at 61% | `cephalophus_silvicultor` 0.57–1.28 s at 88% after 0.252 s × 0.83 |
+| `tragelaphus_spekii_alarm.wav` | Short warning bark | `tragelaphus_eurycerus_alarm` 0.04–0.74 s at 117% | `okapia_johnstoni_alarm` 0.021–0.419 s at 108% after 0.387 s × 0.46 |
+| `hylochoerus_meinertzhageni.wav` | Snout in grass | `lemniscomys_striatus` 0.014–0.59 s at 62% | `potamochoerus_porcus` 0.005–0.35 s at 78% after 0.21 s × 0.94 |
+| `hylochoerus_meinertzhageni_alarm.wav` | Two deep grunts | `potamochoerus_porcus_reply` 0.019–0.38 s at 74% | `potamochoerus_porcus_alarm` 0.17–0.99 s at 80% after 0.335 s × 0.92 |
+| `civettictis_civetta.wav` | Investigates fallen food | `crocidura_olivieri` 0.23–0.79 s at 94% | `praomys_jacksoni` 0.02–0.447 s at 59% after 0.163 s × 0.94 |
+| `civettictis_civetta_alarm.wav` | Sharp breath and retreat | `okapia_johnstoni_alarm` 0.06–0.453 s at 138% | `crocidura_olivieri_alarm` 0.058–0.59 s at 71% after 0.147 s × 0.84 |
+| `genetta_servalina.wav` | Faint stalk in litter | `crocidura_olivieri` 0.01–0.49 s at 88% | `lemniscomys_striatus` 0.1–0.38 s at 91% after 0.346 s × 0.66 |
+| `genetta_servalina_alarm.wav` | Hiss with a departing scrabble | `cephalophus_callipygus_alarm` 0.082–0.468 s at 136% | `crocidura_olivieri_alarm` 0–0.594 s at 99% after 0.153 s × 0.74 |
+| `atilax_paludinosus.wav` | Probes the muddy bank | `colomys_goslingi` 0.07–0.39 s at 81% | `crocidura_olivieri` 0.211–0.722 s at 82% after 0.202 s × 0.82 |
+| `atilax_paludinosus_alarm.wav` | Brief squeal over a splash | `cricetomys_emini_alarm` 0.17–0.772 s at 64% | `colomys_goslingi` 0–0.49 s at 79% after 0.139 s × 0.82 |
+| `caracal_aurata.wav` | Quiet tread in grass | `lemniscomys_striatus` 0.005–0.293 s at 67% | `crocidura_olivieri` 0.3–0.813 s at 69% after 0.352 s × 0.71 |
+| `caracal_aurata_alarm.wav` | Low rasp and forceful exhale | `syncerus_caffer_nanus_alarm` 0.541–1.248 s at 150% | `okapia_johnstoni_alarm` 0.012–0.49 s at 84% after 0.194 s × 0.74 |
+| `smutsia_gigantea.wav` | Claws scraping wood | `okapia_johnstoni` 0.43–0.857 s at 95% | `atherurus_africanus` 0.074–0.78 s at 66% after 0.177 s × 0.83 |
+| `smutsia_gigantea_alarm.wav` | Scales and leaf litter scrape | `crocidura_olivieri_alarm` 0.04–0.575 s at 53% | `okapia_johnstoni` 0.046–0.65 s at 73% after 0.145 s × 0.74 |
+| `loxodonta_cyclotis.wav` | Breaks a branch and breathes | `okapia_johnstoni` 0.17–1.13 s at 61% | `syncerus_caffer_nanus` 0.085–0.74 s at 65% after 0.531 s × 0.91 |
+| `loxodonta_cyclotis_alarm.wav` | Deep rumbling exhale | `syncerus_caffer_nanus_alarm` 0.15–1.345 s at 71% | `okapia_johnstoni_alarm` 0–0.522 s at 58% after 0.609 s × 0.69 |
