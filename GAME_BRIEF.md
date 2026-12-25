@@ -31,7 +31,7 @@ Start on the [timber landing](docs/screens/arrival.jpg). Walk under the arch and
 
 ![Clearing, outcrop, broadleaf tunnel, ravine, raffia swamp and a step in Mbau Hall](docs/screens/forest.jpg)
 
-The [field notes](docs/FIELD_NOTES.md) describe the Congo Basin influences and regional climate data. The trees, plants, body, map and shaders are original. Water has broken reflections, visible shallows, strokes following the current, and footfall rings. Intermittent gusts carry white strokes along the direction of the moving foliage. The [active design](docs/FIRST_WALK.md) still governs the art direction.
+The [field notes](docs/FIELD_NOTES.md) describe the Congo Basin influences and regional climate data. The trees, plants, body, map and shaders are original. The [river and pools](docs/screens/river.jpg) have broken reflections, visible shallows and footfall rings. Painted strokes follow the current. Intermittent gusts carry white strokes along the direction of the moving foliage. The [active design](docs/FIRST_WALK.md) still governs the art direction.
 
 ## Physical contact and sound
 
