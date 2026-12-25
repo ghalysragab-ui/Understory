@@ -1,6 +1,6 @@
 # First Walk · The Ituri forest
 
-[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
+[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). GitHub [reported a successful deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51735555445) of [Web build bf84782](https://github.com/ghalysragab-ui/Understory/commit/bf8478264b7744f00652b796293bf487d43f6c20) from [source 145bc7d](https://github.com/ghalysragab-ui/Understory/commit/145bc7d3cf285b566e3338617c8f82f8fe402941). The retrieved Pages branch matched the tested HTML, PCK, WebAssembly, JavaScript, audio worklets and credits byte for byte. Direct requests to the public site returned HTTP 403 from the cloud environment, including a second network check. Browser testing used the local export.
 
 ## The 6 km × 6 km forest
 
