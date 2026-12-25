@@ -68,6 +68,7 @@ var alarm := 0.0
 var _age := 0.0
 var _settling := false
 var _phase := 0.0
+var _gait := 0.
 var _wait := 0.0
 var _scan := 0.0
 var _target := Vector3.ZERO
@@ -197,6 +198,7 @@ func _rebuild_rig():
 		rig.hide()
 		rig.queue_free()
 	rig = model(kind, _traits, young)
+	rig._material.set_shader_parameter("moon_mark", Appearance.moonlight(kind))
 	if life:
 		var tier := Appearance.morph(life.individual)
 		rig._material.set_shader_parameter("morph", Appearance.TINT[tier])
@@ -1311,9 +1313,27 @@ func _look_back(delta: float, wide: bool):
 	rotation.y = rotate_toward(rotation.y, center + arc, H.TURN[kind] * delta * 0.49)
 
 
+# Ease out of a stride instead of snapping raised legs to the rest pose.
+# Even an animal turning on the spot has to lift and replant its feet.
+func _balance(delta: float, turn: float, rise: float) -> float:
+	var dt := maxf(.001, delta)
+	var effort := clampf(turn / (dt * H.TURN[kind]), -1., 1.)
+	rig.steer = lerpf(rig.steer, effort, 1. - exp(-11. * dt))
+	rig.climb = clampf(rise / maxf(.001, dt * speed), -1., 1.) if _flight > 0. else 0.
+	var target := .72 * clampf(speed / H.BURST[kind], 0., 1.)
+	target += .28 * smoothstep(0., .63 * H.PACE[kind] * natural_size, speed)
+	if speed == 0. and not branches and not swimmer and not _hop:
+		_phase += 2.15 * absf(turn)
+		target = .19 * absf(effort)
+	_gait = move_toward(_gait, target, dt * (9. if target > _gait else 6.))
+	return _gait
+
+
 func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Array[Vector4]):
 	if dead:
 		return
+	var entry_yaw := rotation.y
+	var entry_height := position.y
 	_age += delta
 	if _limp > 0.:
 		_limp = life.limp_at(Life.now(forest))
@@ -1424,9 +1444,7 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 			var right := _floor(position + basis.x * reach)
 			rotation.x = atan2(front.y - back.y, reach * 2)
 			rotation.z = atan2(right.y - left.y, reach * 2)
-	var motion := clampf(speed / H.BURST[kind], 0, 1)
-	if speed > 0:
-		motion = 0.28 + 0.72 * motion
+	var motion := _balance(delta, angle_difference(entry_yaw, rotation.y), position.y - entry_height)
 	# A relaxed animal can inspect a poor site without eating there.
 	var eat: bool = not listening and (swimmer.graze(self, delta) if swimmer else mind.eat(self, delta))
 	_feeding = move_toward(_feeding, smoothstep(0.19, 0.52, _supply) if eat else 0., delta * 3.)

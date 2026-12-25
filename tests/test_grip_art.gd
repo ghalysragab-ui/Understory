@@ -76,9 +76,9 @@ func run() -> void:
 	show_item(0)
 	check_pose(false)
 	await shot("free")
-	for item in [1, 3, 2, 4, 2, 0]:
+	for item in [1, 3, 2, 4, 10, 11, 2, 0]:
 		show_item(item)
-		check_pose(item == 1 or item == 2)
+		check_pose(item != 0)
 	var arms := Haul.new()
 	player.add_child(arms)
 	arms.setup(player)
@@ -125,7 +125,7 @@ func show_item(item: int) -> void:
 
 
 func check_pose(held: bool) -> void:
-	check(art._grip.is_visible_in_tree() == held, "Single illustrated hand on both styles")
+	check(art._grip.is_visible_in_tree() == held, "Single illustrated hand on all styles")
 	if art.visible:
 		check((art._material.get_shader_parameter("carry_height") > 0.) == held, "Resting pose")
 	for side in 2:

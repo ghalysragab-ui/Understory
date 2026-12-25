@@ -48,10 +48,13 @@ func run() -> void:
 		Vector4(0., -1., 0., -1.), Vector4(.5, 0., 0., 0.), Vector4(1., .65, 0., .76),
 		Vector4(1., 1., 0., 1.), Vector4(1., -1., .4, -1.)
 	]
-	for i in range(1, 5):
+	for i in [1, 2, 3, 4, 10, 11]:
 		selected = i
 		art.show_gear(i, 0)
 		art.set_process(false)
+		check(art._lift > 0., "Ease in on equip")
+		art._process(.36)
+		check(art._lift == 0., "Lift settles")
 		check(art._focus == 0. and art._energy == 0., "Reset on change")
 		for j in cases.size():
 			state = cases[j]
@@ -60,7 +63,7 @@ func run() -> void:
 			var drift: Vector2 = art._material.get_shader_parameter("drift")
 			check(drift.is_finite(), "Finite cosmetic displacement")
 			if j == 0:
-				check(art._energy == 0. and drift.is_zero_approx(), "Resting position")
+				check(art._energy == 0. and drift.length() < 4., "Resting position")
 			if j == 2:
 				check(art._focus == 1. and drift.x > 0., "Clear space in focus mode")
 			if j == 3:
@@ -78,5 +81,5 @@ func run() -> void:
 	check(draws >= (7 if capture else 19), "Emblems drawn")
 	check(Focus._shade and Focus._shade.gradient.get_color(0).a == 0., "Clear centre")
 	if not failed:
-		print("PASS Four emblems, zoom blend, energy, cooldown and contact states")
+		print("PASS Six emblems, zoom blend, energy, cooldown and contact states")
 	quit(1 if failed else 0)

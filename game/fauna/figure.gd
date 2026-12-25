@@ -17,6 +17,10 @@ var traits := Vector3.ZERO
 # Grounded = -1, otherwise takeoff to landing in [0, 1].
 var jump_phase := -1.0
 var compression := 0.0
+# Signed turn effort and ascent are measured from the actual path of this
+# individual. Static poses and cabinet miniatures keep neutral values.
+var steer := 0.
+var climb := 0.
 var _contact := Vector4.ZERO
 
 

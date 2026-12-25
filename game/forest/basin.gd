@@ -230,6 +230,9 @@ var _approaching: Array[Vector2i] = []
 var fall_bank := river_x(Cascade.FALL_Z) + half_width(Cascade.FALL_Z)
 var water := ShaderMaterial.new()
 var rings := PackedVector3Array()
+var _impulses := PackedVector3Array()
+const Spray := preload("res://environment/foot_spray.gd")
+var spray: Spray
 var stones := PackedVector3Array()
 var next_ring := 0
 var _ripples := false
@@ -737,7 +740,10 @@ func make_basin():
 		water_tile(center.y - 14, 73, 57, center.x)
 	for center in [BAI, FEN]:
 		water_tile(center.y - 20, 97, 81, center.x)
+	spray = Spray.new()
+	add_child(spray)
 	rings.resize(8)
+	_impulses.resize(8)
 	rings.fill(Vector3(0, 0, 2))
 	stones.resize(16)
 	stones.fill(Vector3(500, 500, 0))
@@ -747,7 +753,12 @@ func make_basin():
 	falls.setup(self)
 
 
-func step_ring(pos: Vector3):
+func step_ring(pos: Vector3, velocity := Vector3.ZERO):
+	var speed := Vector2(velocity.x, velocity.z).length()
+	var displaced := smoothstep(.0, .19, -pos.y) * (1. - .24 * smoothstep(.54, 1.1, -pos.y))
+	var power := (.19 + .81 * smoothstep(.0, 5.8, speed)) * (.42 + .58 * displaced)
+	_impulses[next_ring] = Vector3(velocity.x, velocity.z, power)
+	spray.splash(pos, velocity, power)
 	rings[next_ring] = Vector3(pos.x, pos.z, 0)
 	next_ring = (next_ring + 1) % rings.size()
 	_ripples = true
@@ -758,16 +769,21 @@ func flow(delta: float):
 		return
 	# Only upload the live ripples, in their original accumulation order.
 	# A zero count stops the fragment loop until the next footstep.
+	spray.advance(delta)
 	var active := PackedVector3Array()
+	var impulses := PackedVector3Array()
 	for i in rings.size():
 		rings[i].z += delta
 		if rings[i].z < 1.7:
 			active.append(rings[i])
+			impulses.append(_impulses[i])
 	var count := active.size()
 	_ripples = count > 0
 	if _ripples:
 		active.resize(rings.size())
+		impulses.resize(rings.size())
 	for mat: ShaderMaterial in [water, pool_mat]:
 		mat.set_shader_parameter("ring_count", count)
 		if _ripples:
 			mat.set_shader_parameter("rings", active)
+			mat.set_shader_parameter("impulses", impulses)

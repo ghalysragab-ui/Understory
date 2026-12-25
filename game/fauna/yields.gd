@@ -18,51 +18,415 @@ const SHARE := [
 ]
 
 
+# Field mark, design motif, two local pigments, field note and the original
+# saved part IDs in display order. Labels are resolved at display time so
+# a trophy from an older walk gains the same art and name as a new one.
+const COLLECTION := {
+	H.SHREW: [TOOTH, "Fleck", Color("604439"), Color("eab98f"),
+		"Its deep chest narrows to a fine, mobile snout.",
+		{MEAT: "Giant shrew meat", FUR: "Cocoa guard hairs", TOOTH: "White shrew points"}],
+	H.MOUSE: [FUR, "Bib", Color("876f64"), Color("f0dbc3"),
+		"Large dark eyes stand out against soft grey-brown fur.",
+		{MEAT: "Jackson’s mouse meat", FUR: "Ash velvet", TOOTH: "Jackson’s incisors"}],
+	H.RAT: [PELT, "Tip", Color("8b654e"), Color("ffe9ca"),
+		"The pale tail tip contrasts with enormous cheek pouches.",
+		{MEAT: "Pouched rat meat", PELT: "Cream-tail pelt", TOOTH: "Chisel incisors"}],
+	H.SQUIRREL: [PATTERN, "Stripe", Color("98582c"), Color("fff4c1"),
+		"Cream and dark stripes run down a slender back.",
+		{MEAT: "Böhm’s squirrel meat", FUR: "Böhm’s tail brush", PATTERN: "Twin cream bands"}],
+	H.GUINEAFOWL: [FEATHER, "Fleck", Color("283747"), Color("587480"),
+		"A bare red head rises above very dark plumage.",
+		{MEAT: "Black guineafowl meat", FEATHER: "Ink-black covert", QUILL: "Soot quill"}],
+	H.IBIS: [FEATHER, "Sheen", Color("614458"), Color("58c3a4"),
+		"The shoulder flashes green as the wing turns.",
+		{MEAT: "Hadada meat", FEATHER: "Verdigris shoulder", QUILL: "Hadada flight quill"}],
+	H.PORCUPINE: [QUILL, "Band", Color("423439"), Color("fff0c2"),
+		"A brush of flattened quills rattles at the tail tip.",
+		{MEAT: "Brush-tail meat", QUILL: "Rattle brush", TOOTH: "Porcupine incisors"}],
+	H.HORNBILL: [CASQUE, "Tip", Color("222838"), Color("fff0b9"),
+		"White wing panels flash beneath the deep ridged bill.",
+		{MEAT: "Casqued hornbill meat", FEATHER: "White wing flash", CASQUE: "Ridged casque"}],
+	H.DUIKER: [SKIN, "Saddle", Color("c56731"), Color("46242b"),
+		"A dark saddle spreads across the russet rump.",
+		{MEAT: "Peters’ duiker meat", SKIN: "Russet saddle", HORN: "Peters’ horn pair"}],
+	H.HOG: [BRISTLE, "Stripe", Color("d65328"), Color("fff4cb"),
+		"A white crest and long ear tassels offset the copper coat.",
+		{MEAT: "Red river hog meat", SKIN: "Copper hide", BRISTLE: "White crest bristles", TOOTH: "Curved hog tusk"}],
+	H.GRASS_MOUSE: [PATTERN, "Dash", Color("ad692d"), Color("ffe5a9"),
+		"Pale dashes form rows from shoulder to rump.",
+		{MEAT: "Grass mouse meat", FUR: "Honey-brown fur", PATTERN: "Broken pinstripes"}],
+	H.WATER_RAT: [FUR, "Bib", Color("4e4c5e"), Color("ffebd3"),
+		"Long hind feet brace the body in shallow water.",
+		{MEAT: "Water rat meat", FUR: "Silvery bank fur", TOOTH: "Water rat incisors"}],
+	H.TURACO: [PLUME, "Tip", Color("247199"), Color("a8e680"),
+		"A raised crest and long, broad tail frame the blue body.",
+		{MEAT: "Great blue turaco meat", FEATHER: "Blue tail fan", PLUME: "Blue-black crest", PATTERN: "Lime tail panel"}],
+	H.PEAFOWL: [PLUME, "Sheen", Color("184a94"), Color("50ae96"),
+		"The male wears a pale crest above a deep blue breast.",
+		{MEAT: "Congo peafowl meat", FEATHER: "Sapphire breast", PLUME: "Pale crown plume", PATTERN: "Malachite gloss"}],
+	H.HERON: [FEATHER, "Band", Color("85422b"), Color("f2bc72"),
+		"Barred plumage hides a small white crest.",
+		{MEAT: "Tiger heron meat", FEATHER: "Tiger bars", QUILL: "Heron crest quill"}],
+	H.YELLOW_BACK: [SKIN, "Saddle", Color("373544"), Color("fbd56c"),
+		"A pale golden patch breaks the dark back.",
+		{MEAT: "Yellow-back meat", SKIN: "Golden saddle", HORN: "Saddleback horn pair"}],
+	H.OWL: [FEATHER, "Dash", Color("ad572c"), Color("ffcb85"),
+		"Pel’s fishing owl has dark eyes and no ear tufts.",
+		{MEAT: "Fishing owl meat", FEATHER: "Ginger mottling", CLAW: "River owl talon"}],
+	H.BUFFALO: [HORN, "Tip", Color("994831"), Color("382829"),
+		"Broad horns sweep sideways above fringed ears.",
+		{MEAT: "Forest buffalo meat", SKIN: "Red-brown hide", HORN: "Swept buffalo horns"}],
+	H.BONGO: [HORN, "Stripe", Color("ab4125"), Color("ffedc3"),
+		"Narrow white stripes follow the curve of each flank.",
+		{MEAT: "Bongo meat", PELT: "Chestnut pelt", HORN: "Twisted bongo horns", PATTERN: "White flank bars"}],
+	H.OKAPI: [PATTERN, "Band", Color("4d2433"), Color("fff4dd"),
+		"Crisp leg bands stand out against velvety brown.",
+		{MEAT: "Okapi meat", FUR: "Velvet neck fur", PATTERN: "Ivory leg bands"}],
+	H.BLUE_DUIKER: [SKIN, "Sheen", Color("576175"), Color("b9c5cf"),
+		"Fine ankles support a small, rounded body.",
+		{MEAT: "Blue duiker meat", SKIN: "Slate-blue hide", HORN: "Short blue duiker horns"}],
+	H.CHEVROTAIN: [PELT, "Spot", Color("934922"), Color("ffe2b4"),
+		"White spots scatter across the round flanks.",
+		{MEAT: "Water chevrotain meat", PELT: "Pearl-spotted pelt", TOOTH: "Chevrotain canine"}],
+	H.SITATUNGA: [HORN, "Dash", Color("956243"), Color("eac58e"),
+		"Long, spreading hooves support the animal in marshes.",
+		{MEAT: "Sitatunga meat", SKIN: "Marsh hide", HORN: "Marsh spiral horns"}],
+	H.GIANT_HOG: [BRISTLE, "Fleck", Color("272433"), Color("93847b"),
+		"A ridge of stiff black bristles tops its broad back.",
+		{MEAT: "Forest hog meat", SKIN: "Graphite hide", BRISTLE: "Black guard bristles", TOOTH: "Forest hog tusk"}],
+	H.CIVET: [PELT, "Mask", Color("bdac91"), Color("27222b"),
+		"Dark eye patches and a raised mane mark this civet.",
+		{MEAT: "Civet meat", PELT: "Masked civet pelt", TOOTH: "Civet canine", CLAW: "Civet foreclaw"}],
+	H.GENET: [PELT, "Spot", Color("c6985e"), Color("29212c"),
+		"Fine dark spots give way to rings on the tail.",
+		{MEAT: "Servaline genet meat", PELT: "Fine-spotted pelt", TOOTH: "Servaline canine", CLAW: "Genet hook claw"}],
+	H.MONGOOSE: [PELT, "Fleck", Color("573433"), Color("bd8051"),
+		"Dark shaggy hair reaches down to strong forefeet.",
+		{MEAT: "Marsh mongoose meat", PELT: "Dark marsh pelt", TOOTH: "Mongoose canine"}],
+	H.GOLDEN_CAT: [PELT, "Spot", Color("c87236"), Color("763827"),
+		"Some golden cats have faint spotting on the sides.",
+		{MEAT: "Golden cat meat", PELT: "Burnished cat pelt", TOOTH: "Golden cat canine", CLAW: "Sheathed cat claw"}],
+	H.PANGOLIN: [SCALES, "Chevron", Color("6c4930"), Color("d5a65a"),
+		"Heavy overlapping plates continue down a broad tail.",
+		{MEAT: "Giant pangolin meat", SCALES: "Broad armour scales", CLAW: "Digging claw"}],
+	H.ELEPHANT: [SKIN, "Vein", Color("716766"), Color("a19891"),
+		"Round ears flank a high, domed forehead.",
+		{MEAT: "Forest elephant meat", SKIN: "Creased grey hide", BRISTLE: "Elephant tail brush"}],
+	H.PLUMED: [PLUME, "Spot", Color("263040"), Color("e7ebde"),
+		"Straight upright feathers form a tall dark tuft.",
+		{MEAT: "Plumed guineafowl meat", FEATHER: "Pearl covert", PLUME: "Straight black crest", PATTERN: "Pearl scatter"}],
+	H.OLIVE_IBIS: [FEATHER, "Sheen", Color("324534"), Color("aacb6a"),
+		"The curved bill contrasts with olive-green plumage.",
+		{MEAT: "Olive ibis meat", FEATHER: "Olive wing gloss", QUILL: "Bronze flight quill"}],
+	H.CANE_RAT: [TOOTH, "Fleck", Color("845036"), Color("e7c180"),
+		"A broad muzzle holds strong, grooved incisors.",
+		{MEAT: "Cane rat meat", PELT: "Speckled cane pelt", TOOTH: "Grooved incisors"}],
+	H.CUSIMANSE: [PELT, "Fleck", Color("654038"), Color("a86f46"),
+		"An elongated muzzle projects from a low brown body.",
+		{MEAT: "Cusimanse meat", PELT: "Umber pelt", TOOTH: "Cusimanse canine"}],
+	H.BLACK_FRONT: [SKIN, "Mask", Color("9d4b2e"), Color("291d29"),
+		"A dark forehead contrasts with long, narrow hooves.",
+		{MEAT: "Black-front meat", SKIN: "Black forehead hide", HORN: "Black-front horns"}],
+	H.BAY: [SKIN, "Stripe", Color("af3422"), Color("321d29"),
+		"A wide black stripe divides deep red flanks.",
+		{MEAT: "Bay duiker meat", SKIN: "Dark dorsal stripe", HORN: "Bay duiker horns"}],
+	H.BLACK_CASQUE: [CASQUE, "Tip", Color("202033"), Color("ded5bd"),
+		"The adult male carries a broad, dark bill and casque.",
+		{MEAT: "Black-casqued meat", FEATHER: "Coal wing covert", CASQUE: "Great black casque"}],
+	H.LHOEST: [PATTERN, "Bib", Color("373039"), Color("fff8e2"),
+		"A clean white throat patch reaches onto the cheeks.",
+		{MEAT: "L’Hoest’s monkey meat", FUR: "Dark limb fur", PATTERN: "Snow-white bib"}],
+	H.CHIMP: [FUR, "Fleck", Color("28212b"), Color("806050"),
+		"Long arms and a bare, expressive face distinguish this ape.",
+		{MEAT: "Chimpanzee meat", FUR: "Dark shoulder hair", TOOTH: "Broad chimp molar"}],
+	H.LEOPARD: [PELT, "Rosette", Color("edac53"), Color("2d222b"),
+		"Broken rings surround warm centres on the flanks.",
+		{MEAT: "Leopard meat", PELT: "Rosette pelt", TOOTH: "Leopard canine", CLAW: "Leopard hook claw"}],
+	H.WHITE_BELLY: [SKIN, "Bib", Color("b94e2f"), Color("fff1c9"),
+		"A white underside meets chestnut flanks.",
+		{MEAT: "White-belly meat", SKIN: "Pale belly hide", HORN: "White-belly horns"}],
+	H.GIANT_GENET: [PELT, "Spot", Color("aa774b"), Color("33212a"),
+		"Large dark blotches run along an unusually long trunk.",
+		{MEAT: "Giant genet meat", PELT: "Blotched genet pelt", TOOTH: "Giant genet canine", CLAW: "Large genet claw"}],
+	H.LINSANG: [PELT, "Band", Color("ddad68"), Color("382327"),
+		"A long ringed tail balances a slender, spotted climber.",
+		{MEAT: "Linsang meat", PELT: "Ring-tail pelt", TOOTH: "Linsang canine", CLAW: "Linsang climbing claw"}],
+	H.TREE_PANGOLIN: [SCALES, "Chevron", Color("986638"), Color("f5d89f"),
+		"A long gripping tail carries rows of small scales.",
+		{MEAT: "Tree pangolin meat", SCALES: "Three-point scales", CLAW: "Tree pangolin claw"}],
+	H.GUEREZA: [FUR, "Bib", Color("191e2b"), Color("fffff0"),
+		"Long white hair falls like a cape down both sides.",
+		{MEAT: "Guereza meat", FUR: "White mantle fringe", PATTERN: "Mantle border"}],
+	H.COLOBUS: [PATTERN, "Saddle", Color("242432"), Color("f8eccb"),
+		"White shoulder capes frame a dark back.",
+		{MEAT: "Angola colobus meat", FUR: "Shoulder fringe", PATTERN: "White shoulder cape"}],
+	H.REDTAIL: [PATTERN, "Tip", Color("844436"), Color("ed772b"),
+		"A white nose spot and a rusty tail mark the red-tail.",
+		{MEAT: "Red-tail meat", FUR: "Red tail brush", PATTERN: "White nose patch"}],
+	H.BLUE_MONKEY: [FUR, "Mask", Color("54637c"), Color("ced4c0"),
+		"A pale brow sits above a dark, blue-grey face.",
+		{MEAT: "Blue monkey meat", FUR: "Smoke-blue brow fur", TOOTH: "Blue monkey molar"}],
+	H.BRAZZA: [FUR, "Bib", Color("b75621"), Color("fff7d6"),
+		"A pointed white beard hangs beneath an orange brow.",
+		{MEAT: "De Brazza’s meat", FUR: "White beard fringe", TOOTH: "De Brazza’s molar"}],
+	H.OWL_FACE: [FUR, "Stripe", Color("39303f"), Color("f2d7ad"),
+		"A narrow pale line runs down the centre of the face.",
+		{MEAT: "Owl-faced monkey meat", FUR: "Pale nose stripe", TOOTH: "Owl-face molar"}],
+	H.BABOON: [TOOTH, "Fleck", Color("6e6b39"), Color("cfc179"),
+		"A long muzzle extends beyond the olive cheek hair.",
+		{MEAT: "Olive baboon meat", FUR: "Olive guard hairs", TOOTH: "Baboon canine"}],
+	H.MANGABEY: [FUR, "Bib", Color("4f4247"), Color("bcb7a8"),
+		"Grey cheek tufts stand out against shaggy shoulders.",
+		{MEAT: "Mangabey meat", FUR: "Ash cheek tufts", TOOTH: "Mangabey molar"}],
+	H.POTTO: [PELT, "Sheen", Color("79492c"), Color("d69354"),
+		"Round, reflective eyes suit life among branches at night.",
+		{MEAT: "Potto meat", PELT: "Cinnamon pelt", TOOTH: "Potto toothcomb"}],
+	H.HAMMER_BAT: [FUR, "Bib", Color("503d3e"), Color("b78a67"),
+		"Adult males have a greatly enlarged, blunt muzzle.",
+		{MEAT: "Hammer-head meat", FUR: "Hammer-bat ruff", TOOTH: "Hammer-bat canine"}],
+	H.STRAW_BAT: [FUR, "Bib", Color("6d4941"), Color("f3ba58"),
+		"A warm golden collar surrounds a doglike face.",
+		{MEAT: "Straw bat meat", FUR: "Straw collar", TOOTH: "Straw bat canine"}],
+	H.FRUIT_BAT: [TOOTH, "Sheen", Color("69504d"), Color("c2a882"),
+		"The long pointed muzzle carries a small set of canines.",
+		{MEAT: "Egyptian fruit bat meat", FUR: "Grey fruit-bat fur", TOOTH: "Fruit-bat canine"}],
+	H.EPAULETTE: [FUR, "Spot", Color("904e2e"), Color("fff8ca"),
+		"White tufts sit at the bases of the ears.",
+		{MEAT: "Franquet’s bat meat", FUR: "Ivory ear tufts", TOOTH: "Franquet’s canine"}],
+	H.GIANT_SQUIRREL: [FUR, "Tip", Color("814535"), Color("e9b574"),
+		"A broad tail sweeps behind this large forest squirrel.",
+		{MEAT: "Giant squirrel meat", FUR: "Giant tail brush", CLAW: "Bark climbing claw"}],
+	H.SUN_SQUIRREL: [FUR, "Bib", Color("59383a"), Color("ed652e"),
+		"Rufous limbs stand out against a darker back.",
+		{MEAT: "Sun squirrel meat", FUR: "Russet leg fur", CLAW: "Sun squirrel claw"}],
+	H.ANOMALURE: [CLAW, "Vein", Color("6f4a42"), Color("f6d7bb"),
+		"A skin membrane joins the limbs during a glide.",
+		{MEAT: "Anomalure meat", FUR: "Glider fringe", CLAW: "Glider grip claw"}],
+	H.CONGO_SHREW: [TOOTH, "Sheen", Color("342c39"), Color("916555"),
+		"The dark, fine coat contrasts with unpigmented teeth.",
+		{MEAT: "Congo shrew meat", FUR: "Sable shrew fur", TOOTH: "Congo white points"}],
+	H.DENT: [FUR, "Fleck", Color("774130"), Color("c7a080"),
+		"Fine whiskers spread from a small, pointed face.",
+		{MEAT: "Dent’s shrew meat", FUR: "Dent’s whisker fan", TOOTH: "Dent’s white points"}],
+	H.HILDEGARDE: [FUR, "Sheen", Color("875132"), Color("e7aa6c"),
+		"A flexible snout leads this compact brown shrew.",
+		{MEAT: "Hildegarde’s meat", FUR: "Amber shrew fur", TOOTH: "Hildegarde’s points"}],
+	H.LATONA: [FUR, "Tip", Color("543339"), Color("d2a37f"),
+		"A slender tail trails a low, small body.",
+		{MEAT: "Latona shrew meat", FUR: "Latona tail fringe", TOOTH: "Latona white points"}],
+	H.HERO: [FUR, "Chevron", Color("674738"), Color("cca375"),
+		"Interlocking vertebrae strengthen a stocky back.",
+		{MEAT: "Hero shrew meat", FUR: "Hero shrew fleece", TOOTH: "Hero white points"}],
+	H.CHESTNUT: [FUR, "Bib", Color("a23a1d"), Color("ffe6b4"),
+		"Grasping feet hold fine stems above the forest floor.",
+		{MEAT: "Climbing mouse meat", FUR: "Chestnut velvet", TOOTH: "Climber incisors"}],
+	H.CONGO_MOUSE: [FUR, "Fleck", Color("a33e21"), Color("ffdda7"),
+		"Long hind limbs contrast with a compact rust-red body.",
+		{MEAT: "Forest mouse meat", FUR: "Iron-red back fur", TOOTH: "Forest mouse chisels"}],
+	H.ROPE: [PATTERN, "Stripe", Color("835030"), Color("ffe3a6"),
+		"Pale stripes run along the sides of this slender squirrel.",
+		{MEAT: "Rope squirrel meat", FUR: "Ochre tail brush", PATTERN: "Pale side rails"}],
+	H.THICKET: [TOOTH, "Sheen", Color("976138"), Color("f7e2bf"),
+		"Broad rounded ears rise above a small face.",
+		{MEAT: "Thicket rat meat", FUR: "Thicket velvet", TOOTH: "Thicket incisors"}],
+	H.DORMOUSE: [FUR, "Mask", Color("796a69"), Color("302638"),
+		"A dark eye mask pairs with a thick, soft tail.",
+		{MEAT: "Dormouse meat", FUR: "Dormouse tail brush", TOOTH: "Dormouse incisors"}],
+	H.BEADED: [FUR, "Fleck", Color("6c452c"), Color("ddac7c"),
+		"Large ears and a fine balancing tail suit a climbing mouse.",
+		{MEAT: "Beaded mouse meat", FUR: "Beaded wood fur", TOOTH: "Beaded mouse chisels"}],
+	H.LITTLE: [TOOTH, "Bib", Color("725040"), Color("f1ca9e"),
+		"A slight frame lets this mouse move among fine twigs.",
+		{MEAT: "Little wood mouse meat", FUR: "Little wood velvet", TOOTH: "Miniature incisors"}],
+	H.STELLA: [FUR, "Bib", Color("92614a"), Color("ffeaaf"),
+		"Pale belly fur borders a long and slender tail.",
+		{MEAT: "Stella mouse meat", FUR: "Stella belly fur", TOOTH: "Stella incisors"}],
+	H.DUDU: [FUR, "Fleck", Color("412c33"), Color("996142"),
+		"Coarse hair covers this compact brush-furred rat.",
+		{MEAT: "Dudu’s rat meat", FUR: "Dark brush coat", TOOTH: "Dudu’s incisors"}],
+	H.BRUSH: [FUR, "Bib", Color("6b392d"), Color("ffbb46"),
+		"Bristly back hair gives way to a warm yellow belly.",
+		{MEAT: "Brush-furred rat meat", FUR: "Yellow belly brush", TOOTH: "Brush rat incisors"}],
+	H.SWAMP: [TOOTH, "Sheen", Color("5f4033"), Color("d9b084"),
+		"Tall ears and long hind feet mark this damp-forest rat.",
+		{MEAT: "Swamp rat meat", FUR: "Swamp rat mantle", TOOTH: "Swamp rat chisel pair"}],
+	H.PYGMY: [FUR, "Bib", Color("ca6236"), Color("fff0ce"),
+		"A short pointed face belongs to one of the tiniest mice.",
+		{MEAT: "Pygmy mouse meat", FUR: "Pygmy mouse down", TOOTH: "Pygmy incisors"}],
+	H.RUFOUS: [FUR, "Mask", Color("b34724"), Color("ffdcb9"),
+		"A rusty muzzle stands out above a pale belly.",
+		{MEAT: "Rufous rat meat", FUR: "Rust nose fringe", TOOTH: "Rufous rat incisors"}],
+	H.MISONNE: [FUR, "Fleck", Color("87664f"), Color("f0ca9c"),
+		"Long whiskers extend beyond the narrow face.",
+		{MEAT: "Misonne’s mouse meat", FUR: "Misonne’s whiskers", TOOTH: "Misonne’s chisels"}],
+	H.VERSCHUREN: [FUR, "Sheen", Color("755038"), Color("e2b081"),
+		"A long tail balances this delicate, soft-furred mouse.",
+		{MEAT: "Verschuren’s meat", FUR: "Verschuren’s velvet", TOOTH: "Verschuren’s incisors"}],
+	H.BLACK_RAT: [TOOTH, "Tip", Color("332e3c"), Color("8d8290"),
+		"A nearly bare tail extends beyond the pointed muzzle.",
+		{MEAT: "Black rat meat", FUR: "Charcoal rat fur", TOOTH: "Black rat chisels"}],
+	H.TARGET: [PATTERN, "Fleck", Color("673f32"), Color("241d2a"),
+		"Long dark hairs project above the rest of the coat.",
+		{MEAT: "Target rat meat", FUR: "Dark guard tufts", PATTERN: "Raised guard hairs"}],
+	H.THIGH: [CASQUE, "Tip", Color("1e2536"), Color("fff5dc"),
+		"White leg feathers interrupt the dark upperparts.",
+		{MEAT: "White-thighed meat", FEATHER: "White thigh feather", CASQUE: "Large pale casque"}],
+	H.TRUMPETER: [CASQUE, "Bib", Color("372d35"), Color("eac685"),
+		"A long bill arches above a black chest and pale belly.",
+		{MEAT: "Trumpeter meat", FEATHER: "Trumpeter breast", CASQUE: "Swept casque"}],
+	H.CROWNED: [CLAW, "Band", Color("7e4d31"), Color("f6dfb6"),
+		"Broad barred wings frame a distinctive double crest.",
+		{MEAT: "Crowned eagle meat", FEATHER: "Barred eagle primary", CLAW: "Crowned eagle talon"}],
+	H.PALM_VULTURE: [FEATHER, "Tip", Color("fff2ce"), Color("252235"),
+		"Dark wing panels contrast with white adult plumage.",
+		{MEAT: "Palm vulture meat", FEATHER: "Black wing panel", CLAW: "Palm vulture talon"}],
+	H.FISH_EAGLE: [FEATHER, "Tip", Color("a24224"), Color("fff8df"),
+		"White head and tail feathers bookend a chestnut body.",
+		{MEAT: "Fish eagle meat", FEATHER: "White tail fan", CLAW: "Fish eagle talon"}],
+	H.SPOT_IBIS: [FEATHER, "Spot", Color("443749"), Color("e2d9a5"),
+		"Pale spots fleck the breast of this dark forest ibis.",
+		{MEAT: "Spotted ibis meat", FEATHER: "Pearl breast feather", QUILL: "Spot ibis quill"}],
+	H.GOLIATH: [FEATHER, "Sheen", Color("627082"), Color("c9693c"),
+		"A chestnut neck rises above long slate wings.",
+		{MEAT: "Goliath heron meat", FEATHER: "Slate flight feather", QUILL: "Goliath pinion"}],
+	H.PURPLE: [FEATHER, "Stripe", Color("974c33"), Color("332638"),
+		"Thin dark stripes run along a slender chestnut neck.",
+		{MEAT: "Purple heron meat", FEATHER: "Striped neck feather", QUILL: "Purple heron quill"}],
+	H.SADDLE: [FEATHER, "Tip", Color("1b3034"), Color("fdf0cd"),
+		"A yellow saddle spans a red and black bill.",
+		{MEAT: "Saddle-billed meat", FEATHER: "Saddle stork covert", QUILL: "Stork primary shaft"}],
+	H.WOOLLY: [FEATHER, "Bib", Color("263846"), Color("fff6dd"),
+		"Soft white neck feathers stand out against dark wings.",
+		{MEAT: "Woolly-necked meat", FEATHER: "Woolly neck feather", QUILL: "Woolly stork quill"}],
+	H.DARTER: [QUILL, "Stripe", Color("34283b"), Color("f1d5b4"),
+		"The pointed bill extends a long, snake-like neck.",
+		{MEAT: "Darter meat", FEATHER: "Silver wing stripe", QUILL: "Darter steering quill"}],
+	H.VIPER: [SCALES, "Chevron", Color("723629"), Color("f4cf89"),
+		"Geometric brown patches break up the outline in litter.",
+		{MEAT: "Gaboon viper meat", SCALES: "Leaf mosaic scales", TOOTH: "Viper fang"}],
+	H.WATER_SNAKE: [SCALES, "Band", Color("323749"), Color("f8cf7f"),
+		"Pale markings trace the dark body through shallow water.",
+		{MEAT: "Water snake meat", SCALES: "River bands", TOOTH: "Water snake tooth"}],
+	H.GREEN_SNAKE: [SCALES, "Sheen", Color("4fa044"), Color("b7dc5b"),
+		"Large eyes dominate the narrow head of this green snake.",
+		{MEAT: "Green snake meat", SCALES: "Leaf-green scales", TOOTH: "Green snake tooth"}],
+	H.OWEN: [SCALES, "Stripe", Color("367649"), Color("a5c655"),
+		"Male Owen’s chameleons carry three slender horns.",
+		{MEAT: "Owen’s chameleon meat", SCALES: "Mossy scales", CLAW: "Branch grip claw"}],
+	H.BOULENGER: [SCALES, "Vein", Color("905330"), Color("e7ad57"),
+		"The short tail and angular outline resemble a dead leaf.",
+		{MEAT: "Pygmy chameleon meat", SCALES: "Leaf-vein scales", CLAW: "Pygmy grip claw"}],
+	H.SKINK: [SCALES, "Stripe", Color("885837"), Color("ffdea4"),
+		"Pale stripes cross the smooth, shiny flanks.",
+		{MEAT: "Striped skink meat", SCALES: "Satin side stripes", CLAW: "Skink toe claw"}],
+	H.MONITOR: [CLAW, "Spot", Color("3b493b"), Color("f5d260"),
+		"Yellow spots give way to bands along the long tail.",
+		{MEAT: "Nile monitor meat", SCALES: "Gold-spotted scales", CLAW: "Monitor foreclaw"}],
+	H.PYTHON: [SCALES, "Saddle", Color("704430"), Color("e9b563"),
+		"Tan blotches cross heavy, muscular coils.",
+		{MEAT: "Rock python meat", SCALES: "Tan saddle scales", TOOTH: "Recurved python tooth"}],
+	H.MAMBA: [SCALES, "Sheen", Color("2d774e"), Color("98c14f"),
+		"A green body blends into foliage high above the trail.",
+		{MEAT: "Jameson’s mamba meat", SCALES: "Canopy-green scales", TOOTH: "Mamba fang"}],
+	H.TORTOISE: [SHELL, "Chevron", Color("643a25"), Color("e1a050"),
+		"The rear section of the high shell can fold down.",
+		{MEAT: "Hinge-back meat", SHELL: "Hinged carapace", CLAW: "Hinge-back claw"}],
+	H.COBRA: [SCALES, "Band", Color("212734"), Color("ffeabc"),
+		"Pale throat bands contrast with glossy dark scales.",
+		{MEAT: "Forest cobra meat", SCALES: "Pale throat bands", TOOTH: "Forest cobra fang"}],
+	H.SOFTSHELL: [SHELL, "Spot", Color("657250"), Color("c8bd72"),
+		"A low leathery shell lies behind the tubular snout.",
+		{MEAT: "Softshell meat", SHELL: "River leather shell", CLAW: "Softshell claw"}],
+	H.DWARF_CLAW: [SKIN, "Fleck", Color("857d66"), Color("dca974"),
+		"Even the forefeet of this small swimmer are webbed.",
+		{MEAT: "Dwarf frog meat", SKIN: "Ochre freckle skin", CLAW: "Dwarf toe claws"}],
+	H.PETERS_CLAW: [CLAW, "Vein", Color("645b43"), Color("d2ba8f"),
+		"Strong webbed hind feet propel a flat body underwater.",
+		{MEAT: "Peters’ frog meat", SKIN: "Marbled frog skin", CLAW: "Peters’ toe claws"}],
+	H.CONGO_CLAW: [SKIN, "Saddle", Color("786d53"), Color("d9bc95"),
+		"Raised eyes look upwards from a submerged body.",
+		{MEAT: "Congo frog meat", SKIN: "Congo saddle skin", CLAW: "Congo toe claws"}],
+	H.PUDDLE: [PATTERN, "Mask", Color("ad7c4c"), Color("543530"),
+		"A dark line passes the eye on this mottled frog.",
+		{MEAT: "Puddle frog meat", SKIN: "Wet litter skin", PATTERN: "Dark cheek stripe"}],
+	H.BANANA: [PATTERN, "Sheen", Color("e3c958"), Color("fff0a0"),
+		"Broad toe pads help the bright-backed frog cling to leaves.",
+		{MEAT: "Banana frog meat", SKIN: "Golden skin", PATTERN: "Sunlit back study"}],
+	H.FOUR_LINE: [PATTERN, "Stripe", Color("8c4b35"), Color("f6e491"),
+		"Narrow lengthwise stripes mark this banana frog.",
+		{MEAT: "Four-lined frog meat", SKIN: "Lemon skin", PATTERN: "Four yellow lines"}],
+	H.SMOOTH: [SKIN, "Sheen", Color("aed186"), Color("fff4ce"),
+		"Fine limbs extend from a pale, smooth back.",
+		{MEAT: "Smooth frog meat", SKIN: "Pale satin skin", PATTERN: "Leaf-green wash"}],
+	H.LANG: [PATTERN, "Saddle", Color("90bd57"), Color("2c7967"),
+		"Large toe discs grip the reed stems.",
+		{MEAT: "Lang’s reed frog meat", SKIN: "Reed-green skin", PATTERN: "Lang’s toe-pad print"}],
+	H.FLAT_HEAD: [SKIN, "Vein", Color("c6a579"), Color("714a42"),
+		"Glossy skin covers a broad, flattened head.",
+		{MEAT: "Flat-headed frog meat", SKIN: "Marbled reed skin", PATTERN: "Broad crown study"}],
+	H.ROSS: [SKIN, "Sheen", Color("92c862"), Color("ef914d"),
+		"Long slim legs unfold beneath a compact body.",
+		{MEAT: "Ross’s reed frog meat", SKIN: "Lime reed skin", PATTERN: "Ross’s leaf wash"}],
+	H.CHRISTY: [PATTERN, "Chevron", Color("b27649"), Color("f4bc66"),
+		"Large eyes sit high above a broad mouth.",
+		{MEAT: "Christy’s frog meat", SKIN: "Amber tree skin", PATTERN: "Christy’s chevron"}],
+	H.MILLSON: [PATTERN, "Vein", Color("79a155"), Color("426251"),
+		"Wide toe pads support a sturdy tree frog.",
+		{MEAT: "Millson’s frog meat", SKIN: "Moss tree skin", PATTERN: "Millson’s toe print"}],
+	H.SQUEAKER: [SKIN, "Chevron", Color("a56749"), Color("d89948"),
+		"The brown body vanishes among fallen leaves.",
+		{MEAT: "Squeaker meat", SKIN: "Leaf-litter skin", PATTERN: "Copper chevrons"}],
+	H.EPULU: [SCALES, "Sheen", Color("639688"), Color("dbbf78"),
+		"A large head meets the deep body of this river barb.",
+		{MEAT: "Epulu barb meat", SCALES: "Epulu gold scales", FIN: "Epulu pectoral fan"}],
+	H.TAIL_STRIPE: [SCALES, "Tip", Color("c9dbd0"), Color("36516b"),
+		"A dark tail marking stands out against silvery scales.",
+		{MEAT: "Tail-striped barb meat", SCALES: "Silver tail mark", FIN: "Striped tail fan"}],
+	H.MAWAMBI: [FIN, "Sheen", Color("468281"), Color("cebd83"),
+		"A forked tail drives a slender river fish.",
+		{MEAT: "Mawambi barb meat", SCALES: "Mawambi teal scales", FIN: "Forked amber fin"}],
+	H.LONG_DORSAL: [FIN, "Band", Color("717547"), Color("df8d4b"),
+		"The base of the dorsal fin stretches along the back.",
+		{MEAT: "Long-dorsal barb meat", SCALES: "Olive shoulder scales", FIN: "Extended dorsal fan"}],
+}
+
 static func types(kind: int) -> Array[int]:
-	match kind:
-		H.LEOPARD, H.GOLDEN_CAT, H.CIVET, H.GENET, H.GIANT_GENET, H.LINSANG:
-			return [MEAT, PELT, TOOTH, CLAW]
-		H.MONGOOSE, H.CUSIMANSE, H.POTTO, H.CANE_RAT, H.RAT, H.CHEVROTAIN:
-			return [MEAT, PELT, TOOTH]
-		H.PANGOLIN, H.TREE_PANGOLIN:
-			return [MEAT, SCALES, CLAW]
-		H.PORCUPINE:
-			return [MEAT, QUILL, TOOTH]
-		H.ELEPHANT:
-			return [MEAT, SKIN, BRISTLE]
-		H.HOG, H.GIANT_HOG:
-			return [MEAT, SKIN, BRISTLE, TOOTH]
-		H.DUIKER, H.YELLOW_BACK, H.BUFFALO, H.SITATUNGA, H.BLUE_DUIKER, H.BLACK_FRONT, H.BAY, H.WHITE_BELLY:
-			return [MEAT, SKIN, HORN]
-		H.BONGO:
-			return [MEAT, PELT, HORN, PATTERN]
-		H.OKAPI, H.GUEREZA, H.COLOBUS, H.REDTAIL, H.LHOEST, H.SQUIRREL, H.ROPE, H.GRASS_MOUSE, H.TARGET:
-			return [MEAT, FUR, PATTERN]
-		H.GIANT_SQUIRREL, H.SUN_SQUIRREL, H.ANOMALURE:
-			return [MEAT, FUR, CLAW]
-		H.HORNBILL, H.BLACK_CASQUE, H.THIGH, H.TRUMPETER:
-			return [MEAT, FEATHER, CASQUE]
-		H.FISH_EAGLE, H.CROWNED, H.OWL, H.PALM_VULTURE:
-			return [MEAT, FEATHER, CLAW]
-		H.PLUMED, H.TURACO, H.PEAFOWL:
-			return [MEAT, FEATHER, PLUME, PATTERN]
-		H.TORTOISE, H.SOFTSHELL:
-			return [MEAT, SHELL, CLAW]
-		H.DWARF_CLAW, H.PETERS_CLAW, H.CONGO_CLAW:
-			return [MEAT, SKIN, CLAW]
-	if kind in H.BIRDS:
-		return [MEAT, FEATHER, QUILL]
-	if kind in H.FISH:
-		return [MEAT, SCALES, FIN]
-	if kind in H.SNAKES:
-		return [MEAT, SCALES, TOOTH]
-	if kind in H.FROGS:
-		return [MEAT, SKIN, PATTERN]
-	if kind in H.REPTILES:
-		return [MEAT, SCALES, CLAW]
-	if (
-		kind in H.SMALL or kind in H.PRIMATES or kind in H.BATS
-		or kind in [H.CHIMP, H.THICKET, H.DORMOUSE, H.BEADED, H.LITTLE, H.STELLA]
-	):
-		return [MEAT, FUR, TOOTH]
-	return []
+	var out: Array[int] = []
+	if COLLECTION.has(kind):
+		out.assign(COLLECTION[kind][5].keys())
+	return out
+
+
+static func label(kind: int, part: int) -> String:
+	return COLLECTION[kind][5][part]
+
+
+static func signature(kind: int) -> int:
+	return COLLECTION[kind][0]
+
+
+static func note(kind: int) -> String:
+	return COLLECTION[kind][4]
+
+
+static func motif(kind: int) -> String:
+	return COLLECTION[kind][1]
+
+
+static func colours(kind: int) -> Array[Color]:
+	return [COLLECTION[kind][2], COLLECTION[kind][3]]
+
+
+static func share(kind: int, part: int) -> float:
+	# A characteristic piece commands a higher share. Small species have
+	# less food value. A three-piece set is worth 119% before rounding.
+	var mass: int = H.MASS_MG[kind]
+	var food := .23 if mass < 250000 else (.28 if mass < 5000000 else .33)
+	if part == MEAT:
+		return food
+	var mark := signature(kind)
+	var trio: bool = COLLECTION[kind][5].size() == 3
+	var feature := (.55 if trio else .46) + (.03 if TOOLS[mark] else 0.)
+	if part == mark:
+		return feature
+	return 1.19 - food - feature if trio else SHARE[part] * .83

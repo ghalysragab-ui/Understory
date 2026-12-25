@@ -61,8 +61,8 @@ const PAGES := [
 	]
 ]
 const NOTE := [
-	["Starting bag  40 kg   ·   Drag up to 10 kg extra", "Returning to camp leaves the cart and dragged body behind."],
-	["A forest day lasts 30 minutes.", "After a time preset, press T to restart the clock."]
+	["Bag  70–110 kg    ·    Drag  80–120 kg total", "Returning to camp leaves the cart and dragged body behind."],
+	["Field kit    ·    K  Goggles    ,  Flag    .  Instruments", "A day lasts 30 minutes. After a time preset, press T to restart."]
 ]
 const PAGE := Vector2(920, 574)
 const NARROW := Vector2(470, 1040)

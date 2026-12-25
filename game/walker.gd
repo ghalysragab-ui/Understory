@@ -1,10 +1,11 @@
 extends CharacterBody3D
 
 const RADIUS := 0.29
+const STEP_PROBE := RADIUS + .05
 const EYE := 1.65
 const LOW := 1.05
 # Metres above the last stable foothold. Higher ledges need a jump.
-const STEP_UP := 0.35
+const STEP_UP := 0.38
 const CROUCH_STEP := 0.22
 const WALKABLE := 0.643
 const STEP_DURATION := 0.22
@@ -25,6 +26,8 @@ var _settle := 0.0
 var _low_ceiling := false
 var _step_base := INF
 var _eye_lag := 0.
+var _jump_wait := 0.
+var _ground_grace := 0.
 var _sweep := KinematicCollision3D.new()
 signal step(at: Vector3)
 signal command(key: int)
@@ -80,8 +83,11 @@ func clear_keys():
 	action_cancelled.emit()
 	keys.clear()
 	pending_jump = false
+	_jump_wait = 0.
+	_ground_grace = 0.
 	_settle = 0.0
 	camera.v_offset = 0.0
+	camera.h_offset = 0.0
 
 
 # Camera-only displacement keeps the capsule, head clearance and mouse aim stable.
@@ -131,8 +137,10 @@ func _input(e):
 				step_motion = not step_motion
 				_settle = 0.0
 				camera.v_offset = 0.0
+				camera.h_offset = 0.0
 			KEY_SPACE:
-				pending_jump = is_on_floor()
+				# Narrow roots and stones can interrupt support for a tick.
+				_jump_wait = .105
 			_:
 				command.emit(k)
 
@@ -166,21 +174,14 @@ func _step_over(motion: Vector3, crouched: bool) -> bool:
 	if room <= 0.004:
 		return false
 	var lifted := start.translated(Vector3.UP * room)
-	if test_move(lifted, motion.normalized() * (RADIUS + motion.length()), _sweep):
-		# Follow a glancing trunk or a higher part of a taper without
-		# gaining extra height. A head-on wall still stops this stride.
-		var side := _sweep.get_normal()
-		side.y = 0.
-		var tangent := motion.slide(side.normalized())
-		if tangent.length() < motion.length() * 0.56:
-			return false
-		motion = tangent
-		if test_move(lifted, motion.normalized() * (RADIUS + motion.length()), _sweep):
+	if test_move(lifted, motion.normalized() * (STEP_PROBE + motion.length()), _sweep):
+		motion = _past_edge(lifted, motion, _sweep.get_normal())
+		if motion.is_zero_approx():
 			return false
 	# Land at this tick's horizontal displacement, never snap forward to
 	# the end of the probe. Shorten the stride on the first steep lip.
 	var stride := motion
-	for i in 5:
+	for i in 7:
 		var over := lifted.translated(stride)
 		if not test_move(over, Vector3.DOWN * (room + 0.06), _sweep):
 			return false
@@ -196,6 +197,30 @@ func _step_over(motion: Vector3, crouched: bool) -> bool:
 		velocity.y = 0.
 		return true
 	return false
+
+
+# On a curved buttress the low edge can be clear just to one side of
+# the high ridge. Only take the component of the stride along a clear
+# path. Sweep the whole capsule and keep the original height budget.
+func _past_edge(lifted: Transform3D, motion: Vector3, normal: Vector3) -> Vector3:
+	var side := normal.slide(Vector3.UP).normalized()
+	if side.is_zero_approx():
+		return Vector3.ZERO
+	var direction := motion.normalized()
+	var across := direction.cross(side).y
+	var shoulder := _sweep.get_position().y > lifted.origin.y + RADIUS
+	if absf(across) < (.18 if shoulder else .5):
+		return Vector3.ZERO
+	var reach := STEP_PROBE + motion.length()
+	if normal.y > .025 or shoulder:
+		for angle: float in [.35, .68]:
+			var turn := direction.rotated(Vector3.UP, signf(across) * angle)
+			if not test_move(lifted, turn * reach, _sweep):
+				return turn * turn.dot(motion)
+	var tangent := motion.slide(side)
+	if not test_move(lifted, tangent.normalized() * reach, _sweep):
+		return tangent
+	return Vector3.ZERO
 
 
 func set_flight(on: bool):
@@ -283,21 +308,29 @@ func _physics_process(delta):
 		not keys.has(KEY_C) and eye < EYE and test_move(global_transform, Vector3.UP * (EYE - eye))
 	)
 	var crouch := keys.has(KEY_C) or _low_ceiling
-	set_height(move_toward(eye, LOW if crouch else EYE, 3.4 * delta))
+	var transition := clampf((eye - LOW) / (EYE - LOW), 0., 1.)
+	var pace := 1.55 + 2.55 * sin(PI * transition)
+	set_height(move_toward(eye, LOW if crouch else EYE, pace * delta))
 	var dir := Vector3(
 		int(keys.has(KEY_D)) - int(keys.has(KEY_A)), 0, int(keys.has(KEY_S)) - int(keys.has(KEY_W))
 	)
 	var speed := STEALTH if crouch else (SPRINT if _sprint() else WALK)
+	_ground_grace = .08 if is_on_floor() else maxf(0., _ground_grace - delta)
+	pending_jump = pending_jump or (_jump_wait > 0. and _ground_grace > 0.)
+	_jump_wait = maxf(0., _jump_wait - delta)
 	if porter and porter.busy():
 		speed = minf(speed, porter.speed_limit())
 		pending_jump = false
+		_jump_wait = 0.
 	var v := basis * dir.normalized() * speed
 	if porter and porter.busy() and not v.is_zero_approx() and not porter.can_step(v * delta):
 		v = Vector3.ZERO
 	velocity.x = v.x
 	velocity.z = v.z
-	if pending_jump and is_on_floor():
+	if pending_jump and _ground_grace > 0.:
 		velocity.y = 3.65
+		_jump_wait = 0.
+		_ground_grace = 0.
 	else:
 		velocity.y -= 12.0 * delta
 	pending_jump = false
@@ -308,13 +341,20 @@ func _physics_process(delta):
 		move_and_slide()
 	# Ease the eye across a ledge independently of the collision capsule
 	# and the small optional footfall dip. Never smooth the jump itself.
-	if supported and is_on_floor() and absf(position.y - before.y) > 0.012:
-		_eye_lag = clampf(_eye_lag + before.y - position.y, -0.29, 0.21)
-	_eye_lag = move_toward(_eye_lag, 0., delta * clampf(absf(_eye_lag) * 11., 0.21, 1.85))
+	if supported and is_on_floor() and absf(position.y - before.y) > .004:
+		_eye_lag = clampf(_eye_lag + before.y - position.y, -.37, .36)
+	_eye_lag = move_toward(_eye_lag, 0., delta * clampf(absf(_eye_lag) * 10., .15, 2.05))
 	# Lean the viewpoint forward within the capsule to see past the chest.
 	var low := inverse_lerp(EYE, LOW, camera.position.y)
 	camera.position.z = -(0.267 + low * 0.008) * smoothstep(0.35, 1.35, -camera.rotation.x)
 	var contact := body.advance(delta, position - before, is_on_floor(), low, speed == SPRINT)
+	# A small weight transfer follows the planted foot. Keep the horizon
+	# steady and the focus view still. The existing motion switch covers both.
+	var sway := 0.
+	if step_motion and body._walking and not focus_mode:
+		var width := lerpf(.008 + .004 * body._run, .004, low)
+		sway = -sin(PI * (body._phase + body._moving)) * width
+	camera.h_offset = move_toward(camera.h_offset, sway, delta * .16)
 	if contact >= 0:
 		if step_motion:
 			_impact = 0.0035 if crouch else (0.017 if speed == SPRINT else 0.011)

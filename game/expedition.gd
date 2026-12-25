@@ -6,6 +6,7 @@ const Desk := preload("res://forest/trading_desk.gd")
 var saves := preload("res://save_store.gd").new()
 var ledger := Trade.new()
 var haul := preload("res://hauling.gd").new()
+var instruments := preload("res://ui/instruments.gd").new()
 var controls := preload("res://ui/controls.gd").new()
 var journal
 var _modal: Control
@@ -50,15 +51,18 @@ func _ready() -> void:
 	world.player.hunt_requested.connect(_hunt)
 	world.player.action_cancelled.connect(_cancel_focus)
 	world.inventory.expedition = self
+	add_child(instruments)
+	instruments.setup(self)
 	add_child(panel)
 	panel.setup(self)
 	add_child(controls)
 	controls.dismissed.connect(_dismiss)
-	previous = saves.latest(world, ledger)
+	previous = saves.read_title(world, ledger)
 	set_process(false)
 
 
 func begin(continuing: bool) -> void:
+	world.inventory.walk_number = saves.selected + 1
 	var migrate: bool = continuing and previous.trade.get("version", 1) < 3
 	if continuing:
 		saves.restore(previous, world, ledger)
@@ -81,6 +85,8 @@ func begin(continuing: bool) -> void:
 	previous.clear()
 	_last_pos = world.player.position
 	active = true
+	instruments.set_process(true)
+	instruments.refresh()
 	set_process(true)
 	panel.show()
 	if OS.has_feature("web"):
@@ -157,7 +163,7 @@ func save(manual := false) -> bool:
 		_last_level = ledger.level()
 	var ok := saves.save(world, ledger)
 	if not ok or manual:
-		var message := "Game saved" if ok else "Save failed. Check available storage."
+		var message := "Game saved   ·   Slot %d" % (saves.selected + 1) if ok else "Save failed. Check available storage."
 		world.inventory.save_message = message
 		world.inventory.queue_redraw()
 		if not world.inventory.visible:
@@ -201,11 +207,37 @@ func _command(key: int) -> void:
 			haul.toggle()
 		KEY_U:
 			haul.unload()
+		KEY_K:
+			if ledger.owns(Trade.NIGHT) or ledger.owns(Trade.HEAT):
+				instruments.cycle()
+				if not ledger.vision:
+					_notice("Goggles off")
+				save()
+			else:
+				_notice("Goggles are available at the desk   ·   Field kit")
+		KEY_COMMA:
+			if ledger.owns(Trade.FLAG):
+				var at: Vector3 = world.player.position
+				if ledger.flag != null and ledger.flag.distance_to(at) < 3.:
+					ledger.flag = null
+					_notice("Flag removed")
+				else:
+					ledger.flag = at
+					_notice("Flag placed   ·   Use comma nearby to remove")
+				instruments.refresh()
+				save()
+			else:
+				_notice("Trail flags are available at the desk   ·   Field kit")
+		KEY_PERIOD:
+			ledger.instruments = not ledger.instruments
+			instruments.refresh()
+			_notice("Instruments on" if ledger.instruments else "Instruments hidden")
+			save()
 		KEY_P:
 			save(true)
 		KEY_X:
-			for i in range(1, 6):
-				var id := (ledger.equipped + i) % 5
+			for i in range(1, Trade.CYCLE.size() + 1):
+				var id: int = Trade.CYCLE[(Trade.CYCLE.find(ledger.equipped) + i) % Trade.CYCLE.size()]
 				if id == 0 or ledger.owns(id):
 					equip(id)
 					break
@@ -286,7 +318,7 @@ func _cancel_focus() -> void:
 
 
 func equip(id: int) -> void:
-	if id != 0 and (haul.busy() or id > 4 or not ledger.owns(id)):
+	if id != 0 and (haul.busy() or id not in Trade.GEAR or not ledger.owns(id)):
 		return
 	ledger.equipped = id
 	encounter.refresh()

@@ -16,7 +16,7 @@ const PAPER := Color("fff0bc")
 const CAMP := preload("res://walker.gd").START
 const JADE := Color("75f4d1")
 const GOLD := Color("ffca51")
-enum { HOME, CART, FIELD }
+enum { HOME, CART, FIELD, FLAG }
 
 var ledger:
 	set(value):
@@ -347,7 +347,7 @@ func _slot(p: Vector2, kind: int, local: bool, occupied: Array[Vector2]) -> Vect
 	for i in 17:
 		var q := origin
 		if i:
-			var a: float = [-2.35, -.79, .79][kind] + (i - 1) * TAU / 8.
+			var a: float = [-2.35, -.79, .79, 2.35][kind] + (i - 1) * TAU / 8.
 			q += Vector2.from_angle(a) * (22. if i <= 8 else 41.)
 			q = q.clampf(pad, SIDE - pad)
 		if q.x < 39. and q.y < 42. or (local and q.x < 60. and q.y > 144.):
@@ -378,6 +378,12 @@ func _places(local: bool) -> Array[Dictionary]:
 		occupied.append(at)
 	if not ledger:
 		return places
+	if ledger.flag != null:
+		var point := _map_point(ledger.flag, local)
+		var distant := local and not bounds.has_point(point)
+		var mark := _slot(_edge(player, point) if distant else point, FLAG, local, occupied)
+		places.append({"kind": FLAG, "point": point, "at": mark, "distant": distant})
+		occupied.append(mark)
 	# One diamond per small patch. Do not scan residents or re-bake terrain.
 	var patches := {}
 	for t in ledger.tracks:
@@ -418,7 +424,10 @@ func _draw_pins(c: CanvasItem, local: bool) -> void:
 			c.draw_colored_polygon([at + out * 13., at + side * .8, at - side * .8], tint)
 		c.draw_circle(at, 8., INK, true, -1, true)
 		c.draw_circle(at, 8., tint, false, 1., true)
-		if pin.kind == HOME:
+		if pin.kind == FLAG:
+			c.draw_line(at + Vector2(-3, -5), at + Vector2(-3, 5), PAPER, 1.5, true)
+			c.draw_colored_polygon([at + Vector2(-3, -5), at + Vector2(6, -2), at + Vector2(-3, 1)], Color("ff855f"))
+		elif pin.kind == HOME:
 			c.draw_rect(Rect2(at + Vector2(-4, -1), Vector2(8, 5)), PAPER)
 			c.draw_rect(Rect2(at + Vector2(-1, 1), Vector2(2, 3)), INK)
 			c.draw_colored_polygon([at + Vector2(-6, 0), at + Vector2(0, -5), at + Vector2(6, 0)], GOLD)

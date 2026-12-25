@@ -58,6 +58,9 @@ var _batches: Array[MultiMesh] = []
 var _instances: Array[Vector3i] = []
 var _poses: Array[Transform3D] = []
 var _bends: Dictionary[int, Vector4] = {}
+var _velocities: Dictionary[int, Vector2] = {}
+var _previous := Vector3.INF
+var _travel := Vector2.ZERO
 var _last_brush := PackedVector3Array()
 var _cooldown := 0.0
 
@@ -199,7 +202,12 @@ func _contact(pose: Transform3D, kind: int, body: PackedVector3Array, bounds: AA
 		push = Vector2(hit.x - body[6].x, hit.z - body[6].z)
 	if push.is_zero_approx():
 		push = Vector2.RIGHT
-	push = push.normalized() * FLEX[kind] * pressure
+	push = push.normalized()
+	# A moving limb carries the leaf along briefly. A planted boot keeps
+	# pressing down, even as the walker passes over it.
+	if not foot:
+		push = (push + .54 * _travel).normalized()
+	push *= FLEX[kind] * pressure * (1. + .28 * _travel.length())
 	return Vector4(push.x, push.y, side.x, side.y)
 
 
@@ -229,7 +237,12 @@ func interact(delta: float, joints: PackedVector3Array) -> bool:
 
 func _touch(delta: float, joints: PackedVector3Array) -> bool:
 	var targets: Dictionary[int, Vector4] = {}
+	_travel = Vector2.ZERO
 	if joints.size() == 8:
+		if _previous.distance_squared_to(joints[6]) < 1. and delta > 0.:
+			var d := joints[6] - _previous
+			_travel = (Vector2(d.x, d.z) / (6.3 * delta)).limit_length()
+		_previous = joints[6]
 		# Cull samples outside the entire pose before testing the seven capsules.
 		var bounds := AABB(joints[6], Vector3.ZERO)
 		for joint in joints:
@@ -248,17 +261,36 @@ func _touch(delta: float, joints: PackedVector3Array) -> bool:
 						if not _bends.has(id):
 							_bends[id] = Vector4.ZERO
 
-	# First-order damping gives a fast response but slower elastic recovery.
+	else:
+		_previous = Vector3.INF
+
+	# Keep the root anchored and carry angular velocity through release.
+	# The exact spring response is stable even on long browser frames.
 	for id in _bends.keys():
 		var touching := targets.has(id)
 		var target: Vector4 = targets.get(id, Vector4.ZERO)
-		var blend := 1.0 - exp(-delta * (19.0 if touching else 7.0))
-		var bend := _bends[id].lerp(target, blend)
-		if not touching and Vector2(bend.x, bend.y).length_squared() < 0.000001:
+		var bend := _bends[id]
+		var velocity: Vector2 = _velocities.get(id, Vector2.ZERO)
+		var goal := Vector2(target.x, target.y)
+		var offset := Vector2(bend.x, bend.y) - goal
+		var drag := 42. if touching else 11.
+		var omega := 0. if touching else 8. + 13. * float(FLEX[_instances[id].z])
+		var fade := exp(-drag * delta)
+		var c := cos(omega * delta)
+		var s := delta if touching else sin(omega * delta) / omega
+		var next := goal + fade * ((c + drag * s) * offset + s * velocity)
+		velocity = fade * ((c - drag * s) * velocity - (drag * drag + omega * omega) * s * offset)
+		if not touching and next.length_squared() < .000001 and velocity.length_squared() < .0001:
 			bend = Vector4.ZERO
 			_bends.erase(id)
+			_velocities.erase(id)
 		else:
+			if touching:
+				bend = bend.lerp(target, 1. - exp(-22. * delta))
+			bend.x = next.x
+			bend.y = next.y
 			_bends[id] = bend
+			_velocities[id] = velocity
 		var ref := _instances[id]
 		_batches[ref.x].set_instance_custom_data(ref.y, Color(bend.x, bend.y, bend.z, bend.w))
 

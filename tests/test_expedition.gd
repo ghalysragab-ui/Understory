@@ -175,6 +175,10 @@ func run() -> void:
 		quit(1)
 		return
 	var trail: Dictionary = book.tracks[0]
+	# Use the upper end of the adult weight range to exercise the cart
+	# even with the larger starting pack and first level bonus.
+	trail.item.grams = 84000.
+	trail.item.price = Trade.Value.price(trail.item.kind, trail.item.grams, Trade.Value.VARIANT.find(trail.item.variant))
 	await shot("escape")
 	session.encounter._process(trail.left + .1)
 	check(trail.ready, "Tracking resolves into a collectible")

@@ -117,3 +117,22 @@ static func stage(rig, id: String) -> Vector4:
 	)
 	var intensity := .29 if family == Coat.ROSETTES else 1.
 	return Vector4(family, intensity, float(juvenile), seed)
+
+
+# Species groups follow the actual silhouette markings. The last component
+# selects the mask in coat.gdshader. Only the living rig requests a swatch.
+static func moonlight(kind: int) -> Vector4:
+	const H := preload("res://fauna/habitats.gd")
+	if kind in [H.HOG, H.GIANT_HOG]:
+		return Vector4(.172, .073, .031, 1.)
+	if kind in [H.LEOPARD, H.CIVET, H.GENET, H.GIANT_GENET, H.LINSANG]:
+		return Vector4(.104, .121, .159, 2.)
+	if kind in H.BIRDS:
+		return Vector4(.055, .154, .17, 3.)
+	if kind in H.REPTILES or kind in H.FROGS or kind in H.FISH:
+		return Vector4(.062, .165, .131, 4.)
+	if kind in H.PRIMATES:
+		return Vector4(.133, .112, .117, 5.)
+	if kind in [H.BONGO, H.SITATUNGA, H.OKAPI, H.YELLOW_BACK, H.CHEVROTAIN]:
+		return Vector4(.188, .13, .098, 6.)
+	return Vector4(.126, .09, .085, 7.)

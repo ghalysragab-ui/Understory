@@ -434,7 +434,7 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 	pitch = pitch * effort * (1. - air) + 0.266 * sin(TAU * jump) * air + 0.026 * alert
 	var sway := 0.044 * sin(phase) * effort * (1. - bound) * (1. - air)
 	var center := Vector3(0, _shoulder, 10)
-	_body.rotation = Vector3(pitch, sway * 0.68, sway)
+	_body.rotation = Vector3(pitch, sway * .68 + .108*steer, sway + .074*steer)
 	_body.position = _unit * (center + Vector3.UP * bounce) - _body.basis * center
 	var dip := (0.052 if _shrew else 0.15) * appetite * absf(sniff)
 	_face.rotation.x = (
@@ -445,7 +445,7 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 		+ 0.035 * sin(pulse - 0.53) * effort
 		+ air * 0.11
 	)
-	_face.rotation.y = (sin(rhythm * 2.25) * 0.22 + 0.06 * sniff) * idle - sway * 0.4
+	_face.rotation.y = (sin(rhythm * 2.25) * 0.22 + 0.06 * sniff) * idle - sway * .4 + .166 * steer
 	_face.rotation.z = -sway * 0.77
 	for i in 2:
 		var twitch := pow(maxf(0., sin(rhythm * 2.17 + 1.86 * i)), 12.)
@@ -463,9 +463,9 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 			motion * (0.38 + 0.19 * sin(pulse - 0.94)) + 0.23 * flick + 0.12 * traits.y + 0.27 * air
 		)
 		_tail.rotation.z = sin(2.9 * rhythm) * 0.18
-		_tip.rotation.y = sin(3.6 * rhythm) * 0.12
+		_tip.rotation.y = sin(3.6 * rhythm) * .12 - .26 * steer
 	else:
-		_tail.rotation.y = sin(rhythm * 1.58) * 0.067 + cos(pulse) * motion * 0.135
+		_tail.rotation.y = sin(rhythm * 1.58) * .067 + cos(pulse) * motion * .135 - .36 * steer
 		_tip.rotation.y = (
 			sin(rhythm * 2.23 - 0.84) * 0.14 + sin(pulse) * motion * 0.19 + 0.076 * traits.y
 		)

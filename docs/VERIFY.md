@@ -108,7 +108,7 @@ The steps test includes low and tall ledges, a crouched approach, a ceiling, a t
 
 The developer test spawns all 122 species, fills the 24 available places, flies away and returns, then checks cleanup and landing near a trunk. The panel test drives inventory input and checks the 25 wildlife pages, group placement and return trips to landmarks. The environment test covers calendar edits, temperature, mist and evaporation.
 
-In the browser select New Game, then Congo Jungle for sound and mouse look. Open I, click Enable developer mode, select a different month, drag the sliders and choose Chimpanzee on page 8. Click Family and verify that the count includes one youngster. Press Grow young +25% and check that maturity reaches 45%. Look for the troop when you return to the forest. Use F3, Space, C and Shift to fly and land. Check that disabling tools clears placed animals, restores the normal temperature and leaves ordinary movement working. Press T to resume a held clock.
+In the browser select New Game, then Congo Jungle for sound and mouse look. Open I, click Dev tools, select a different month, drag the sliders and choose Chimpanzee on page 8. Click Family and verify that the count includes one youngster. Press Grow young +25% and check that maturity reaches 45%. Look for the troop when you return to the forest. Use F3, Space, C and Shift to fly and land. Check that disabling tools clears placed animals, restores the normal temperature and leaves ordinary movement working. Press T to resume a held clock.
 
 ## Animal checks
 
@@ -211,6 +211,20 @@ The expedition test stages a herd, checks both journal states, buys a wheelbarro
 Check falls in `build/fall/` and the live canopy in `build/shots/fall/`. The 244 age and species cases must preserve the first pose and settle into the same geometry used on Continue. Compare ground contact, folding wings, the last bounce and the final shadow. No gold marker or pickup should be available midair. Check the hand while running and looking down, then switch to the cart. With level 1 steady focus, check 40% speed through 2.99 real seconds and normal speed at three.
 
 The range test takes a tracked resident beyond its usual streaming radius. The field test saves an active trail and resolves it once on Continue. Verify the time remaining and value in the bag and at the desk, including older stock, preserved items and an expired load still attached to the player.
+
+## Save slots, field kit and collection
+
+With an imported project, run these from the repository root.
+
+```sh
+for check in kit specimens surface_light market steps brush litter body gear_art grip_art focus_art; do
+    godot --headless --path game --fixed-fps 60 --script "../tests/test_$check.gd" || exit 1
+done
+```
+
+For rendered review run the kit, specimens and surface_light scripts without `--headless`, using `--resolution 1280x720 --fixed-fps 30 --audio-driver Dummy` and appending `-- --capture`. The kit writes to `build/shots/kit/`. The other two write to `build/field/`. Check a signature piece at the desk, on the cabin menu and on the wall. Compare the same staged hog by moonlight and through both lenses. Verify that spray falls back, the step ring starts under the foot and the player can back out of a high root.
+
+Use an isolated browser profile with an existing walk. Continue from slot 1, then start a separate game in slot 2. Buy night goggles, leave the desk and try K after dark. Save, reopen and verify that both generations in slot 1 stayed intact. The kit test also simulates a damaged slot and checks its fallback generation.
 
 ## Publish a completed game update
 

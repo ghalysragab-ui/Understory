@@ -2,7 +2,25 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
-## Wildlife movement, trails and decomposition
+## The landing collection, field kit and forest movement
+
+[Three save slots](docs/screens/field-slots.jpg) share a title screen. Each walk keeps its own equipment, credits, progress and backup. The previous game loads in the first slot. Use the same browser profile and site to resume. Carry capacity starts at 70 kg and reaches 110 kg at level 31. With a dragged animal the combined allowance is 80 to 120 kg.
+
+The [field kit](docs/trading.md#field-kit) adds eight purchases to the desk. Press **I then K** for the [kit roll](docs/screens/field-roll.jpg). **K** in the forest cycles between owned [night](docs/screens/field-night.jpg) and [thermal](docs/screens/field-thermal.jpg) goggles and normal sight. [Copperwing](docs/screens/field-copperwing.jpg) and [Nightjar](docs/screens/field-nightjar.jpg) are two original fictional equipment designs with distinct silhouettes and artwork.
+
+[Parts at the desk](docs/screens/field-parts.jpg) shows a characteristic field mark and a signature piece for each species. The [illustrated guide](docs/landing-collection.pdf) covers all 378 pieces for 122 species. Six species remain previews accessible through developer placement. Pieces kept for the cabin have [relief artwork](docs/screens/field-shelf.jpg) and [matching captions](docs/screens/field-shelf2.jpg). The designs use characteristic markings and may differ from a particular animal’s coat. See [art and measurement sources](docs/specimens.md).
+
+Walking now eases into a stride and follows low edges around roots. The step limit is 38 cm standing and 22 cm crouching. Taller obstacles still need a jump or a detour. The [forest](docs/screens/field-forest.jpg) has shifting light, stronger contact bends and timed rustles. [River light](docs/screens/field-river.jpg) and [spray](docs/screens/field-splash.jpg) respond to the surface and movement. Animals ease into turns and flight, with [faint markings](docs/screens/field-coat.jpg) visible after dusk. The 6 km × 6 km forest and its routes are unchanged.
+
+### Checks and review
+
+Godot 4.7.2 headless tests covered slots, recovery, progression, purchases, individual pieces, shelves, inventory, controls, equipment artwork, animals, brush, water, weather and clock. A comparison on 200 planted root approaches increased crossings from 173 to 194. The remaining six allowed retreat. All 64 stone approaches passed. The controller finished both directions of the 212 m and 730 m routes plus the 37 m detour. Every one of the 162 water contacts produced a matching ring. These samples cannot guarantee a clear path between every pair of trees.
+
+Godot desktop captures show staged views at 1280 × 720. Chromium with software WebGL 2 resumed an earlier browser save, opened the bag and saved it. After restarting the browser, the test started a second walk, bought night goggles at the desk, activated them and saved. The first slot was byte-for-byte unchanged and the console reported no errors. The exported archive matched all 11 Web files. All 800 tracked game files matched the source archive, which also imported and started in a clean folder. No new external art or temporary game assets were needed.
+
+Next, review movement around roots, low-light effects and cabinet readability on the Mac. The cloud tests cannot verify Safari performance or how loud the rustles sound on that device.
+
+## Earlier release · Wildlife movement, trails and decomposition
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51794296702) of [Web build c96e7c6](https://github.com/ghalysragab-ui/Understory/commit/c96e7c61f42a6936a90118ed4a781421a236664f) from [source a75da61](https://github.com/ghalysragab-ui/Understory/commit/a75da61a79682811793e7f6d94a822dd9a9984ca). All 11 files retrieved from the Pages branch matched the tested export. The cloud proxy returned HTTP 403 twice for the public URL, so live playback remains unverified.
 

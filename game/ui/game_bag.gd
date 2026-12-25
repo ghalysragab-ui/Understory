@@ -146,7 +146,7 @@ func draw() -> void:
 	_ui._text(Vector2(39, 111), "Level %d" % book.level(), 19, Field.GOLD)
 	_ui._text(Vector2(145, 110), progress, 16, Field.PAPER)
 	_ui._text(Vector2(367, 110), "Breath  %.2f s" % book.breath_max(), 16, Field.AQUA)
-	_ui._text(Vector2(555, 110), "Carry limit  %d kg" % (book.limit() / 1000.), 16, Field.AQUA)
+	_ui._text(Vector2(513, 110), "Carry %d kg  ·  Drag %d kg" % [book.limit() / 1000., book.drag_limit() / 1000.], 15, Field.AQUA)
 	_ui.draw_line(Vector2(36, 123), Vector2(732, 123), Color("345563"), 1., true)
 	var count := book.pack.size()
 	if not count:

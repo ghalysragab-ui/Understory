@@ -22,14 +22,15 @@ void vertex() {
 		world.y += 0.29 * flutter * air;
 	}
 	leaf_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
-	// UV2 is shared by a whole frond, including its stalk. Rotate it as one
-	// piece around its grounded root. No vertex is stretched toward the eye.
+	// UV2 is shared by a whole frond, including its stalk. A broad bend
+	// increases toward the tip, with identical motion at each attachment.
 	vec2 bend = INSTANCE_CUSTOM.xy;
 	float angle = length(bend);
 	if (angle > 0.0001) {
 		vec2 dir = bend / angle;
-		vec3 root = base + (MODEL_MATRIX * vec4(UV2.x, 0.0, UV2.y, 0.0)).xyz;
-		vec2 side = root.xz - base.xz;
+		vec3 pivot = (MODEL_MATRIX * vec4(UV2.x, 0.0, UV2.y, 0.0)).xyz;
+		vec3 root = base + pivot;
+		vec2 side = pivot.xz;
 		vec2 contact = INSTANCE_CUSTOM.zw;
 		if (dot(side, side) > 0.00000001 && dot(contact, contact) > 0.00001) {
 			float facing = dot(normalize(side), normalize(contact));
@@ -37,6 +38,13 @@ void vertex() {
 		}
 		vec3 axis = vec3(dir.y, 0.0, -dir.x);
 		vec3 ray = world - root;
+		float lever = dot(ray, ray);
+		angle *= .32 + .68 * smoothstep(0., .36, lever);
+		// A boot can press a tip flat, without sending it through the soil.
+		float outward = dot(ray.xz, dir);
+		if (outward > .001) {
+			angle = min(angle, atan(max(0., ray.y - .012), outward));
+		}
 		float s = sin(angle);
 		float c = cos(angle);
 		world = root + c*ray + s*cross(axis, ray) + (1.0-c)*axis*dot(axis,ray);

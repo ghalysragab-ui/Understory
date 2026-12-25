@@ -72,7 +72,7 @@ WASD move, mouse look, hold Shift to sprint, C crouch, Space small grounded jump
 
 Looking down reveals a hunter in field clothes with a wristwatch, moving hands, trouser legs and boots. Plant the feet on the terrain and use each sole to move only the leaves under it. Preserve their size and let them settle back on the ground. Nearby soft plants bend under contact and spring back.
 
-Use the visible curved root shape for collision. Step up when grounded and the body fits, up to 35 cm standing or 22 cm crouched. Smooth the eye through the step. Taller roots require a jump or a route around their lower ends. Keep trunks, high rocks and low ceilings solid.
+Use the visible curved root shape for collision. Step up when grounded and the body fits, up to 38 cm standing or 22 cm crouched. Smooth the eye through the step. Taller roots require a jump or a route around their lower ends. Keep trunks, high rocks and low ceilings solid.
 
 ## 6 · Forest residents
 
@@ -102,12 +102,18 @@ Give the cabin beside the desk six trophy spaces and four furnishing spots. Keep
 
 On foot or in flight, a clear look unlocks the animal’s journal page as Seen for zero XP. Only a completed hunt changes the page to Hunted. Award the large bonus once per species. Subsequent hunts have a smaller award, with species and colour rarity affecting both. Keep the portrait, count, XP and level benefits on Continue. O opens the book. The slash key opens the controls.
 
-Start the game bag at 40 kg. Weight and space both matter. Give 10 kg extra for a single dragged animal, with the entire combined load capped at 80 kg. Leave completed animals in the world until collected or decomposed. Show the hands pulling or pushing. Let the player buy a physical wheelbarrow on the landing, take it to a load and push several bodies back. Keep the bag, the cart, the ground and the desk as separate locations. See the [transport rules](trading.md#bringing-animals-back).
+Start the game bag at 70 kg and reach 110 kg at level 31. Weight and space both matter. Allow another 10 kg for a single dragged animal. The combined limit grows from 80 to 120 kg. Leave completed animals in the world until collected or decomposed. Show the hands pulling or pushing. Let the player buy a physical wheelbarrow on the landing, take it to a load and push several bodies back. Keep the bag, the cart, the ground and the desk as separate locations. See the [transport rules](trading.md#bringing-animals-back).
 
 ## 10 · Movement and decomposition
 
 Start each fall from the live pose. Use the height of the branch or flight path, let grounded animals buckle sideways and settle on the local slope. Keep the animal visible through contact. Only show the gold marker and allow collection once it lands. Keep bleeding residents active through streaming and Continue. Draw falling drops and marks that fade faster in wet weather.
 
-Keep the hand on both bow styles during movement. Start steady focus at three real seconds and run the simulation at 40% while active. Track [decomposition](trading.md#decomposition) with elapsed days on the same forest clock as the rest of the game.
+Keep the hand on all six equipment styles during movement. Start steady focus at three real seconds and run the simulation at 40% while active. Track [decomposition](trading.md#decomposition) with elapsed days on the same forest clock as the rest of the game.
+
+## 11 · Field kit and collection
+
+Give each species a recognisable [signature collectible](specimens.md) with an original illustration, distinct name and a note about its appearance. Show the same design at the desk and in the trophy cabin. Give each [field kit](trading.md#field-kit) purchase a practical purpose. Preserve each of three expeditions independently and load the original save in slot 1.
+
+Let lower roots carry a footstep smoothly across the taper. Make wet leaves move less than dry ones, bushes bend with a passing limb and shallow water throw a small spray. Keep night markings local to the animal’s coat. A trunk must still obscure an animal through either pair of goggles.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

@@ -51,7 +51,9 @@ func _badge(item: int, at: Vector2, factor := 1.) -> void:
 	var radius := 27. * factor
 	draw_circle(at, radius, Color("092031"), true, -1, true)
 	draw_arc(at, radius, 0., TAU, 40, BRASS, 1.2, true)
-	if item in [1, 2]:
+	if item in Trade.KIT:
+		_kit_icon(item, at, factor)
+	elif item in [1, 2]:
 		draw_arc(at + Vector2(5, 0) * factor, 20 * factor, PI * .57, PI * 1.43, 16, color, 3. * factor, true)
 		draw_line(at + Vector2(1, -20) * factor, at + Vector2(1, 20) * factor, PAPER, factor, true)
 		draw_line(at - Vector2(20, 0) * factor, at + Vector2(14, 0) * factor, PAPER, 2 * factor, true)
@@ -89,7 +91,7 @@ func _badge(item: int, at: Vector2, factor := 1.) -> void:
 			for j in [-1, 1]:
 				draw_rect(Rect2(at + Vector2(j * 8 - 2, -6) * factor, Vector2(5, 11) * factor), GOLD)
 	else:
-		var n := 4 if item == 3 else 6
+		var n := 4 if item == 3 else (5 if item == 10 else (7 if item == 11 else 6))
 		for i in n:
 			var axis := Vector2.UP.rotated(i * TAU / n)
 			var side := axis.orthogonal() * factor * 6.
@@ -98,3 +100,50 @@ func _badge(item: int, at: Vector2, factor := 1.) -> void:
 					color if i % 2 == 0 else color.darkened(.23))
 		draw_circle(at, 6. * factor, INK, true, -1., true)
 		draw_circle(at, 3. * factor, AQUA, true, -1., true)
+
+
+func _kit_icon(id: int, at: Vector2, f: float) -> void:
+	var coral := Color("ff8565")
+	match id:
+		Trade.NIGHT, Trade.HEAT:
+			var glass := AQUA if id == Trade.NIGHT else coral
+			draw_line(at - Vector2(15, 7) * f, at + Vector2(15, -7) * f, GOLD, 6. * f)
+			for sign_x in [-1, 1]:
+				var lens := at + Vector2(sign_x * 11, 1) * f
+				draw_circle(lens, 11. * f, BRASS)
+				draw_circle(lens, 9.5 * f, INK)
+				draw_circle(lens, 7. * f, glass.darkened(.4))
+				draw_arc(lens, 6. * f, .16, 2.87, 16, glass, 2. * f, true)
+				draw_circle(lens - Vector2(3, 3) * f, 2. * f, PAPER)
+		Trade.COMPASS:
+			draw_circle(at, 18. * f, AQUA, false, 1.7 * f, true)
+			for j in 8:
+				var ray := Vector2.UP.rotated(j * TAU / 8.) * f
+				draw_line(at + ray * 13., at + ray * 17., GOLD, 1.6 * f, true)
+			for j in [-1, 1]:
+				draw_colored_polygon([at + Vector2(7, -15) * f * j, at + Vector2(-5, -2) * f, at + Vector2(5, 2) * f], coral if j == 1 else PAPER)
+		Trade.WEATHER:
+			draw_circle(at + Vector2(7,-8) * f, 8 * f, GOLD)
+			for i in [-1, 0, 1]:
+				draw_circle(at + Vector2(9 * i, 2 - 4 * (1 - abs(i))) * f, 8 * f, PAPER)
+				draw_line(at + Vector2(i * 8, 13) * f, at + Vector2(i * 8 - 2, 17) * f, AQUA, 2. * f)
+		Trade.FLAG:
+			draw_line(at + Vector2(-9, -17) * f, at + Vector2(-9, 18) * f, GOLD, 3. * f)
+			draw_colored_polygon([at + Vector2(-8,-16)*f, at + Vector2(18,-6)*f, at + Vector2(-8,3)*f], coral)
+			draw_circle(at + Vector2(-9, -18) * f, 2.5 * f, PAPER)
+		Trade.LOUPE:
+			var centre := at - Vector2(5,5) * f
+			draw_line(at + Vector2(4,4)*f, at + Vector2(15,15)*f, BRASS, 6.*f, true)
+			draw_circle(centre, 11. * f, AQUA.darkened(.65))
+			draw_circle(centre, 12. * f, GOLD, false, 2.*f, true)
+			draw_arc(centre, 8. * f, 3.4, 4.6, 12, AQUA, 2.*f, true)
+		Trade.FRAME:
+			for side in [-1,1]:
+				draw_line(at + Vector2(13*side,-17)*f, at + Vector2(13*side,17)*f, GOLD, 3.*f)
+			for j in [-1,0,1]:
+				draw_line(at + Vector2(-14,j*12)*f, at + Vector2(14,j*12)*f, AQUA, 4.*f)
+		Trade.GUIDE:
+			for side in [-1,1]:
+				draw_colored_polygon([at+Vector2(0,-11)*f, at+Vector2(17*side,-15)*f, at+Vector2(17*side,11)*f, at+Vector2(0,16)*f], PAPER if side == 1 else BRASS)
+				for j in 3:
+					draw_line(at+Vector2(4*side,-6+j*6)*f, at+Vector2(13*side,-8+j*6)*f, INK, 1.5*f)

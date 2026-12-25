@@ -20,7 +20,7 @@ func setup(record: Dictionary, _world) -> void:
 	base.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_pedestal(base, INLAY[tier], record.quality)
 	if record.get("part", -1) >= 0:
-		_medallion(base, INLAY[tier], Yields.NAMES[record.part])
+		_keepsake(base, INLAY[tier], record)
 	else:
 		_specimen(base, record.kind, individual, tier, record.young)
 	var wood := ShaderMaterial.new()
@@ -109,38 +109,34 @@ func _inscribe(node_name: String, title: String, center: Vector3, span: float) -
 	add_child(label)
 
 
-func _medallion(tool: SurfaceTool, dye: Color, title: String):
-	# A thick, milled brass badge with an enamel rim and gilded leaf spray.
-	var center := Vector3(0, .479, 0)
-	_post(tool, Vector3.UP * TOP, center, .046, .02, Desk.OAK, Desk.WOOD)
-	_post(tool, Vector3.UP * TOP, Vector3.UP * .206, .114, .053, Desk.GOLD, Desk.BRASS)
-	var previous := center - FACE.z * .033
-	var radius := .00001
-	for row in [
-		[-.032, .221, Desk.OAK], [-.022, .231, Desk.GOLD], [.017, .231, Desk.OAK],
-		[.031, .221, Desk.GOLD], [.031, .207, Desk.EDGE], [.024, .199, Desk.GOLD],
-		[.024, .181, dye.darkened(.62)], [.029, .177, Desk.GOLD], [.029, .17, Desk.EDGE],
-		[.026, .164, Desk.GOLD], [.026, .001, Desk.TEAL]
-	]:
-		var rim: Vector3 = center + FACE.z * row[0]
-		var part := 0 if row[2] == Desk.TEAL else Desk.BRASS
-		_post(tool, previous, rim, radius, row[1], row[2], part, 36, FACE.z)
-		previous = rim
-		radius = row[1]
-	var face := center + FACE.z * .031
-	for i in 24:
-		var tip := FACE.y.rotated(FACE.z, TAU * i / 24.)
-		_gem(tool, face + tip * .19, .006, dye if i % 2 == 0 else Desk.EDGE)
-	for i in range(-2, 3):
-		var mid := face + FACE.y * .057
-		var axis := FACE.y.rotated(FACE.z, i * .65)
-		var tip := mid + axis * (.083 - .015 * absf(i))
-		var edge := axis.cross(FACE.z) * .011
-		var vein := mid.lerp(tip, .57) + FACE.z * .009
-		_quad(tool, mid, vein + edge, tip, vein, Desk.EDGE)
-		_quad(tool, mid, vein, tip, vein - edge, Desk.GOLD)
-	_gem(tool, face - FACE.y * .098, .018, dye)
-	_inscribe("Keepsake", title, face - FACE.y * .012, .246)
+func _keepsake(tool: SurfaceTool, dye: Color, item: Dictionary):
+	# A rebated walnut case, enamel pin corners and two brass sight lines.
+	var center := Vector3(0, .55, 0)
+	var back := center - FACE.z * .056
+	var half := FACE.x * .334
+	var high := FACE.y * .364
+	_panel(tool, back, Vector2(.668, .728), Desk.OAK, Desk.WOOD)
+	for s in [-1., 1.]:
+		var x: Vector3 = half * s
+		var y: Vector3 = high * s
+		_quad(tool, back + x - high, back + x + high, center + x + high, center + x - high, Desk.OAK, Desk.WOOD)
+		_quad(tool, back + y - half, back + y + half, center + y + half, center + y - half, Desk.OAK, Desk.WOOD)
+		_post(tool, Vector3(-.208 * s, TOP, .028), back + x * .62, .021, .021, Desk.GOLD, Desk.BRASS)
+	_panel(tool, center, Vector2(.668, .728), Desk.GOLD, Desk.BRASS)
+	_panel(tool, center + FACE.z * .003, Vector2(.653, .715), Desk.OAK, Desk.WOOD)
+	_panel(tool, center + FACE.z * .006, Vector2(.615, .677), Desk.EDGE, Desk.BRASS)
+	_panel(tool, center + FACE.z * .009, Vector2(.609, .67), Desk.TEAL.darkened(.38))
+	for s in [-1., 1.]:
+		var at: Vector3 = center + FACE.y * s * .25 + FACE.z * .013
+		_panel(tool, at, Vector2(.527, .003), Desk.GOLD, Desk.BRASS)
+		for side in [-1., 1.]:
+			var pin: Vector3 = at + FACE.x * side * .266
+			_gem(tool, pin, .013, Desk.EDGE)
+			_gem(tool, pin + FACE.z * .001, .009, dye)
+	var art := preload("res://fauna/specimen_art.gd").new(item.kind, item.part)
+	art.mount(self, tool, center + FACE.z * .018, .217)
+	_inscribe("Keepsake", Yields.NAMES[item.part], center + FACE.z * .016 + FACE.y * .291, .44)
+	_inscribe("Mark", Yields.label(item.kind, item.part), center + FACE.z * .016 - FACE.y * .29, .55)
 
 
 func _pedestal(tool: SurfaceTool, dye: Color, grade: int) -> void:

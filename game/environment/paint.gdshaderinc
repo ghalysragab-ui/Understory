@@ -25,8 +25,18 @@ float pool(vec3 p, vec3 source, float radius) {
 }
 
 float shade_at(vec3 p) {
-    float fog = length(p-walker)*visibility;
-    return exp(-0.00096*fog*fog)*(0.40+0.60*smoothstep(0.04,0.5,sin(p.x*0.68+p.z*0.35)+sin(p.z*0.92-p.x*0.14)));
+	// Project gaps in the crown along the incident light. Bark, leaf litter,
+	// roots and undergrowth share the same openings as the sun moves.
+	float fog = length(p-walker)*visibility;
+	vec2 q = p.xz + solar.xz * ((5.1 - p.y) / max(.52, solar.y));
+	float broken = 0.;
+	if (detail > .5) {
+		q -= gust_direction * (.16 * gust_strength * sin(.94*TIME + .7*q.x));
+		broken = sin(3.26*q.x + 2.47*q.y) * sin(1.64*q.x - 4.55*q.y);
+	}
+	float canopy = sin(q.x*.68 + q.y*.35) + sin(q.y*.92 - q.x*.14);
+	float dapples = smoothstep(.12,.67, canopy + .59 * broken);
+	return exp(-.00096*fog*fog)*(.34+.66*dapples);
 }
 vec3 paint(vec3 c, vec3 p, vec3 n) {
 	float d = length(p-walker);
@@ -36,6 +46,15 @@ vec3 paint(vec3 c, vec3 p, vec3 n) {
 	float spill = pool(p,vec3(-2.62,0.60,25.82),2.9)*0.84;
 	float lights = (glow+spill)*lantern;
 	vec3 base = c*sky_tint;
+	// Reflected canopy light breaks the flat fill in shade. Copper bands
+	// warm toward dusk and recede in heavy cloud or blue moonlight.
+	float sunward = smoothstep(-.35,.46,dot(n,solar));
+	float bright = min(1., daylight) * smoothstep(.52,.94,sky_tint.r);
+	float patch = smoothstep(.45,.89,shade);
+	vec3 amber = mix(vec3(.98,.39,.105),vec3(.95,.83,.41),smoothstep(.18,.77,solar.y));
+	base += amber * bright * patch * (.46 + .54*sunward) * (.043 + .18*c.r + .076*c.g);
+	base *= 1.-.088*bright*(1.-patch)*(1.-aerial);
+	base += vec3(.013,.063,.094) * (1.-sunward)*(.31+.69*max(0.,n.y))*(1.-patch);
 	// Bounce from the exposed windthrow and a much smaller canopy break.
 	float gap=pool(p,vec3(-12.5,1.4,-30.8),11.8);
 	float gaplight=gap+0.56*pool(p,vec3(-2.9,1.32,23.2),2.8);

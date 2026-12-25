@@ -12,6 +12,8 @@ uniform vec4 support = vec4(0.0);
 uniform float weathering = 0.;
 uniform bool display_lamp = false;
 uniform bool journal_portrait = false;
+global uniform float field_vision;
+uniform vec4 moon_mark = vec4(0.);
 varying vec3 p;
 varying vec3 n;
 
@@ -129,6 +131,45 @@ void vertex(){
 	n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
+// Marks use coordinates baked into the moving joint. Piglet stripes,
+// covert tips, rosettes and face patches stay on the animal as it turns.
+float moon_pattern(vec2 uv, float region, vec3 pigment) {
+	float family = moon_mark.w;
+	float tone = dot(pigment, vec3(.36,.45,.19));
+	float u = uv.x;
+	float h = uv.y;
+	float phase = markings.w;
+	float crest = sin(6.*u + phase)*.029;
+	float amount = 0.;
+	if (region > 1.5 && region < 2.5) {
+		float cheek = smoothstep(.09,.36,tone)*(1.-smoothstep(.65,.87,tone));
+		return cheek * (family == 5. ? .88 : .40);
+	}
+	if (family == 1.) {
+		// Three uneven warm brown flank bars on the red river hog.
+		float end = smoothstep(.09,.33,u)*(1.-smoothstep(.71,.96,u));
+		float stripe = (h - .57 - crest + .31*(u-.5)*(u-.5)) * 9.25;
+		stripe += .044*sin(18.*u + 8.*h + phase) + .028*sin(27.*u - 13.*h);
+		float taper = smoothstep(.29,.52,h)*(1.-smoothstep(.61,.84,h));
+		amount = (1.-smoothstep(.046,.244,abs(fract(stripe)-.5))) * end * taper;
+		amount *= .79 + .21*sin(u*14. + h*17. + phase);
+		amount += smoothstep(.52,.75,tone)*.32;
+	} else if (family == 2.) {
+		amount = (1.-smoothstep(.084,.22,tone)) * (.68+.23*sin(u*25.+phase));
+	} else if (family == 3.) {
+		float tip = sin(49.*u + 14.*h + phase);
+		amount = .51*smoothstep(.4,.71,tone) + .53*smoothstep(.82,.99,tip)*smoothstep(.27,.7,h);
+	} else if (family == 4.) {
+		float spot = sin(29.*u+phase)*cos(21.*h-5.*u);
+		amount = smoothstep(.58,.9,spot)*smoothstep(.19,.51,h);
+	} else if (family == 6.) {
+		amount = smoothstep(.38,.76,tone);
+	} else {
+		amount = .66*(1.-smoothstep(.013,.06,abs(h-.61-crest)));
+	}
+	return amount;
+}
+
 void fragment() {
 	vec3 normal = normalize(n);
 	vec3 facet = normalize(cross(dFdx(p), dFdy(p)));
@@ -171,6 +212,24 @@ void fragment() {
 		ALBEDO = pigment * (value + .14) + vec3(.16,.33,.39)*rim;
 		ALBEDO += vec3(.12,.076,.03)*top;
 		shade = 0.;
+	}
+	if (moon_mark.w > .5 && !journal_portrait && !display_lamp) {
+		if (field_vision > 1.5) {
+			// Reserve a warm band for the field viewer. Normal depth testing
+			// leaves the animal hidden behind terrain and vegetation.
+			float heat = clamp(.53*value + .31*edge + .28*pigment.r - .19, 0., 1.);
+			ALBEDO = vec3(1., mix(.37,.80,heat), .02);
+			shade = 0.;
+		} else if (UV2.y > .5) {
+			// Lamp power follows the clock. Heavy daytime rain alone
+			// cannot trigger the nocturnal markings.
+			float night = (1. - smoothstep(.49,.83,sky_tint.r)) * smoothstep(.7,1.1,lantern);
+			float fade = 1. - smoothstep(4.,17.,length(walker-p)*visibility);
+			if (night * fade > 0.) {
+				float signal = moon_pattern(UV, UV2.y, pigment);
+				ALBEDO += moon_mark.rgb * signal * night * fade * (.62 + .38*edge);
+			}
+		}
 	}
 	EMISSION = ALBEDO;
 }

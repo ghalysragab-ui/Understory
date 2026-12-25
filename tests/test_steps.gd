@@ -40,6 +40,7 @@ func run():
 		patch.box_at(Vector3(i * 4, h * 0.5, 0), Vector3(2, h, 0.30))
 	patch.box_at(Vector3(16, 1.97, 0), Vector3(3, 0.14, 5))
 	patch.column(Vector3(24, 0, 0), 0.41, 6.)
+	patch.box_at(Vector3(-14, .185, 0), Vector3(2, .37, .3))
 	var stone := Timber.new(Stand.SEED)
 	stone.dome(Vector3.ZERO, Vector3.ONE, Color.WHITE, 8, 0.2)
 	for index in stone.idx:
@@ -55,6 +56,8 @@ func run():
 	await trial("Short step", 0, false, false, false, true)
 	await trial("High step", 4, false, false, false, true)
 	await trial("High step at speed", 4, false, false, true, true)
+	await trial("Narrow high lip", -14, false, false, false, true)
+	await trial("Narrow high lip at speed", -14, false, false, true, true)
 	await trial("Too tall", 8, false, false, false, false)
 	await trial("With jump", 8, true, false, true, true)
 	await trial("Wall", 12, true, false, true, false)

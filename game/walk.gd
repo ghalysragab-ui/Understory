@@ -68,7 +68,7 @@ func _remove_stand(key: Vector2i):
 func _step(at: Vector3):
 	var kind := surface_at(at)
 	if kind == "water":
-		step_ring(at)
+		step_ring(at, player.velocity)
 	else:
 		var damp: float = weather.wetness_at(Vector2(at.x, at.z))
 		if kind == "sand" and at.y < 0.165:

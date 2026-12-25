@@ -29,6 +29,9 @@ var _focus := 0.
 var _energy := 0.
 var _sway := Vector2.ZERO
 var _lean := 0.
+var _lift := 0.
+var _turn := Vector2.ZERO
+var _previous_view := Vector3.ZERO
 
 
 func setup(world) -> void:
@@ -79,10 +82,10 @@ func show_gear(index: int, finish: int) -> void:
 	if key == _showing:
 		return
 	_showing = key
-	_hold(index in [1, 2])
+	_hold(index in [1, 2, 3, 4, 10, 11])
 	_pulse = 0.
 	set_focus(0., -1.)
-	visible = index >= 1 and index <= 4
+	visible = _holding
 	set_process(visible)
 	if not visible:
 		return
@@ -92,15 +95,30 @@ func show_gear(index: int, finish: int) -> void:
 		_enamel = ENAMEL[finish]
 		_paint = SurfaceTool.new()
 		_paint.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if index == 4:
+		if index == 10:
+			_copperwing()
+		elif index == 11:
+			_nightjar()
+		elif index == 4:
 			_stormdrum()
 		elif index == 3:
 			_longview()
 		else:
 			_bow(index == 2)
+		if index in [3, 4]:
+			# Woven guard joining the collar to the glove.
+			_stroke([Vector3(302, 209, 18), Vector3(297, 240, 19), Vector3(286, 295, 16),
+				Vector3(279, 324, 16)], 9., HIDE, _grain)
+			_stripe(Vector2(260,318), Vector2(298,326), 6., 12., BRASS)
+			_lozenge(Vector2(279,326), Vector2(1,9), 9., 15., _enamel)
+			for i in 4:
+				_stripe(Vector2(276, 241+i*14), Vector2(312, 245+i*14), 3., 12., BRASS if i == 0 else HIDE)
 		_cache[key] = _paint.commit()
 		_paint = null
 	_piece.mesh = _cache[key]
+	_lift = .32
+	_previous_view = -_camera.global_basis.z
+	_turn = Vector2.ZERO
 	_process(0.)
 
 
@@ -140,6 +158,18 @@ func _process(delta: float) -> void:
 		var still := 1. - .8 * _focus
 		drift = (breath + _sway) * still + Vector2(-68., -62.) * lower
 		roll = (_lean + .009 * sin(_phase)) * still + lower * .17
+	# The wrist follows changes in view with a short damped delay.
+	if delta > 0.:
+		var view := -_camera.global_basis.z
+		var change := _camera.global_basis.inverse() * (view - _previous_view)
+		_previous_view = view
+		var goal := Vector2(-change.x, change.y).limit_length(.065) * 260.
+		_turn = _turn.lerp(goal, 1. - exp(-13. * delta))
+	_lift = maxf(0., _lift - delta)
+	var lift := _lift / .32
+	var settle := lift * lift * (2.7 * lift - 1.7)
+	drift += _turn * (1. - .86 * _focus) + Vector2(47., 132.) * settle
+	roll += .18 * settle + .0016 * _turn.x
 	# Make room around the active emblem and ease into a still pose.
 	drift += Vector2(46., 22.) * _focus + Vector2(-7., -12.) * _energy
 	drift.y += 7. * sin(PI * _pulse)
@@ -338,3 +368,56 @@ func _stormdrum() -> void:
 	_face(c, d, e, BRASS)
 	for side: float in [-1., 1.]:
 		_lozenge(Vector2(379, 244) + Vector2(37, 0) * side, Vector2(4, -7), 4., 20., _grain)
+
+
+func _copperwing() -> void:
+	# The fluted crest takes its colours from the Ituri's copper leaf flush.
+	var tip := Vector2(410, -56)
+	_stripe(tip, Vector2(489, 478), 1.7, 0., FLAX)
+	_stroke([Vector3(410,-56,5), Vector3(375,-30,10), Vector3(332,6,22),
+		Vector3(293,52,18), Vector3(275,110,25), Vector3(303,194,24),
+		Vector3(300,241,19), Vector3(289,292,18), Vector3(348,389,23),
+		Vector3(492,481,9)], 4., _wood, _grain)
+	for i in 5:
+		var p := Vector2(275,128) + Vector2(i*8,-i*17)
+		var d := Vector2(-82 + i*21, -58 - i*9)
+		_lozenge(p + d*.5, d*.56, 19., 7. + i*2, BRASS)
+		_lozenge(p + d*.48, d*.45, 15., 9. + i*2, _enamel if i%2 else _wood)
+		_stripe(p, p + d*.74, 1.3, 12. + i*2, FLAX)
+	_stroke([Vector3(357,25,4), Vector3(337,75,8), Vector3(291,125,18),
+		Vector3(317,174,8), Vector3(299,228,14)], 19., _enamel, _grain)
+	for i in 5:
+		_lozenge(Vector2(287+i*3,141+i*13), Vector2(0,10), 10., 22., BRASS)
+		_lozenge(Vector2(287+i*3,141+i*13), Vector2(0,6), 6., 24., _enamel)
+	for i in 8:
+		var p := Vector2(302-2*i,217+13*i)
+		_stripe(p+Vector2(-23,4),p+Vector2(23,-4),7.,10.,BRASS if i%4 == 0 else HIDE)
+	_stripe(Vector2(131,111),Vector2(524,289),3.7,39.,_grain)
+	_lozenge(Vector2(146,117),Vector2(25,11),12.,40.,BRASS)
+	_lozenge(Vector2(146,117),Vector2(15,6),6.,42.,_enamel)
+
+
+func _nightjar() -> void:
+	# A nightjar's swept wings, a half moon and two rows of pearl spots.
+	_stroke([Vector3(156,139,15), Vector3(246,152,32), Vector3(306,181,56),
+		Vector3(376,209,45), Vector3(472,274,54), Vector3(548,365,62)],
+		3., _wood, _grain)
+	_stroke([Vector3(301,173,26), Vector3(298,234,19), Vector3(286,312,16)],
+		6., HIDE, _grain)
+	for i in 5:
+		var base := Vector2(260+26*i,168+8*i)
+		var d := Vector2(-126.+i*13.,-78.-i*15.)
+		_lozenge(base + d*.5, d*.6, 26., 7.+i*2., BRASS)
+		_lozenge(base + d*.5, d*.54, 23., 9.+i*2., _enamel if i%2 else STEEL)
+		_stripe(base + d*.17, base + d*.9, 1.6, 12.+i*2., _grain)
+		for j in 3:
+			_lozenge(base + d*(.46+j*.1)+Vector2(12,-7), Vector2(2,-3), 3., 13.+i*2., FLAX)
+	_stroke([Vector3(132,159,4), Vector3(207,187,11), Vector3(286,199,23),
+		Vector3(347,221,25), Vector3(460,287,9)], 17., STEEL, _enamel)
+	var at := Vector2(339,179)
+	for i in 12:
+		var ray := Vector2.from_angle(i * TAU / 12.)
+		_lozenge(at + ray*32., ray*25., 10., 22., BRASS if i%2 else _grain)
+	_lozenge(at, Vector2(36,11), 32., 25., INK)
+	_lozenge(at, Vector2(23,8), 20., 27., _enamel)
+	_lozenge(at, Vector2(9,3), 7., 30., FLAX)

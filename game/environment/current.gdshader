@@ -9,6 +9,7 @@ uniform sampler2D ink : repeat_enable, filter_linear_mipmap;
 uniform bool backwater = false;
 uniform int ring_count = 0;
 uniform vec3 rings[8];
+uniform vec3 impulses[8];
 uniform vec4 wake_area;
 uniform vec3 stones[16];
 varying vec3 p;
@@ -42,6 +43,7 @@ void fragment() {
 	float trough = 0.0;
 	float rock = 0.0;
 	float wave = 0.0;
+	float foam = 0.0;
 
 	// A foot sends a pair of fading waves through the same reflection. The
 	// trailing wave catches less light. Its centre drifts gently downstream.
@@ -49,14 +51,24 @@ void fragment() {
 		float age = rings[i].z;
 		if (age < 1.7 && age >= 0.0) {
 			vec2 offset = p.xz - rings[i].xy;
-			offset.y -= age * (backwater ? 0.015 : 0.115);
-			float d = length(offset) - (0.065 + age * (1.1 - 0.22 * age));
-			float strength = 1.0 - smoothstep(0.06, 1.7, age);
-			float width = 0.039 + 0.035 * age;
-			float rim = crest(d, width) + 0.48 * crest(d + 0.143, width);
-			float hollow = crest(d + 0.066, width);
-			shine += strength * rim * (0.55 + 0.16 * sin(13.0 * offset.x + 3.0 * offset.y));
-			trough += strength * hollow * 0.38;
+			if (dot(offset, offset) > 5.8) continue;
+			float power = impulses[i].z;
+			vec2 along = impulses[i].xy;
+			// Displaced water follows the foot before the current takes over.
+			offset -= along * min(.055, age * .16);
+			offset.y -= age * (backwater ? .015 : .18);
+			vec2 q = offset - .009 * along * dot(along, offset);
+			float radius = .074 + age * (1.03 + .55 * power - .27 * age);
+			float d = length(q) - radius;
+			float strength = (.36 + .74 * power) * (1. - smoothstep(.06, 1.7, age));
+			float width = .026 + .027 * age;
+			float rim = crest(d, width) + .48 * crest(d + .135, width * .76);
+			float hollow = crest(d + .056, width);
+			float drift = sin(dot(offset, vec2(21.,14.)) + age * 2.);
+			shine += strength * rim * (.58 + .27 * drift);
+			foam += strength * (crest(d, width * .58) + .34*crest(d + .126,width)) *
+				smoothstep(-.47,.55,drift + .45*cos(34.*offset.y));
+			trough += strength * hollow * .37;
 			wave += (rim - hollow) * strength;
 		}
 	}
@@ -143,11 +155,19 @@ void fragment() {
 	float glints = (0.85*band + 0.58*dash) * light * (backwater ? 0.56 : 1.0);
 	glints *= (0.41 + 0.59*depth) * (1.0 - 0.46*trunk);
 	base *= 1.0 - min(0.45,trough);
-	base = mix(base,current_color,clamp(shine + glints,0.0,1.0));
+	// Catch narrow flecks of sky where the flowing layers cross. At sunset
+	// the lowest part of the reflected sky is a broken path of peach.
+	vec3 silver = vec3(.83,1.,.95) * sky_tint;
+	float spark = smoothstep(.66, .73, flake) * smoothstep(.52, .68, coarse);
+	spark *= (.39 + .61 * depth) * (1. - trunk) * light;
+	float low_sun = (1. - smoothstep(.24,.64,solar.y)) * smoothstep(.947,1.,dot(ray,normalize(solar.xz)));
+	vec3 reflected_sky = mix(current_color, horizon, low_sun * grazing * .73);
+	base = mix(base,reflected_sky,clamp(shine + glints,0.0,1.0));
+	base = mix(base,silver,clamp(.47*spark + .84*foam + .36*shine*rock,0.,1.));
 	ALBEDO = mix(base,haze_color,smoothstep(19.,54.,range*visibility));
 	// The longest sightlines still catch the sky. Open a window onto the
 	// bed when looking into the channel, even at its full metre of depth.
 	float through = smoothstep(0.24, 0.88, UV.y) * (1.0 - smoothstep(0.15, 0.78, grazing));
 	float veil = 0.19 + 0.63*depth + 0.28*grazing - through * (backwater ? 0.12 : 0.237);
-	ALPHA = clamp(veil + (0.32 - 0.19*through)*glints + shine + trough,0.0,1.0);
+	ALPHA = clamp(veil + (0.32 - 0.19*through)*glints + shine + trough + foam,0.0,1.0);
 }

@@ -637,7 +637,10 @@ func _stride(time: float, phase: float, motion: float):
 	bob += 0.12 * bound * cos(phase + 1.14)
 	bob = bob * ground * effort - 0.26 * _load + 0.046 * _tuck
 	var pivot := Vector3.UP * _sockets[0].y
-	var turn := Basis.from_euler(Vector3(tilt, 0.038 * moving * ground * sin(phase), -0.48 * sway))
+	# Shift the shoulders into the bend and open the stride of the
+	# outside pair while solving all four ankles from the same ground.
+	var lean := steer * ground * (.36 + .64 * moving)
+	var turn := Basis.from_euler(Vector3(tilt, .038 * moving * ground * sin(phase) + .105 * lean, -.48 * sway + .092 * lean))
 	var center := pivot + _leg * Vector3(sway, bob, 0.063 * _load)
 	_body.transform = Transform3D(
 		turn.scaled_local(Vector3(1., 1., _length)), center - turn * pivot
@@ -657,6 +660,7 @@ func _stride(time: float, phase: float, motion: float):
 		var travel := 1. - 2. * u / pace if u < pace else -cos(swing * PI)
 		var rest := (0.15 if alternate else -0.15) * (1. if fore else -1.)
 		var reach := lerpf(_leg * rest, travel * sweep, moving)
+		reach *= 1. + signf(_sockets[i].x) * .21 * lean
 		var raise := moving * lift * (0.28 + 0.35 * run) * effort
 		var fold := moving * lift * (0.86 - 0.40 * swing)
 		var flex := moving * lift * (1.13 * swing - 0.89)
@@ -723,7 +727,9 @@ func _follow(time: float, phase: float, motion: float):
 	_neck.rotation.x += (0.052 * lag + 0.045 * traits.z * relaxed - 0.097 * _load) * _spring
 	_face.rotation.x += 0.12 * _tuck - 0.11 * sin(TAU * airborne) - 0.044 * lag
 	_face.rotation.z += 0.037 * swing + 0.032 * sin(time * 1.94) * relaxed
-	_tail.rotation.z += 0.23 * swing
+	_neck.rotation.y += .139 * steer
+	_face.rotation.z -= .067 * steer
+	_tail.rotation.z += .23 * swing - .24 * steer
 	_tail.rotation.x -= 0.15 * lag + 0.38 * _tuck
 	if _tuft:
 		var drift := sin(time * (3.7 + 0.24 * traits.z)) * 0.17

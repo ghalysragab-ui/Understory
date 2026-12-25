@@ -570,7 +570,8 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 	if _ape:
 		tilt += .049 * alert - .047 * motion - .031 * (_grasp + _groom)
 	var shoulder := Basis.from_euler(
-		Vector3(tilt, (.136 if _ape else .093) * swing, (-.087 if _ape else -.046) * swing)
+		Vector3(tilt, (.136 if _ape else .093) * swing + .16 * steer,
+			(-.087 if _ape else -.046) * swing + .077 * steer)
 	)
 	var rise := (
 		.004 * cos(2.7 * t) - .139 * _crouch + .031 * _jump - .023 * walk * sin(2. * phase - .89)
@@ -594,6 +595,8 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 		_face.rotation.y *= .664
 		_face.rotation.z -= .06 * swing
 	_neck.rotation.x -= .11 * alert if _ape else 0.
+	_neck.rotation.y += .17 * steer
+	_face.rotation.z -= .065 * steer
 	_jaw.rotation.x = -.163 * (_grasp * (.61 + .39 * sin(14.9 * t)) + .29 * alert)
 	_pick.visible = (
 		reach > .54 and pick > .13 and pick < .81 and sin(t * (2.83 if _ape else 3.93)) > 0.
@@ -608,6 +611,6 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 		var arc := -.687 + .276 * motion if i == 0 else .336 * cos(PI * u - .284)
 		_brush[i].rotation = Vector3(
 			arc + .051 * sin(phase - 2.71 * u) * motion,
-			.099 * sin(t * 2.76 - 1.87 * u) + .081 * swing,
+			.099 * sin(t * 2.76 - 1.87 * u) + .081 * swing - .077 * steer * (1. - u),
 			0.
 		)

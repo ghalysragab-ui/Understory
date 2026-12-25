@@ -52,9 +52,13 @@ func _initialize() -> void:
 	plants.interact(DT, pose(8.0))
 	var recovery: Vector4 = plants._bends.get(0, Vector4.ZERO)
 	check(recovery.x > 0.0 and recovery.x < held.x, "Release is damped")
+	var rebound := 0.
 	for i in 100:
 		plants.interact(DT, pose(8.0))
+		rebound = minf(rebound, plants._bends.get(0, Vector4.ZERO).x)
 	check(plants._bends.is_empty(), "Released foliage settles even outside the contact grid")
+	check(rebound < -.001 and rebound > -.18 * held.x, "One restrained elastic return")
+	check(plants._velocities.is_empty(), "No stale spring velocities")
 	check(before == plants._poses[0], "Root transform unchanged")
 	var hand := pose(1.2)
 	hand[4] = Vector3(0.47, 0.37, 0)

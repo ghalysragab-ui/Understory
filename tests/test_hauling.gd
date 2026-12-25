@@ -79,7 +79,7 @@ func run() -> void:
 		quit(1)
 		return
 	check_range()
-	var heavy := specimen(H.HOG, 48000.)
+	var heavy := specimen(H.HOG, 78000.)
 	var light := specimen(H.RAT, 950.)
 	var book: Trade = session.ledger
 	var haul = session.haul

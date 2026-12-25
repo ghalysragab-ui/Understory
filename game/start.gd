@@ -13,6 +13,10 @@ const CANVAS := Vector2(740, 440)
 @onready var forest = $"../Ituri"
 @onready var expedition = $"../Expedition"
 var resume: Button
+var slot_buttons: Array[Button] = []
+var caption: Label
+var warning: Label
+var details: Label
 var confirm := Control.new()
 var replace_save: Button
 var cancel: Button
@@ -42,10 +46,9 @@ func _ready() -> void:
 		panel.size = CANVAS
 	_make_title()
 	_make_maps()
-	if not expedition.previous.is_empty():
-		_make_continue()
-	elif expedition.saves.damaged:
-		_label(title, "Save unreadable. A new walk will start fresh.", Rect2(0, 400, 740, 36), 17, GOLD, false, 0, true)
+	_make_continue()
+	_make_slots()
+	_refresh_slot()
 	resized.connect(_fit)
 	_fit()
 	_show_maps(false)
@@ -81,7 +84,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _new_walk() -> void:
-	if expedition.previous.is_empty():
+	if expedition.previous.is_empty() and not expedition.saves.damaged:
 		_enter_forest(false)
 		return
 	maps.hide()
@@ -102,7 +105,7 @@ func _enter_forest(continuing: bool) -> void:
 
 
 func _label(parent: Control, text: String, box: Rect2, px: int, tint: Color,
-		serif := false, spacing := 0, centred := false) -> void:
+		serif := false, spacing := 0, centred := false) -> Label:
 	var label := Label.new()
 	var font := FontVariation.new()
 	font.base_font = CINZEL if serif else ThemeDB.fallback_font
@@ -119,6 +122,7 @@ func _label(parent: Control, text: String, box: Rect2, px: int, tint: Color,
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.mouse_filter = MOUSE_FILTER_IGNORE
 	parent.add_child(label)
+	return label
 
 
 func _button(parent: Control, button: Button, box: Rect2, colors: Array, action: Callable) -> void:
@@ -192,28 +196,60 @@ func _make_maps() -> void:
 	_label(back, "Back", Rect2(54, 0, 74, 52), 21, PAPER)
 
 
-func _make_continue() -> void:
+func _make_slots() -> void:
+	for i in expedition.saves.SLOTS:
+		var tab := Button.new()
+		tab.toggle_mode = true
+		tab.accessibility_name = "Save slot %d" % (i + 1)
+		_button(title, tab, Rect2(49 + 219 * i, 426, 204, 50),
+			["092533e8", "165452", "176361"], _choose.bind(i))
+		_label(tab, "Slot %d    ·    %s" % [i + 1, expedition.saves.summaries[i]],
+			Rect2(0, 0, 204, 50), 18, PAPER, false, 0, true)
+		slot_buttons.append(tab)
+
+
+func _choose(index: int) -> void:
+	expedition.previous = expedition.saves.choose(index, forest, expedition.ledger)
+	_refresh_slot()
+	_show_maps(false)
+
+
+func _refresh_slot() -> void:
+	var store = expedition.saves
+	for i in slot_buttons.size():
+		slot_buttons[i].set_pressed_no_signal(i == store.selected)
 	var saved: Dictionary = expedition.previous
-	var c: Dictionary = saved.clock
-	var info := "%d %s  ·  Year %d  ·  %02d:%02d  ·  %d cr" % [
-		c.day_of_month, forest.clock.MONTH_NAMES[c.month - 1], c.year,
-		int(c.hour), int(c.hour * 60) % 60, saved.trade.credits
-	]
-	if expedition.saves.damaged:
-		info += "  ·  Backup"
-	new_game.position = Vector2(387, 312)
+	resume.visible = not saved.is_empty()
+	new_game.position = Vector2(387 if resume.visible else 218, 295)
+	var info := "Start a new walk in this empty slot"
+	if resume.visible:
+		var c: Dictionary = saved.clock
+		info = "Congo Jungle  ·  %d %s  ·  Year %d  ·  %02d:%02d  ·  %d cr" % [
+			c.day_of_month, forest.clock.MONTH_NAMES[c.month - 1], c.year,
+			int(c.hour), int(c.hour * 60) % 60, saved.trade.credits
+		]
+		if store.damaged:
+			info += "  ·  Backup"
+	elif store.damaged:
+		info = "Unreadable save. Select another slot to keep this one."
+	caption.text = info
+	warning.text = "A new game will replace only the walk in slot %d." % (store.selected + 1)
+	details.text = info
+
+
+func _make_continue() -> void:
 	resume = Button.new()
 	resume.accessibility_name = "Continue Congo Jungle"
-	_button(title, resume, Rect2(49, 312, 304, 66),
+	_button(title, resume, Rect2(49, 295, 304, 66),
 			["0c4849", "146162", "092b35"], _enter_forest.bind(true))
 	_label(resume, "Continue", Rect2(0, 0, 270, 66), 25, PAPER, false, 1, true)
 	resume.draw.connect(_arrow.bind(resume, Vector2(260, 33), GOLD))
-	_label(title, "Congo Jungle  ·  " + info, Rect2(0, 390, 740, 40), 18, PAPER, false, 0, true)
+	caption = _label(title, "", Rect2(0, 374, 740, 40), 18, PAPER, false, 0, true)
 
 	_label(confirm, "Replace your save?", Rect2(60, 72, 620, 82), 45, PAPER, true)
-	_label(confirm, "A new game will replace this walk in Congo Jungle.",
+	warning = _label(confirm, "",
 			Rect2(62, 166, 650, 38), 22, PAPER)
-	_label(confirm, info, Rect2(62, 207, 620, 32), 18, GOLD)
+	details = _label(confirm, "", Rect2(62, 207, 620, 32), 18, GOLD)
 	cancel = Button.new()
 	cancel.accessibility_name = "Go back"
 	_button(confirm, cancel, Rect2(62, 285, 224, 60),

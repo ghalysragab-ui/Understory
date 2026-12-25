@@ -2,6 +2,8 @@ extends RefCounted
 ## Two alternating generations. A failed write or damaged newest record leaves
 ## the last good expedition available. Only plain Variants cross this boundary.
 const VERSION := 1
+const SLOTS := 3
+var selected := 0
 const LIMIT := 8 * 1024 * 1024
 const PREFIX := "understory.ituri."
 const CLOCK := [
@@ -42,6 +44,7 @@ func _init() -> void:
 
 
 func _read(slot: int) -> String:
+	slot += selected * 2
 	var key := PREFIX + str(slot)
 	if memory_only:
 		return memory.get(slot, "")
@@ -55,6 +58,7 @@ func _read(slot: int) -> String:
 
 
 func _write(slot: int, text: String) -> bool:
+	slot += selected * 2
 	var key := PREFIX + str(slot)
 	if memory_only:
 		memory[slot] = text
@@ -69,6 +73,34 @@ func _write(slot: int, text: String) -> bool:
 	var ok := stored and file.get_error() == OK
 	file.close()
 	return ok
+
+
+# The first pair retains the original keys. Each walk has its own
+# generation counter, backup and corruption status.
+var summaries := []
+
+
+func read_title(world, ledger) -> Dictionary:
+	summaries.clear()
+	var best := -1.
+	var recent := 0
+	for i in SLOTS:
+		selected = i
+		var entry := latest(world, ledger)
+		if entry.is_empty():
+			summaries.append("Damaged" if damaged else "Empty")
+			continue
+		summaries.append("Day %d" % (entry.clock.day + 1))
+		var stamp: float = entry.get("saved_at", 0.)
+		if stamp > best:
+			best = stamp
+			recent = i
+	return choose(recent, world, ledger)
+
+
+func choose(index: int, world, ledger) -> Dictionary:
+	selected = clampi(index, 0, SLOTS - 1)
+	return latest(world, ledger)
 
 
 func latest(world, ledger) -> Dictionary:
@@ -104,6 +136,7 @@ func save(world, ledger) -> bool:
 	var player = world.player
 	var data := {
 		"version": VERSION, "revision": revision + 1,
+		"saved_at": Time.get_unix_time_from_system(),
 		"position": player.position, "yaw": player.rotation.y,
 		"pitch": player.camera.rotation.x, "eye": player.camera.position.y,
 		"flying": player.flying, "developer": world.developer.enabled,
@@ -159,6 +192,9 @@ func _valid(data: Dictionary, world, ledger) -> bool:
 	if maxf(absf(p.x), absf(p.z)) > world.player.FLIGHT_EDGE + 1. or p.y < -4. or p.y > 62.:
 		return false
 	if not _matches(data.get("clock"), world.clock, CLOCK) or not _matches(data.get("sky"), world.weather, SKY):
+		return false
+	var stamp = data.get("saved_at", 0.)
+	if not stamp is float or not is_finite(stamp):
 		return false
 	var c: Dictionary = data.clock
 	if c.month < 1 or c.month > 12 or c.year < 1 or c.day_of_month < 1 or c.day_of_month > 31:

@@ -9,7 +9,9 @@ const TILE := 94.0
 const PITCH := 104.0
 const GRID := Vector2(36, 98)
 const CLOSE := Rect2(696, 22, 42, 42)
-const DEVELOPER := Rect2(267, 21, 248, 42)
+const DEVELOPER := Rect2(390, 21, 127, 42)
+const KIT := Rect2(256, 21, 123, 42)
+var kit_open := false
 const BAG := Rect2(529, 21, 150, 42)
 const CONTROLS := Rect2(488, 429, 108, 36)
 const JOURNAL := Rect2(367, 429, 108, 36)
@@ -22,6 +24,7 @@ var expedition:
 		if expedition:
 			expedition.ledger.bodies_aged.connect(bag.bodies_aged)
 var save_message := ""
+var walk_number := 1
 var slots: Array[StringName] = []
 var selected := 0
 var held := -1
@@ -79,6 +82,7 @@ func open() -> void:
 	_player.set_process_input(false)
 	save_message = ""
 	bag.shown = false
+	kit_open = false
 	selected = slots.find(MAP)
 	_pointer = Vector2(-1, -1)
 	show()
@@ -162,8 +166,13 @@ func _input(event: InputEvent) -> void:
 		if expedition and key in [KEY_SLASH, KEY_QUESTION, KEY_O]:
 			_open_guide(key == KEY_O)
 			return
-		if expedition and key == KEY_B:
+		if expedition and key == KEY_K:
+			_toggle_kit()
+		elif expedition and key == KEY_B:
+			kit_open = false
 			bag.toggle()
+		elif kit_open and key not in [KEY_I, KEY_ESCAPE, KEY_P]:
+			return
 		elif bag.shown and key not in [KEY_I, KEY_ESCAPE, KEY_P]:
 			bag.key(key)
 		else:
@@ -210,7 +219,7 @@ func _input(event: InputEvent) -> void:
 	if visible:
 		var button := CLOSE.has_point(_pointer) or DEVELOPER.has_point(_pointer)
 		if expedition:
-			for area in [SAVE, TITLE, BAG, CONTROLS, JOURNAL]:
+			for area in [SAVE, TITLE, BAG, KIT, CONTROLS, JOURNAL]:
 				if area.has_point(_pointer):
 					button = true
 		if bag.shown:
@@ -218,7 +227,7 @@ func _input(event: InputEvent) -> void:
 		elif ACTION.has_point(_pointer):
 			button = true
 		var hover := _hit(_pointer)
-		var item := hover >= 0 and (held >= 0 or not slots[hover].is_empty())
+		var item := not kit_open and hover >= 0 and (held >= 0 or not slots[hover].is_empty())
 		mouse_default_cursor_shape = (
 			Control.CURSOR_DRAG
 			if _drag
@@ -273,10 +282,15 @@ func _press(index: int) -> void:
 		expedition.save(true)
 	elif expedition and TITLE.has_point(_pointer):
 		expedition.return_to_title()
+	elif expedition and KIT.has_point(_pointer):
+		_toggle_kit()
 	elif expedition and BAG.has_point(_pointer):
+		kit_open = false
 		bag.toggle()
 	elif expedition and (CONTROLS.has_point(_pointer) or JOURNAL.has_point(_pointer)):
 		_open_guide(JOURNAL.has_point(_pointer))
+	elif kit_open:
+		return
 	elif bag.shown:
 		bag.mouse(true)
 	elif ACTION.has_point(_pointer):
@@ -348,9 +362,9 @@ func _icon(at: Vector2) -> void:
 
 func _use_selected() -> void:
 	var item := Trade.ITEMS.find(slots[selected])
-	if item in [1, 2, 3, 4]:
+	if item in Trade.GEAR:
 		expedition.equip(0 if expedition.ledger.equipped == item else item)
-	elif item > 4:
+	elif item > 0 and item not in Trade.GEAR:
 		return
 	else:
 		_map.visible = not _map.visible
@@ -426,8 +440,11 @@ func _draw() -> void:
 		tools.draw()
 		return
 	_pack()
-	_text(Vector2(84, 54), "Game bag" if bag.shown else "Inventory", 32, PAPER)
+	_text(Vector2(84, 54), "Game bag" if bag.shown else ("Field kit" if kit_open else "Inventory"), 32, PAPER)
 	if expedition:
+		_panel(KIT, Color("22594f") if KIT.has_point(_pointer) else Color("184640"), AQUA if kit_open else BRASS)
+		_text(KIT.position + Vector2(10, 27), "Gear" if kit_open else "Field kit", 16, GOLD)
+		_key(KIT.position + Vector2(80, 8), 30, "K")
 		var hot := BAG.has_point(_pointer)
 		_panel(BAG, Color("22594f") if hot else Color("184640"), AQUA if hot else BRASS)
 		_text(BAG.position + Vector2(13, 27), "Gear" if bag.shown else "Game bag", 17, GOLD)
@@ -440,22 +457,27 @@ func _draw() -> void:
 		DEVELOPER, Color("22594f") if hover else Color("184640"), AQUA if hover else Color("599981")
 	)
 	_text(
-		DEVELOPER.position + Vector2(13, 27),
-		"Developer mode · On" if dev.enabled else "Enable developer mode",
+		DEVELOPER.position + Vector2(6, 27),
+		"Dev on" if dev.enabled else "Dev tools",
 		16,
 		AQUA if dev.enabled else PAPER
 	)
-	_key(DEVELOPER.position + Vector2(202, 8), 36, "F2")
-	if bag.shown:
+	_key(DEVELOPER.position + Vector2(78, 8), 36, "F2")
+	if kit_open:
+		_draw_kit()
+	elif bag.shown:
 		bag.draw()
 	else:
 		_draw_gear()
 	draw_line(Vector2(26, 420), Vector2(742, 420), Color("345563"), 1, true)
-	_key(Vector2(36, 434), 70, "Arrows")
-	_text(Vector2(116, 452), "Select", 16, MUTED)
-	_key(Vector2(200, 434), 64, "Enter")
-	var action := "Place" if held >= 0 else "Pick up"
-	_text(Vector2(274, 452), "Drop" if bag.shown else action, 16, MUTED)
+	if kit_open:
+		_text(Vector2(36, 452), "K  Goggles    ,  Flag    .  Instruments", 16, AQUA)
+	else:
+		_key(Vector2(36, 434), 70, "Arrows")
+		_text(Vector2(116, 452), "Select", 16, MUTED)
+		_key(Vector2(200, 434), 64, "Enter")
+		var action := "Place" if held >= 0 else "Pick up"
+		_text(Vector2(274, 452), "Drop" if bag.shown else action, 16, MUTED)
 	if expedition:
 		for area in [JOURNAL, CONTROLS]:
 			var hot: bool = area.has_point(_pointer)
@@ -468,7 +490,7 @@ func _draw() -> void:
 	if expedition:
 		_panel(Rect2(0, 476, FRAME.x, 66), Color("0b2636"), BRASS, 12)
 		var book: Trade = expedition.ledger
-		var summary := "%d cr    ·    Bag   %d / %d slots" % [book.credits, book.used(), book.capacity]
+		var summary := "Slot %d    ·    %d cr    ·    Bag  %d / %d" % [walk_number, book.credits, book.used(), book.capacity]
 		_text(Vector2(36, 503), save_message if save_message else summary, 16, GOLD)
 		var mass := book.mass()
 		var weight := Trade.weight(mass) if mass > 0. else "0 kg"
@@ -496,7 +518,7 @@ func _draw_gear() -> void:
 		_badge(item, Vector2(610, 213), 1.6)
 		var description: String = Trade.DESCRIPTIONS[item]
 		_text(Vector2(472, 293), description, 16, MUTED, 272)
-		if item > 4:
+		if item > 0 and item not in Trade.GEAR:
 			_text(Vector2(494, 327), "Always active", 16, GOLD, 232)
 		else:
 			_text(Vector2(494, 327), "%s  ·  %s" % [Trade.MODE[expedition.ledger.modes[item]], Trade.AMMO[expedition.ledger.ammo[item]]], 16, AQUA, 232)
@@ -504,8 +526,31 @@ func _draw_gear() -> void:
 	else:
 		_text(Vector2(494, 128), "Trail map", 23, PAPER, 232)
 		_preview()
-	if item <= 4:
+	if item <= 0 or item in Trade.GEAR:
 		var hot := ACTION.has_point(_pointer)
 		_panel(ACTION, Color("22594f") if hot else Color("184640"), AQUA if hot else Color("599981"))
 		_text(ACTION.position + Vector2(20, 27), action, 17, PAPER)
 		_key(ACTION.position + Vector2(183, 8), 33, "X" if gear else "N")
+
+
+func _toggle_kit() -> void:
+	_cancel()
+	kit_open = not kit_open
+	bag.shown = false
+	queue_redraw()
+
+
+func _draw_kit() -> void:
+	var book: Trade = expedition.ledger
+	for i in Trade.KIT.size():
+		var id: int = Trade.KIT[i]
+		var owned := book.owns(id)
+		var at := Vector2(30 + 359 * (i % 2), 94 + 73 * floori(i / 2.))
+		_panel(Rect2(at, Vector2(347, 65)), Color("143f46") if owned else INK, Color("305461"))
+		_badge(id, at + Vector2(37, 32), .87)
+		_text(at + Vector2(74, 28), Trade.NAMES[id], 18, PAPER if owned else MUTED)
+		var active: bool = (book.vision == 1 and id == Trade.NIGHT) or (book.vision == 2 and id == Trade.HEAT)
+		var tag := ("On" if active else "Owned") if owned else "%d cr" % Trade.COST[id]
+		_text(at + Vector2(260, 27), tag, 14, AQUA if owned else GOLD, 77)
+		_text(at + Vector2(74, 49), Trade.DESCRIPTIONS[id], 14, MUTED)
+	_text(Vector2(36, 404), "Buy at the trading desk   ·   Field kit   ·   %d of 8 owned" % book.kit.size(), 15, GOLD)

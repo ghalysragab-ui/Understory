@@ -4,8 +4,9 @@ const Focus := preload("res://ui/focus_art.gd")
 const Lodge := preload("res://forest/lodge.gd")
 const Loot := Trade.Loot
 const FRAME := Vector2(820, 548)
-enum { WEAPONS, TOOLS, MARKET, PRIVATE, TROPHIES, FURNITURE }
-const TABS := ["Weapons", "Tools", "Market", "Black market", "Trophies", "Furniture"]
+enum { WEAPONS, TOOLS, MARKET, PRIVATE, TROPHIES, FURNITURE, KIT }
+const SHOP := [WEAPONS, TOOLS, MARKET, PRIVATE, KIT]
+const TABS := ["Weapons", "Tools", "Market", "Black market", "Trophies", "Furniture", "Field kit"]
 const TINT := {"Common": MUTED, "Uncommon": AQUA, "Rare": Color("b6b0ff"), "Legendary": GOLD}
 var session
 var book: Trade
@@ -181,7 +182,9 @@ func _entries() -> Array:
 	var list := []
 	match tab:
 		WEAPONS:
-			list = [1, 2, 3, 4]
+			list = Trade.GEAR
+		KIT:
+			list = Trade.KIT
 		TOOLS:
 			list = [5, 6, 7, 8, 9]
 		MARKET, PRIVATE:
@@ -213,10 +216,12 @@ func _activate(action: String, id := -1) -> void:
 			_duration = 0.
 		"buy":
 			if session.purchase(id):
-				if id == 6:
+				if id in Trade.KIT:
+					notice(Trade.NAMES[id] + "   ·   " + _shortcut(id))
+				elif id == 6:
 					notice("Wheelbarrow parked behind you on the landing   ·   Z to push")
 				else:
-					notice(Trade.NAMES[id] + (" equipped" if id <= 4 else " added to your pack"))
+					notice(Trade.NAMES[id] + (" equipped" if id in Trade.GEAR else " added to your pack"))
 			else:
 				notice("You need %d more credits" % (Trade.COST[id] - book.credits))
 		"equip":
@@ -268,7 +273,7 @@ func _input(event: InputEvent) -> void:
 				else:
 					close(code != KEY_ESCAPE)
 			KEY_TAB:
-				_select(TROPHIES + posmod(tab - TROPHIES + 1, 2) if decorating else posmod(tab + 1, 4))
+				_select(TROPHIES + posmod(tab - TROPHIES + 1, 2) if decorating else SHOP[(SHOP.find(tab) + 1) % SHOP.size()])
 			KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT:
 				_pointer = -Vector2.ONE
 				if _buttons:
@@ -313,23 +318,58 @@ func _stripe(y: float, height: float, active := false) -> void:
 	_panel(Rect2(34, y, 752, height), Color("123e45") if active else INK, BRASS if active else Color("32515c"))
 
 
+func _shortcut(id: int) -> String:
+	match id:
+		Trade.NIGHT, Trade.HEAT:
+			return "K   Cycle goggles"
+		Trade.COMPASS, Trade.WEATHER, Trade.GUIDE:
+			return "Period   Show or hide readings"
+		Trade.FLAG:
+			return "Comma   Place or remove nearby"
+		Trade.FRAME:
+			return "Stacks with the field bag"
+	return "Active while observing"
+
+
+func _field_kit(list: Array) -> void:
+	for i in 4:
+		var id: int = list[i + 4 * page]
+		var owned := book.owns(id)
+		var y := 156. + i * 80.
+		_stripe(y, 73., owned)
+		_badge(id, Vector2(77, y + 36), .97)
+		_text(Vector2(119, y + 33), Trade.NAMES[id], 20, PAPER)
+		_text(Vector2(119, y + 55), _shortcut(id), 14, AQUA)
+		_fit_label(Vector2(360, y + 44), Trade.DESCRIPTIONS[id], 218, 16, MUTED)
+		if owned:
+			_text(Vector2(596, y + 43), "Owned", 17, GOLD, 166)
+		else:
+			var cost: int = Trade.COST[id]
+			_text(Vector2(580, y + 43), "%d cr" % cost, 17, GOLD, 80)
+			_button(Rect2(665, y + 16, 102, 41), "Buy", "buy", id, cost <= book.credits, cost > book.credits)
+	_hint = "Your kit stays with this walk   ·   %d of %d owned" % [book.kit.size(), list.size()]
+
+
 func _stock(list: Array) -> void:
 	var tools := tab == TOOLS
-	var pitch := 64 if tools else 80
-	for i in list.size():
-		var id: int = list[i]
+	var pitch := 64 if tools else 106
+	var count := 5 if tools else 3
+	for i in mini(count, list.size() - page * count):
+		var id: int = list[i + page * count]
 		var owned := book.owns(id)
 		var y := 157 + i * pitch
 		var mid := y + (pitch - 6) * .5
 		_stripe(y, pitch - 6, book.equipped == id)
 		_badge(id, Vector2(75, mid), .80 if tools else .98)
-		_text(Vector2(118, mid + 6), Trade.NAMES[id], 20, PAPER)
+		_text(Vector2(118, mid + (6 if tools else -4)), Trade.NAMES[id], 20, PAPER)
 		if tools:
 			_text(Vector2(310, mid + 6), Trade.DESCRIPTIONS[id], 16, MUTED)
 		else:
 			var stats := book.stats(id)
-			_text(Vector2(308, mid - 4), Trade.DESCRIPTIONS[id], 16, AQUA)
-			_text(Vector2(308, mid + 18), "Range %d   ·   Power %d" % [stats[0], stats[2]], 15, MUTED)
+			_text(Vector2(118, mid + 20), Trade.MOTIF[Trade.GEAR.find(id)], 15, BRASS)
+			_text(Vector2(308, mid - 16), Trade.DESCRIPTIONS[id], 16, AQUA)
+			_text(Vector2(308, mid + 7), "Range %d   ·   Power %d" % [stats[0], stats[2]], 15, MUTED)
+			_text(Vector2(308, mid + 28), "Stability %d   ·   Wear %d" % [stats[1], stats[3]], 15, MUTED)
 		if owned:
 			if not tools:
 				_button(Rect2(527, mid - 20, 118, 40), "Customize", "detail", id)
@@ -340,7 +380,7 @@ func _stock(list: Array) -> void:
 			var cost: int = Trade.COST[id]
 			_text(Vector2(536, mid + 6), "%d cr" % cost, 18, GOLD, 108)
 			_button(Rect2(655, mid - 20, 112, 40), "Buy", "buy", id, cost <= book.credits, cost > book.credits)
-	_hint = "Field bag doubles slots   ·   Wheelbarrow carries four" if tools else "X cycles gear   ·   The trophy cabin is across the pier"
+	_hint = "Field bag adds 12 slots   ·   Wheelbarrow carries four" if tools else "X cycles gear   ·   The trophy cabin is across the pier"
 
 
 func _workshop() -> void:
@@ -373,13 +413,25 @@ func _workshop() -> void:
 	_hint = "Click to cycle   ·   Each weapon remembers its settings"
 
 
+func _study(kind: int, part: int, center: Vector2) -> void:
+	var art := preload("res://fauna/specimen_art.gd").new(kind, part)
+	draw_circle(center, 22., Color("173944"), true, -1., true)
+	draw_circle(center, 22., Color("7a7360"), false, 1., true)
+	art.paint(self, center, 19.)
+
+
 func _summary(row: Dictionary, y: float, max_width: float) -> void:
 	var label: String = row.name
-	if row.get("part", -1) >= 0:
-		label = Loot.NAMES[row.part] + "   ·   " + label
-	_fit_label(Vector2(51, y + 25), label, max_width, 18)
 	var desc := "%s %s   ·   %s   ·   %s" % [row.rarity, row.variant, Trade.weight(row.grams), Trade.QUALITY[row.quality]]
-	_fit_label(Vector2(51, y + 49), desc, max_width, 15, TINT[row.rarity])
+	var x := 51.
+	if row.get("part", -1) >= 0:
+		_study(row.kind, row.part, Vector2(69, y + 31))
+		label = Loot.label(row.kind, row.part)
+		desc = "%s   ·   %s   ·   %s" % [row.name, row.variant, Trade.QUALITY[row.quality]]
+		x += 53
+		max_width -= 53
+	_fit_label(Vector2(x, y + 25), label, max_width, 18)
+	_fit_label(Vector2(x, y + 49), desc, max_width, 15, TINT[row.rarity])
 
 
 func _freshness(row: Dictionary, x: float, y: float) -> void:
@@ -419,14 +471,19 @@ func _parts(row: Dictionary) -> void:
 	_summary(row, 154, 433)
 	_freshness(row, 511, 154)
 	_button(Rect2(645, 166, 123, 42), "Back", "detail")
+	_fit_label(Vector2(51, 241), Loot.note(row.kind), 720., 15, BRASS)
 	var parts := Loot.types(row.kind)
 	for i in parts.size():
 		var part := parts[i]
 		var tool := Trade.tool(part)
-		var y := 231 + 60 * i
-		_stripe(y, 55)
-		_text(Vector2(54, y + 34), Loot.NAMES[part], 19, PAPER)
-		_text(Vector2(233, y + 33), Trade.NAMES[tool] if tool else "No tool needed", 16, AQUA if tool and book.owns(tool) else MUTED)
+		var y := 250 + 56 * i
+		_stripe(y, 53)
+		_study(row.kind, part, Vector2(69, y + 26))
+		_fit_label(Vector2(104, y + 23), Loot.label(row.kind, part), 230, 17)
+		var signature := part == Loot.signature(row.kind)
+		var category: String = Loot.NAMES[part]
+		_text(Vector2(104, y + 43), category + ("    ·    Signature" if signature else ""), 14, GOLD if signature else MUTED)
+		_fit_label(Vector2(347, y + 33), Trade.NAMES[tool] if tool else "No tool needed", 148, 16, AQUA if tool and book.owns(tool) else MUTED)
 		if part in row.taken:
 			_text(Vector2(516, y + 33), "Collected", 17, MUTED, 248)
 		elif book.available(row, part):
@@ -509,6 +566,11 @@ func _hud() -> void:
 		var label := "%s    ·    %s %s    ·    %s    ·    %s" % [
 			_target.name, _target.rarity, _target.variant, Trade.weight(_target.grams), state]
 		_pill(center + Vector2(0, 106), label, TINT[_target.rarity])
+		if book.owns(Trade.GUIDE) and book.instruments:
+			var estimate := _target.duplicate()
+			estimate.quality = 2
+			var market := "Black market" if Trade.restricted(estimate) else "Market"
+			_pill(center - Vector2(0, 85), "%s   ·   Pristine   %d cr" % [market, Trade.price(estimate, _day)], GOLD, 15)
 	if e.aiming or e.charge >= 0.:
 		line = ""
 		if e.aiming:
@@ -535,14 +597,19 @@ func _draw() -> void:
 	_text(Vector2(282, 51), "ITURI    /    LANDING", 14, BRASS)
 	_text(Vector2(555, 50), "%d credits" % book.credits, 20, GOLD, 178)
 	_button(Rect2(745, 19, 46, 46), "×", "close")
-	for i in (2 if decorating else 4):
-		var id: int = i + TROPHIES if decorating else i
-		_button(Rect2(34 + i * 148, 92, 139, 45), TABS[id], "tab", id, id == tab)
+	for i in (2 if decorating else SHOP.size()):
+		var id: int = i + TROPHIES if decorating else SHOP[i]
+		_button(Rect2(34 + i * 152, 92, 143, 45), TABS[id], "tab", id, id == tab)
 	var info := "%d trophies" % book.trophies.size() if decorating else "At camp   %d" % book.records.size()
-	_text(Vector2(622, 121), info, 16, MUTED, 166)
+	if decorating:
+		_text(Vector2(622, 121), info, 16, MUTED, 166)
+	else:
+		_text(Vector2(446, 50), info, 15, MUTED, 130)
 	var list := _entries()
 	if tab == WEAPONS and detail != -1:
 		_workshop()
+	elif tab == KIT:
+		_field_kit(list)
 	elif tab in [WEAPONS, TOOLS]:
 		_stock(list)
 	elif tab in [TROPHIES, FURNITURE]:
@@ -551,7 +618,8 @@ func _draw() -> void:
 		_parts(book.records[detail])
 	else:
 		_market(list)
-	var pages := ceili(list.size() / 4.) if tab in [MARKET, PRIVATE, TROPHIES] and detail == -1 else 1
+	var per_page := 3. if tab == WEAPONS else 4.
+	var pages := ceili(list.size() / per_page) if tab in [MARKET, PRIVATE, TROPHIES, WEAPONS, KIT] and detail == -1 else 1
 	if pages > 1:
 		_button(Rect2(608, 486, 46, 38), "‹", "page" if page > 0 else "", page - 1, false, page == 0)
 		_button(Rect2(740, 486, 46, 38), "›", "page" if page + 1 < pages else "", page + 1, false, page + 1 == pages)

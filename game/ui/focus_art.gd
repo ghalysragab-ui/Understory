@@ -14,7 +14,7 @@ static func paint(
 	canvas: Control, center: Vector2, item: int, zoom: float, charge: float,
 	cooldown: float, focus: float
 ) -> void:
-	if item < 1 or item > 4:
+	if item not in [1, 2, 3, 4, 10, 11]:
 		return
 	var blend := smoothstep(0., 1., zoom)
 	if blend > .001:
@@ -45,6 +45,17 @@ static func paint(
 				var a := TOP + i * TAU / 3.
 				_arc(canvas, center, r, a + .30, TAU / 3. - .60, colour, weight)
 				_bead(canvas, center + Vector2.from_angle(a) * r, 1.8 + blend, colour)
+		10:
+			for i in 5:
+				var a := TOP + i * TAU / 5.
+				_arc(canvas, center, r, a - .47, .94, GOLD, weight)
+				_leaf(canvas, center, r, a + .5, colour, .83)
+		11:
+			for i in 2:
+				var a := i * PI
+				_arc(canvas, center, r, a - .91, 1.82, colour, weight)
+				_arc(canvas, center, r * .63, a - .57, 1.14, PAPER, 1.4)
+				_bead(canvas, center + Vector2.from_angle(a + PI * .5) * r, 2., GOLD)
 		4:
 			# Alternating scallops echo the stepped enamel motif.
 			for i in 4:

@@ -87,20 +87,20 @@ func test_carry_limits() -> void:
 	for limit in [[1000., 1, 2], [5000., 2, 3], [15000., 3, 5], [30000., 5, 8]]:
 		check(Trade.space({"grams": limit[0]}) == limit[1], "Slot boundary included")
 		check(Trade.space({"grams": limit[0] + .01}) == limit[2], "Next slot band")
-	check(book.limit() == 40000. and book.needs({"grams": 40000.}).is_empty(), "40 kg accepted")
-	check(not book.needs({"grams": 40000.01}).is_empty(), "Overweight rejected")
-	check(book.can_drag({"grams": 50000.}), "50 kg and an empty bag")
+	check(book.limit() == 70000. and book.needs({"grams": 70000.}).is_empty(), "70 kg accepted")
+	check(not book.needs({"grams": 70000.01}).is_empty(), "Overweight rejected")
+	check(book.can_drag({"grams": 80000.}), "80 kg and an empty bag")
 	book.pack.append({"grams": 5000.})
-	check(not book.can_drag({"grams": 50000.}), "50 kg plus 5 kg too heavy")
+	check(not book.can_drag({"grams": 80000.}), "80 kg plus 5 kg too heavy")
 	book.pack[0].grams = 2000.
-	check(book.can_drag({"grams": 47000.}), "47 kg plus 2 kg within reach")
+	check(book.can_drag({"grams": 77000.}), "77 kg plus 2 kg within reach")
 	check(book.mass() == 2000. and book.used() == 2, "Independent weight and volume")
 	book.pack.clear()
 	for n in 12:
 		book.pack.append({"grams": 15.})
 	check(not book.needs({"grams": 5.}).is_empty(), "Full despite low mass")
 	check(book.buy(5) and book.needs({"grams": 5.}).is_empty(), "Field bag increases space")
-	check(book.limit() == 40000., "Space upgrade does not raise weight limit")
+	check(book.limit() == 70000., "Space upgrade does not raise weight limit")
 	book.pack.clear()
 	for n in 36:
 		book.records.append({"grams": 90000.})
@@ -152,10 +152,10 @@ func test_progress() -> void:
 		check(book.level() == level and book.next_xp() == target, "XP below level boundary")
 		book.xp = target
 		check(book.level() == level + 1, "Exact level boundary")
-		check(book.limit() == 40000. + 1000. * level, "Per-level weight allowance")
+		check(book.limit() == 70000. + 1000. * (level + floori(level / 3.)), "Per-level weight allowance")
 	book.xp += 1000000
 	check(book.level() == Trade.MAX_LEVEL and book.next_xp() == 0, "Maximum level")
-	check(book.can_drag({"grams": 80000.}) and not book.can_drag({"grams": 80000.01}), "80 kg ceiling")
+	check(book.limit() == 110000. and book.can_drag({"grams": 120000.}) and not book.can_drag({"grams": 120000.01}), "120 kg ceiling")
 
 
 func test_quotes() -> void:

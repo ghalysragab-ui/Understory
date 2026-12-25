@@ -2,7 +2,7 @@
 
 ![Trading desk and the covered entrance to the trophy cabin](screens/cabin-porch.jpg)
 
-**R** returns you to the landing. Press **F** at the wooden counter for Weapons, Tools, Market and Black market. **Tab** changes sections. Click the controls or use the arrows and Enter. **F** closes the counter.
+**R** returns you to the landing. Press **F** at the wooden counter for Weapons, Tools, Market, Black market and Field kit. **Tab** changes sections. Click the controls or use the arrows and Enter. **F** closes the counter.
 
 ## Animal journal
 
@@ -28,11 +28,11 @@ These are base XP amounts. The [habitat rates](../game/fauna/habitats.gd) below 
 
 After a hunt, each individual can also earn 5 XP for packing, 8 for pulling it along, 10 for loading, 15 for delivering, 10 for a sale and 18 for preservation. Each action pays once for that animal, even if you take several parts or unload and reload it.
 
-Level 2 starts at 150 total XP. Each further level costs 40 XP more than the previous one. Every level adds 1 kg of carrying capacity and 0.15 seconds of steady focus, up to level 31 with 70 kg and 7.5 seconds. Check your progress in **I → Game bag**. The original [progression curve](../game/trade.gd) draws on outcome-based rewards in [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth/blob/master/doc/manual/manual.txt#L755) and the graduated [experience tables in Pokémon Emerald](https://github.com/pret/pokeemerald/blob/master/src/data/pokemon/experience_tables.h).
+Level 2 starts at 150 total XP. Each further level costs 40 XP more than the previous one. Every level adds 1 kg of carrying capacity and 0.15 seconds of steady focus. Every third increase adds a further kilogram. At level 31 you reach 110 kg and 7.5 seconds. Check your progress in **I → Game bag**. The original [progression curve](../game/trade.gd) draws on outcome-based rewards in [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth/blob/master/doc/manual/manual.txt#L755) and the graduated [experience tables in Pokémon Emerald](https://github.com/pret/pokeemerald/blob/master/src/data/pokemon/experience_tables.h).
 
 ## On the trail
 
-Start with a trail bow, arrows and 100 credits. **X** cycles through the equipment you own and free hands. **I** opens the pack. Use **E** to toggle focus while equipped. Hold **Shift** during focus for up to three real seconds at level 1. Time slows to 40% and the view steadies. Let go to recover. The two bow styles use hold and release. The other two styles use a click. Each has its own arcade emblem. The outer arc shows the current placement score. All species share one non-anatomical scoring ring. A trunk or rock can hide a resident. The scoring, equipment points and recovery periods are fictional.
+Start with a trail bow, arrows and 100 credits. **X** cycles through the equipment you own and free hands. **I** opens the pack. Use **E** to toggle focus while equipped. Hold **Shift** during focus for up to three real seconds at level 1. Time slows to 40% and the view steadies. Let go to recover. The three bow styles use hold and release. The other three styles use a click. Each has its own arcade emblem. The outer arc shows the current placement score. All species share one non-anatomical scoring ring. A trunk or rock can hide a resident. The scoring, equipment points and recovery periods are fictional.
 
 ![Trail bow on the landing](screens/held-gear.jpg)
 
@@ -62,7 +62,9 @@ A day takes 30 minutes at normal speed. Age follows the running forest clock. Ho
 | Ridge bow | 240 | Second bow style |
 | Longview | 650 | Long-range profile |
 | Stormdrum | 980 | High power and wear |
-| Field bag | 65 | Doubles space to 24 slots |
+| Copperwing | 420 | Palm fan design |
+| Nightjar | 800 | Pearl wing design |
+| Field bag | 65 | 12 extra slots |
 | Wheelbarrow | 210 | A physical barrow with four places |
 | Skinning kit | 35 | Pelt, skin, scales, shell or pattern |
 | Shears | 40 | Fur, plume, bristle, quill or fin |
@@ -70,18 +72,37 @@ A day takes 30 minutes at normal speed. Age follows the running forest clock. Ho
 
 **Customize** on an owned item opens three paid upgrade ranks. The profile, fictional ammunition and finish can be changed freely. Each item remembers its own settings. Stability widens the scoring ring, power contributes to encounter progress, and wear reduces the condition of a trophy. Reach trades power for range. Steady increases stability and reduces range. Standard, Silk and Tempest each give a different balance between progress and wear. Choose Timber, Jade or Amber for the finish.
 
+## Field kit
+
+![Equipment roll with all eight purchases](screens/field-roll.jpg)
+
+Buy accessories on the two [Field kit pages at the landing](screens/field-desk.jpg). They have their own storage. View the roll with **I then K**. In the forest **K** cycles through the goggles you own and normal vision. Period turns the information display on or off.
+
+| Item | Credits | Effect |
+|---|---:|---|
+| Night goggles | 80 | Lift the shadows in [green](screens/field-night.jpg). |
+| Thermal goggles | 280 | Highlight visible wildlife against a [violet forest](screens/field-thermal.jpg). |
+| Pocket compass | 30 | Show your heading and the direction and distance to camp. |
+| Weather meter | 40 | Read temperature, local rainfall and gusts. |
+| Trail flag | 25 | Use comma to place a flag on both maps. Within three metres, the same key removes it. Elsewhere the key moves it. |
+| Field loupe | 60 | Halve the observation time needed to identify a species. |
+| Pack frame | 120 | Add eight slots. With the field bag you have 32 slots. |
+| Price guide | 95 | Show today’s pristine estimate for an animal in view and the buyer who accepts it. |
+
 ## Bringing animals back
 
-You can finish a hunt before owning a wheelbarrow. The gold diamond marks a body awaiting collection. Your [game bag](screens/haul-bag.jpg) starts at 12 slots and 40 kg total. The field bag doubles the slots. You still need the capacity for the weight. Animals up to 1, 5, 15 and 30 kg cost 1, 2, 3 and 5 slots respectively. Anything larger takes 8. Use **I then B** to select a packed animal and drop it on nearby ground.
+You can finish a hunt before owning a wheelbarrow. The gold diamond marks a body awaiting collection. Your [game bag](screens/haul-bag.jpg) starts at 12 slots and 70 kg total. The field bag adds 12 slots. You still need the capacity for the weight. Animals up to 1, 5, 15 and 30 kg cost 1, 2, 3 and 5 slots respectively. Anything larger takes 8. Use **I then B** to select a packed animal and drop it on nearby ground.
 
 * Stand close and use **F** to pack a body. Take it to the desk and press **F** to transfer your bag into camp stock and start trading.
-* Press **Z** to take hold and back up to [drag](screens/haul-drag.jpg). Press **Z** again to release it. Your bag and the dragged animal together may exceed the usual weight limit by up to 10 kg, with an 80 kg ceiling. At level 1, 47 kg plus a 2 kg bag works. A 50 kg animal requires an empty bag.
+* Press **Z** to take hold and back up to [drag](screens/haul-drag.jpg). Press **Z** again to release it. Your bag and the dragged animal together may exceed the usual weight limit by up to 10 kg, starting at 80 kg and reaching 120 kg at level 31. At level 1, 77 kg plus a 2 kg bag works. An 80 kg animal requires an empty bag.
 * Buy the wheelbarrow at the desk. It starts on the landing behind you. **Z** takes the handles or parks it. Bring it alongside a body and press **F** to load. The cart holds four animals of any size. **U** takes one out. Push the loaded [wheelbarrow](screens/haul-delivery.jpg) onto the landing and press **F** to deliver. Deliver a dragged body there the same way.
 * **R** returns you and your packed items to the landing. The barrow and any body you were pulling stay behind. Look for the turquoise wheelbarrow and gold camp hut on your map. Arrows at the edge point to them when they are far away.
 
 ## Sell, preserve or separate
 
-![Daily quote for a red river hog](screens/daily-trade.jpg)
+![Bongo signature piece, four collectible illustrations and offers](screens/field-parts.jpg)
+
+See [the landing collection](specimens.md) for how the 378 pieces were designed and valued.
 
 The desk opens on the appropriate buyer for the latest collection. The local Market and Black market never accept the same species. The landing imposes a fictional embargo on species with a game occurrence rate of 0.12 or lower. This flag has no legal meaning outside the game.
 
@@ -120,7 +141,7 @@ Press **P** to save, or open **I** and choose **Save** or **Save & title**. Auto
 
 [Continue](screens/continue.jpg) restores your place, view, clock, weather settings, inventory layout, equipment, journal, XP, credits, bag contents, loose bodies, wheelbarrow position and loads, unsold items, active trails, trophy storage, cabin layout and wildlife population. Family membership, growth, losses and nearby animals' needs and alarms carry over. Animals check safe ground and perches again. Exact movement paths, footprints, developer placements, wind gusts, puddles and loose leaf positions are temporary.
 
-One local walk is available per browser profile and site, with a backup generation for recovery. Return in the same browser on the same device. Private browsing, blocked storage or clearing site data can prevent recovery. The native Godot version uses its own local user data folder. Starting a new walk asks for confirmation if a save exists.
+Choose one of [three local walks](screens/field-slots.jpg), each with two alternating generations for recovery. The most recently saved walk is selected when you return. Existing single-save games use slot 1. Return in the same browser on the same device. Private browsing, blocked storage or clearing site data can prevent recovery. The native Godot version uses its own local user data folder. Starting a new walk asks for confirmation if the selected slot contains a save. Other slots remain intact.
 
 When opening a walk from the cabin release, unsold animals move to camp. Previous trophies, stock and ready bodies count as Hunted without retroactive XP. A pending chase counts as Seen. Sold animals that left no saved record cannot be reconstructed.
 

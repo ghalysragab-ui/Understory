@@ -3,7 +3,19 @@
 
 **[Play UNDERSTORY in your browser](https://ghalysragab-ui.github.io/Understory/)**
 
-Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
+Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
+
+### The landing collection
+
+![A bongo horn pair, a patterned pelt and a peafowl plume on the cabin wall](docs/screens/field-shelf.jpg)
+
+At the desk, **Parts** shows a species note, individual prices and a signature collectible. There are [378 named pieces across 122 species](docs/specimens.md). Keep one, walk to the cabin and press **F** to arrange it. Whole animals still have individual miniatures. [Browse the illustrated field guide (PDF)](docs/landing-collection.pdf).
+
+The [Field kit](docs/trading.md#field-kit) includes eight purchases. Use **I then K** to see what you own. In the forest **K** cycles [night vision](docs/screens/field-night.jpg), [thermal vision](docs/screens/field-thermal.jpg) and normal sight. The comma key places a trail flag. Press it near the flag to remove it, or elsewhere to move it. Period hides or restores the instrument readout.
+
+Your bag starts at **70 kg**, increasing to **110 kg** at level 31. The bag plus a dragged animal can weigh 10 kg more, ranging from **80 to 120 kg**. The pack frame adds eight slots.
+
+### Journal and transport
 
 Press **O** for the [animal journal](docs/trading.md#animal-journal). Keep a visible animal near the centre of the screen for a moment to unlock **Seen** and its 3D portrait. Looking earns zero XP. A first successful hunt marks the species **Hunted**, grants a first-hunt bonus and starts its count. Further hunts give smaller rewards based on species and coat rarity.
 
@@ -15,7 +27,7 @@ Watch an [airborne hornbill](docs/screens/fall-hornbill.webp) or a [red river ho
 
 Unpreserved bodies keep their full value for one forest day. Their [market value](docs/screens/decay-market.jpg) then falls until they disappear at five days, including time in the bag, cart and at the desk. Preserved trophies last indefinitely.
 
-Start with a [trail bow](docs/screens/held-gear.jpg) and 100 credits. **X** cycles gear and free hands. Press **F** by the [trading desk](docs/trading.md) on the right of the starting dock for upgrades, tools and daily offers. Use **R** to return. You can preserve a whole animal or individual collectibles. Walk back along the pier to the trophy cabin and press **F** inside to arrange your collection.
+Six fictional equipment styles include Copperwing and Nightjar. Start with a [trail bow](docs/screens/held-gear.jpg) and 100 credits. **X** cycles gear and free hands. Press **F** by the [trading desk](docs/trading.md) on the right of the starting dock for upgrades, tools and daily offers. Use **R** to return. You can preserve a whole animal or individual collectibles. Walk back along the pier to the trophy cabin and press **F** inside to arrange your collection.
 
 ![Trophy cabin and shop at the landing](docs/screens/cabin-porch.jpg)
 
@@ -66,7 +78,7 @@ Low roots and rocks are automatic steps. Approach taller ones upright and use Sp
 
 ## Developer mode
 
-Press **I** and click **Enable developer mode**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 122 animals and click **Adult** or **Young** for a solitary species. For a group, try **Family** with bongos on page 4 or chimpanzees on page 8. Use **Grow +25%** to see the changes as they mature. Press **I** to return to the forest. **F3** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
+Press **I** and click **Dev tools**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 122 animals and click **Adult** or **Young** for a solitary species. For a group, try **Family** with bongos on page 4 or chimpanzees on page 8. Use **Grow +25%** to see the changes as they mature. Press **I** to return to the forest. **F3** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
 
 **Places → Travel** takes you directly to a landmark. Try Amber Gorge or Mbau Cathedral. The **Landing** button takes you back to the river. Use **Wildlife** to return to your last species. To find barbs, try page 25 while standing on the landing.
 

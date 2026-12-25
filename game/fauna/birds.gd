@@ -405,14 +405,14 @@ func animate(time: float, phase: float, motion: float, alert: float, flight: flo
 		(
 			0.05 * alert
 			- 0.125 * motion * walk
-			+ 0.062 * air
+			+ 0.062 * air + .59 * climb * flight
 			+ 0.23 * brake
 			+ pitch
 			+ lift * (0.21 - 0.4 * hop)
 			- 0.14 * crouch
 		),
 		-0.048 * walk * cos(phase),
-		0.051 * walk * sin(phase) + 0.068 * flight * sin(t * 2.6)
+		.051 * walk * sin(phase) + .068 * flight * sin(t * 2.6) + (.068 + .36 * flight) * steer
 	)
 	# The head holds briefly and then thrusts forward twice per stride.
 	# Compensate for the bounce of the shoulder and the roll of the breast.
@@ -434,12 +434,13 @@ func animate(time: float, phase: float, motion: float, alert: float, flight: flo
 			+ 0.11 * brake
 			+ traits.y * 0.052
 		),
-		0.057 * sin(t * 2.58) - 0.08 * walk * cos(phase),
+		.057 * sin(t * 2.58) - .08 * walk * cos(phase) - .32 * steer,
 		-_chest.rotation.z * 0.66
 	)
 	_tail.scale.x = (1. + 0.074 * traits.z) * (1. + 0.24 * brake + 0.11 * lift)
 	_posture(t, idle, alert, flight)
 	_head.rotation.x -= _chest.rotation.x + _neck.rotation.x
+	_head.rotation.y += .26 * steer
 	_head.rotation.z -= _chest.rotation.z
 	for i in 2:
 		_wing_pose(i, t, beat, stroke, strength, brake)

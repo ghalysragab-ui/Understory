@@ -25,7 +25,7 @@ var _rest := 0.
 var _natural_fov := 67.
 var _observing := ""
 var _observed := 0.
-const ZOOM_FOV := [67., 53., 47., 32., 50.]
+const ZOOM_FOV := [67., 53., 47., 32., 50., 0., 0., 0., 0., 0., 43., 41.]
 const CHARGE_TIME := 1.1
 var _camera: Camera3D
 var _ray := PhysicsRayQueryParameters3D.new()
@@ -100,7 +100,7 @@ func toggle_aim() -> void:
 func primary(pressed: bool) -> void:
 	if not book.equipped or cooldown > 0.:
 		return
-	if book.equipped in [1, 2]:
+	if book.equipped in [1, 2, 10]:
 		if pressed:
 			charge = 0.
 		elif charge >= 0.:
@@ -143,7 +143,7 @@ func observe(animal: Animal, dt: float) -> void:
 		_observing = item.id
 		_observed = 0.
 	_observed += dt
-	if _observed >= .65:
+	if _observed >= (.325 if book.owns(Trade.LOUPE) else .65):
 		item.young = animal.young
 		if book.discover(item):
 			changed.emit()
@@ -453,7 +453,7 @@ func _cue() -> void:
 	rng.seed = book.equipped
 	for i in 4851:
 		var t := float(i) / wave.mix_rate
-		var note := sin(TAU * (270. - 40. * book.equipped) * t * (1. - t))
+		var note := sin(TAU * (270. - 40. * Trade.CYCLE.find(book.equipped)) * t * (1. - t))
 		var gain := smoothstep(0., .002, t) * exp(-24. * t) * (1. - smoothstep(.18, .22, t))
 		data.encode_s16(i * 2, roundi((note + rng.randf_range(-.47, .47)) * gain * 16300.))
 	wave.data = data

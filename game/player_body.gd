@@ -11,6 +11,7 @@ var _torso: MeshInstance3D
 var _head: MeshInstance3D
 var _parts := [{}, {}]
 var _tilt := [0.0, 0.0]
+var _support := PackedVector3Array([Vector3.UP, Vector3.UP])
 var _moving := 0
 var _phase := 0.0
 var _start: Vector3
@@ -58,6 +59,7 @@ func reset() -> void:
 	for i in 2:
 		joints[i] = _rest(i)
 		_tilt[i] = 0.0
+		_support[i] = Vector3.UP
 	_pose(0.0)
 
 
@@ -69,11 +71,18 @@ func _rest(i: int) -> Vector3:
 	return to_global(Vector3(_side(i) * STANCE, 0, -0.088))
 
 
-func _ground(p: Vector3) -> Vector3:
-	_ray.from = p + Vector3.UP * 0.36
+func _ground(p: Vector3, foot := -1, blend := 1.) -> Vector3:
+	_ray.from = p + Vector3.UP * 0.41
 	_ray.to = p - Vector3.UP * 0.45
 	var hit := get_world_3d().direct_space_state.intersect_ray(_ray)
-	if not hit.is_empty() and hit.normal.y > 0.56:
+	var landed: bool = not hit.is_empty() and hit.normal.y > 0.56
+	if foot >= 0:
+		var up: Vector3 = hit.normal if landed else Vector3.UP
+		# Follow slopes while limiting the ankle on a sharp root ridge.
+		if up.y < .91:
+			up = Vector3.UP.slerp(up, .42 / Vector3.UP.angle_to(up))
+		_support[foot] = _support[foot].lerp(up, blend).normalized()
+	if landed:
 		return hit.position
 	return p
 
@@ -105,10 +114,11 @@ func advance(delta: float, travel: Vector3, grounded: bool, crouch: float, brisk
 			joints[i] = (joints[i] + travel).lerp(target, minf(1.0, delta * 16.0))
 			joints[i].y = maxf(joints[i].y, global_position.y + 0.034)
 			_tilt[i] = -0.22
+			_support[i] = Vector3.UP
 	elif _air or travel.length_squared() < 0.000001:
 		# Finish a partial step softly. Never leave a foot hanging in the air.
 		for i in 2:
-			var rest := _ground(_rest(i))
+			var rest := _ground(_rest(i), i, minf(1., 15. * delta))
 			joints[i] = rest if _air else joints[i].move_toward(rest, delta * 2.05)
 			_tilt[i] = move_toward(_tilt[i], 0.0, 3.0 * delta)
 		_walking = false
@@ -130,7 +140,8 @@ func advance(delta: float, travel: Vector3, grounded: bool, crouch: float, brisk
 		_phase += travel.length() / (stride * (0.5 if _first else 1.0))
 		var t := minf(_phase, 1.0)
 		var reach := stance * 0.5 + (1.0 - t) * (0.5 if _first else 1.0)
-		var goal := _ground(_rest(_moving) + dir * stride * reach)
+		var goal := _ground(_rest(_moving) + dir * stride * reach, _moving,
+			smoothstep(.31, 1., t))
 		var lift := sin(PI * t)
 		joints[_moving] = _start.lerp(goal, smoothstep(0.0, 1.0, t))
 		joints[_moving].y += lift * (0.13 if brisk else 0.101) * (1.0 - 0.38 * crouch)
@@ -194,6 +205,9 @@ func _pose(crouch: float) -> void:
 		var s := _side(i)
 		var parts: Dictionary = _parts[i]
 		var sole := Basis(Vector3.UP, -s * 0.095) * Basis(Vector3.RIGHT, _tilt[i])
+		if _support[i].y < .99999:
+			var surface := (global_basis.inverse() * _support[i]).normalized()
+			sole = Basis(Quaternion(Vector3.UP, surface)) * sole
 		parts.foot.transform = Transform3D(sole, feet[i])
 		var ankle: Vector3 = feet[i] + sole * ANKLE
 		var hip := pelvis + Vector3(s * 0.091, 0, 0)

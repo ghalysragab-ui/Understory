@@ -225,7 +225,7 @@ func continuation() -> void:
 	check(game._players.get(t.item.id) == a, "Restore by resident identity")
 	game._process(t.left + .2)
 	check(t.ready and a.dead and book.pack.is_empty() and book.records.is_empty(), "Awaits pickup")
-	check(not book.needs(t.item).is_empty(), "A heavy record stays in the field")
+	check(book.needs(t.item).is_empty() and t in book.tracks, "Even a liftable body awaits physical pickup")
 	check(book.xp > 0 and book.sightings[t.item.kind].count == 1, "First completion after escape")
 	field.weather.rain = 1.
 	game._process(30.)

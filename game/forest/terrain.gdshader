@@ -71,6 +71,16 @@ void fragment(){
 		silt += vec3(0.24, 0.29, 0.19) * smoothstep(0.61, 0.67, t.g);
 		base = mix(base, silt, 0.79 * smoothstep(0.32, 0.79, -p.y));
 	}
+	// Broken ribbons of refracted sunlight on the streambed. The texture
+	// follows the bed, so the pattern stays fixed when the camera turns.
+	if (p.y < -.024 && detail > .5) {
+		vec2 water = p.xz * .29 + vec2(.0, -.09) * TIME;
+		float lens = texture(ink, water + .08*t.gb).g;
+		float ripple = texture(ink, p.zx*.37 + vec2(-.036,.024)*TIME).b;
+		float filaments = 1. - smoothstep(.008, .058, abs(lens + ripple - 1.04));
+		float power = min(1.,daylight) * smoothstep(.024,.31,-p.y);
+		base += vec3(.087,.25,.19) * filaments * power * smoothstep(.37,.65,lens);
+	}
 	shade=shade_at(p);
 	ALBEDO=paint(base,p,vec3(0,1,0));
 	EMISSION=ALBEDO;

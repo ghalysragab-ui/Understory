@@ -41,9 +41,13 @@ class Flight:
 		var across := 1.0 - pow(1.0 - t, 3.0)
 		var arc := 4.0 * t * (1.0 - t)
 		var center := origin.lerp(target, across)
+		# A clipped edge twists in the slipstream, with less free motion
+		# for a heavy wet leaf. Both excursions vanish at touchdown.
+		var flutter := sin(t * TAU) * arc * yaw
+		center += Vector2(axis.z, -axis.x) * (flutter * rise * .58)
 		# Rotate the same blade around its centre. Only the final height
 		# of each vertex adapts to the new patch of ground.
-		var roll := Basis(axis, arc * 0.32 * sin(5.0 * t))
+		var roll := Basis(axis, .64 * flutter)
 		var pivot := lerpf(takeoff[4].y, landing[4].y, across)
 		var result := PackedVector3Array()
 		for i in takeoff.size():
@@ -133,7 +137,7 @@ func footfall(at: Vector3, direction: Vector3, facing := Vector3.ZERO, wetness :
 				var offset := _centers[id] - center
 				if (
 					offset.length_squared() > REACH * REACH
-					or absf(_points[id * BLADE_VERTICES + 4].y - at.y) > 0.15
+					or absf(_points[id * BLADE_VERTICES + 4].y - at.y) > .09
 					or not _under_sole(id, at, shoe)
 				):
 					continue
@@ -151,7 +155,9 @@ func footfall(at: Vector3, direction: Vector3, facing := Vector3.ZERO, wetness :
 func _scuff(id: int, forward: Vector2, offset: Vector2, speed: float, wetness: float) -> bool:
 	var side := forward.orthogonal()
 	var impulse := clampf(speed / Walker.WALK, 0.56, 1.25) * (1.0 - 0.58 * wetness)
-	var lateral := signf(side.dot(offset)) * _rand(0.04, 0.113) * impulse
+	var flank := side.dot(offset)
+	var clip := smoothstep(.01, .16, absf(flank))
+	var lateral := signf(flank) * lerpf(.035, .113, clip) * impulse
 	var reach := _rand(0.076, 0.215) * impulse
 	var target := _centers[id] + side * lateral + forward * reach
 	if id >= _deck_start:
@@ -165,9 +171,9 @@ func _scuff(id: int, forward: Vector2, offset: Vector2, speed: float, wetness: f
 	flight.takeoff = _points.slice(id * BLADE_VERTICES, (id + 1) * BLADE_VERTICES)
 	flight.target = target
 	flight.axis = Vector3(forward.x, 0, forward.y)
-	flight.duration = _rand(0.29, 0.39)
+	flight.duration = _rand(0.29, 0.39) * (1. - .35 * wetness)
 	flight.rise = _rand(0.048, 0.067) * impulse
-	flight.yaw = _rand(-0.65, 0.65) * impulse
+	flight.yaw = signf(flank) * (.16 + .46 * clip) * impulse
 	for point in flight.takeoff:
 		var from := Vector2(point.x, point.z)
 		# Fit the new resting pose to the actual terrain triangles while

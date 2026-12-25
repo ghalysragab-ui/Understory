@@ -101,6 +101,15 @@ func run() -> void:
 		for i in 2:
 			check(absf(player.body.joints[i].y) < 0.002, "Both feet settle")
 	var flat := steps
+	var sway := 0.
+	player.keys[KEY_W] = true
+	for i in 32:
+		await physics_frame
+		sway = maxf(sway, absf(player.camera.h_offset))
+	check(sway > .004 and sway <= .009, "Small lateral weight transfer")
+	player.clear_keys()
+	check(is_zero_approx(player.camera.h_offset), "Pause clears the sway")
+	flat = steps
 	player.pending_jump = true
 	player.keys[KEY_W] = true
 	for frame in 25:
@@ -109,6 +118,42 @@ func run() -> void:
 	player.recover()
 	for i in 2:
 		check(player.body.joints[i].distance_to(player.START) < 0.18, "Reset body with player")
+	player.step.disconnect(land)
+	await check_footing()
 	if not failed:
 		print("PASS foot locking, visible hands and feet, seven gaits, jump, stop and reset")
 	quit(1 if failed else 0)
+
+
+func check_footing() -> void:
+	# Briefly queue a jump before touching down, then verify that holding
+	# the key cannot trigger another takeoff on the next contact.
+	player.position = Vector3(0., .048, 0.)
+	player.velocity = Vector3.DOWN
+	await physics_frame
+	var event := InputEventKey.new()
+	event.pressed = true
+	event.physical_keycode = KEY_SPACE
+	player._input(event)
+	for i in 14:
+		await physics_frame
+	check(player.position.y > .21 and not player.is_on_floor(), "Jump buffered at touchdown")
+	for i in 48:
+		await physics_frame
+	check(player.is_on_floor(), "A single press gives one jump")
+	player.clear_keys()
+	var ramp := StaticBody3D.new()
+	var surface := CollisionShape3D.new()
+	surface.shape = BoxShape3D.new()
+	surface.shape.size = Vector3(4, .12, 3)
+	ramp.add_child(surface)
+	ramp.rotation.x = .19
+	ramp.position = Vector3(8, .65, 0)
+	root.add_child(ramp)
+	player.position = ramp.position + Vector3.UP * .18
+	player.body.reset()
+	for i in 40:
+		await physics_frame
+	for i in 2:
+		var boot: Node3D = player.body._parts[i].foot
+		check(boot.global_basis.y.dot(ramp.global_basis.y) > .999, "Boot follows incline")
