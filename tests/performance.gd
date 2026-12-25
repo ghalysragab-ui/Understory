@@ -28,6 +28,7 @@ func run() -> void:
 		return
 	forest = load("res://walk.tscn").instantiate()
 	root.add_child(forest)
+	forest.clock.select_preset(3)  # Compare every lap at the same light.
 	if not "route" in forest or forest.route.size() < 3:
 		push_error("No walkable route to benchmark")
 		quit(1)
@@ -57,6 +58,7 @@ func run() -> void:
 	for lap in range(4):
 		for pose in poses:
 			player.transform = pose
+			player.body.reset()
 			await RenderingServer.frame_post_draw
 			var now := Time.get_ticks_usec()
 			if lap > 0:

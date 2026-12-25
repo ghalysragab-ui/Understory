@@ -9,7 +9,8 @@ var _rng := RandomNumberGenerator.new()
 var _ray := PhysicsRayQueryParameters3D.create(Vector3.UP, Vector3.DOWN, 1)
 var _count := 0
 var _cursor := 0
-var _wind := 1.0
+var _wind := 0.0
+var _direction := Vector2.RIGHT
 
 
 func setup(camera: Camera3D) -> void:
@@ -22,15 +23,20 @@ func setup(camera: Camera3D) -> void:
 	multimesh.mesh = _build_drop()
 	multimesh.instance_count = CAPACITY
 	multimesh.visible_instance_count = 0
-	multimesh.custom_aabb = AABB(Vector3(-146, -6, -146), Vector3(292, 60, 292))
+	multimesh.custom_aabb = AABB(Vector3(-256, -6, -256), Vector3(512, 60, 512))
 	material_override = ShaderMaterial.new()
 	material_override.render_priority = 1
 	material_override.shader = preload("res://environment/precipitation.gdshader")
 
 
-func set_intensity(rain: float, drips: float, wind: float) -> void:
+func set_intensity(
+	rain: float, drips: float, wind: float, direction := Vector2.RIGHT, cell := Vector3.ZERO
+) -> void:
 	_count = roundi(maxf(rain * CAPACITY, drips * 46.0))
 	_wind = wind
+	_direction = direction
+	# After a cell has passed, canopy drips persist independently of its position.
+	material_override.set_shader_parameter("cell", cell if rain > 0.0 else Vector3.ZERO)
 	visible = _count > 0
 	multimesh.visible_instance_count = mini(multimesh.visible_instance_count, _count)
 
@@ -55,8 +61,8 @@ func _physics_process(_delta: float) -> void:
 				continue
 		var offset := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU)
 		var center := eye + offset * (1.0 + (RADIUS - 1.0) * sqrt(_rng.randf()))
-		var lean := _wind * _rng.randf_range(0.054, 0.095)
-		var slope := Vector3(-lean, 1.0, -lean * 0.44)
+		var lean := _rng.randf_range(0.054, 0.095)
+		var slope := Vector3(-_direction.x * lean * _wind, 1.0, -_direction.y * lean * _wind)
 		_ray.from = center + slope * 13.0
 		_ray.to = center - slope * (center.y + 5.0)
 		var hit := space.intersect_ray(_ray)

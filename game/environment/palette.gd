@@ -55,7 +55,8 @@ func apply(clock, eye: Vector3, weather):
 	var t: float = interval.weight
 	var cover: float = weather.cover if weather else 0
 	var flash: float = weather.flash if weather else 0
-	var wind: float = weather.wind if weather else 1
+	var wind: float = weather.breeze.strength if weather else 0.0
+	var direction: Vector2 = weather.breeze.direction if weather else Vector2.RIGHT
 	var mist: float = weather.mist if weather else 0
 	var rain: float = weather.rain if weather else 0
 	var params := {}
@@ -85,6 +86,8 @@ func apply(clock, eye: Vector3, weather):
 			"daylight": level,
 			"clouds": cover,
 			"gust_strength": wind,
+			"gust_direction": direction,
+			"season_moisture": weather.moisture if weather else 0.2,
 			"wetness": weather.wetness if weather else 0.0,
 			"visibility": 0.83 + mist * 0.39 + rain * 0.67,
 			"mist_amount": minf(1, lerpf(a[9], b[9], t) + mist),

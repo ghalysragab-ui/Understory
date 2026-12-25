@@ -1,6 +1,9 @@
 extends Node3D
-## WAV sample playback works without a mixing thread on the Web export.
+## The river replaces the canopy at the water's edge. Rain replaces both.
+## WAV playback also works on the single-threaded Web export.
 const STEPS := {
+	"sand": preload("res://environment/audio/sand.wav"),
+	"wet_litter": preload("res://environment/audio/wet_litter.wav"),
 	"soil": preload("res://environment/audio/soil.wav"),
 	"water": preload("res://environment/audio/water.wav"),
 	"boards": preload("res://environment/audio/boards.wav"),
@@ -17,32 +20,37 @@ var _thunder := AudioStreamPlayer.new()
 var _steps: Array[AudioStreamPlayer3D] = []
 var _step_index := 0
 var _playing := false
-var _sounds := RandomNumberGenerator.new()
+var _last_eye := Vector3.INF
+var _river_weight := 0.0
+var _water_gain := 0.105
+var _brush_wait := 0.0
 
 
 func setup(world: Node3D, camera: Camera3D) -> void:
 	_world = world
 	_camera = camera
-	_sounds.seed = 52398
 	_canopy.stream = preload("res://environment/audio/canopy.wav")
 	_shower.stream = preload("res://environment/audio/shower.wav")
 	_thunder.stream = preload("res://environment/audio/thunder.wav")
 	_river.stream = preload("res://environment/audio/river.wav")
 	_drips.stream = preload("res://environment/audio/drips.wav")
 	_brush.stream = preload("res://environment/audio/brush.wav")
-	_river.unit_size = 4.5
-	_river.max_distance = 32.0
-	_river.max_db = -6.0
-	_drips.unit_size = 3.5
-	_drips.max_db = -5.0
-	# The default ten-metre reference distance amplified incidental leaf
-	# noises at ankle range. Bound their gain even when crouched.
+	# Measure distance to the near bank below. Applying standard point-source
+	# attenuation as well makes the river surge when crouching or wading.
+	_river.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	_river.panning_strength = 0.46
+	_river.max_db = -18.0
+	_drips.unit_size = 2.0
+	_drips.max_db = -21.0
 	_brush.unit_size = 1.0
-	_brush.volume_db = -17.0
-	_brush.max_db = -17.0
-	_thunder.volume_db = -6.0
-	for node in [_canopy, _shower, _thunder, _river, _drips, _brush]:
+	_brush.volume_db = -21.0
+	_brush.max_db = -21.0
+	_thunder.volume_db = -11.0
+	for node in [_canopy, _shower, _river, _drips]:
+		node.volume_db = -80.0
 		add_child(node)
+	add_child(_brush)
+	add_child(_thunder)
 	for i in 2:
 		var foot := AudioStreamPlayer3D.new()
 		foot.unit_size = 1.65
@@ -53,19 +61,12 @@ func setup(world: Node3D, camera: Camera3D) -> void:
 
 
 func start() -> void:
-	if _playing:
-		return
 	_playing = true
-	mix(1.0, 0.0, 0.0)
-	for node in [_canopy, _shower, _river, _drips]:
-		node.play()
 
 
-func mix(wind: float, rain: float, drips: float) -> void:
-	if not _playing:
-		return
-	# Find a nearby stretch of water rather than panning to the horizon on a bend.
-	var eye := _camera.global_position
+func _place_sources(eye: Vector3) -> void:
+	# Find the nearest part of a bend, then crossfade over the next five
+	# metres inland. Keep the source stable during small camera movement.
 	var nearest := INF
 	var previous := Vector3(_world.river_x(eye.z - 8.0), 0, eye.z - 8.0)
 	var channel := previous
@@ -78,13 +79,62 @@ func mix(wind: float, rain: float, drips: float) -> void:
 			nearest = d
 			channel = closest
 		previous = point
+	var horizontal := Vector2(eye.x - channel.x, eye.z - channel.z).length()
+	var bank_distance: float = horizontal - _world.half_width(channel.z)
+	_river_weight = 1.0 - smoothstep(1.8, 6.8, bank_distance)
+	# Quiet island pools, a brighter rush at the cascade. Reuse the same
+	# voice so overlapping bodies of water never raise the mix together.
+	var pool: Vector2 = _world.MARSH
+	var point := Vector2(eye.x, eye.z)
+	var flood := 1.0 - smoothstep(5.0, 14.0, _world.marsh_distance(point.x, point.y))
+	for pond in [_world.BAI, _world.FEN]:
+		var influence := 1.0 - smoothstep(4.0, 18.0, point.distance_to(pond))
+		if influence > flood:
+			flood = influence
+			pool = pond
+	var falls := Vector2(_world.fall_bank + 1.2, _world.Cascade.FALL_Z)
+	var cascade := 1.0 - smoothstep(2.0, 12.0, point.distance_to(falls))
+	_water_gain = 0.105 + cascade * 0.020
+	if flood > _river_weight:
+		_river_weight = flood
+		channel = Vector3(pool.x, 0, pool.y)
+		_water_gain = 0.065
+	elif cascade > 0.0:
+		_river_weight = maxf(_river_weight, cascade)
+		channel = channel.lerp(Vector3(falls.x, 1.0, falls.y), cascade)
 	_river.global_position = channel
-	_river.volume_db = linear_to_db(0.39 + 0.09 * rain)
-	_canopy.volume_db = linear_to_db(0.10 + 0.095 * wind)
-	_shower.volume_db = linear_to_db(maxf(0.0001, rain * 0.44))
-	_drips.volume_db = linear_to_db(maxf(0.0001, drips * 0.49))
-	if _drips.global_position.distance_squared_to(eye) > 30.0:
+	if _last_eye == Vector3.INF or _drips.global_position.distance_squared_to(eye) > 30.0:
 		_drips.global_position = eye + Vector3(-1.8, 1.6, 1.0)
+	_last_eye = eye
+
+
+func _fade(player, target: float, delta: float) -> void:
+	# Stop inactive loops completely. Keep the same phase across small changes
+	# to wind, light or camera direction, including pointer recapture.
+	if not player.playing and target <= 0.0001:
+		return
+	var gain := move_toward(db_to_linear(player.volume_db), target, 0.19 * delta)
+	if gain <= 0.0001:
+		player.stop()
+		player.volume_db = -80.0
+		return
+	player.volume_db = linear_to_db(gain)
+	if not player.playing:
+		player.play()
+
+
+func mix(wind: float, rain: float, drips: float, delta: float) -> void:
+	if not _playing:
+		return
+	_brush_wait = maxf(0.0, _brush_wait - delta)
+	if _camera.global_position.distance_squared_to(_last_eye) > 0.01:
+		_place_sources(_camera.global_position)
+	var shower := smoothstep(0.0, 0.22, rain)
+	var dry := 1.0 - shower
+	_fade(_river, dry * _river_weight * _water_gain, delta)
+	_fade(_canopy, dry * (1.0 - _river_weight) * (0.031 + 0.042 * wind), delta)
+	_fade(_shower, shower * (0.074 + 0.099 * rain), delta)
+	_fade(_drips, (1.0 - smoothstep(0.0, 0.06, rain)) * drips * 0.084, delta)
 
 
 func thunder() -> void:
@@ -99,9 +149,14 @@ func step(pos: Vector3, surface: String) -> void:
 	_step_index = 1 - _step_index
 	foot.stream = STEPS.get(surface, STEPS.soil)
 	foot.global_position = pos
-	foot.pitch_scale = _sounds.randf_range(0.89, 1.09)
+	# Keep the two footfalls subtly distinct without choosing random sounds.
+	foot.pitch_scale = 0.99 if _step_index == 0 else 1.015
 	foot.play()
-	if surface in ["soil", "litter"] and _sounds.randf() < 0.28:
-		_brush.global_position = foot.global_position + Vector3(0.24, 0.6, 0.42)
-		_brush.pitch_scale = _sounds.randf_range(0.7, 1.03)
-		_brush.play()
+
+
+func brush_contact(at: Vector3) -> void:
+	if not _playing or _brush_wait > 0.0:
+		return
+	_brush.global_position = at
+	_brush.play()
+	_brush_wait = 1.6

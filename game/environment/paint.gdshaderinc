@@ -1,6 +1,7 @@
 // Palette values are authored in display space for Compatibility.
 global uniform vec3 walker;
 global uniform float gust_strength;
+global uniform vec2 gust_direction;
 global uniform float wetness;
 global uniform float detail;
 global uniform vec3 sky_tint;
@@ -12,9 +13,10 @@ global uniform float lantern;
 global uniform float daylight;
 varying float shade;
 
+// Pockets of faster air pass along the bearing. Never bend against it.
 float gust(vec3 p, float t) {
-	float wave = dot(p.xz, vec2(0.23, 0.13)) - 1.63*t - 0.11*p.y;
-	return gust_strength * (sin(wave)*0.55 + 0.31*sin(wave*1.73 + t*0.5) + 0.14*sin(t*3.3+p.x));
+	float wave = dot(p.xz, gust_direction) * 0.33 - 1.84 * t + 0.11 * p.y;
+	return gust_strength * (0.67 + 0.24*sin(wave) + 0.09*sin(1.7*wave + 0.42*t));
 }
 
 float pool(vec3 p, vec3 source, float radius) {

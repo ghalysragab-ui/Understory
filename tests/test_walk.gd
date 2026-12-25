@@ -25,7 +25,14 @@ func run() -> void:
 	root.add_child(forest)
 	player = forest.player
 	player.step.connect(track_step)
+	check(forest.clock.cycling and forest.weather.automatic, "Day and seasonal weather run from arrival")
+	tap(KEY_T)
 	await frames(20)
+	check(forest.minimap.visible, "Map shown on arrival")
+	tap(KEY_N)
+	check(not forest.minimap.visible, "Hide map")
+	tap(KEY_N)
+	check(forest.minimap.visible, "Restore map")
 	if not "route" in forest or forest.route.size() < 3:
 		push_error("No walkable route to verify")
 		quit(1)
@@ -169,7 +176,8 @@ func test_controller() -> void:
 
 
 func track_step(pos: Vector3) -> void:
-	var surface: String = forest.surface_at(pos)
+	check(pos == player.body.joints[0] or pos == player.body.joints[1], "Contact at actual foot")
+	var surface: String = forest.last_surface
 	surfaces[surface] = surfaces.get(surface, 0) + 1
 	if surface == "water":
 		for ring in forest.rings:
@@ -221,6 +229,11 @@ func traverse(route: PackedVector2Array, label: String) -> void:
 		player.rotation.y = atan2(-offset.x, -offset.y)
 		await physics_frame
 	player.clear_keys()
+	await process_frame
+	var map = forest.minimap
+	var coords := Vector2(player.position.x, player.position.z)
+	check(map._marker.position.distance_to(map._project(coords)) < 0.1, "Minimap follows position")
+	check(is_equal_approx(map._marker.rotation, -player.rotation.y), "Minimap follows heading")
 	check(i == route.size(), label + " route incomplete")
 	print(label, " steps ", surfaces, ", matching water rings ", matching_rings)
 	for surface in ["boards", "litter", "soil", "water"]:
@@ -296,3 +309,10 @@ func test_weather() -> void:
 	check(not AudioServer.is_bus_mute(0), "Unmute")
 	check(is_zero_approx(forest.clock.hour), "Weather with paused clock")
 	check(origin.distance_to(player.position) < 0.05, "Weather never resets player")
+	tap(KEY_J)
+	await frames(5 * hz)
+	var here := Vector2(player.position.x, player.position.z)
+	check(weather.rain_at(here) > 0.5 and weather.rain_at(here + Vector2(125, 0)) == 0.0, "Local shower")
+	tap(KEY_Y)
+	await frames(hz)
+	check(forest.clock.month == 2 and weather.automatic, "Next month resumes seasonal weather")

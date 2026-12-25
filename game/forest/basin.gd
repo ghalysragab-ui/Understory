@@ -92,6 +92,129 @@ var extension := PackedVector2Array(
 		Vector2(0, 36)
 	]
 )
+# Join the western stream walk at two different bends. Both fords are
+# carved directly into the same meandering channel as the first two walks.
+const BAI := Vector2(-158, -39)
+const DOME := Vector2(-137, -149)
+const THICKET := Vector2(-59, -171)
+const RAVINE := Vector2(165, -44)
+const FEN := Vector2(88, 155)
+var frontier := PackedVector2Array(
+	[
+		Vector2(-101, -24),
+		Vector2(-112, -19),
+		Vector2(-119, -21),
+		Vector2(-129, -31),
+		Vector2(-137, -34),
+		Vector2(-147, -32),
+		Vector2(-154, -33),
+		Vector2(-163, -36),
+		Vector2(-170, -42),
+		Vector2(-173, -49),
+		Vector2(-169, -64),
+		Vector2(-171, -76),
+		Vector2(-180, -86),
+		Vector2(-181, -101),
+		Vector2(-175, -112),
+		Vector2(-162, -117),
+		Vector2(-152, -127),
+		Vector2(-148, -135),
+		Vector2(-138, -143),
+		DOME,
+		Vector2(-135, -155),
+		Vector2(-124, -164),
+		Vector2(-112, -168),
+		Vector2(-103, -165),
+		Vector2(-93, -159),
+		Vector2(-78, -160),
+		Vector2(-71, -169),
+		THICKET,
+		Vector2(-48, -176),
+		Vector2(-36, -172),
+		Vector2(-29, -160),
+		Vector2(-17, -156),
+		Vector2(-8, -163),
+		Vector2(2, -167),
+		Vector2(24, -167),
+		Vector2(32, -170),
+		Vector2(46, -178),
+		Vector2(61, -177),
+		Vector2(76, -167),
+		Vector2(88, -161),
+		Vector2(97, -162),
+		Vector2(114, -175),
+		Vector2(131, -172),
+		Vector2(138, -162),
+		Vector2(137, -149),
+		Vector2(144, -136),
+		Vector2(157, -128),
+		Vector2(162, -114),
+		Vector2(157, -106),
+		Vector2(148, -95),
+		Vector2(151, -82),
+		Vector2(162, -74),
+		Vector2(165, -64),
+		Vector2(162, -55),
+		RAVINE,
+		Vector2(168, -33),
+		Vector2(165, -24),
+		Vector2(160, -17),
+		Vector2(151, -9),
+		Vector2(150, 8),
+		Vector2(162, 24),
+		Vector2(167, 37),
+		Vector2(165, 52),
+		Vector2(174, 63),
+		Vector2(178, 76),
+		Vector2(174, 89),
+		Vector2(160, 95),
+		Vector2(155, 109),
+		Vector2(160, 124),
+		Vector2(157, 137),
+		Vector2(147, 148),
+		Vector2(134, 149),
+		Vector2(114, 142),
+		Vector2(108, 146),
+		Vector2(99, 147),
+		Vector2(92, 151),
+		Vector2(87, 153),
+		Vector2(83, 159),
+		Vector2(76, 164),
+		Vector2(72, 171),
+		Vector2(59, 177),
+		Vector2(50, 174),
+		Vector2(39, 162),
+		Vector2(30, 161),
+		Vector2(20, 165),
+		Vector2(-4, 165),
+		Vector2(-13, 170),
+		Vector2(-23, 170),
+		Vector2(-39, 157),
+		Vector2(-55, 154),
+		Vector2(-63, 161),
+		Vector2(-68, 173),
+		Vector2(-81, 177),
+		Vector2(-98, 171),
+		Vector2(-112, 158),
+		Vector2(-125, 155),
+		Vector2(-140, 160),
+		Vector2(-154, 159),
+		Vector2(-166, 152),
+		Vector2(-171, 139),
+		Vector2(-160, 128),
+		Vector2(-155, 111),
+		Vector2(-164, 93),
+		Vector2(-164, 76),
+		Vector2(-150, 65),
+		Vector2(-139, 66),
+		Vector2(-128, 58),
+		Vector2(-124, 46),
+		Vector2(-114, 40),
+		Vector2(-100, 39),
+		Vector2(-87, 30)
+	]
+)
+
 const Cascade = preload("res://forest/cascade.gd")
 const MARSH := Vector2(-82, 24)
 const RIDGE := Vector2(85, 7)
@@ -110,7 +233,8 @@ var stones := PackedVector3Array()
 var next_ring := 0
 var path_grid := PackedFloat32Array()
 var core_grid := PackedFloat32Array()
-const EXTENT := 144
+var prior_grid := PackedFloat32Array()
+const EXTENT := 216
 const SIDE := 4 * EXTENT + 1
 const TILE := 24
 const DIVISIONS := TILE * 2
@@ -144,6 +268,7 @@ func height_at(x: float, z: float) -> float:
 	rise = lerpf(0.43, rise, smoothstep(3, 14, Vector2(x, z - 27).length()))
 	var exit := minf(absf(z + 22.5), absf(z - 36.5))
 	exit = minf(exit, minf(absf(z + 101.0), absf(z - 87.0)))
+	exit = minf(exit, minf(absf(z + 167.0), absf(z - 165.0)))
 	var bed := lerpf(0.155, 1.04, smoothstep(1.5, 6, exit))
 	var shore := clampf(bank * 0.37, -bed, rise)
 	var y := lerpf(shore, rise, smoothstep(0.3, 6, bank))
@@ -168,13 +293,50 @@ func height_at(x: float, z: float) -> float:
 		y = Cascade.shape_bank(x - fall_bank, z - Cascade.FALL_Z, y)
 	# The old headwalls have receded to the outside of the expanded forest.
 	var edge := maxf(absf(x), absf(z)) + wave
-	return y + smoothstep(120.5, 126.0, edge) * (2.3 + wave) + smoothstep(124, 126, edge) * 4.1
+	if edge > 101.0:
+		y = outer_relief(x, z, y, wave)
+	return y + smoothstep(194.5, 200.0, edge) * (2.3 + wave) + smoothstep(198, 200, edge) * 4.1
+
+
+# Landscape relief in the new belt. The hot inner terrain path skips these
+# functions. Pool margins ramp back into the existing soil above water level.
+func outer_relief(x: float, z: float, y: float, wave: float) -> float:
+	var p := Vector2(x, z)
+	if x < -123 and z < -5 and z > -72:
+		var d := p - BAI
+		var clay := (d * Vector2(0.82, 1.15)).length() + wave * 1.4
+		var stream := absf(d.y + sin(d.x * 0.38) * 2.1)
+		var low := 0.07 + 0.19 * wave - 0.25 * (1. - smoothstep(0., 3.0, stream))
+		var bank := 0.14 * smoothstep(6., 13., clay)
+		y = lerpf(low + bank, maxf(y, 0.12), smoothstep(10., 19., clay))
+	if x < -86 and z < -98:
+		var d := (p - DOME) * Vector2(0.94, 1.06)
+		var shoulder := 1.0 - smoothstep(4.0, 42.0, d.length())
+		y = lerpf(y, 1.2 + wave * 0.12, shoulder) + 15.2 * shoulder
+	if x > 126 and absf(z - RAVINE.y) < 39:
+		var d := p - RAVINE
+		var gorge := absf(d.x - 3.1 * sin(0.15 * d.y))
+		var wall := smoothstep(2., 10., gorge) * (1.0 - smoothstep(11., 27., gorge))
+		y += (6.1 + wave) * wall * (1.0 - smoothstep(15., 34., absf(d.y)))
+	if x > 50 and absf(z - FEN.y) < 32:
+		var d := p - FEN
+		var r := (d * Vector2(0.79, 1.14)).length() + wave * 2.2
+		var bed := -0.21 + 0.27 * wave + 0.09 * sin(d.x * 0.71 + d.y * 0.23)
+		bed += 0.37 * smoothstep(8.0, 14.0, r)
+		y = lerpf(bed, maxf(0.13, y), smoothstep(12., 21., r))
+	return y
 
 
 func path_distance(x: float, z: float, original := false) -> float:
 	var i := clampi(roundi((x + EXTENT) * 2), 0, SIDE - 1)
 	var j := clampi(roundi((z + EXTENT) * 2), 0, SIDE - 1)
 	return core_grid[j * SIDE + i] if original else path_grid[j * SIDE + i]
+
+
+func prior_distance(x: float, z: float) -> float:
+	var i := roundi((x + EXTENT) * 2)
+	var j := roundi((z + EXTENT) * 2)
+	return prior_grid[j * SIDE + i]
 
 
 func grove(x: float, z: float) -> bool:
@@ -186,12 +348,17 @@ func gap(x: float, z: float) -> bool:
 
 
 func surface_at(pos: Vector3) -> String:
-	var flooded := absf(pos.x - river_x(pos.z)) < 7.5 or Vector2(pos.x, pos.z).distance_to(MARSH) < 20
+	var point := Vector2(pos.x, pos.z)
+	var flooded := absf(pos.x - river_x(pos.z)) < 7.5 or point.distance_to(MARSH) < 20
+	flooded = flooded or point.distance_to(BAI) < 27 or point.distance_to(FEN) < 27
 	if flooded and pos.y < 0.025 and height_at(pos.x, pos.z) < 0:
 		return "water"
 	if absf(pos.x) < 2.25 and absf(pos.z - 31.25) < 3.25:
 		return "boards"
-	return "litter" if grove(pos.x, pos.z) or path_distance(pos.x, pos.z) > 1.3 else "soil"
+	# An exposed silt and sand shelf follows the river and the low fords.
+	if absf(pos.x - river_x(pos.z)) - half_width(pos.z) < 1.25 and pos.y < 0.48:
+		return "sand"
+	return "soil"
 
 
 func material(shader: Shader) -> ShaderMaterial:
@@ -316,14 +483,15 @@ func stream_ground(pos: Vector3):
 			ground.erase(key)
 
 
-func water_tile(z0: float, width: int, rows: int, still := false):
+func water_tile(z0: float, width: int, rows: int, pool_x := INF):
+	var still := is_finite(pool_x)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	var v := PackedVector3Array()
 	var coords := PackedVector2Array()
 	for j in rows:
 		var z := z0 + j * 0.5
-		var center := MARSH.x if still else river_x(z)
+		var center := pool_x if still else river_x(z)
 		for i in width:
 			var x := center + (i - (width - 1) * 0.5) * 0.5
 			v.append(Vector3(x, 0, z))
@@ -342,12 +510,16 @@ func make_basin():
 	# Keep the original random sequence intact when carving new forks.
 	core_grid = path_grid.duplicate()
 	bake_path(extension)
+	prior_grid = path_grid.duplicate()
+	bake_path(frontier)
 	ground_faces = grid_faces(TILE_WIDTH, TILE_WIDTH)
 	water = material(preload("res://environment/current.gdshader"))
 	for z in range(-EXTENT, EXTENT, TILE):
 		water_tile(z, 31, TILE_WIDTH)
 	pool_mat.set_shader_parameter("backwater", true)
-	water_tile(MARSH.y - 16, 81, 65, true)
+	water_tile(MARSH.y - 16, 81, 65, MARSH.x)
+	for center in [BAI, FEN]:
+		water_tile(center.y - 20, 97, 81, center.x)
 	rings.resize(8)
 	rings.fill(Vector3(0, 0, 2))
 	stones.resize(16)

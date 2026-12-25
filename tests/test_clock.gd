@@ -9,6 +9,7 @@ func check(ok: bool, label: String) -> void:
 
 func _initialize() -> void:
     var clock = Clock.new()
+    check(clock.day == 0 and clock.day_of_month == 1 and clock.year == 1 and clock.month == 1, "1 January")
     clock.advance(120.0)
     check(not clock.cycling and clock.hour == 18.25, "Hold sunset during the walk")
     check(not clock.select_preset(5), "Reject weather keys")
@@ -38,6 +39,14 @@ func _initialize() -> void:
         check(is_equal_approx(lerpf(pair.from_hour, end, pair.weight), clock.hour), "Lighting time")
         clock.advance(1.25)
     check(is_equal_approx(clock.hour, 18.25), "Full-day return")
+    check(clock.day == 3 and clock.day_of_month == 4, "Only real midnight advances the date")
+    clock.advance(362 * 1800.0)
+    check(clock.year == 2 and clock.month == 1 and clock.day_of_month == 1, "Year rollover")
+    clock.advance((365 * 2 + 59) * 1800.0)
+    check(clock.year == 4 and clock.month == 2 and clock.day_of_month == 29, "Leap day")
+    clock.next_month()
+    check(clock.month == 3 and clock.day_of_month == 1, "Season review skip")
+    check(is_equal_approx(clock.hour, 18.25), "Month skip preserves time")
     if failures == 0:
-        print("PASS sunset hold, presets, interrupts, midnight and 1440 lighting samples")
+        print("PASS sunset hold, presets, interrupts, midnight and 1440 lighting samples, calendar and leap year")
     quit(0 if failures == 0 else 1)

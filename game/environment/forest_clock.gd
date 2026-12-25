@@ -10,6 +10,19 @@ const KEYS := [0.0, 5.0, 6.25, 9.0, 12.5, 15.5, 17.75, 18.25, 19.0, 22.0]
 
 var hour: float = PRESETS[3]
 var cycling := false
+
+# Calendar counters advance only with the existing day cycle. A lighting
+# preset can cross midnight visually without skipping a date.
+const MONTH_LENGTHS := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+const MONTH_NAMES := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+var day := 0
+var year := 1
+var month := 1
+var day_of_month := 1
+var month_fraction: float:
+    get:
+        return (day_of_month - 1 + hour / 24.0) / days_in_month()
+
 var _elapsed := TRANSITION_SECONDS
 var _start := 0.0
 var _distance := 0.0
@@ -35,11 +48,40 @@ func advance(delta: float) -> void:
     if delta <= 0.0:
         return
     if cycling:
-        hour = wrapf(hour + delta * 24.0 / DAY_SECONDS, 0.0, 24.0)
+        var total := hour + delta * 24.0 / DAY_SECONDS
+        var crossed := floori((total + 1.0e-9) / 24.0)
+        if crossed > 0:
+            _add_days(crossed)
+        hour = maxf(0.0, total - 24.0 * crossed)
     elif _elapsed < TRANSITION_SECONDS:
         _elapsed = minf(_elapsed + delta, TRANSITION_SECONDS)
         var blend := smoothstep(0.0, TRANSITION_SECONDS, _elapsed)
         hour = wrapf(_start + blend * _distance, 0.0, 24.0)
+
+
+func days_in_month() -> int:
+    if month == 2 and year % 4 == 0 and (year % 100 != 0 or year % 400 == 0):
+        return 29
+    return MONTH_LENGTHS[month - 1]
+
+
+func _add_days(count: int) -> void:
+    day += count
+    day_of_month += count
+    while day_of_month > days_in_month():
+        day_of_month -= days_in_month()
+        month += 1
+        if month > 12:
+            year += 1
+            month = 1
+
+
+func next_month() -> void:
+    _add_days(days_in_month() - day_of_month + 1)
+
+
+func date_text() -> String:
+    return "%d %s  ·  Year %d" % [day_of_month, MONTH_NAMES[month - 1], year]
 
 
 func lighting_interval() -> Dictionary:

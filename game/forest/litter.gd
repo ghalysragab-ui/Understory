@@ -9,10 +9,13 @@ var _tiles := {}
 var _grid := {}
 var _rng := RandomNumberGenerator.new()
 var _world
+var mat: ShaderMaterial
 
 # Keep one packed list of loose blade positions and a spatial index of
 # leaf IDs. No per-leaf objects except for the few currently in flight.
 const BLADE_VERTICES := 12
+const DECK := Rect2(-2.25, 28.0, 4.5, 6.5)
+var _deck_start := 0
 var _centers := PackedVector2Array()
 var _offsets := PackedInt32Array()
 var _owners: Array[ArrayMesh] = []
@@ -28,7 +31,7 @@ class Flight:
 	var axis: Vector3
 	var duration: float
 	var rise: float
-	var phase: float
+	var yaw: float
 	var age := 0.0
 
 	func pose() -> PackedVector3Array:
@@ -36,15 +39,17 @@ class Flight:
 		var across := 1.0 - pow(1.0 - t, 3.0)
 		var arc := 4.0 * t * (1.0 - t)
 		var center := origin.lerp(target, across)
-		var mid := lerpf(takeoff[4].y, landing[4].y, across)
-		var pivot := Vector3(center.x, mid, center.y)
-		var roll := Basis(axis, arc * sin(phase + 11.0 * t) * 1.21)
-		var lift := Vector3.UP * rise * arc * (1.25 - 0.5 * t)
-		lift += axis.cross(Vector3.UP) * (arc * 0.08 * sin(phase + t * 7.0))
+		# Rotate the same blade around its centre. Only the final height
+		# of each vertex adapts to the new patch of ground.
+		var roll := Basis(axis, arc * 0.32 * sin(5.0 * t))
+		var pivot := lerpf(takeoff[4].y, landing[4].y, across)
 		var result := PackedVector3Array()
 		for i in takeoff.size():
-			var pt := takeoff[i].lerp(landing[i], across)
-			result.append(pivot + roll * (pt - pivot) + lift)
+			var v := Vector2(takeoff[i].x, takeoff[i].z) - origin
+			v = v.rotated(yaw * across)
+			var h := lerpf(takeoff[i].y, landing[i].y, across)
+			var offset := roll * Vector3(v.x, h - pivot, v.y)
+			result.append(Vector3(center.x, pivot + rise * arc, center.y) + offset)
 		return result
 
 
@@ -60,44 +65,73 @@ func _rest(id: int) -> void:
 	_loose[cell].append(id)
 
 
-func footfall(at: Vector3, direction: Vector3) -> void:
+# Outline of the loose leaf in the packed 4 x 3 blade mesh.
+const EDGE := [0, 3, 6, 9, 11, 8, 5, 2]
+const REACH := 0.46
+
+
+func _under_sole(id: int, at: Vector3, facing: Vector2) -> bool:
+	# Project the blade into the shoe's local unit ellipse. This also
+	# catches a clipped tip when the centre of the leaf is outside the sole.
+	var outline := PackedVector2Array()
+	var side := facing.orthogonal()
+	for k in EDGE:
+		var p := _points[id * BLADE_VERTICES + k] - at
+		var v := Vector2(p.x, p.z)
+		outline.append(Vector2(v.dot(side) / 0.066, v.dot(facing) / 0.142))
+	for k in outline.size():
+		var nearest := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, outline[k - 1], outline[k])
+		if nearest.length_squared() <= 1.0:
+			return true
+	return Geometry2D.is_point_in_polygon(Vector2.ZERO, outline)
+
+
+func footfall(at: Vector3, direction: Vector3, facing := Vector3.ZERO, wetness := 0.0) -> bool:
 	var step := Vector2(direction.x, direction.z)
 	var speed := step.length()
 	if speed < 0.05:
-		return
+		return false
 	var forward := step / speed
-	var toe := Vector2(at.x, at.z) + forward * 0.29
+	var shoe := forward if facing.is_zero_approx() else Vector2(facing.x, facing.z).normalized()
+	var center := Vector2(at.x, at.z)
 	var count := 0
-	for z in range(floori(toe.y - 0.48), floori(toe.y + 0.48) + 1):
-		for x in range(floori(toe.x - 0.48), floori(toe.x + 0.48) + 1):
+	var touched := false
+	for z in range(floori(center.y - REACH), floori(center.y + REACH) + 1):
+		for x in range(floori(center.x - REACH), floori(center.x + REACH) + 1):
 			var cell := Vector2i(x, z)
 			if not _loose.has(cell):
 				continue
 			var pile: Array = _loose[cell]
 			for i in range(pile.size() - 1, -1, -1):
 				var id: int = pile[i]
-				var offset := _centers[id] - toe
+				var offset := _centers[id] - center
 				if (
-					offset.length_squared() > 0.48 * 0.48
-					or absf(_points[id * BLADE_VERTICES + 4].y - at.y) > 0.34
+					offset.length_squared() > REACH * REACH
+					or absf(_points[id * BLADE_VERTICES + 4].y - at.y) > 0.15
+					or not _under_sole(id, at, shoe)
 				):
 					continue
-				if _kick(id, forward, offset, speed):
+				touched = true
+				if _scuff(id, forward, offset, speed, wetness):
 					pile.remove_at(i)
 					count += 1
-					if count == 7:
+					if count == 4:
 						_grid.clear()
-						return
+						return true
 	_grid.clear()
+	return touched
 
 
-func _kick(id: int, forward: Vector2, offset: Vector2, speed: float) -> bool:
+func _scuff(id: int, forward: Vector2, offset: Vector2, speed: float, wetness: float) -> bool:
 	var side := forward.orthogonal()
-	var impulse := clampf(speed / 1.65, 0.5, 1.35)
-	var lateral := signf(side.dot(offset)) * _rand(0.15, 0.48)
-	var reach := _rand(0.46, 1.36) * impulse
+	var impulse := clampf(speed / 1.65, 0.56, 1.25) * (1.0 - 0.58 * wetness)
+	var lateral := signf(side.dot(offset)) * _rand(0.04, 0.113) * impulse
+	var reach := _rand(0.076, 0.215) * impulse
 	var target := _centers[id] + side * lateral + forward * reach
-	if not _land(target):
+	if id >= _deck_start:
+		if not DECK.grow(-0.13).has_point(target):
+			return false
+	elif not _land(target):
 		return false
 	var flight := Flight.new()
 	flight.id = id
@@ -105,17 +139,22 @@ func _kick(id: int, forward: Vector2, offset: Vector2, speed: float) -> bool:
 	flight.takeoff = _points.slice(id * BLADE_VERTICES, (id + 1) * BLADE_VERTICES)
 	flight.target = target
 	flight.axis = Vector3(forward.x, 0, forward.y)
-	flight.duration = _rand(0.30, 0.56) + 0.075 * reach
-	flight.rise = 0.09 + 0.28 * reach + _rand(0.0, 0.12)
-	flight.phase = _rand(0.0, TAU)
-	var yaw := _rand(-1.1, 1.1)
+	flight.duration = _rand(0.29, 0.39)
+	flight.rise = _rand(0.048, 0.067) * impulse
+	flight.yaw = _rand(-0.65, 0.65) * impulse
 	for point in flight.takeoff:
 		var from := Vector2(point.x, point.z)
 		# Fit the new resting pose to the actual terrain triangles while
 		# retaining the curl of the tip and the original raised margins.
 		var lift := point.y - _on_ground(from, 0).y
-		var to := target + (from - flight.origin).rotated(yaw)
+		var to := target + (from - flight.origin).rotated(flight.yaw)
 		flight.landing.append(_on_ground(to, lift))
+	# A blade caught on a steep lip stays where it is if the new surface
+	# would stretch or flatten its midrib.
+	var length := flight.takeoff[1].distance_to(flight.takeoff[10])
+	var end_length := flight.landing[1].distance_to(flight.landing[10])
+	if absf(end_length - length) > 0.05 * length:
+		return false
 	_airborne.append(flight)
 	return true
 
@@ -198,7 +237,16 @@ func setup(world) -> void:
 		_drift(p, true, 10)
 	_trail_litter(course, false)
 	_trail_litter(world.extension, true)
-	var mat: ShaderMaterial = world.material(preload("res://forest/litter.gdshader"))
+	_trail_litter(world.frontier, true)
+	# The deck leaves use the same sole contact as the trail leaves.
+	_deck_start = _centers.size()
+	for i in 46:
+		var p := Vector2(_rand(-2.06, 2.06), _rand(28.2, 34.3))
+		if _rng.randf() < 0.7:
+			p.x = _rand(1.42, 2.08) * signf(p.x)
+		var tint := Color("78323f").lerp(Color("c47126"), _rng.randf())
+		_husk(_tile(p), p, Vector2.from_angle(_rand(0, TAU)), tint, false, false)
+	mat = world.material(preload("res://forest/litter.gdshader"))
 	for brush in _tiles.values():
 		var batch := MeshInstance3D.new()
 		var mesh: ArrayMesh = _meshes[brush]
@@ -232,6 +280,8 @@ func _pick(a: float, b: float) -> float:
 
 
 func _land(p: Vector2) -> bool:
+	if p.distance_squared_to(_world.DOME) < 625.0 or p.distance_squared_to(_world.BAI) < 324.0:
+		return false
 	return not (absf(p.x) < 2.6 and absf(p.y - 31.25) < 3.7) and _world.height_at(p.x, p.y) > 0.005
 
 
@@ -250,6 +300,8 @@ func _height(q: Vector2) -> float:
 
 
 func _on_ground(p: Vector2, lift: float) -> Vector3:
+	if DECK.has_point(p):
+		return Vector3(p.x, 0.55 + lift, p.y)
 	# Match the two triangles in basin.grid exactly, even on steep banks.
 	var q := (p * 2.0).floor()
 	var f := p * 2.0 - q
@@ -274,7 +326,9 @@ func _husk(brush: Brush, p: Vector2, d: Vector2, tone: Color, pod: bool, mbau: b
 	var first := brush.v.size()
 	var steps := 7 if pod else 3
 	var length := _rand(0.44, 0.64) if pod else _rand(0.18, 0.4)
-	if mbau and not pod:
+	if DECK.has_point(p):
+		length *= 0.59
+	elif mbau and not pod:
 		length *= 1.38
 	var width := length * (_rand(0.12, 0.17) if pod else _rand(0.19, 0.33))
 	var bend := _rand(-0.21, 0.21)

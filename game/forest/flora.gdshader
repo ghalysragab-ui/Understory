@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "res://environment/paint.gdshaderinc"
+uniform sampler2D rain_trace : hint_default_black, repeat_disable, filter_linear;
+global uniform float season_moisture;
 
 uniform int species;
 varying vec3 world;
@@ -15,14 +17,32 @@ void vertex() {
 	float distant = smoothstep(8.0, 27.0, distance(walker, world));
 	float motion = 1.0 - (1.0 - detail) * distant;
 	float flutter = sin((species == 3 || species == 5 ? 6.2 : 3.0) * TIME + world.z*3.7 + world.x*2.6);
-	float air = 0.065*gust(world, TIME) + 0.013*flutter*gust_strength;
-	world += vec3(1.0, 0.37*flutter, 0.45)*height*air*motion;
-	vec2 delta = world.xz - walker.xz;
-	float brush = (1.0 - smoothstep(0.12, 0.78, length(delta))) * height * (species == 4 ? 0.3 : 1.0);
-	world.xz += 0.39 * brush * delta / max(0.23, length(delta));
-	world.y -= 0.22 * brush;
-	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(world,1.0);
+	float air = (0.12 + 0.035 * flutter) * gust(world, TIME) * height * motion;
+	world.xz += gust_direction * air;
+	world.y += 0.29 * flutter * air;
 	leaf_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	// UV2 is shared by a whole frond, including its stalk. Rotate it as one
+	// piece around its grounded root. No vertex is stretched toward the eye.
+	vec2 bend = INSTANCE_CUSTOM.xy;
+	float angle = length(bend);
+	if (angle > 0.0001) {
+		vec2 dir = bend / angle;
+		vec3 root = base + (MODEL_MATRIX * vec4(UV2.x, 0.0, UV2.y, 0.0)).xyz;
+		vec2 side = root.xz - base.xz;
+		vec2 contact = INSTANCE_CUSTOM.zw;
+		if (dot(side, side) > 0.00000001 && dot(contact, contact) > 0.00001) {
+			float facing = dot(normalize(side), normalize(contact));
+			angle *= 0.12 + 0.88 * smoothstep(-0.28, 0.82, facing);
+		}
+		vec3 axis = vec3(dir.y, 0.0, -dir.x);
+		vec3 ray = world - root;
+		float s = sin(angle);
+		float c = cos(angle);
+		world = root + c*ray + s*cross(axis, ray) + (1.0-c)*axis*dot(axis,ray);
+		leaf_normal = c*leaf_normal + s*cross(axis, leaf_normal)
+			+ (1.0-c)*axis*dot(axis, leaf_normal);
+	}
+	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(world,1.0);
 	green = COLOR.r * 0.66 + 0.34 * fract(dot(base.xz, vec2(0.5,0.314)));
 }
 
@@ -71,9 +91,11 @@ void fragment() {
 		float edge = smoothstep(0.87,0.953,x);
 		c += vec3(0.016,0.45,0.49)*edge*step(0.48, n.y+green*0.5)*mix(1.0,0.3,lit);
 		float wax = smoothstep(0.972, 0.988,dot(normalize(INV_VIEW_MATRIX[2].xyz + solar), n));
-		c += smoothstep(0.34*shade,1.0,wetness) * wax * vec3(0.32,0.66,0.66) * step(0.24,fract(ribs));
+		c += smoothstep(0.34*shade,1.0,texture(rain_trace,world.xz/416.0+0.5).r) * wax * vec3(0.32,0.66,0.66) * step(0.24,fract(ribs));
 		c = mix(c,ink,smoothstep(0.946,0.98,x));
 	}
+	// Evergreen foliage stays green. New growth is cooler in the wet months.
+	c *= mix(vec3(1.04,0.99,0.965),vec3(0.90,1.09,1.055),season_moisture);
 	float shelter = pool(world, vec3(-1.42,1.92,29.28), 4.6);
 	ALBEDO = mix(paint(c*age, world, n), c*age*sky_tint, 0.60*shelter);
 	EMISSION = ALBEDO;

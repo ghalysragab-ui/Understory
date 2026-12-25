@@ -16,11 +16,14 @@ func run():
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var poses := "outer-poses.txt" if "--expansion" in OS.get_cmdline_user_args() else "poses.txt"
+	if "--frontier" in OS.get_cmdline_user_args():
+		poses = "frontier-poses.txt"
 	log_file = FileAccess.open(OUT + poses, FileAccess.WRITE)
 	forest = load("res://walk.tscn").instantiate()
 	root.add_child(forest)
 	player = forest.player
 	player.set_physics_process(false)
+	preset(3)
 	log_file.store_line(
 		(
 			"%s • %s • %s • seed %s • vertical FOV %s"
@@ -33,6 +36,12 @@ func run():
 			]
 		)
 	)
+	if "--frontier" in OS.get_cmdline_user_args():
+		forest.minimap.hide()
+		await frontier_views()
+		log_file.close()
+		quit()
+		return
 	if "--expansion" in OS.get_cmdline_user_args():
 		await expanded_views()
 		log_file.close()
@@ -87,6 +96,8 @@ func view(x: float, z: float, tx: float, tz: float, pitch := -0.115):
 	player.position = forest.floor_point(x, z)
 	player.rotation.y = atan2(x - tx, z - tz)
 	player.camera.rotation.x = pitch
+	player.body.reset()
+	forest.stream_ground(player.position)
 
 
 func capture(label: String):
@@ -141,3 +152,20 @@ func expanded_views():
 	await capture("Pioneers")
 	view(-29, 9, -32, 0, -0.83)
 	await capture("Mbau-floor")
+
+
+func frontier_views():
+	preset(1)
+	view(-147, -32, -158, -41, -0.12)
+	await capture("Clearing")
+	preset(3)
+	view(-137, -149, -124, -164, -0.10)
+	await capture("Granite")
+	preset(2)
+	view(-68, -169.5, -58, -171, -0.08)
+	await capture("Thicket")
+	view(165, -44, 168, -33, 0.0)
+	await capture("Ravine")
+	preset(1)
+	view(87, 153, 83, 159, -0.16)
+	await capture("Fen")

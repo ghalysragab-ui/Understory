@@ -6,7 +6,9 @@ var palette = preload("res://environment/palette.gd").new()
 var weather = preload("res://environment/weather.gd").new()
 var litter = preload("res://forest/litter.gd").new()
 var sun_level := 0.0
+var last_surface := ""
 var stats := Label.new()
+var minimap := preload("res://minimap.gd").new()
 
 
 func _ready():
@@ -21,11 +23,18 @@ func _ready():
 	add_child(player)
 	add_child(palette)
 	add_child(weather)
+	clock.toggle_cycle()
 	weather.setup(self, player.camera)
+	for mat in [ground_mat, wood, litter.mat]:
+		mat.set_shader_parameter("rain_trace", weather.wetness_map)
+	for mat in flora.materials:
+		mat.set_shader_parameter("rain_trace", weather.wetness_map)
 	water.set_shader_parameter("stones", stones)
 	player.listen.connect(weather.enable_sound)
 	player.step.connect(_step)
 	player.command.connect(_command)
+	add_child(minimap)
+	minimap.setup(self)
 	add_child(stats)
 	stats.position = Vector2(20, 16)
 	stats.add_theme_constant_override("outline_size", 5)
@@ -35,12 +44,16 @@ func _ready():
 
 func _step(at: Vector3):
 	var kind := surface_at(at)
-	var foot: Vector3 = at + player.basis.x * (0.14 * player.step_side)
 	if kind == "water":
 		step_ring(at)
-	elif kind != "boards":
-		litter.footfall(foot, player.velocity)
-	weather.footstep(foot, kind)
+	else:
+		var damp: float = weather.wetness_at(Vector2(at.x, at.z))
+		if kind == "sand" and at.y < 0.165:
+			damp = maxf(damp, 0.65)
+		if litter.footfall(at, player.velocity, player.body.foot_forward, damp):
+			kind = "wet_litter" if damp > 0.24 else "litter"
+	last_surface = kind
+	weather.footstep(at, kind)
 
 
 func _command(key: int):
@@ -51,6 +64,14 @@ func _command(key: int):
 			weather.select_preset(key - KEY_0)
 		KEY_T:
 			clock.toggle_cycle()
+		KEY_Y:
+			clock.next_month()
+			if not weather.automatic:
+				weather.toggle_auto()
+		KEY_V:
+			weather.toggle_auto()
+		KEY_J:
+			weather.local_shower()
 		KEY_Q:
 			palette.quality(not palette.high)
 		KEY_M:
@@ -59,6 +80,8 @@ func _command(key: int):
 			weather.toggle_lightning()
 		KEY_G:
 			weather.toggle_wind()
+		KEY_N:
+			minimap.visible = not minimap.visible
 		KEY_H:
 			stats.visible = not stats.visible
 
@@ -73,16 +96,18 @@ func _process(delta):
 	sun_level = palette.level
 	flow(delta)
 	litter.advance(delta)
+	if flora.interact(delta, player.body.joints) and player.get_real_velocity().length_squared() > 0.01:
+		weather.brush_contact(player.body.joints[6])
 	if stats.visible:
 		stats.text = (
 			"%02d:%02d   %s   %d FPS   %d draws\nWind %.2f   Rain %.2f   Wet %.2f"
 			% [
 				int(clock.hour),
 				int(clock.hour * 60) % 60,
-				"High" if palette.high else "Low",
+				("High" if palette.high else "Low") + (" · Auto" if weather.automatic else " · Manual"),
 				Engine.get_frames_per_second(),
 				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-				weather.wind,
+				weather.breeze.strength,
 				weather.rain,
 				weather.wetness
 			]

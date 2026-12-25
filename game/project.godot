@@ -24,9 +24,17 @@ walker={
 "type": "vec3",
 "value": Vector3(0, 2, 31)
 }
+gust_direction={
+"type": "vec2",
+"value": Vector2(1, 0)
+}
 gust_strength={
 "type": "float",
-"value": 1
+"value": 0
+}
+season_moisture={
+"type": "float",
+"value": 0.2
 }
 wetness={
 "type": "float",

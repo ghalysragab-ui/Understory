@@ -48,9 +48,6 @@ void fragment() {
 		base = mix(vec3(0.93,0.25,0.008),vec3(1.0,0.74,0.04),smoothstep(0.01,0.4,heat));
 		base += smoothstep(0.37,0.62,heat)*vec3(0.0,0.18,0.26);
 		base *= 0.45 + 0.55 * clamp(lantern,0.0,1.0);
-	} else if (part < 3.5) {
-		grip = 0.36;
-		base *= 0.58 + 0.42*smoothstep(0.025,0.09,UV.x);
 	} else {
 		base *= 0.7 + 0.3*smoothstep(0.32,0.56,fract(UV.y*2.0 + UV.x*0.48));
 		grip = 0.24;

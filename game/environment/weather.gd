@@ -1,5 +1,5 @@
 extends Node3D
-## One atmospheric state, independent of the held or cycling time of day.
+## Calendar-driven fronts. Gusts, wet ground and canopy drainage continue when held.
 ## x cloud cover, y rain rate, z wind speed, w suspended mist
 const PRESETS := {
 	5: Vector4(0.0, 0.0, 1.0, 0.0),
@@ -11,6 +11,18 @@ const PRESETS := {
 }
 const WIND_MODES := [1.0, 0.35, 1.7]
 
+const Climate = preload("res://environment/climate.gd")
+const GRID := 52
+const CELL := 8.0
+
+var automatic := true
+var month := 1
+var moisture := 0.0
+var breeze := preload("res://environment/breeze.gd").new()
+var cell_center := Vector2.ZERO
+var cell_radius := 0.0  # Zero means forest-wide.
+var rain_rate := 0.0
+var wetness_map: ImageTexture
 var preset := 5
 var cover := 0.0
 var rain := 0.0
@@ -26,7 +38,18 @@ var wind_mode := 0
 var _forest: Node3D
 var _elapsed := 10.0
 var _start: Vector4 = PRESETS[5]
-var _canopy_wind := 1.0
+var _camera: Camera3D
+var _climate := Climate.new()
+var _forecast: Vector4 = PRESETS[5]
+var _incoming := false
+var _passing := false
+var _origin := Vector2.ZERO
+var _track := Vector2.RIGHT
+var _water := PackedFloat32Array()
+var _drainage := PackedFloat32Array()
+var _water_bytes := PackedByteArray()
+var _damp := false
+var _grid_delta := 0.0
 var _next_strike := 5.5
 var _thunder_delay := -1.0
 var _rainfield := preload("res://environment/precipitation.gd").new()
@@ -35,6 +58,13 @@ var _ambience := preload("res://environment/ambience.gd").new()
 
 func setup(world: Node3D, camera: Camera3D) -> void:
 	_forest = world
+	_camera = camera
+	_water.resize(GRID * GRID)
+	_drainage.resize(GRID * GRID)
+	_water_bytes.resize(GRID * GRID)
+	wetness_map = ImageTexture.create_from_image(_water_image())
+	add_child(breeze)
+	breeze.setup(camera)
 	add_child(_ambience)
 	_ambience.setup(world, camera)
 	add_child(_rainfield)
@@ -44,10 +74,44 @@ func setup(world: Node3D, camera: Camera3D) -> void:
 func select_preset(k: int) -> void:
 	if not PRESETS.has(k):
 		return
+	automatic = false
+	_passing = false
+	_incoming = false
 	_start = Vector4(cover, rain, wind, mist)
+	_forecast = PRESETS[k]
+	if _forecast.y > 0.0 or rain_rate == 0.0:
+		cell_radius = 0.0
+		rain_rate = rain
+	else:
+		# A clearing local cell must not wet the rest of the map on the way out.
+		_start.y = rain_rate
 	_elapsed = 0.0
 	preset = k
 	_next_strike = 5.5
+	if _forecast.y > rain:
+		breeze.front()
+
+
+func toggle_auto() -> void:
+	automatic = not automatic
+	_passing = false
+	if automatic:
+		_climate.date = -1  # Re-sample even if the clock is held.
+	else:
+		# Keep the current conditions until a manual preset or a restart.
+		_forecast.y = rain_rate
+		_start = _forecast
+		_elapsed = 10.0
+
+
+func local_shower() -> void:
+	# A review preset. Its moving centre stays in the world when the player leaves.
+	select_preset(8)
+	_passing = true
+	_origin = _eye()
+	_track = breeze.direction
+	cell_radius = 52.0
+	cell_center = _origin - _track * 24.0
 
 
 func toggle_wind() -> void:
@@ -72,28 +136,139 @@ func footstep(pos: Vector3, surface: String) -> void:
 	_ambience.step(pos, surface)
 
 
+func brush_contact(at: Vector3) -> void:
+	_ambience.brush_contact(at)
+
+
+func _eye() -> Vector2:
+	return Vector2(_camera.global_position.x, _camera.global_position.z)
+
+
+func rain_at(p: Vector2) -> float:
+	if cell_radius <= 0.0:
+		return rain_rate
+	return rain_rate * Climate.footprint(p.distance_to(cell_center) / cell_radius)
+
+
+func _read(field: PackedFloat32Array, p: Vector2) -> float:
+	var grid_pos := (p / CELL + Vector2.ONE * (0.5 * GRID - 0.5)).clampf(0, GRID - 1.001)
+	var i := floori(grid_pos.y) * GRID + floori(grid_pos.x)
+	var f := grid_pos - grid_pos.floor()
+	var a := lerpf(field[i], field[i + 1], f.x)
+	var b := lerpf(field[i + GRID], field[i + GRID + 1], f.x)
+	return lerpf(a, b, f.y)
+
+
+func wetness_at(p: Vector2) -> float:
+	return _read(_water, p)
+
+
+func _water_image() -> Image:
+	return Image.create_from_data(GRID, GRID, false, Image.FORMAT_R8, _water_bytes)
+
+
+func _background() -> Vector4:
+	return _climate.background if automatic else Vector4(0.16 + 0.19 * moisture, 0, 0.85, 0)
+
+
+func _soak_ground(delta: float) -> void:
+	# Sample the full 400 m basin at 4 Hz, even where mesh tiles are unloaded.
+	# UV = world.xz / (GRID * CELL) + 0.5. Keep floats to resolve slow drying.
+	var post := not automatic and preset == 0 and _elapsed <= 6.0
+	if not _damp and rain_rate == 0.0 and not post:
+		return
+	_grid_delta += delta
+	if _grid_delta < 0.25:
+		return
+	var dt := _grid_delta
+	_grid_delta = 0.0
+	# At this latitude the sun is above the horizon for about twelve hours.
+	# Moving the camera under a cloud must not slow evaporation across the basin.
+	var sun := maxf(0.0, sin((_forest.clock.hour - 6.0) * TAU / 24.0))
+	var drying := (0.004 + sun * 0.020) * (1.0 - 0.32 * moisture)
+	var sky := _background().x if cell_radius > 0 else cover
+	drying *= 1.0 - 0.65 * sky
+	_damp = false
+	for j in GRID:
+		for i in GRID:
+			var k := j * GRID + i
+			var p := (Vector2(i, j) - Vector2.ONE * (0.5 * GRID - 0.5)) * CELL
+			var soak := 1.0 if post else rain_at(p)
+			_water[k] = clampf(_water[k] + (soak * 0.23 - drying) * dt, 0.0, 1.0)
+			var rate := 0.032 if soak < 0.1 else 0.27
+			_drainage[k] = move_toward(_drainage[k], minf(1.0, soak * 2.0), rate * dt)
+			_water_bytes[k] = roundi(_water[k] * 255)
+			_damp = _damp or _water[k] > 0.0 or _drainage[k] > 0.0
+	wetness_map.update(_water_image())
+
+
+func _conditions(clock, eye: Vector2, delta: float) -> void:
+	month = clock.month
+	moisture = Climate.season(month, clock.month_fraction)
+	if automatic:
+		if clock.cycling or _climate.date != clock.day:
+			_forecast = _climate.sample(clock, moisture)
+			# When returning to a dry forecast, let the old shower fade where
+			# it was. Expanding a fading patch into a global front wets dry ground.
+			if _forecast.y > 0.0 or rain_rate == 0.0:
+				cell_center = _climate.center
+				cell_radius = _climate.radius
+		var approaching := (
+			_climate.front and (cell_radius == 0 or eye.distance_to(cell_center) < cell_radius + 15)
+		)
+		if approaching and not _incoming:
+			breeze.front()
+			_next_strike = 5.5
+		_incoming = approaching
+		rain_rate = move_toward(rain_rate, _forecast.y, delta * 0.32)
+	else:
+		if _passing:
+			cell_center = _origin + _track * (_elapsed * 2.1 - 24.0)
+			if _elapsed > 54.0:
+				toggle_auto()
+				return
+		var delay := 1.65 if _forecast.y > _start.y else 0.0
+		rain_rate = lerpf(_start.y, _forecast.y, smoothstep(delay, delay + 2.9, _elapsed))
+		if _passing:
+			rain_rate *= 1.0 - smoothstep(42.0, 54.0, _elapsed)
+		elif rain_rate == 0.0:
+			cell_radius = 0.0
+
+	rain = rain_at(eye)
+	var local := _forecast
+	if cell_radius > 0.0:
+		var distance := eye.distance_to(cell_center)
+		var edge := 1.0 - smoothstep(0.55 * cell_radius, 1.4 * cell_radius, distance)
+		local = _background().lerp(local, edge)
+	if automatic:
+		cover = move_toward(cover, local.x, 0.29 * delta)
+		mist = move_toward(mist, local.w, 0.18 * delta)
+		preset = 6 if cover > 0.64 else 5
+		if rain > 0.0:
+			preset = 9 if rain > 0.74 else (8 if rain > 0.42 else 7)
+	else:
+		cover = lerpf(_start.x, local.x, smoothstep(0.0, 3.5, _elapsed))
+		mist = lerpf(_start.w, local.w, smoothstep(0.0, 6.0, _elapsed))
+	if automatic or _elapsed > 0.45:
+		var target := clampf(local.z * WIND_MODES[wind_mode], 0.3, 3.0)
+		wind = move_toward(wind, target, 0.84 * delta)
+
+
 func _process(delta: float) -> void:
 	if not _forest:
 		return
 	_elapsed += delta
-	var target: Vector4 = PRESETS[preset]
-	cover = lerpf(_start.x, target.x, smoothstep(0.0, 3.5, _elapsed))
-	mist = lerpf(_start.w, target.w, smoothstep(0.0, 6.0, _elapsed))
-	var target_wind := clampf(target.z * WIND_MODES[wind_mode], 0.3, 3.0)
-	# Hearing the gust leads the visible motion, followed by fine drops.
-	_canopy_wind = move_toward(_canopy_wind, target_wind, 2.6 * delta)
-	if _elapsed > 0.45:
-		wind = move_toward(wind, target_wind, 0.84 * delta)
-	var delay := 1.65 if target.y > _start.y else 0.0
-	rain = lerpf(_start.y, target.y, smoothstep(delay, delay + 2.9, _elapsed))
-	var drying: float = (0.004 + _forest.sun_level * 0.020) * (1.0 - 0.65 * cover)
-	# Post-rain can be selected directly, even from a completely dry forest.
-	var soak := maxf(rain, 1.0 if preset == 0 and _elapsed < 6.0 else 0.0)
-	wetness = clampf(wetness + (soak * 0.23 - drying) * delta, 0.0, 1.0)
-	drips = move_toward(drips, minf(1.0, soak * 2.0), delta * (0.032 if soak < 0.1 else 0.27))
+	var eye := _eye()
+	_conditions(_forest.clock, eye, delta)
+	breeze.advance(delta, wind, _forest.clock.hour, month)
+	_soak_ground(delta)
+	wetness = wetness_at(eye)
+	drips = _read(_drainage, eye)
 	_storm(delta)
-	_rainfield.set_intensity(rain, drips, wind)
-	_ambience.mix(_canopy_wind, rain, drips)
+	var nearby := cell_radius == 0 or eye.distance_to(cell_center) < cell_radius + 15.0
+	var cell := Vector3(cell_center.x, cell_center.y, cell_radius)
+	_rainfield.set_intensity(rain_rate if nearby else 0.0, drips, breeze.strength, breeze.direction, cell)
+	_ambience.mix(breeze.strength, rain, drips, delta)
 
 
 func _storm(delta: float) -> void:

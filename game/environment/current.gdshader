@@ -1,78 +1,147 @@
 shader_type spatial;
-render_mode unshaded,cull_disabled,depth_draw_never;
+render_mode unshaded, cull_disabled, depth_draw_never;
 #include "res://environment/paint.gdshaderinc"
+
 global uniform vec3 horizon;
+global uniform vec3 zenith;
 global uniform vec3 current_color;
 uniform sampler2D ink : repeat_enable, filter_linear_mipmap;
 uniform bool backwater = false;
 uniform vec3 rings[8];
 uniform vec3 stones[16];
 varying vec3 p;
-void vertex(){p=VERTEX;}
-// Project the two root-island trunks down a reflected sight line. The
-// widening, broken silhouette follows the eye when wading round the pool.
+
+void vertex() {
+	p = VERTEX;
+}
+
+// Extend each root into the water along the reflected sightline. Break its
+// silhouette at each wave crest, widening the reflection at the buttress.
 float reflected_trunk(vec2 ray, vec2 to_root, float bend, float width) {
 	float along = dot(ray, to_root);
 	float across = abs(dot(vec2(ray.y, -ray.x), to_root) + bend);
-	float spread = width + 0.38 * exp(-max(0.0, along) * 0.6);
-	return (1.0 - smoothstep(spread * 0.65, spread, across)) * smoothstep(-0.35,0.3,along);
+	float spread = width + 0.38 / (1.0 + max(0.0, along));
+	return (1.0 - smoothstep(spread * 0.63, spread, across)) * smoothstep(-0.35, 0.3, along);
 }
-void fragment(){
-	float s=p.x-UV.x;
-	float ripple=0.0;
-	float gleam=0.0;
-	for(int i=0; i<8; i++){
-		float age=rings[i].z;
-		if(age<1.7 && age>=0.0) {
-			float d=length(p.xz-rings[i].xy)-age*0.78;
-			gleam+= (1.0-smoothstep(0.005,0.042,abs(d))) * (1.0-age*0.58);
+
+float crest(float d, float width) {
+	return 1.0 - smoothstep(0.0, width, abs(d));
+}
+
+void fragment() {
+	float s = p.x - UV.x;
+	float depth = smoothstep(0.0, 0.76, UV.y);
+	float range = max(0.01, distance(walker, p));
+	vec2 ray = normalize(p.xz - walker.xz + vec2(0.0001));
+	float grazing = 1.0 - clamp(walker.y / range, 0.0, 1.0);
+	float breeze = gust(p,TIME) * gust_direction.x;
+	float chop = 0.035 * breeze;
+	float shine = 0.0;
+	float trough = 0.0;
+	float rock = 0.0;
+	float wave = 0.0;
+
+	// A foot sends a pair of fading waves through the same reflection. The
+	// trailing wave catches less light. Its centre drifts gently downstream.
+	for (int i = 0; i < 8; i++) {
+		float age = rings[i].z;
+		if (age < 1.7 && age >= 0.0) {
+			vec2 offset = p.xz - rings[i].xy;
+			offset.y -= age * (backwater ? 0.015 : 0.115);
+			float d = length(offset) - (0.065 + age * (1.1 - 0.22 * age));
+			float strength = 1.0 - smoothstep(0.06, 1.7, age);
+			float width = 0.039 + 0.035 * age;
+			float rim = crest(d, width) + 0.48 * crest(d + 0.143, width);
+			float hollow = crest(d + 0.066, width);
+			shine += strength * rim * (0.55 + 0.16 * sin(13.0 * offset.x + 3.0 * offset.y));
+			trough += strength * hollow * 0.38;
+			wave += (rim - hollow) * strength;
 		}
 	}
-	for(int i=0; i<16; i++){
-		if(backwater) break;
-		vec2 dif=p.xz-stones[i].xy;
-		float dr=length(dif)-stones[i].z;
-		float wake=max(0.,1.-abs(dr)*2.8);
-		ripple+=wake*dif.x*0.55;
-		gleam+=wake*step(0.83,sin(dr*31.-TIME*3.0))*0.76;
+
+	// The current parts around stones. A broken bow wave hugs the upstream
+	// side with a darker lee and two narrow glints trailing downstream.
+	if (!backwater) {
+		for (int i = 0; i < 16; i++) {
+			vec2 delta = p.xz - stones[i].xy;
+			if (dot(delta,delta) > 2.8 || stones[i].z < 0.01) continue;
+			float radius = stones[i].z;
+			float dr = length(delta) - radius;
+			float upstream = smoothstep(-0.78, 0.34, -delta.y / radius);
+			float wake = 1.0 - smoothstep(0.0, 0.46, abs(dr));
+			chop += wake * delta.x * 0.39;
+			rock = max(rock, wake);
+			float bow = crest(dr - 0.04 + 0.022 * sin(TIME * 2.1 + 13.0 * delta.x), 0.057);
+			float tail = crest(abs(delta.x) - radius + delta.y * 0.19, 0.064);
+			shine += 0.75 * upstream * bow + 0.28 * tail * (1.0 - upstream) * wake;
+		}
 	}
-	// Increasing z follows the meander. Gusts perturb across the flow.
-	float u=s+ripple+gust(p,TIME)*0.055;
-	vec2 flow=vec2(u,p.z-TIME*(backwater ? 0.035 : 0.68));
-	vec3 a=texture(ink,flow.yx*vec2(0.24,0.21),-1.26).rgb;
-	vec3 b=texture(ink,(flow.yx+vec2(TIME*0.14,0.1))*vec2(0.51,0.18),-1.4).rgb;
-	float band=smoothstep(0.614,0.68,a.b*0.64+0.36*b.g);
-	float dash=smoothstep(0.625,0.71,b.r*0.72+0.28*a.r);
-	// Two families of brush marks move with the same flow. At grazing
-	// angles favour the crests across the sightline, avoiding radial streaks.
-	vec2 sight=normalize(walker.xz-p.xz+vec2(0.0001));
-	float crossbank=smoothstep(0.5,0.85,abs(sight.x));
-	vec3 side=texture(ink,vec2(p.x+ripple+0.05*gust(p,TIME),flow.y)*vec2(0.24,0.27),-1.1).rgb;
-	band=mix(band,smoothstep(0.69,0.79,side.b*0.68+a.g*0.32),crossbank);
-	dash=mix(dash,smoothstep(0.62,0.74,side.r*0.6+side.g*0.4),crossbank);
-	float depth=smoothstep(0.,0.72,UV.y);
-	float distance_to_eye=distance(walker,p);
-	vec3 base=vec3(0.012,0.116,0.189)*sky_tint+current_color*(0.12*a.g+0.15*b.g);
-	float glow=1.0-smoothstep(0.,2.5,abs(s+1.2*(a.g-0.5)+1.2*sin(p.z*0.5)));
-	base+=current_color*(0.13+0.42*glow)*(0.5+0.5*b.g);
-	float sparkle=(0.42+0.58*depth)*(0.36+0.64*min(1.,daylight));
-	base=mix(base,current_color*1.16,clamp(gleam+(band+dash*0.65)*sparkle,0.,1.));
-	base=mix(base,horizon,glow*smoothstep(6.,25.,distance_to_eye)*step(0.48,b.g));
-	if(backwater){
-		// The pool catches soft openings in the canopy. Breeze breaks
-		// the reflections into the same short dashes as the river.
-		float bend = 0.14 * gust(p,TIME) + 0.31 * (a.b + b.g - 0.94);
-		vec2 reflected = p.xz - sight * 3.0 + vec2(bend,0.4*bend);
-		float opening = 0.5 + 0.26*sin(reflected.x*0.87+reflected.y*0.77)
-			+ 0.24*cos(reflected.y*1.54-reflected.x*0.25);
-		float trunk = max(reflected_trunk(-sight, vec2(-86.,22.)-p.xz,bend,0.81),
-			reflected_trunk(-sight, vec2(-76.,25.)-p.xz,bend,0.42));
-		float rim = 1.-smoothstep(0.,0.25,UV.y);
-		base = vec3(0.012,0.07,0.105)*sky_tint + current_color*(0.10+0.10*a.g+0.18*opening);
-		base += horizon*0.30*smoothstep(0.64,0.98,opening)*(0.36+0.64*b.g);
-		base = mix(base,vec3(0.037,0.046,0.115)*sky_tint,0.84*trunk);
-		base = mix(base,current_color,clamp(gleam+0.50*dash+band*(0.25+rim*0.44),0.,1.));
+
+	// Two speeds of downstream brushwork. The pool's second layer moves
+	// more slowly too. Cross-stream views favour the transverse texture.
+	float speed = backwater ? 0.044 : 0.63;
+	float travel = p.z - TIME * speed;
+	float crossbank = smoothstep(0.49, 0.83, abs(ray.x));
+	float u = s + chop;
+	float sway = sin(p.x * 2.4 + travel * 1.15) * 0.018 + wave * 0.072;
+	vec3 a = texture(ink, vec2((travel + sway) * 0.116, u * 0.166), -0.46).rgb;
+	vec3 b = texture(ink, vec2((travel + TIME * speed * 0.38 + sway) * 0.235, u * 0.263), -0.51).rgb;
+	vec3 side = texture(ink, vec2((p.x + chop + wave * 0.083) * 0.148, travel * 0.161), -0.41).rgb;
+	float coarse = mix(a.b, side.b, crossbank);
+	float flake = mix(b.r, side.r, crossbank);
+	float brush = mix(a.g, side.g, crossbank);
+	float band = smoothstep(0.567, 0.72, coarse * 0.77 + brush * 0.23);
+	float dash = smoothstep(0.615, 0.74, flake * 0.8 + brush * 0.2);
+	float bend = 0.20 * breeze + 1.15 * (brush - 0.48) + 0.52 * (coarse - 0.48) + wave * 0.34;
+	vec2 reflected = p.xz + ray * min(12.0, 2.8 * range / max(0.88, walker.y));
+	reflected += vec2(bend, 0.73 * bend);
+	float crowns = 0.5 + 0.25 * sin(reflected.x * 0.77 + reflected.y * 0.42)
+		+ 0.25 * cos(reflected.y * 1.15 - reflected.x * 0.22);
+	float opening = smoothstep(0.32, 0.79, crowns + 0.28 * (brush - 0.48));
+	float trunk;
+	vec3 base;
+	float light = 0.38 + 0.62 * min(1.0, daylight);
+
+	if (backwater) {
+		trunk = max(reflected_trunk(ray, vec2(-86.,22.)-p.xz, bend, 0.81),
+			reflected_trunk(ray, vec2(-76.,25.)-p.xz, bend, 0.42));
+		base = vec3(0.013,0.061,0.12) * sky_tint + current_color * (0.11 + 0.25 * opening);
+		base += horizon * 0.32 * smoothstep(0.68,0.98,crowns) * (0.36 + 0.64 * brush);
+	} else {
+		// Glimpses of the far bank alternate with the reflected opening
+		// over the channel. The landing also reflects its three hero trees.
+		float bank = (8.0 + sign(ray.x) * (10.0 - walker.x)) / max(0.24, abs(ray.x));
+		float z = walker.z + bank * ray.y + bend;
+		float columns = sin(z * 1.24 + 0.82 * sin(z * 0.57));
+		trunk = (0.57 - 0.23*opening) * smoothstep(0.56,0.98,columns) * crossbank;
+		if (abs(p.z - 24.0) < 17.0) {
+			float shore = trunk;
+			trunk = max(trunk, reflected_trunk(ray, vec2(0.61,21.1)-p.xz,bend,0.86));
+			trunk = max(trunk, reflected_trunk(ray, vec2(12.76,24.3)-p.xz,bend,0.68));
+			trunk = max(trunk, reflected_trunk(ray, vec2(5.0,14.0)-p.xz,bend,0.55));
+			trunk = mix(trunk,shore,smoothstep(11.0,17.0,abs(p.z - 24.0)));
+		}
+		float channel = 1.0 - smoothstep(0.3,4.6,abs(s + 1.18 * sin(p.z * 0.52) + bend));
+		base = vec3(0.008,0.095,0.17)*sky_tint + current_color *
+			(0.077 + 0.16*opening + 0.23*channel + 0.14*brush);
+		// Reflect the low sun in a narrow path broken up by horizontal marks.
+		vec2 sun = normalize(solar.xz);
+		float alignment = dot(ray, sun) + 0.012 * bend;
+		float window = smoothstep(0.971,1.002,alignment) * (1.0 - smoothstep(0.4,0.77,solar.y));
+		window *= smoothstep(0.45,0.86,grazing) * (0.45 + 0.55 * channel);
+		vec3 coral = mix(zenith, horizon, 0.54 + 0.32*brush);
+		base = mix(base, coral, window * (0.16 + 0.84*smoothstep(0.43,0.57,brush)));
 	}
-	ALBEDO=mix(base,haze_color,smoothstep(19.,54.,distance_to_eye*visibility));
-	ALPHA=clamp(0.33+0.61*depth+band*0.35+gleam+dash*0.18,0.,1.);
+
+	trunk *= smoothstep(0.08,0.52,grazing);
+	vec3 wave_shadow = vec3(0.023,0.049,0.135)*sky_tint;
+	base = mix(base, wave_shadow, min(0.9, 0.81*trunk + 0.37*rock));
+	float edge = crest(UV.y - 0.029 + (brush - 0.48) * 0.019, 0.025);
+	shine += edge * smoothstep(0.26,0.68,brush) * 0.58;
+	float glints = (0.85*band + 0.58*dash) * light * (backwater ? 0.56 : 1.0);
+	glints *= (0.41 + 0.59*depth) * (1.0 - 0.46*trunk);
+	base *= 1.0 - min(0.45,trough);
+	base = mix(base,current_color,clamp(shine + glints,0.0,1.0));
+	ALBEDO = mix(base,haze_color,smoothstep(19.,54.,range*visibility));
+	ALPHA = clamp(0.19 + 0.63*depth + 0.28*grazing + 0.32*glints + shine + trough,0.0,1.0);
 }

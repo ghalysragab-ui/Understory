@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "res://environment/paint.gdshaderinc"
+uniform sampler2D rain_trace : hint_default_black, repeat_disable, filter_linear;
+global uniform float season_moisture;
 uniform sampler2D ink : repeat_enable, filter_linear_mipmap;
 varying vec3 p;
 
@@ -29,6 +31,6 @@ void fragment() {
 		c *= (0.67 + 0.44*sun + 0.5*stroke)*(0.45+0.65*smoothstep(-0.35,0.53,n.y));
 	}
 	shade = shade_at(p);
-	ALBEDO = paint(c*(1.0 - 0.24*wetness), p, n);
+	ALBEDO = paint(c*(1.0 - 0.24*texture(rain_trace,p.xz/416.0+0.5).r - 0.06*season_moisture), p, n);
 	EMISSION = ALBEDO;
 }

@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode ambient_light_disabled,cull_disabled,specular_disabled;
 #include "res://environment/paint.gdshaderinc"
+uniform sampler2D rain_trace : hint_default_black, repeat_disable, filter_linear;
+global uniform float season_moisture;
 
 uniform sampler2D ink : repeat_enable,filter_linear_mipmap;
 varying vec3 p;
@@ -12,11 +14,11 @@ void vertex(){
 	n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	variant=fract(dot(MODEL_MATRIX[3].xz,vec2(0.312,0.535)));
 	float effort=1.-(1.-detail)*smoothstep(9.,36.,length(p-walker));
-	float flex=smoothstep(4.8,19.0,VERTEX.y);
+	float flex=smoothstep(3.8,16.0,VERTEX.y);
 	float movement=gust(p,TIME)*effort;
-	float stem=0.18;
+	float stem=0.32;
 	float liana=(COLOR.a>0.77 && COLOR.a<0.89) ? sin(UV.x*3.14159)*0.22 : 0.;
-	p.xz+=vec2(1.,0.48)*movement*(stem*flex+liana);
+	p.xz+=gust_direction*movement*(stem*flex+liana);
 	POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(p,1.);
 }
 void fragment(){
@@ -42,9 +44,11 @@ void fragment(){
 		// A broken edge of reflected sky, interrupted by bark ridges.
 		float rim=(1.-smoothstep(0.12,0.29,nd))*smoothstep(0.14,0.32,dot(norm,solar));
 		c+=mix(vec3(0.038,0.23,0.29),vec3(0.68,0.117,0.11),solar.x*0.7+0.3)*rim*(0.56+0.75*k);
-		c*=1.0-0.25*wetness;
-		c+=vec3(0.21,0.24,0.26)*step(0.88,facing)*step(0.63,flake.g)*wetness;
+		float soak = texture(rain_trace, p.xz/416.0 + 0.5).r;
+		c*=1.0-0.25*soak;
+		c+=vec3(0.21,0.24,0.26)*step(0.88,facing)*step(0.63,flake.g)*soak;
 	} else if(kind<0.12) {
+		c*=mix(vec3(1.06,0.995,0.96),vec3(0.92,1.10,1.04),season_moisture);
 		c*=0.6+0.21*step(-0.48,facing)+0.36*step(0.33,facing);
 		c+=vec3(0.01,0.165,0.088)*smoothstep(0.47,0.56,facet.y);
 		vec3 dab=texture(ink,UV*0.31).rgb;

@@ -9,9 +9,8 @@ var camera := Camera3D.new()
 var hull := CollisionShape3D.new()
 var keys := {}
 var pending_jump := false
-var stride := 0.0
+var body := preload("res://player_body.gd").new()
 var step_motion := true
-var step_side := 1.0
 var _impact := 0.0
 var _settle := 0.0
 signal step(at: Vector3)
@@ -31,15 +30,17 @@ func _ready():
 	camera.far = 110
 	camera.fov = 67
 	add_child(camera)
+	add_child(body)
 	recover()
 
 
 func recover():
 	position = START
-	step_side = 1.0
+	camera.position.z = 0.0
 	rotation = Vector3.ZERO
 	camera.rotation.x = deg_to_rad(-7.5)
 	set_height(EYE)
+	body.reset()
 	velocity = Vector3.ZERO
 	clear_keys()
 
@@ -53,7 +54,6 @@ func set_height(eye: float):
 func clear_keys():
 	keys.clear()
 	pending_jump = false
-	stride = 0
 	_settle = 0.0
 	camera.v_offset = 0.0
 
@@ -125,15 +125,15 @@ func _physics_process(delta):
 	pending_jump = false
 	var before := position
 	move_and_slide()
-	if is_on_floor():
-		stride += position.distance_to(before)
-		if stride > (0.52 if crouch else (1.03 if speed > 2 else 0.73)):
-			step_side = -step_side
-			if step_motion:
-				_impact = 0.005 if crouch else (0.016 if speed > 2 else 0.011)
-				_settle = STEP_DURATION
-			step.emit(position)
-			stride = 0
+	# Lean the viewpoint forward within the capsule to see past the chest.
+	var low := inverse_lerp(EYE, LOW, camera.position.y)
+	camera.position.z = -(0.267 + low * 0.008) * smoothstep(0.35, 1.35, -camera.rotation.x)
+	var contact := body.advance(delta, position - before, is_on_floor(), low, speed > 2)
+	if contact >= 0:
+		if step_motion:
+			_impact = 0.005 if crouch else (0.016 if speed > 2 else 0.011)
+			_settle = STEP_DURATION
+		step.emit(body.joints[contact])
 	_settle_step(delta)
 	if position.y < -4.0:
 		recover()

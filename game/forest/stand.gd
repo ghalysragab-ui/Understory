@@ -116,8 +116,14 @@ func landmark_trees():
 
 func put_tree(id: int, x: float, z: float, s: float, sy: float, yaw: float):
 	var pos := floor_point(x, z)
+	# Preserve the random draws for the original stands. Remove only trees
+	# that would block the two new western connections.
+	if x < -82.0 and not prior_grid.is_empty():
+		var gap := path_distance(x, z)
+		if gap < 1.7 + s * 4.7 and gap + 0.01 < prior_distance(x, z):
+			return
 	instance(id, pos, yaw, Vector3(s, sy, s))
-	if maxf(absf(x), absf(z)) < 128:
+	if maxf(absf(x), absf(z)) < 202:
 		var tree = trunks[id]
 		column(pos, tree.radius * s * 1.13, 5.6)
 		root_collisions(tree, pos, yaw, s, sy)
@@ -248,7 +254,10 @@ func rocks():
 
 
 func sprout(kind: int, x: float, z: float, s: float):
-	flora.plant(kind, floor_point(x, z) - Vector3.UP * 0.033, s, rng.randf() * TAU)
+	var yaw := rng.randf() * TAU
+	if x < -82.0 and not prior_grid.is_empty() and path_distance(x, z) < minf(1.3, prior_distance(x, z)):
+		return
+	flora.plant(kind, floor_point(x, z) - Vector3.UP * 0.033, s, yaw)
 
 
 func understory():

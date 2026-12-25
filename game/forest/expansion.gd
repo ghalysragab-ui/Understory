@@ -1,4 +1,4 @@
-extends "res://forest/stand.gd"
+extends "res://forest/frontier.gd"
 ## The surrounding Ituri forest shares the original route's landscape and materials.
 ## Seed it separately so changes in one habitat don't replant the starting view.
 
@@ -8,12 +8,14 @@ func populate():
 	rng.seed = SEED + 101
 	outer_canopy()
 	shores()
-	assemble()
 	rng.seed = SEED + 202
 	outer_clumps()
 	wetland()
 	flowers()
 	ford_reeds()
+	prior_grid.clear()
+	frontier_forest()
+	assemble()
 	flora.finish()
 	core_grid.clear()
 
@@ -30,7 +32,7 @@ func outer_canopy():
 				continue
 			var x := i * 4.4 + rng.randf_range(-1.7, 1.7)
 			var z := j * 4.4 + rng.randf_range(-1.7, 1.7)
-			var d := path_distance(x, z)
+			var d := prior_distance(x, z)
 			var bank := absf(x - river_x(z)) - half_width(z)
 			if bank < 0.82 or d < 2.08 or in_falls(x, z):
 				continue
@@ -96,11 +98,11 @@ func outer_clumps():
 			habit = Flora.FERN
 		elif k < (0.79 if damp or pioneer_gap(x, z) else 0.51):
 			habit = Flora.PADDLE
-		var count := rng.randi_range(3, 7) if path_distance(x, z) < 8 else rng.randi_range(2, 4)
+		var count := rng.randi_range(3, 7) if prior_distance(x, z) < 8 else rng.randi_range(2, 4)
 		for j in count:
 			var px := x + rng.randf_range(-1.65, 1.65)
 			var pz := z + rng.randf_range(-1.65, 1.65)
-			var d := path_distance(px, pz)
+			var d := prior_distance(px, pz)
 			if d < 1.18 or height_at(px, pz) < 0.03 or in_falls(px, pz):
 				continue
 			var form := habit if j < 2 else Flora.ROSETTE
@@ -116,13 +118,13 @@ func wetland():
 		var angle := i * TAU / 58 + rng.randf_range(-0.15, 0.15)
 		var radial := Vector2(cos(angle) * 1.28, sin(angle))
 		var p := MARSH + radial * rng.randf_range(10.0, 14.5)
-		if path_distance(p.x, p.y) > 2.45:
+		if prior_distance(p.x, p.y) > 2.45:
 			sprout(Flora.PALM, p.x, p.y, rng.randf_range(0.83, 1.68))
 		if sin(angle * 5.0) < -0.23:
 			continue
 		for j in 5:
 			var q := MARSH + radial * rng.randf_range(7.3, 10.1) + Vector2.from_angle(j * 2.4) * 0.66
-			if path_distance(q.x, q.y) > 1.16:
+			if prior_distance(q.x, q.y) > 1.16:
 				sprout(Flora.SEDGE, q.x, q.y, rng.randf_range(0.76, 1.46))
 	# Ferns take hold just above the waterline between buttresses.
 	for q in [Vector2(-86, 22), Vector2(-76, 25)]:
@@ -168,7 +170,7 @@ func flowers():
 	]:
 		for j in 8:
 			var q: Vector2 = p + Vector2.from_angle(j * 2.4) * rng.randf_range(0.25, 1.45)
-			if path_distance(q.x, q.y) > 1.15 and height_at(q.x, q.y) > 0.035:
+			if prior_distance(q.x, q.y) > 1.15 and height_at(q.x, q.y) > 0.035:
 				sprout(Flora.GINGER, q.x, q.y, rng.randf_range(0.74, 1.31))
 
 
@@ -187,5 +189,5 @@ func ford_reeds():
 			var palm := i < 4
 			var depth := rng.randf_range(0.7, 2.5) if palm else rng.randf_range(-0.63, 0.21)
 			var x: float = river_x(z) + mark.x * (half_width(z) + depth)
-			if path_distance(x, z) > (2.7 if palm else 1.38):
+			if prior_distance(x, z) > (2.7 if palm else 1.38):
 				sprout(Flora.PALM if palm else Flora.SEDGE, x, z, rng.randf_range(0.61, 1.21))

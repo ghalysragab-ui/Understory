@@ -1,12 +1,11 @@
 extends Node3D
-## All the joinery, trapped litter and lantern fittings share one surface.
+## All the joinery, lantern fittings share one surface.
 const LAMP := Vector3(-1.42, 1.92, 29.28)
 const IRON := Color("0f0f21")
 const METAL := Color("38304b")
 const WOOD := 0
 const DETAIL := 1
 const GLASS := 2
-const LEAF := 3
 const ROPE := 4
 const FACE := -0.203
 const OAK := [Color("603549"), Color("482f48"), Color("664054"), Color("58344e")]
@@ -21,8 +20,6 @@ func setup(world: Node3D) -> void:
 	_deck()
 	_post(LAMP, 1.685, 0.146)
 	_lantern()
-	for i in 46:
-		_leaf()
 	var landing := MeshInstance3D.new()
 	landing.mesh = _st.commit()
 	_st.clear()
@@ -162,29 +159,3 @@ func _lantern() -> void:
 		var u := side * cos(a) * 0.154 + Vector3.UP * sin(a) * 0.292
 		var v := side * cos(b) * 0.154 + Vector3.UP * sin(b) * 0.292
 		_tube(p + u, p + v, 0.011, 0.011, IRON)
-
-
-func _leaf() -> void:
-	var p := Vector3(_rng.randf_range(-2.1, 2.1), 0.556, _rng.randf_range(28.11, 34.28))
-	if _rng.randf() < 0.7:
-		p.x = _rng.randf_range(1.42, 2.13) * signf(p.x)
-	var axis := Vector3.RIGHT.rotated(Vector3.UP, TAU * _rng.randf()) * _rng.randf_range(0.08, 0.23)
-	var wing := axis.cross(Vector3.UP) * _rng.randf_range(0.13, 0.25)
-	var tint := Color("78323f").lerp(Color("c47126"), _rng.randf())
-	var up := Vector3.UP * _rng.randf_range(0.014, 0.04)
-	var vein := Vector3.ZERO
-	var leaf_edge := Vector3.ZERO
-	var last_far := Vector3.ZERO
-	for j in 5:
-		var t := j * 0.25
-		var mid := p + axis * t + up * (0.96 * t * t + 0.24 * cos(2.0 * PI * t))
-		var width := 0.028 + sin(t * PI)
-		var lift := Vector3.UP * (0.013 * width)
-		var edge := mid + wing * width + lift
-		var far := mid - wing * width + lift * 0.45
-		if j > 0:
-			_quad(vein, mid, edge, leaf_edge, tint, LEAF)
-			_quad(vein, mid, far, last_far, tint.darkened(0.31), LEAF)
-		vein = mid
-		leaf_edge = edge
-		last_far = far

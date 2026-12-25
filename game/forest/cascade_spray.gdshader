@@ -12,9 +12,10 @@ void vertex() {
 		float age = fract(TIME*(1.6 + 0.52*COLOR.r) + COLOR.b);
 		pos.x -= age * (0.35 + COLOR.r);
 		pos.z += age * (COLOR.a - 0.5);
+		pos.xz += gust_direction * gust(pos, TIME) * age * age * 0.11;
 		pos.y += age * (1.-age) * (0.69 + COLOR.r*1.31);
 	} else if (COLOR.g > 0.25) {
-		pos.x += 0.18 * UV.y * gust(pos, TIME);
+		pos.xz += gust_direction * 0.18 * UV.y * gust(pos, TIME);
 		pos.y += UV.y * 0.15 * sin(3.*TIME + pos.z*3.0);
 	}
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(pos, 1.);

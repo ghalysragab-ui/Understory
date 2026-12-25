@@ -1,11 +1,21 @@
 # UNDERSTORY · First Walk
 
-Open project.godot with Godot 4.7.2 stable and press F5. Click for mouse look and sound. Use WASD, Shift for brisk walking, C to crouch, Space to jump and R to return. Esc releases the pointer. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, B to toggle the slight camera movement with each footstep and M for mute.
+Open project.godot with Godot 4.7.2 stable and press F5. Click for mouse look and sound. Use WASD, Shift for brisk walking, C to crouch, Space to jump and R to return. Esc releases the pointer. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep and M for mute.
 
-All runtime geometry, materials and shaders are original to this project. The trees, ferns, broad leaves, roots, seeds, fallen leaves, stone shapes, lantern and boards are built in GDScript. The supplied River, Habitats and Plants illustrations guided the design. They are not included in the runtime.
+All runtime geometry, materials and shaders are original to this project, including the black articulated walker, map, wind strokes and water reflections. The trees, ferns, broad leaves, roots, seeds, fallen leaves, stone shapes, lantern and boards are built in GDScript. The supplied River, Habitats and Plants illustrations guided the design. They are not included in the runtime.
 
 The expanded walk adds original models inspired by raffia palm (*Raphia laurentii*), papyrus (*Cyperus papyrus*) and African spiral ginger (*Costus afer*). Their distribution and growth forms are an artistic interpretation of Congo Basin habitats. The cascade, mist, backwater, ridge, footstep motion and individual leaf animation also use locally authored geometry and code.
 
-The ink mask was built with the repository's tools/brush.py using Pillow. The ten original 22,050 Hz mono WAVs were synthesized by environment/audio/synthesize.py with NumPy and SciPy. The source includes the finished mask and sounds. Playing requires no Python dependencies, external art service, sample library or credentials.
+The ink mask was built with the repository's tools/brush.py using Pillow. The source includes the finished mask and sounds. No network service or Python installation is needed to play.
+
+## Sound recordings
+
+All three field recordings are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). These are sound design sources. The game makes no claim about the recordings’ geographic origin.
+
+- [Stream by gluckose](https://freesound.org/people/gluckose/sounds/333987/) supplies the river and the splash in the wading step.
+- [Wind by Félix Blume](https://freesound.org/people/felix.blume/sounds/217506/), edited for Blanket by Porrumentzio, supplies the breeze under the canopy.
+- [20 Rustles of dry leaves by qubodup](https://opengameart.org/content/20-rustles-dry-leaves) supplies the crunch, damp leaf and brush contacts.
+
+To rebuild the 12 mono WAVs, install FFmpeg, NumPy and SciPy. Put wind.ogg and stream.ogg from data/resources/sounds in [Blanket 0.8.0](https://deb.debian.org/debian/pool/main/b/blanket/blanket_0.8.0.orig.tar.gz) beside [rustle08.flac](https://github.com/zuujis-cc0/opengameart-sound-effect-12/blob/d599dc24f1c1be92bf43dd92205bcab18a6b9e3d/20-rustles-dry-leaves/qubodup-rustle/rustle/rustle08.flac). From the project directory, run `python3 environment/audio/synthesize.py /path/to/recordings`. The script checks the source hashes, trims and filters the recordings, crossfades the loops and combines them with original synthesis at 22,050 Hz.
 
 Powered by [Godot Engine](https://godotengine.org/license/) under the MIT license. Third-party notices are available from [Godot's copyright file](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt).

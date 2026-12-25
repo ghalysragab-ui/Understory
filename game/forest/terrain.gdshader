@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "res://environment/paint.gdshaderinc"
+uniform sampler2D rain_trace : hint_default_black, repeat_disable, filter_linear;
+global uniform float season_moisture;
 
 uniform sampler2D ink : repeat_enable, filter_linear_mipmap;
 varying vec3 p;
@@ -20,8 +22,28 @@ void fragment(){
 	base = mix(base,ochre,trail);
 	base += (0.40*streaks+0.13*b.g-0.27)*vec3(0.82,0.62,0.5);
 	base += (fleck*0.4+smoothstep(0.65,0.7,b.g*0.7+t.b*0.3)*0.18)*vec3(1.0,0.52,0.05)*(0.35+0.65*trail);
+	// Oxidised clay, granite with streaks of lichen, and red ravine walls.
+	// Keep the worn path continuous through the outer habitats.
+	if (max(abs(p.x), abs(p.z)) > 106.0) {
+		float clay = length((p.xz - vec2(-158.,-39.)) * vec2(0.82,1.15));
+		float dome = length(p.xz - vec2(-137.,-149.));
+		vec2 cut = p.xz - vec2(165.,-44.);
+		float gorge = abs(cut.x - 3.1 * sin(0.15*cut.y));
+		vec3 silt = mix(vec3(0.28,0.153,0.173),vec3(0.67,0.43,0.22),0.30+b.g*0.55+0.15*fleck);
+		base = mix(base,silt,(1.0-smoothstep(9.,17.,clay+3.0*t.g))*(1.0-0.64*trail));
+		float grain = sin(p.x*1.52+p.z*2.4 + 2.6*b.g + 0.78*t.r);
+		vec3 gneiss = mix(vec3(0.18,0.16,0.27),vec3(0.44,0.37,0.40),0.3*grain + 0.84*streaks);
+		gneiss *= 1.0 - 0.38*smoothstep(0.89,0.995,grain);
+		gneiss += vec3(0.13,0.22,0.044) * smoothstep(0.71,0.77,b.g*0.7+t.b*0.3);
+		base = mix(base,gneiss,(1.0-smoothstep(16.,28.,dome+4.0*t.b))*(1.0-0.74*trail));
+		float wall = smoothstep(2.,4.,gorge) * (1.0-smoothstep(8.,12.,gorge));
+		wall *= 1.0-smoothstep(16.,28.,abs(cut.y));
+		base += wall * vec3(0.40,0.14,0.008)*(0.57+0.54*t.g+0.2*sin(p.y*8.+b.r));
+	}
 	base *= 0.88+COLOR.b*0.31;
-	float damp = wetness*(1.0-0.55*daylight*COLOR.b*(1.0-wetness));
+	float soak = texture(rain_trace,p.xz/416.0+0.5).r;
+	float damp = soak*(1.0-0.55*daylight*COLOR.b*(1.0-soak));
+	base *= 1.0 - 0.075*season_moisture;
 	// Slope curvature collects water first. Paired shallow impressions
 	// on the worn trail catch a little more sky as the soil saturates.
 	vec2 q=fract(p.xz*vec2(0.87,0.64))-0.5;

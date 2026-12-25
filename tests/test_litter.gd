@@ -15,9 +15,17 @@ func _initialize() -> void:
 	check(litter._tiles.is_empty() and litter._meshes.is_empty(), "Staging buffers not released")
 	exercise(litter, basin.route, "Core")
 	exercise(litter, basin.extension, "Outer")
+	exercise(litter, basin.frontier, "Frontier")
+	for id in range(litter._deck_start, total):
+		var hit: Vector2 = litter._centers[id]
+		if litter.DECK.grow(-0.36).has_point(hit):
+			check(litter.footfall(Vector3(hit.x, 0.55, hit.y), Vector3.FORWARD), "Foot touches deck leaf")
+			check(not litter._airborne.is_empty(), "Leaf can slide on planks")
+			litter.advance(0.7)
+			break
 	check(count_leaves(litter) == total, "Lost or duplicated leaves after settling")
 	if not errors:
-		print("PASS %d leaves, local kick, lift and persistent settlement" % total)
+		print("PASS %d leaves, sole contact, lift and persistent settlement" % total)
 	quit(1 if errors else 0)
 
 
@@ -53,14 +61,20 @@ func exercise(litter, path: PackedVector2Array, label: String) -> void:
 			if litter._airborne.is_empty():
 				continue
 			contacts += 1
-			check(litter._airborne.size() <= 7, "Too many active leaves at one contact")
+			check(litter._airborne.size() <= 4, "Too many active leaves at one contact")
 			var flights: Array = litter._airborne.duplicate()
 			moved += flights.size()
 			litter.advance(0.18)
 			for f in flights:
 				var mid: Vector3 = f.pose()[4]
 				check(f.takeoff.size() == 12, "Only loose blades may move")
-				check(foot.distance_to(f.takeoff[4]) < 1.0, "Remote movement")
+				check(litter._under_sole(f.id, foot, dir), "Leaf outside planted shoe")
+				check(f.target.distance_to(f.origin) <= 0.25, "Excessive travel")
+				check(f.rise < 0.07, "Excessive lift")
+				var pose: PackedVector3Array = f.pose()
+				var span: float = pose[1].distance_to(pose[10])
+				var length: float = f.takeoff[1].distance_to(f.takeoff[10])
+				check(absf(span - length) < 0.035, "Blade changed size")
 				check((f.target - f.origin).dot(dir) > 0, "Travel against step")
 				check(mid.y > minf(f.takeoff[4].y, f.landing[4].y) + 0.03, "Missing lift")
 			litter.advance(0.7)
