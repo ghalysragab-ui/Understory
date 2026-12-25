@@ -1,5 +1,6 @@
 extends "res://fauna/figure.gd"
 
+const Habitat := preload("res://fauna/habitats.gd")
 const INK := Color("16172f")
 const SLATE := Color("343756")
 const IVORY := Color("fff5ce")
@@ -10,6 +11,16 @@ const RUSSET := Color("d74332")
 const GOLD := Color("ffb63f")
 const ASH := Color("827c80")
 
+var _stride: float
+var _width: float
+var _joint: Vector3
+var _socket: Vector3
+var _rate: float
+var _wader: bool
+var _roost: bool
+var _last_time := -1.
+var _last_flight := 0.
+var _spread := 0.
 var _horn := false
 var _ibis := false
 var _height: float
@@ -67,6 +78,7 @@ func build(id: String) -> void:
 	for s in [-1, 1]:
 		_wings(s, size)
 		_leg(s)
+	_configure(id, size, 19.5 if _horn else (24.2 if _ibis else 32.0))
 
 
 func _eye(s: float, at: Vector3, r: float, iris: Color) -> void:
@@ -236,7 +248,7 @@ func _feather(p: MeshInstance3D, a: Vector3, b: Vector3, edge: Vector3, base: Co
 		tri(p, mid + lift, point, b, tip)
 
 
-func _wings(s: float, size: Vector3) -> void:
+func _wings(s: float, size: Vector3, mantle := Color.TRANSPARENT) -> void:
 	var pivot := Vector3(s * size.x * 0.66, 0.038, -size.z * 0.51)
 	var folded := part(_chest, pivot)
 	_fold.append(folded)
@@ -275,7 +287,10 @@ func _wings(s: float, size: Vector3) -> void:
 	var hand := part(arm, Vector3(s * reach * 0.48, 0.012, -0.035))
 	_arms.append(arm)
 	_hands.append(hand)
-	ell(hand, Vector3(s * reach * 0.14, 0, 0.057), Vector3(reach * 0.22, 0.016, 0.082), pigment)
+	ell(
+		hand, Vector3(s * reach * 0.14, 0, 0.057), Vector3(reach * 0.22, 0.016, 0.082),
+		pigment if mantle.a == 0. else mantle
+	)
 	ell(arm, Vector3(s * reach * 0.225, 0, 0.024), Vector3(reach * 0.31, 0.031, 0.086), pigment)
 	for i in 9:
 		var f := i / 8.0
@@ -326,52 +341,197 @@ func _bone(node: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 	)
 
 
+# Each model reuses a species mesh, but not its stance, proportions or cadence.
+func _configure(id: String, radius: Vector3, rate: float) -> void:
+	var species := Habitat.IDS.find(id)
+	_stride = Habitat.STRIDE[species]
+	_wader = species in Habitat.WADERS
+	_roost = species in Habitat.CANOPY
+	_rate = rate * (1.0 + traits.x * 0.041)
+	_width = radius.x * (0.425 + traits.y * 0.026)
+	_joint = Vector3(_width, -radius.y * 0.46, -0.012)
+	_socket = _neck.position
+	_head.scale = Vector3(1.0 + 0.034 * traits.x, 1.0 + 0.045 * traits.z, 1.0 + 0.05 * traits.y)
+	_tail.scale = Vector3(1.0 + 0.074 * traits.z, 1., 1.0 + 0.057 * traits.x)
+	for hand in _hands:
+		hand.scale = Vector3(1. + 0.063 * traits.x, 1., 1. + 0.061 * traits.y)
+
+
 func animate(time: float, phase: float, motion: float, alert: float, flight: float) -> void:
-	var wave := sin(time * 2.7)
-	var step := motion * (1.0 - flight)
-	var feeding := (
-		smoothstep(-0.22, 0.81, sin(time * 1.36)) * (1.0 - alert) * (1.0 - motion) * (1.0 - flight)
+	var t := time + traits.y * 0.57
+	var hop := clampf(jump_phase, 0., 1.)
+	var lift := sin(PI * hop)
+	var tuck := smoothstep(0., 0.26, hop) * (1. - smoothstep(0.62, 1., hop))
+	var running := smoothstep(0.47, 0.94, motion)
+	var crouch := compression if jump_phase < 0. else 1. - smoothstep(0., 0.18, minf(hop, 1. - hop))
+	var walk := smoothstep(0., 0.26, motion) * (1. - flight) * (1. - tuck) * (1. - crouch)
+	var idle := (1. - motion) * (1. - alert) * (1. - flight) * (1. - lift) * (1. - crouch)
+	# Brake with a nose-up flare. Primaries finish folding after the feet meet
+	# the perch, even on a short flight where the last tick spans touchdown.
+	var dt := time - _last_time
+	if dt < 0. or dt > 0.38:
+		_spread = 0.
+		_last_flight = 0.
+		dt = 0.
+	var braking := flight < _last_flight
+	var flare := (1. - flight) if braking else 0.
+	# Extend both feet together when leaving or reaching a branch.
+	if braking or (_roost and flight > 0.):
+		walk = 0.
+	_last_time = time
+	_last_flight = flight
+	var assist := (0.62 if _height < 0.18 else 0.74) + 0.23 * running
+	var open := maxf(smoothstep(0., 0.91, flight), assist * smoothstep(0., 0.82, lift))
+	_spread = maxf(open, _spread - dt * 5.4)
+	var brake := maxf(flare * _spread, _spread - open)
+	# A quick climb, broader power stroke and a relaxed gliding interval.
+	var beat := time * _rate + traits.z
+	var strength := 1.
+	if _roost:
+		strength -= 0.94 * smoothstep(0.36, 0.93, sin(t * 1.93)) * smoothstep(0.75, 1., flight)
+	if jump_phase >= 0.:
+		beat = hop * TAU * 1.22 + 0.64
+	var stroke := sin(beat + 0.16 * cos(beat)) * strength
+	var air := maxf(flight, lift)
+	var body_step := -cos(phase * 2. - 2.9 + 1.1 * running)
+	var rise := walk * body_step * (0.005 + 0.006 * running) - 0.013 * air * stroke
+	var pitch := 0.034 * sin(phase * 2. - 0.21) * walk + 0.046 * air * cos(beat) * strength
+	_chest.position = Vector3(
+		0.008 * walk * sin(phase),
+		_height + 0.0024 * sin(t * 2.5) + rise - crouch * _height * 0.15,
+		0.
 	)
-	feeding *= appetite * (0.91 + 0.09 * sin(time * 11.7))
-	var bow := feeding * (0.19 if _horn else (0.28 if _ibis else 0.53))
-	var flap := time * (19.5 if _horn else 24.2)
-	var beats := 1.0 - smoothstep(0.42, 0.92, sin(time * 2.34)) if _horn else 1.0
-	var stroke := sin(flap) * beats
-	_chest.position.y = (_height + wave * 0.003 + step * 0.011 * absf(cos(phase)) - flight * 0.015 * stroke)
-	_chest.rotation.x = 0.045 * alert - bow - 0.12 * step + flight * 0.05
-	_neck.rotation.x = (
-		-feeding * (0.56 if _horn else (1.20 if _ibis else 1.32))
-		- step * (0.17 + 0.12 * sin(phase * 2.0))
-		- flight * (1.15 if _ibis else 0.66)
+	_chest.rotation = Vector3(
+		(
+			0.05 * alert
+			- 0.125 * motion * walk
+			+ 0.062 * air
+			+ 0.23 * brake
+			+ pitch
+			+ lift * (0.21 - 0.4 * hop)
+			- 0.14 * crouch
+		),
+		-0.048 * walk * cos(phase),
+		0.051 * walk * sin(phase) + 0.068 * flight * sin(t * 2.6)
 	)
-	_head.rotation.x = (
-		-_neck.rotation.x - _chest.rotation.x - 0.08 - 0.047 * wave - feeding * (0.61 if _ibis else 1.04)
+	# The head holds briefly and then thrusts forward twice per stride.
+	# Compensate for the bounce of the shoulder and the roll of the breast.
+	var thrust := sin(phase * 2.0) - 0.4 * sin(phase * 4.0)
+	_neck.position = (
+		_socket + Vector3(0., -0.75 * (rise - pitch * _socket.z), 0.014 * walk * thrust)
 	)
-	_head.rotation.y = (
-		(0.36 * sin(time * 1.7) + 0.16 * sin(time * 3.5)) * (1.0 - feeding) * (1.0 - flight)
+	_neck.rotation = Vector3(
+		-0.16 * walk - 0.042 * walk * thrust + 0.064 * traits.z, -_chest.rotation.y * 0.78, 0.
 	)
-	_tail.rotation.x = lerpf(
-		(0.28 if _horn else 0.14) + step * 0.07 * sin(phase * 2.0) - 0.12 * feeding, 0.07 * stroke, flight
+	_head.rotation = Vector3(
+		-0.079 + 0.038 * sin(t * 2.37),
+		(0.35 * tanh(3. * sin(t * 1.63)) + 0.12 * sin(t * 3.27)) * idle,
+		0.067 * sin(t * 1.73) * idle
 	)
-	_tail.rotation.y = 0.063 * wave
+	_tail.rotation = Vector3(
+		(
+			lerpf(0.15 + walk * 0.071 * sin(phase * 2. - 0.9), 0.09 * stroke, air)
+			+ 0.11 * brake
+			+ traits.y * 0.052
+		),
+		0.057 * sin(t * 2.58) - 0.08 * walk * cos(phase),
+		-_chest.rotation.z * 0.66
+	)
+	_tail.scale.x = (1. + 0.074 * traits.z) * (1. + 0.24 * brake + 0.11 * lift)
+	_posture(t, idle, alert, flight)
+	_head.rotation.x -= _chest.rotation.x + _neck.rotation.x
+	_head.rotation.z -= _chest.rotation.z
 	for i in 2:
-		var s := -1.0 if i == 0 else 1.0
-		_fold[i].visible = flight < 0.76
-		_fold[i].rotation.z = s * (0.025 * wave + flight * 0.85)
-		_arms[i].visible = flight > 0.015
-		_arms[i].rotation = Vector3(0, -s * (1.0 - flight) * 1.17, s * (0.16 + stroke * 0.86))
-		_arms[i].scale.x = 0.08 + flight * 0.92
-		_hands[i].rotation.z = s * 0.39 * sin(flap - 1.12) * beats
-		var toe := Vector3(
-			s * 0.036, 0.005 + 0.047 * step * maxf(0.0, s * cos(phase)), -s * step * sin(phase) * 0.093
+		_wing_pose(i, t, beat, stroke, strength, brake)
+		_plant(i, phase, walk, running, flight, brake, tuck)
+
+
+func _posture(t: float, idle: float, _alert: float, flight: float) -> void:
+	var feed := (
+		smoothstep(-0.22, 0.81, sin(t * 1.36)) * appetite * idle * (0.91 + 0.09 * sin(t * 11.7))
+	)
+	_chest.rotation.x -= feed * (0.19 if _horn else (0.28 if _ibis else 0.53))
+	_neck.rotation.x -= (
+		feed * (0.56 if _horn else (1.2 if _ibis else 1.32)) + flight * (1.15 if _ibis else 0.66)
+	)
+	_head.rotation.x -= feed * (0.61 if _ibis else 1.04)
+	_head.rotation.y *= 1. - feed
+	_tail.rotation.x += (0.13 if _horn else 0.) * (1. - flight) - 0.12 * feed
+
+
+func _wing_pose(
+	i: int, t: float, beat: float, stroke: float, strength: float, brake: float
+) -> void:
+	var s := 2. * i - 1.
+	var unfurl := smoothstep(0., 1., _spread)
+	var cover := 1. - smoothstep(0., 0.68, _spread)
+	_fold[i].visible = cover > 0.03
+	if _fold[i].visible:
+		_fold[i].scale = Vector3(1., 1., 1. + 0.053 * traits.x) * (0.22 + cover * 0.78)
+		_fold[i].rotation = Vector3(
+			0., s * unfurl * 0.59, s * (0.029 * sin(2.9 * t) + unfurl * 0.72)
 		)
-		if not _ibis and not _horn:
-			toe.z += maxf(0.0, -s * wave) * feeding * 0.052
-		var knee := _chest.position + Vector3(s * 0.035, -0.044, -0.015)
-		var hock := Vector3(s * 0.036, 0.061 if _horn else 0.079, 0.028) + toe * Vector3(0, 0.58, 0.55)
-		hock = hock.lerp(knee + Vector3(0, -0.024, 0.091 if _ibis else 0.055), flight)
-		toe = toe.lerp(hock + Vector3(0, -0.01, 0.077 if _ibis else -0.033), flight)
-		_bone(_thighs[i], knee, hock)
-		_bone(_shins[i], hock, toe)
-		_feet[i].position = toe
-		_feet[i].rotation.x = flight * (2.96 if _ibis else 0.5)
+	_arms[i].visible = _spread > 0.016
+	if not _arms[i].visible:
+		return
+	# Sweep back and flex through the wrist on recovery. On the downstroke
+	# the primaries lag behind the wrist, then extend into the airstream.
+	var recovery := smoothstep(-0.65, 0.84, cos(beat)) * strength
+	var fan := 1. - unfurl
+	var stroke_angle := lerpf(0.36, 0.18 + 0.89 * stroke, unfurl) + 0.41 * brake
+	if jump_phase >= 0.:
+		stroke_angle = maxf(stroke_angle, -0.35)
+	_arms[i].rotation = Vector3(
+		0.17 * recovery + 0.21 * brake,
+		-s * (1.26 * fan + 0.08 * recovery - 0.21 * brake),
+		s * stroke_angle
+	)
+	_arms[i].scale = Vector3(
+		(0.21 + 0.79 * unfurl) * (1. - 0.13 * recovery), 0.45 + 0.55 * unfurl, 0.28 + 0.72 * unfurl
+	)
+	_hands[i].rotation = Vector3(
+		-0.24 * recovery,
+		-s * (0.43 * recovery + 0.29 * fan - 0.13 * brake),
+		s * (0.36 * sin(beat - 1.18) * strength - 0.24 * recovery + 0.12 * brake)
+	)
+
+
+# Linear rearward travel in stance matches the distance advanced by the
+# controller. In swing, flex the hock, clear the toes and extend before plant.
+func _plant(
+	i: int, phase: float, walk: float, run: float, flight: float, brake: float, tuck: float
+) -> void:
+	var s := i * 2. - 1.
+	var cycle := fposmod(phase / TAU + i * 0.5, 1.)
+	var stance := lerpf(0.55, 0.32, run)
+	var swing := clampf((cycle - stance) / (1. - stance), 0., 1.)
+	var reach := cycle - stance * 0.5 - smoothstep(0., 1., swing)
+	var lift := sin(PI * swing) * walk
+	var toe := Vector3(s * _width, 0.006, reach * _stride * (1. + 0.6 * run) * walk)
+	toe.y += lift * (0.079 if _wader else 0.044 + run * 0.017)
+	var curl := -0.61 * lift * cos(swing * PI)
+	# A hidden knee within the feathered thigh follows the breast. At full
+	# reach, move it within the body so that both lower bones stay rigid.
+	var knee := _chest.transform * Vector3(s * _joint.x, _joint.y, _joint.z)
+	var length := (_height + _joint.y) * 0.65
+	var tucked := knee + Vector3(0., -length * 0.46, 0.022 + s * 0.008)
+	if _wader:
+		tucked = knee + Vector3(0., -length * 0.35, length * 1.88)
+	var airborne := smoothstep(0.12, 0.94, flight)
+	toe = toe.lerp(tucked, airborne)
+	toe.z -= 0.053 * brake * (1. - airborne)
+	toe = toe.lerp(knee + Vector3(0., -length * 0.60, (0.5 - jump_phase) * 0.17 + s * 0.017), tuck)
+	curl = lerpf(curl, -2.86 if _wader else -0.74, airborne)
+	curl = lerpf(curl, -0.91 + 1.21 * jump_phase, tuck)
+	var line := toe - knee
+	if line.length_squared() > 3.96 * length * length:
+		line = line.normalized() * 1.99 * length
+		knee = toe - line
+	var behind := Vector3(0., line.z, -line.y).normalized()
+	var hock := (
+		knee + line * 0.5 + behind * sqrt(maxf(0., length * length - line.length_squared() * 0.25))
+	)
+	_bone(_thighs[i], knee, hock)
+	_bone(_shins[i], hock, toe)
+	_feet[i].position = toe
+	_feet[i].rotation = Vector3(curl, -s * (0.12 + 0.06 * traits.x), 0.)

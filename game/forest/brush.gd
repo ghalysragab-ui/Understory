@@ -5,6 +5,7 @@ var n := PackedVector3Array()
 var uv := PackedVector2Array()
 var color := PackedColorArray()
 var idx := PackedInt32Array()
+var root_faces := PackedVector3Array()
 var coarse := PackedInt32Array()
 var rng := RandomNumberGenerator.new()
 const UP := Vector3.UP
@@ -91,6 +92,7 @@ func plank(origin: Vector3, a: float, h: float, length: float, w: float, c: Colo
 	strip_lod(v.size(), 6, [0, 2, 4, 5], 2)
 	var d := radial(a)
 	var side := d.cross(UP)
+	var first := idx.size()
 	var sway := rand(-0.48, 0.48)
 	for j in 6:
 		var t: float = [0., 0.22, 0.45, 0.74, 0.92, 1.0][j]
@@ -103,6 +105,9 @@ func plank(origin: Vector3, a: float, h: float, length: float, w: float, c: Colo
 			add(point + side * x * w * (1.0 - 0.63 * t) + UP * y, normal, k * w * 1.3, t * length * 1.6, c)
 			if j and k:
 				bridge(v.size() - 1, 6)
+	# Capture the same curved sides and tapered crest as the visible wood.
+	for i in range(first, idx.size()):
+		root_faces.append(v[idx[i]])
 
 
 func dome(center: Vector3, size: Vector3, c: Color, sides: int, rough := 0.21):

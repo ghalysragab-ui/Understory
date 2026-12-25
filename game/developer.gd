@@ -1,0 +1,211 @@
+extends Label
+## In-session tools only. The calendar and residents use the normal game code.
+const H := preload("res://fauna/habitats.gd")
+const Animal := preload("res://fauna/animal.gd")
+const LIMIT := 24
+var names := [
+	"African giant shrew",
+	"Jackson’s mouse",
+	"Giant pouched rat",
+	"Böhm’s bush squirrel",
+	"Black guineafowl",
+	"Hadada ibis",
+	"Brush-tailed porcupine",
+	"Casqued hornbill",
+	"Peters’ duiker",
+	"Red river hog",
+	"Striped grass mouse",
+	"Gosling’s water rat",
+	"Great blue turaco",
+	"Congo peafowl",
+	"Tiger heron",
+	"Yellow-backed duiker",
+	"Pel’s fishing owl",
+	"Forest buffalo",
+	"Bongo",
+	"Okapi"
+]
+var enabled := false
+var world
+var flying: bool:
+	get:
+		return world.player.flying
+var cycling: bool:
+	get:
+		return world.clock.cycling
+var hour: float:
+	get:
+		return world.clock.hour
+var month: int:
+	get:
+		return world.clock.month
+var temperature: float:
+	get:
+		return world.weather.temperature
+var automatic_temp: bool:
+	get:
+		return world.weather.automatic_temp
+var count: int:
+	get:
+		return world.wildlife.guests.size()
+var _random := RandomNumberGenerator.new()
+
+
+func setup(forest):
+	world = forest
+	_random.randomize()
+	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	position += Vector2(22, -50)
+	add_theme_font_size_override("font_size", 16)
+	add_theme_color_override("font_color", Color("ffe8a5"))
+	add_theme_constant_override("outline_size", 6)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hide()
+	set_process(false)
+
+
+func _process(_dt):
+	visible = enabled and not world.inventory.visible
+	if visible:
+		var hint := "F  Fly" if not flying else "F  Land    Space  Up    C  Down    Shift  Fast"
+		text = "Developer    ·    %.1f °C    ·    %s    ·    I  Tools" % [temperature, hint]
+
+
+func set_enabled(on: bool):
+	if on == enabled:
+		return
+	if not on:
+		set_flight(false)
+		clear_spawned()
+		auto_temperature()
+	enabled = on
+	set_process(enabled)
+	visible = on and not world.inventory.visible
+
+
+func set_flight(on: bool):
+	if enabled and flying != on:
+		world.player.set_flight(on)
+
+
+func set_month(m: int):
+	if enabled:
+		world.clock.set_month(m)
+		if not world.weather.automatic:
+			world.weather.toggle_auto()
+		world.weather.refresh_forecast()
+
+
+func set_hour(h: float):
+	if enabled:
+		world.clock.set_hour(h)
+		world.weather.refresh_forecast()
+
+
+func set_cycling(on: bool):
+	if enabled and cycling != on:
+		world.clock.toggle_cycle()
+
+
+func set_temperature(c: float):
+	if enabled:
+		world.weather.set_temperature(c)
+
+
+func auto_temperature():
+	if enabled:
+		world.weather.auto_temperature()
+
+
+func clear_spawned():
+	if not enabled:
+		return
+	var animals = world.wildlife
+	for guest in animals.guests:
+		animals.active.erase(guest)
+		guest.queue_free()
+	animals.guests.clear()
+
+
+func _room(at: Vector3, k: int) -> bool:
+	for other in world.wildlife.active:
+		var gap: float = H.WIDTH[k] + H.WIDTH[other.kind] + 0.17
+		if at.distance_squared_to(other.position) < gap * gap:
+			return false
+	return true
+
+
+# Soft foliage has no collider. Sample across the body and along the line
+# of sight using the same plant cover that residents seek when startled.
+func _screening(eye: Vector3, animal: Animal) -> float:
+	var at := animal.position
+	var chest: Vector3 = at + Vector3.UP * H.HEIGHT[animal.kind] * animal.size * 0.53
+	var span: Vector3 = eye.direction_to(chest).cross(Vector3.UP) * H.WIDTH[animal.kind]
+	var steps := clampi(ceili(eye.distance_to(chest) / 0.38), 2, 32)
+	var cover := 0.
+	for i in range(1, steps + 1):
+		var fraction := float(i) / steps
+		var mid := eye.lerp(chest, fraction)
+		var ground: Vector3 = world.floor_point(mid.x, mid.z)
+		if mid.y > ground.y + 4.:
+			continue
+		for side in [-1., 0., 1.]:
+			cover += world.flora.cover_at(ground + span * side * fraction, mid.y)
+	return cover
+
+
+func spawn(kind: int) -> String:
+	if not enabled or kind < 0 or kind >= names.size():
+		return "Select a species"
+	if count >= LIMIT:
+		return "Clear spawned animals first"
+	var player = world.player
+	var eye: Vector3 = player.camera.global_position
+	var front: Vector3 = -player.basis.z
+	var distance := clampf(1.5 + H.HEIGHT[kind] * 3.5, 1.6, 7.)
+	if flying:
+		distance = clampf(distance + player.position.y * 0.38, 3., 13.)
+	# Aim along the current bearing. If a root or trunk obscures that spot,
+	# search outward in a fan and face the actual placement on success.
+	var animals = world.wildlife
+	var best: Animal
+	var cost := INF
+	for i in 16:
+		var angle := (1. if i % 2 else -1.) * ceili(i * 0.5) * 0.31
+		var aim: Vector3 = player.position + front.rotated(Vector3.UP, angle) * (distance + i * 0.29)
+		var anchor: Vector3 = world.floor_point(aim.x, aim.z)
+		var animal := Animal.new()
+		animals.add_child(animal)
+		animal.staged = true
+		if not animal.setup(world, kind, anchor, _random.randi(), 0):
+			animal.free()
+			continue
+		var point: Vector3 = animal.position + Vector3.UP * H.HEIGHT[kind] * 0.78
+		if not _room(animal.position, kind) or animal._occluded(eye, point):
+			animal.free()
+			continue
+		var obscured := _screening(eye, animal)
+		var price := obscured + 0.045 * i
+		if price >= cost:
+			animal.free()
+			continue
+		if best:
+			best.free()
+		best = animal
+		cost = price
+		if obscured == 0.:
+			break
+	if not best:
+		return "Move to an open view and retry"
+	animals.guests.append(best)
+	animals.active.append(best)
+	animals.voices.track(best)
+	var diff: Vector3 = best.position + Vector3.UP * H.HEIGHT[kind] * best.size * 0.68 - eye
+	player.rotation.y = atan2(-diff.x, -diff.z)
+	player.camera.rotation.x = clampf(asin(diff.normalized().y), -1.5, 1.5)
+	if not best.branches:
+		# Present a three-quarter view for the brief initial look.
+		best.rotation.y = (
+			player.rotation.y + _random.randf_range(1.85, 2.36) * (-1. if _random.randi() % 2 else 1.)
+		)
+	return "Spawned %s" % names[kind]

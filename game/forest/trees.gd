@@ -93,7 +93,6 @@ func tree(kind: int):
 				rise *= 0.56
 				length *= 0.74
 			plank(Vector3.ZERO, angle, rise, length, r * 0.61, bark)
-			supports.append(Vector3(angle, length, rise))
 	elif pioneer:
 		for j in 9:
 			var dir := radial(j * TAU / 9)

@@ -20,7 +20,6 @@ var _coat: Color
 var _sections: Array[Vector4] = []
 var _jaw: MeshInstance3D
 var _crest: MeshInstance3D
-var _hooves: Array[MeshInstance3D] = []
 
 
 func build(id: String) -> void:
@@ -29,12 +28,16 @@ func build(id: String) -> void:
 	match id:
 		YELLOW:
 			_yellow_back()
+			_proportions(1., 1.)
 		BONGO:
 			_bongo()
+			_proportions(0.96, 0.81)
 		BUFFALO:
 			_forest_buffalo()
+			_proportions(0.61, 0.28)
 		OKAPI:
 			_okapi()
+			_proportions(0.84, 0.70, 0.05)
 
 
 # Each section specifies distance along the spine, belly, back and half-width.
@@ -619,35 +622,36 @@ func _switch(at: Vector3, length: float, r: float, c: Color):
 		[r, r * 0.71, r * 0.51, r * 0.49],
 		c
 	)
-	tube(_tail, [axis * 0.71, axis * 0.89, axis], [r * 0.52, r * 1.11, 0.004], INK)
+	_tuft = part(_tail, axis * 0.71)
+	tube(_tuft, [Vector3.ZERO, axis * 0.18, axis * 0.29], [r * 0.52, r * 1.11, 0.004], INK)
 	for j in 7:
 		var tip := axis + Vector3(sin(2.4 * j), -0.67, cos(2.4 * j)) * r
 		tri(
-			_tail,
-			axis * 0.73 + Vector3.RIGHT * r * 0.44,
-			axis * 0.83 - Vector3.RIGHT * r * 0.61,
-			tip,
+			_tuft,
+			axis * 0.02 + Vector3.RIGHT * r * 0.44,
+			axis * 0.12 - Vector3.RIGHT * r * 0.61,
+			tip - axis * 0.71,
 			PALE if _kind == YELLOW else INK
 		)
 
 
 func _limbs(hip: float, x: float, front: float, rear: float, hoof: float, r: float):
 	_foot = hoof
-	_leg = (hip - hoof) * 0.526
+	_leg = (hip - hoof) * 0.544
 	for j in 4:
 		var fore := j < 2
 		var side := 1. if j % 2 else -1.
-		var upper := part(_body, Vector3(x * side, hip, front if fore else rear))
-		var lower := part(upper, Vector3.DOWN * _leg)
-		var foot := part(lower, Vector3.DOWN * _leg)
-		_upper.append(upper)
-		_lower.append(lower)
-		_hooves.append(foot)
+		_chain(Vector3(x * side, hip, front if fore else rear))
+		var upper := _upper[j]
+		var lower := _lower[j]
+		var cannon := _cannons[j]
+		var foot := _hooves[j]
 		var radius := r * (0.84 if fore else 1.13)
 		var black := _coat.lerp(INK, 0.68)
 		var start := Vector3.UP * radius * 0.77
 		var knee := Vector3.DOWN * _leg
-		var hock := knee * 0.35 + Vector3.BACK * radius * (0.19 if fore else 0.57)
+		var hock := knee * SHIN
+		var ankle := knee * (1. - SHIN)
 		if _kind == OKAPI:
 			# Uneven white garters around the upper legs. Each stripe
 			# rotates with its bone and meets the continuous pale sock.
@@ -668,14 +672,15 @@ func _limbs(hip: float, x: float, front: float, rear: float, hoof: float, r: flo
 				)
 				var light := i % 2 == 0 and i > 1
 				tube(upper, [a, b], [r0, r1], BONE if light else CAROB if i < 2 else INK, 9)
+			tube(lower, [Vector3.UP * 0.04, hock], [radius * 0.54, radius * 0.46], BONE, 9)
 			tube(
-				lower,
-				[Vector3.UP * 0.04, hock, knee * 0.83, knee],
-				[radius * 0.54, radius * 0.46, radius * 0.32, radius * 0.42],
+				cannon,
+				[Vector3.UP * 0.014, ankle * 0.72, ankle],
+				[radius * 0.48, radius * 0.32, radius * 0.42],
 				BONE,
 				9
 			)
-			tube(lower, [hock.lerp(knee, 0.81), knee], [radius * 0.42, radius * 0.44], INK, 8)
+			tube(cannon, [ankle * 0.74, ankle], [radius * 0.42, radius * 0.44], INK, 8)
 		else:
 			tube(
 				upper,
@@ -685,16 +690,17 @@ func _limbs(hip: float, x: float, front: float, rear: float, hoof: float, r: flo
 				10
 			)
 			var shin := radius * (1.21 if _kind == BUFFALO else 1.)
+			tube(lower, [Vector3.UP * 0.018, hock], [shin * 0.46, shin * 0.37], black, 8)
 			tube(
-				lower,
-				[Vector3.UP * 0.018, hock, knee * 0.83, knee],
-				[shin * 0.46, shin * 0.37, shin * 0.257, shin * 0.32],
+				cannon,
+				[Vector3.UP * radius * 0.13, ankle * 0.72, ankle],
+				[shin * 0.39, shin * 0.257, shin * 0.32],
 				black,
 				8
 			)
 			if _kind == BONGO:
 				tube(upper, [knee * 0.64, knee * 0.80], [radius * 0.706, radius * 0.605], BONE, 9)
-				tube(lower, [hock.lerp(knee, 0.67), knee], [radius * 0.332, radius * 0.38], BONE, 9)
+				tube(cannon, [ankle * 0.49, ankle], [radius * 0.332, radius * 0.38], BONE, 9)
 		# Separate cloven toes, with a flatter bearing surface than a sphere.
 		for lobe: float in [-1., 1.]:
 			var toe := Vector3(lobe * hoof * 0.39, -hoof * 0.37, -hoof * 0.48)
@@ -711,38 +717,9 @@ func _limbs(hip: float, x: float, front: float, rear: float, hoof: float, r: flo
 			)
 
 
-func _walk(phase: float, motion: float):
-	var sprint := smoothstep(0.43, 0.97, motion)
-	var bound := sprint if _kind == YELLOW else 0.
-	var inertia := 0.39 if _kind == BUFFALO else 0.72 if _kind == OKAPI else 1.
-	var moving := smoothstep(0., 0.24, motion)
-	_body.position.y = (
-		_leg * motion * (0.05 * inertia * sin(phase * 2.) + 0.096 * bound * cos(phase))
-	)
-	for j in 4:
-		var fore := j < 2
-		var turn := PI if j % 2 else 0.
-		if not fore:
-			# Okapi can walk with both limbs on one side swinging together.
-			turn += lerpf(0.21 if _kind == OKAPI else 1.49, PI, sprint)
-		turn = lerpf(turn, (0. if fore else PI) + (0.37 if j % 2 else 0.), bound)
-		var cycle := phase + turn
-		var pitch := -1. if fore else 1.
-		var rest := pitch * (0.15 if j % 2 else -0.15)
-		var step := lerpf(0.355, 0.83, sprint) * moving
-		var advance := _leg * (step * sin(cycle) + rest * (1. - moving))
-		var rise := _leg * step * maxf(0., cos(cycle)) * lerpf(0.48, 0.74, inertia)
-		var drop := _upper[j].position.y + _body.position.y - _foot - rise
-		var knee := acos(clampf(Vector2(advance, drop).length() / (2. * _leg), 0., 1.))
-		var root := atan2(advance, drop) + pitch * knee
-		_upper[j].rotation.x = root
-		_lower[j].rotation.x = -2. * pitch * knee
-		_hooves[j].rotation.x = -root + 2. * pitch * knee - 0.52 * rise / _leg
-
-
 func animate(time: float, phase: float, motion: float, alert: float, _flight: float) -> void:
-	_walk(phase, motion)
-	var calm := (1. - alert) * (1. - smoothstep(0., 0.47, motion))
+	_stride(time, phase, motion)
+	var calm := (1. - _tuck) * (1. - _load) * (1. - alert) * (1. - smoothstep(0., 0.47, motion))
 	var beat := motion * sin(phase)
 	var feed := appetite * calm * smoothstep(-0.13, 0.69, sin(time * 1.14))
 	var chew := sin(time * 7.6) * feed
@@ -775,7 +752,7 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 			_face.rotation.x = 0.51 * feed + 0.40 * motion + 0.049 * chew
 			_face.rotation.z = -0.15 * motion + 0.082 * toss
 		BUFFALO:
-			_neck.rotation.x = -0.65 * feed + 0.16 * alert + 0.061 * beat
+			_neck.rotation.x = -0.626 * feed + 0.16 * alert + 0.061 * beat
 			_face.rotation.x = 0.15 * feed + 0.064 * chew - 0.12 * motion
 			_face.rotation.z = 0.063 * toss
 		OKAPI:
@@ -784,3 +761,4 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 			_neck.rotation.y += 0.47 * feed * sin(time * 1.24)
 			_face.rotation.x = 0.51 * feed + 0.085 * chew - 0.061 * alert
 			_face.rotation.y += 0.22 * feed * cos(time * 2.5)
+	_follow(time, phase, motion)

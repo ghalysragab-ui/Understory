@@ -68,6 +68,8 @@ func build(id: String) -> void:
 	for s in [-1.0, 1.0]:
 		_coverts(s)
 		_talons(s)
+	var rate := 14.0 if id == OWL else (18.0 if id == HERON else 22.8)
+	_configure(id, _ribs, rate)
 
 
 func _body(
@@ -87,6 +89,7 @@ func _body(
 
 func _peafowl():
 	_head = part(_neck, Vector3(0, 0.151, -0.067))
+	_crest = part(_head, Vector3(0, 0.036, 0.01))
 	tube(
 		_neck,
 		[
@@ -121,9 +124,9 @@ func _peafowl():
 		for j in 5:
 			var tip := Vector3(s * (0.008 + j * 0.002), 0.112 - j * 0.004, -0.001 + j * 0.012)
 			_feather(
-				_head,
-				Vector3(s * 0.004, 0.036, 0.01),
-				tip,
+				_crest,
+				Vector3(s * 0.004, 0., 0.),
+				tip - _crest.position,
 				Vector3(0.004, 0, 0.009),
 				BUFF if j < 3 else INK,
 				IVORY if j < 3 else SLATE
@@ -377,7 +380,7 @@ func _plumes():
 
 
 func _coverts(s: float):
-	_wings(s, _ribs)
+	_wings(s, _ribs, _mantle)
 	var fold := _fold.back() as MeshInstance3D
 	var arm := _arms.back() as MeshInstance3D
 	var reach := _half - absf(arm.position.x)
@@ -454,83 +457,39 @@ func _talons(s: float):
 		)
 
 
-func animate(time: float, phase: float, motion: float, alert: float, flight: float) -> void:
-	var idle := (1.0 - alert) * (1.0 - motion) * (1.0 - flight)
-	var step := motion * (1.0 - flight)
-	var watch := smoothstep(0.08, 0.94, sin(1.23 * time)) * idle
-	var lift := smoothstep(0.28, 0.92, cos(0.96 * time))
-	var beats := 1.0 - smoothstep(0.36, 0.89, sin(time * 1.97)) if _species == TURACO else 1.0
-	var flap := time * (14.0 if _species == OWL else (18.0 if _species == HERON else 22.8))
-	var stroke := sin(flap) * beats
-	_chest.position.y = (
-		_height
-		+ 0.003 * sin(time * 2.4)
-		+ 0.012 * step * absf(cos(phase))
-		- flight * 0.016 * stroke
-	)
-	_chest.rotation.x = 0.056 * alert - 0.12 * step + 0.045 * flight
-	_head.rotation.y = sin(time * 1.67) * 0.47 * (1.0 - flight) * (1.0 - watch)
-	_tail.rotation.x = (
-		0.14 * (1.0 - flight) + 0.091 * step * cos(phase * 2) + flight * 0.08 * stroke
-	)
-	_tail.rotation.y = 0.058 * sin(time * 2.58)
-	var pitch := -0.07 + sin(time * 2.38) * 0.038
+func _posture(t: float, idle: float, alert: float, flight: float) -> void:
+	var watch := smoothstep(0.08, 0.94, sin(1.23 * t)) * idle
+	var lift := smoothstep(0.28, 0.92, cos(0.96 * t))
+	_head.rotation.y *= 1. - watch
+	if _crest:
+		_crest.scale = Vector3(1. + traits.y * 0.12, 1. + traits.x * 0.09, 1. + traits.z * 0.08)
+		_crest.rotation.z = traits.z * 0.093 + sin(t * 5.1) * 0.044
 	match _species:
 		PEAFOWL:
 			var display := lift * idle
-			var peck := appetite * watch * (1.0 - lift) * (0.93 + 0.07 * sin(10 * time))
+			var peck := appetite * watch * (1. - lift) * (0.93 + 0.07 * sin(10 * t))
 			_tail.position.y = 0.028 + 0.027 * display
-			_tail.rotation.x = -0.11 - 1.22 * display - 0.13 * peck
-			_tail.scale.x = 0.43 + 0.57 * display
+			_tail.rotation.x -= 0.26 + 1.22 * display + 0.13 * peck
+			_tail.scale.x *= 0.43 + 0.57 * display
 			_chest.rotation.x += 0.085 * display - 0.6 * peck
-			_neck.rotation.x = -1.24 * peck - step * (0.24 + 0.17 * sin(phase * 2.0))
-			pitch -= peck * 1.04
+			_neck.rotation.x -= 1.24 * peck
+			_head.rotation.x -= peck * 1.04
+			_crest.rotation.x = 0.09 * sin(4.4 * t) + 0.18 * peck - 0.17 * alert
 		TURACO:
-			_neck.rotation.x = -0.18 * step - 0.55 * flight - watch * 0.5 * appetite
-			_crest.rotation.x = -0.47 + 0.49 * alert + 0.21 * sin(4.0 * time)
-			_tail.rotation.x += 0.29 * (1.0 - flight) + 0.08 * sin(3.8 * time)
-			pitch -= 0.52 * watch * appetite
+			_neck.rotation.x -= 0.55 * flight + watch * 0.5 * appetite
+			_crest.rotation.x = -0.47 + 0.49 * alert + 0.21 * sin(4. * t) + 0.34 * flight
+			_tail.rotation.x += 0.29 * (1. - flight) + 0.08 * sin(3.8 * t)
+			_head.rotation.x -= 0.52 * watch * appetite
 		OWL:
-			_neck.rotation.x = -watch * 0.17 - 1.23 * flight
-			_head.rotation.y = 1.52 * tanh(2.37 * sin(time * 0.86)) * (1.0 - flight) * (1.0 - alert)
-			_head.rotation.z = 0.25 * watch
-			pitch -= watch * 0.37
-			_tail.rotation.x += 0.59 * (1.0 - flight)
+			_neck.rotation.x -= watch * 0.17 + 1.23 * flight
+			_head.rotation.y = 1.52 * tanh(2.37 * sin(t * 0.86)) * idle
+			_head.rotation.z += 0.25 * watch
+			_head.rotation.x -= watch * 0.37
+			_tail.rotation.x += 0.59 * (1. - flight)
 		HERON:
-			var strike := appetite * smoothstep(0.9, 1.0, sin(1.23 * time)) * idle
+			var strike := appetite * smoothstep(0.9, 1., sin(1.23 * t)) * idle
 			_chest.rotation.x -= 0.22 * strike
-			_neck.rotation.x = 0.15 - 1.62 * strike - 0.61 * flight
-			_elbow.rotation.x = (
-				-0.42 - 0.32 * strike + 0.39 * alert * (1.0 - flight) - 0.46 * flight
-			)
-			_crest.rotation.x = 0.46 * alert - 0.19
-			pitch -= 0.29 * watch + 0.72 * strike
-			pitch -= _elbow.rotation.x
-	_head.rotation.x = pitch - _chest.rotation.x - _neck.rotation.x
-	for i in 2:
-		var s: float = 2 * i - 1
-		var spread := smoothstep(0.0, 1.0, flight)
-		_fold[i].visible = spread < 0.74
-		_fold[i].rotation.z = s * (0.02 * sin(time * 3.0) + spread * 0.9)
-		_arms[i].visible = spread > 0.012
-		_arms[i].rotation = Vector3(0, -s * (1.0 - spread) * 1.25, s * (0.13 + stroke * 0.92))
-		_arms[i].scale.x = 0.08 + spread * 0.92
-		_hands[i].rotation.z = s * 0.42 * sin(flap - 0.94) * beats
-		var wade := _species == HERON
-		var foot_up := maxf(0.0, s * cos(phase)) * step
-		var toe := Vector3(
-			s * _ribs.x * 0.41,
-			0.006 + foot_up * (0.082 if wade else 0.05),
-			-s * step * sin(phase) * 0.102
-		)
-		var knee := _chest.position + Vector3(toe.x, -_ribs.y * 0.57, -0.01)
-		var hock := (
-			Vector3(toe.x, 0.093 if _species == PEAFOWL else 0.07, 0.03)
-			+ toe * Vector3(0, 0.64, 0.54)
-		)
-		hock = hock.lerp(knee + Vector3(0, 0, 0.103 if wade else 0.06), flight)
-		toe = toe.lerp(hock + Vector3(0, -0.027, 0.08 if wade else -0.038), flight)
-		_bone(_thighs[i], knee, hock)
-		_bone(_shins[i], hock, toe)
-		_feet[i].position = toe
-		_feet[i].rotation.x = flight * (2.62 if wade else 0.49) - foot_up * 0.45
+			_neck.rotation.x += 0.15 - 1.62 * strike - 0.61 * flight
+			_elbow.rotation.x = -0.42 - 0.32 * strike + 0.39 * alert * (1. - flight) - 0.46 * flight
+			_crest.rotation.x = 0.46 * alert - 0.19 + 0.13 * strike
+			_head.rotation.x -= 0.29 * watch + 0.72 * strike + _elbow.rotation.x

@@ -2,6 +2,8 @@
 
 Open project.godot with Godot 4.7.2 stable and press F5. Click for mouse look and sound. Use WASD, Shift for brisk walking, C to crouch, Space to jump and R to return. Esc releases the pointer. I opens or closes the inventory. Move the trail map by dragging or with the arrow keys and Enter. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep and M for mute.
 
+With inventory open, click Enable developer mode or use F2. Adjust the month, hour and temperature or choose a species and spawn it. Close with I. Use F to fly or land, WASD to move, Shift for speed, Space to rise and C to descend. Disabling developer mode lands you and clears the animals you spawned.
+
 All runtime geometry, materials and shaders are original to this project, including the black articulated walker, map, wind strokes and water reflections. The trees, ferns, broad leaves, roots, seeds, fallen leaves, stone shapes, lantern and boards are built in GDScript. The supplied River, Habitats and Plants illustrations guided the design. They are not included in the runtime.
 
 The expanded walk adds original models inspired by raffia palm (*Raphia laurentii*), papyrus (*Cyperus papyrus*) and African spiral ginger (*Costus afer*). Their distribution and growth forms are an artistic interpretation of Congo Basin habitats. The cascade, mist, backwater, ridge, footstep motion and individual leaf animation also use locally authored geometry and code.

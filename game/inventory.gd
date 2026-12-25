@@ -9,6 +9,7 @@ const TILE := 94.0
 const PITCH := 104.0
 const GRID := Vector2(36, 98)
 const CLOSE := Rect2(696, 22, 42, 42)
+const DEVELOPER := Rect2(267, 21, 248, 42)
 const ACTION := Rect2(494, 358, 232, 42)
 const INK := Color("07192a")
 const BRASS := Color("d3b785")
@@ -29,16 +30,22 @@ var _pointer := Vector2(-1, -1)
 var _pressed := -1
 var _start := Vector2.ZERO
 var _drag := false
+var tools := preload("res://developer_panel.gd").new()
+var dev
+var _last_display := Vector2i(-1, -1)
 
 
 func setup(player, minimap) -> void:
 	_player = player
 	_map = minimap
+	dev = _player.get_parent().developer
+	tools.setup(self, dev)
 	slots.resize(COLUMNS * ROWS)
 	slots[0] = MAP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	set_process_input(false)
+	set_process(false)
 	resized.connect(_fit)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
@@ -65,6 +72,7 @@ func open() -> void:
 	_pointer = Vector2(-1, -1)
 	show()
 	set_process_input(true)
+	set_process(tools.shown)
 	_fit()
 
 
@@ -72,10 +80,18 @@ func close(resume: bool) -> void:
 	_cancel()
 	hide()
 	set_process_input(false)
+	set_process(false)
 	_player.clear_keys()
 	_player.set_process_input(true)
 	if resume and _recapture:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _process(_delta: float) -> void:
+	var shown := Vector2i(floori(dev.hour * 60.), roundi(dev.temperature * 10.))
+	if shown != _last_display:
+		_last_display = shown
+		queue_redraw()
 
 
 func _notification(what: int) -> void:
@@ -85,6 +101,7 @@ func _notification(what: int) -> void:
 
 
 func _cancel() -> void:
+	tools.cancel()
 	_pressed = -1
 	held = -1
 	_drag = false
@@ -123,6 +140,12 @@ func _input(event: InputEvent) -> void:
 		if event.echo and key not in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
 			return
 		_pointer = Vector2(-1, -1)
+		if key == KEY_F2:
+			tools.show_tools(not tools.shown)
+			return
+		if tools.shown and key not in [KEY_I, KEY_ESCAPE]:
+			tools.key(key, event.shift_pressed)
+			return
 		match key:
 			KEY_I, KEY_ESCAPE:
 				close(key == KEY_I)
@@ -145,6 +168,17 @@ func _input(event: InputEvent) -> void:
 					_activate(selected)
 	elif event is InputEventMouse:
 		_pointer = (event.position - _origin) / _zoom
+		if tools.shown:
+			if (
+				event is InputEventMouseButton
+				and event.button_index == MOUSE_BUTTON_LEFT
+				and event.pressed
+				and CLOSE.has_point(_pointer)
+			):
+				close(true)
+			else:
+				tools.mouse(event)
+			return
 		var index := _hit(_pointer)
 		if event is InputEventMouseMotion:
 			if _pressed >= 0 and _pointer.distance_to(_start) > 5.0:
@@ -169,7 +203,9 @@ func _input(event: InputEvent) -> void:
 						_activate(_pressed)
 						_pressed = -1
 	if visible:
-		var button := CLOSE.has_point(_pointer) or ACTION.has_point(_pointer)
+		var button := (
+			CLOSE.has_point(_pointer) or ACTION.has_point(_pointer) or DEVELOPER.has_point(_pointer)
+		)
 		var hover := _hit(_pointer)
 		var item := hover >= 0 and (held >= 0 or not slots[hover].is_empty())
 		mouse_default_cursor_shape = (
@@ -183,6 +219,8 @@ func _input(event: InputEvent) -> void:
 func _press(index: int) -> void:
 	if CLOSE.has_point(_pointer):
 		close(true)
+	elif DEVELOPER.has_point(_pointer):
+		tools.show_tools(true)
 	elif ACTION.has_point(_pointer):
 		_map.visible = not _map.visible
 	elif index >= 0:
@@ -341,14 +379,28 @@ func _draw() -> void:
 	_panel(frame, Color("0b2636"), BRASS, 17, 1.4)
 	_panel(Rect2(2, 2, 764, 77), Color("103641"), Color.TRANSPARENT, 16)
 	draw_line(Vector2(26, 79), Vector2(742, 79), Color("47706a"), 1, true)
-	_pack()
-	_text(Vector2(84, 54), "Inventory", 32, PAPER)
-	var count := slots.size() - slots.count(&"")
-	_text(Vector2(552, 48), "%d of %d slots" % [count, slots.size()], 17, MUTED)
 	var close_color := GOLD if CLOSE.has_point(_pointer) else MUTED
 	var center := CLOSE.get_center()
 	draw_line(center - Vector2(8, 8), center + Vector2(8, 8), close_color, 2.5, true)
 	draw_line(center - Vector2(-8, 8), center + Vector2(-8, 8), close_color, 2.5, true)
+	if tools.shown:
+		tools.draw()
+		return
+	_pack()
+	_text(Vector2(84, 54), "Inventory", 32, PAPER)
+	var count := slots.size() - slots.count(&"")
+	_text(Vector2(552, 48), "%d of %d slots" % [count, slots.size()], 17, MUTED)
+	var hover := DEVELOPER.has_point(_pointer)
+	_panel(
+		DEVELOPER, Color("22594f") if hover else Color("184640"), AQUA if hover else Color("599981")
+	)
+	_text(
+		DEVELOPER.position + Vector2(13, 27),
+		"Developer mode · On" if dev.enabled else "Enable developer mode",
+		16,
+		AQUA if dev.enabled else PAPER
+	)
+	_key(DEVELOPER.position + Vector2(202, 8), 36, "F2")
 	draw_line(Vector2(465, 100), Vector2(465, 398), Color("2b515a"), 1, true)
 	for i in slots.size():
 		_draw_slot(i)

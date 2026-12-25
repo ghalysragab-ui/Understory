@@ -40,7 +40,6 @@ func split():
 		[-2.1, 3.61, 2.35, 0.46]
 	]:
 		plank(Vector3.ZERO, values[0], values[1], values[2], values[3], ROOT)
-		supports.append(Vector3(values[0], values[2], values[1]))
 
 
 func windthrow():

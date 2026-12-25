@@ -10,6 +10,7 @@ var sun_level := 0.0
 var last_surface := ""
 var stats := Label.new()
 var minimap := preload("res://minimap.gd").new()
+var developer := preload("res://developer.gd").new()
 var inventory := preload("res://inventory.gd").new()
 
 
@@ -43,6 +44,8 @@ func _ready():
 	stats.position = Vector2(20, 16)
 	stats.add_theme_constant_override("outline_size", 5)
 	stats.hide()
+	add_child(developer)
+	developer.setup(self)
 	add_child(inventory)
 	inventory.setup(player, minimap)
 	_process(0)
@@ -87,6 +90,8 @@ func _command(key: int):
 			weather.toggle_lightning()
 		KEY_G:
 			weather.toggle_wind()
+		KEY_F:
+			developer.set_flight(not player.flying)
 		KEY_I:
 			inventory.open()
 		KEY_N:
@@ -105,7 +110,11 @@ func _process(delta):
 	sun_level = palette.level
 	flow(delta)
 	litter.advance(delta)
-	if flora.interact(delta, player.body.joints) and player.get_real_velocity().length_squared() > 0.01:
+	if (
+		flora.interact(delta, PackedVector3Array() if player.flying else player.body.joints)
+		and not player.flying
+		and player.get_real_velocity().length_squared() > 0.01
+	):
 		weather.brush_contact(player.body.joints[6])
 	if stats.visible:
 		stats.text = (

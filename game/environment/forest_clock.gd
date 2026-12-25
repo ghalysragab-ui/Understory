@@ -28,6 +28,27 @@ var _start := 0.0
 var _distance := 0.0
 
 
+func set_hour(h: float) -> void:
+    # Both slider endpoints denote midnight on the selected date.
+    cycling = false
+    _elapsed = TRANSITION_SECONDS
+    hour = fmod(clampf(h, 0.0, 24.0), 24.0)
+
+
+func set_month(m: int) -> void:
+    # Move between month starts using the actual lengths for this year.
+    var target := clampi(m, 1, 12)
+    day -= day_of_month - 1
+    while month > target:
+        month -= 1
+        day -= days_in_month()
+    while month < target:
+        day += days_in_month()
+        month += 1
+    day_of_month = mini(day_of_month, days_in_month())
+    day += day_of_month - 1
+
+
 func select_preset(key: int) -> bool:
     if not PRESETS.has(key):
         return false

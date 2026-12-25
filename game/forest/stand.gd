@@ -54,6 +54,15 @@ func assemble():
 
 
 func root_collisions(asset, point: Vector3, yaw: float, scale_x: float, sy: float):
+	if not asset.root_faces.is_empty():
+		# Bake the exact dimensions, including the asymmetrical split root.
+		# A scaled collision node can otherwise distort contact normals.
+		var faces := ConcavePolygonShape3D.new()
+		faces.backface_collision = true
+		var scale_axes := Transform3D(Basis.from_scale(Vector3(scale_x, sy, scale_x)), Vector3.ZERO)
+		faces.set_faces(scale_axes * asset.root_faces)
+		shape_at(faces, point, Basis(Vector3.UP, yaw))
+	# Musanga has separate arched stilt roots, not plank buttresses.
 	for support in asset.supports:
 		var a: float = support.x - yaw
 		var length: float = support.y * scale_x
@@ -208,7 +217,7 @@ func rock(x: float, z: float, r: float, wet := false):
 	if not wet and path_distance(x, z) < r + 1.05:
 		return
 	instance(6, pos, angle, Vector3(r, h, r * 0.89))
-	if r >= 0.31:
+	if r >= 0.16:
 		var shape := ConvexPolygonShape3D.new()
 		var pts := PackedVector3Array()
 		for vertex in rock_vertices:

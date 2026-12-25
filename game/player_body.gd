@@ -112,6 +112,15 @@ func advance(delta: float, travel: Vector3, grounded: bool, crouch: float, brisk
 		var lift := sin(PI * t)
 		joints[_moving] = _start.lerp(goal, smoothstep(0.0, 1.0, t))
 		joints[_moving].y += lift * (0.16 if brisk else 0.101) * (1.0 - 0.38 * crouch)
+		# A high toe clears a root partway through the stride even if the
+		# intended heel strike lies on the lower ground on its far side.
+		var mid := joints[_moving]
+		mid.y = global_position.y
+		var ledge := _ground(mid + dir * 0.078)
+		if ledge.y > minf(goal.y, _start.y) + 0.045:
+			joints[_moving].y = maxf(joints[_moving].y, ledge.y + 0.06 * lift)
+		if t >= 1.:
+			joints[_moving] = goal
 		_tilt[_moving] = -0.31 * sin(TAU * t) * lift
 		if _phase >= 1.0:
 			contact = _moving

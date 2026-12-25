@@ -11,11 +11,24 @@ const EAR := Color("b95b57")
 const RUSSET := Color("bd5227")
 const COPPER := Color("a84223")
 
+const Habitats := preload("res://fauna/habitats.gd")
+const SHIN := 0.41
+var _hooves: Array[MeshInstance3D] = []
+var _cannons: Array[MeshInstance3D] = []
+var _sockets := PackedVector3Array()
+var _distance: float
+var _spring: float
+var _bound: float
+var _length: float
+var _lag: float
+var _load := 0.
+var _tuck := 0.
 var _kind: String
 var _body: MeshInstance3D
 var _neck: MeshInstance3D
 var _face: MeshInstance3D
 var _tail: MeshInstance3D
+var _tuft: MeshInstance3D
 var _ears: Array[MeshInstance3D] = []
 var _upper: Array[MeshInstance3D] = []
 var _lower: Array[MeshInstance3D] = []
@@ -30,12 +43,15 @@ func build(id: String) -> void:
 		DUIKER:
 			_duiker()
 			_body.scale.z = 1.083
+			_proportions(1.02, 1.)
 		HOG:
 			_hog()
 			_body.scale.z = 1.0935
+			_proportions(0.73, 0.26)
 		BRUSH:
 			_porcupine()
 			_body.scale.z = 0.854
+			_proportions(0.74, 0.17)
 
 
 func _eye(side: float, at: Vector3, r: float) -> void:
@@ -43,9 +59,25 @@ func _eye(side: float, at: Vector3, r: float) -> void:
 	var y := Vector3.UP * r
 	var f := Vector3.FORWARD * r
 	ell(_face, at, Vector3(0.65, 1.12, 1.43) * r, INK, Vector3(-0.19, 0, 0), 8, 5)
-	ell(_face, at + 0.38 * x + 0.05 * f, Vector3(0.55, 0.87, 0.98) * r, Color("ee9b32"), Vector3.ZERO, 8, 5)
+	ell(
+		_face,
+		at + 0.38 * x + 0.05 * f,
+		Vector3(0.55, 0.87, 0.98) * r,
+		Color("ee9b32"),
+		Vector3.ZERO,
+		8,
+		5
+	)
 	ell(_face, at + 0.62 * x + 0.18 * f, Vector3(0.43, 0.72, 0.80) * r, BLACK, Vector3.ZERO, 8, 5)
-	ell(_face, at + 0.98 * x + 0.33 * y + 0.27 * f, Vector3.ONE * 0.245 * r, PEARL, Vector3.ZERO, 6, 4)
+	ell(
+		_face,
+		at + 0.98 * x + 0.33 * y + 0.27 * f,
+		Vector3.ONE * 0.245 * r,
+		PEARL,
+		Vector3.ZERO,
+		6,
+		4
+	)
 
 
 # A folded ear with a dark rolled rim, a pink hollow and a pale leading edge.
@@ -70,7 +102,9 @@ func _pinna(side: float, root: Vector3, span: Vector3, w: float, tassel: bool) -
 	tube(pin, [Vector3.ZERO, b, tip], [w * 0.19, w * 0.16, w * 0.08], INK, 5)
 	if tassel:
 		for i in 5:
-			var end := tip + Vector3(side * (0.044 + 0.01 * i), 0.021 - 0.014 * i, 0.052 + 0.013 * i)
+			var end := (
+				tip + Vector3(side * (0.044 + 0.01 * i), 0.021 - 0.014 * i, 0.052 + 0.013 * i)
+			)
 			tube(
 				pin,
 				[tip, tip.lerp(end, 0.56) + Vector3.UP * 0.023, end],
@@ -122,7 +156,12 @@ func _duiker() -> void:
 	_neck = part(_body, Vector3(0, 0.415, -0.177))
 	tube(
 		_neck,
-		[Vector3.ZERO, Vector3(0, 0.072, -0.076), Vector3(0, 0.16, -0.16), Vector3(0, 0.182, -0.195)],
+		[
+			Vector3.ZERO,
+			Vector3(0, 0.072, -0.076),
+			Vector3(0, 0.16, -0.16),
+			Vector3(0, 0.182, -0.195)
+		],
 		[0.104, 0.099, 0.072, 0.062],
 		Color("c65a2d"),
 		10
@@ -172,7 +211,13 @@ func _duiker() -> void:
 			Color("ffb760"),
 			5
 		)
-		_pinna(side, Vector3(side * 0.046, 0.037, 0.018), Vector3(side * 0.083, 0.104, 0.042), 0.039, false)
+		_pinna(
+			side,
+			Vector3(side * 0.046, 0.037, 0.018),
+			Vector3(side * 0.083, 0.104, 0.042),
+			0.039,
+			false
+		)
 		tube(
 			_face,
 			[
@@ -192,7 +237,12 @@ func _duiker() -> void:
 				Vector3(side * 0.011 * (i + 1), 0.049, -0.049),
 				Color("522236")
 			)
-		ell(_body, Vector3(side * 0.104, 0.374, 0.227), Vector3(0.068, 0.135, 0.113), Color("a64827"))
+		ell(
+			_body,
+			Vector3(side * 0.104, 0.374, 0.227),
+			Vector3(0.068, 0.135, 0.113),
+			Color("a64827")
+		)
 	_tail = part(_body, Vector3(0, 0.448, 0.365))
 	tube(
 		_tail,
@@ -330,11 +380,24 @@ func _hog() -> void:
 				start + Vector3(side * (0.092 + 0.016 * sin(i)), 0.006 - i * 0.007, 0.13),
 				PEARL if i < 5 else Color("ef973c")
 			)
-		_pinna(side, Vector3(side * 0.082, 0.112, 0.024), Vector3(side * 0.099, 0.112, 0.028), 0.061, true)
-		ell(_body, Vector3(side * 0.136, 0.375, 0.308), Vector3(0.095, 0.161, 0.161), Color("c95121"))
+		_pinna(
+			side,
+			Vector3(side * 0.082, 0.112, 0.024),
+			Vector3(side * 0.099, 0.112, 0.028),
+			0.061,
+			true
+		)
+		ell(
+			_body,
+			Vector3(side * 0.136, 0.375, 0.308),
+			Vector3(0.095, 0.161, 0.161),
+			Color("c95121")
+		)
 		for i in 14:
 			var start := Vector3(
-				side * (0.187 + 0.035 * sin(i * 0.226)), 0.35 + 0.021 * sin(i * 2.), -0.25 + 0.038 * i
+				side * (0.187 + 0.035 * sin(i * 0.226)),
+				0.35 + 0.021 * sin(i * 2.),
+				-0.25 + 0.038 * i
 			)
 			tri(
 				_body,
@@ -346,13 +409,19 @@ func _hog() -> void:
 	_tail = part(_body, Vector3(0, 0.494, 0.469))
 	tube(
 		_tail,
-		[Vector3.ZERO, Vector3(0, -0.064, 0.089), Vector3(0, -0.237, 0.102), Vector3(0, -0.318, 0.123)],
+		[
+			Vector3.ZERO,
+			Vector3(0, -0.064, 0.089),
+			Vector3(0, -0.237, 0.102),
+			Vector3(0, -0.318, 0.123)
+		],
 		[0.021, 0.017, 0.012, 0.01],
 		RUSSET
 	)
+	_tuft = part(_tail, Vector3(0, -0.266, 0.107))
 	tube(
-		_tail,
-		[Vector3(0, -0.266, 0.107), Vector3(0, -0.353, 0.139), Vector3(0, -0.375, 0.141)],
+		_tuft,
+		[Vector3.ZERO, Vector3(0, -0.087, 0.032), Vector3(0, -0.109, 0.034)],
 		[0.014, 0.031, 0.002],
 		INK
 	)
@@ -380,7 +449,9 @@ func _porcupine() -> void:
 			var mid := at.lerp(end, 0.56)
 			var tone := Color("c4a080") if (i + j) % 3 else Color("7e6160")
 			tri(_body, at - w, at + w, end, INK)
-			tri(_body, mid - w * 0.54 + d * 0.001, mid + w * 0.54 + d * 0.001, end + d * 0.001, tone)
+			tri(
+				_body, mid - w * 0.54 + d * 0.001, mid + w * 0.54 + d * 0.001, end + d * 0.001, tone
+			)
 	_neck = part(_body, Vector3(0, 0.126, -0.095))
 	ell(_neck, Vector3(0, 0.001, -0.025), Vector3(0.071, 0.06, 0.075), Color("815448"))
 	_face = part(_neck, Vector3(0, -0.004, -0.077))
@@ -403,7 +474,12 @@ func _porcupine() -> void:
 		ell(ear, Vector3(side * 0.012, 0.019, 0.0), Vector3(0.024, 0.027, 0.009), INK)
 		ell(ear, Vector3(side * 0.012, 0.017, -0.006), Vector3(0.018, 0.02, 0.006), Color("af6859"))
 		_eye(side, Vector3(side * 0.044, 0.012, -0.037), 0.011)
-		ell(_face, Vector3(side * 0.026, -0.04, -0.064), Vector3(0.017, 0.018, 0.025), Color("cc966b"))
+		ell(
+			_face,
+			Vector3(side * 0.026, -0.04, -0.064),
+			Vector3(0.017, 0.018, 0.025),
+			Color("cc966b")
+		)
 		for i in 6:
 			var base := Vector3(side * 0.031, -0.035, -0.069)
 			var tip := Vector3(
@@ -413,15 +489,29 @@ func _porcupine() -> void:
 	_tail = part(_body, Vector3(0, 0.109, 0.185))
 	tube(
 		_tail,
-		[Vector3.ZERO, Vector3(0, -0.037, 0.061), Vector3(0, -0.051, 0.134), Vector3(0, -0.038, 0.18)],
+		[
+			Vector3.ZERO,
+			Vector3(0, -0.037, 0.061),
+			Vector3(0, -0.051, 0.134),
+			Vector3(0, -0.038, 0.18)
+		],
 		[0.018, 0.012, 0.009, 0.007],
 		Color("764451")
 	)
+	_tuft = part(_tail, Vector3(0, -0.047, 0.155))
 	for i in 17:
 		var dir := Vector3(cos(i * 2.4), sin(i * 2.4), 0)
-		var base := Vector3(0, -0.047, 0.155)
-		var tip := base + dir * (0.015 + 0.009 * sin(i * 2.2)) + Vector3(0, 0.037, 0.081 + 0.018 * cos(i))
-		tube(_tail, [base, tip.lerp(base, 0.35), tip], [0.002, 0.005, 0.001], PALE if i % 3 else PEARL, 4)
+		var base := Vector3.ZERO
+		var tip := (
+			base + dir * (0.015 + 0.009 * sin(i * 2.2)) + Vector3(0, 0.037, 0.081 + 0.018 * cos(i))
+		)
+		tube(
+			_tuft,
+			[base, tip.lerp(base, 0.35), tip],
+			[0.002, 0.005, 0.001],
+			PALE if i % 3 else PEARL,
+			4
+		)
 	_legs(0.107, 0.052, -0.082, 0.124, 0.012, 0.022, mantle)
 
 
@@ -429,14 +519,13 @@ func _legs(
 	hip: float, width: float, front: float, back: float, foot: float, radius: float, coat: Color
 ) -> void:
 	_foot = foot
-	_leg = (hip - foot) * 0.553
+	_leg = (hip - foot) * 0.547
 	for i in 4:
 		var fore := i < 2
 		var x := width if i % 2 else -width
-		var upper := part(_body, Vector3(x, hip, front if fore else back))
-		var lower := part(upper, Vector3.DOWN * _leg)
-		_upper.append(upper)
-		_lower.append(lower)
+		_chain(Vector3(x, hip, front if fore else back))
+		var upper := _upper[i]
+		var lower := _lower[i]
 		var r := radius * (0.81 if fore else 1.)
 		tube(
 			upper,
@@ -445,18 +534,23 @@ func _legs(
 			coat,
 			8
 		)
-		var bend := Vector3.BACK * r * (0.24 if fore else 0.49)
+		var sock := Color("542636") if _kind != BRUSH else INK
+		tube(lower, [Vector3.UP * r * 0.21, Vector3.DOWN * _leg * SHIN], [r * 0.48, r * 0.37], sock)
 		tube(
-			lower,
-			[Vector3.UP * r * 0.21, Vector3.DOWN * _leg * 0.34 + bend, Vector3.DOWN * _leg],
-			[r * 0.48, r * 0.35, r * 0.31],
-			Color("542636") if _kind != BRUSH else INK
+			_cannons[i],
+			[
+				Vector3.UP * r * 0.18,
+				Vector3.DOWN * _leg * (1. - SHIN) * 0.72,
+				Vector3.DOWN * _leg * (1. - SHIN)
+			],
+			[r * 0.39, r * 0.26, r * 0.33],
+			sock
 		)
 		var count := 4 if _kind == BRUSH else 2
 		for j in count:
-			var toe := Vector3(foot * 0.45 * (j - (count - 1) * 0.5), -_leg, -foot * 0.37)
+			var toe := Vector3(foot * 0.45 * (j - (count - 1) * 0.5), 0., -foot * 0.37)
 			ell(
-				lower,
+				_hooves[i],
 				toe,
 				Vector3(foot * (0.28 if count == 4 else 0.52), foot, foot * 1.18),
 				INK,
@@ -466,35 +560,163 @@ func _legs(
 			)
 
 
-# Equal-link inverse kinematics. Lift is restricted to the forward swing.
-# The fore elbow and hind stifle fold in opposite directions.
-func _stride(phase: float, motion: float) -> void:
-	var run := smoothstep(0.35, 0.98, motion)
-	var bound := run if _kind == DUIKER else 0.0
-	var stride := smoothstep(0., 0.23, motion) * (0.41 + 0.43 * run)
-	var bob := 0.056 * motion * sin(2. * phase) + bound * 0.18 * cos(phase)
-	_body.position.y = _leg * bob
+# A full cycle covers the same distance as the wildlife controller. The
+# lateral walk of the okapi, diagonal trot and staggered bounds share the
+# foot solver. Relative timing and the compliance of the trunk differ.
+func _proportions(spring: float, bound: float, hind_lag := 0.25):
+	_distance = Habitats.STRIDE[Habitats.IDS.find(_kind)]
+	_spring = spring
+	_bound = bound
+	_lag = hind_lag
+	_length = _body.scale.z
+	# The pinnae and switch pivot at their roots. Change only node transforms
+	# so two copies of a species can safely share all baked vertex data.
+	for ear in _ears:
+		ear.scale = Vector3(1. + 0.075 * traits.x, 1. + 0.12 * traits.x, 1. + 0.055 * traits.x)
+	_tail.scale = Vector3(1., 1. + 0.10 * traits.y, 1. + 0.09 * traits.y)
+	_face.scale = Vector3(1. + 0.05 * traits.y, 1. + 0.035 * traits.y, 1. - 0.027 * traits.x)
+	for i in 4:
+		_sockets[i].z *= _length
+
+
+# Keep the legs in the rig's unscaled frame. Their origins are attached to
+# the rotating trunk, while each supporting hoof stays square to the ground.
+func _chain(socket: Vector3):
+	var upper := part(self, socket)
+	var lower := part(upper, Vector3.DOWN * _leg)
+	var cannon := part(lower, Vector3.DOWN * _leg * SHIN)
+	_sockets.append(socket)
+	_upper.append(upper)
+	_lower.append(lower)
+	_cannons.append(cannon)
+	_hooves.append(part(cannon, Vector3.DOWN * _leg * (1. - SHIN)))
+
+
+func _stride(time: float, phase: float, motion: float):
+	_face.rotation.z = 0.
+	_tail.rotation.z = 0.
+	for ear in _ears:
+		ear.rotation.z = 0.
+	var moving := smoothstep(0., 0.28, motion)
+	var run := smoothstep(0.41, 0.93, motion)
+	var pace := lerpf(0.57, 0.33, run)
+	var bound := _bound * run
+	var impact := sin(phase * 2. - 0.55)
+	var breath := sin(time * (1.96 + traits.z * 0.28))
+	var in_air := jump_phase >= 0.
+	_tuck = sin(PI * jump_phase) if in_air else 0.
+	_load = 1. - smoothstep(0., 0.22, minf(jump_phase, 1. - jump_phase)) if in_air else compression
+	var ground := 0. if in_air else 1. - _load
+	var effort := _spring * (1. + 0.07 * traits.z)
+	var sway := lerpf(0.018 * breath, 0.078 * cos(phase - 0.7), moving) * ground
+	var tilt := 0.023 * moving * impact + 0.073 * bound * sin(phase + 0.4)
+	tilt = ground * tilt * effort + 0.19 * effort * sin(TAU * maxf(0., jump_phase))
+	var bob := lerpf(0.011 * breath, -0.052 - 0.067 * impact, moving)
+	bob += 0.12 * bound * cos(phase + 1.14)
+	bob = bob * ground * effort - 0.26 * _load + 0.046 * _tuck
+	var pivot := Vector3.UP * _sockets[0].y
+	var turn := Basis.from_euler(Vector3(tilt, 0.038 * moving * ground * sin(phase), -0.48 * sway))
+	var center := pivot + _leg * Vector3(sway, bob, 0.063 * _load)
+	_body.transform = Transform3D(
+		turn.scaled_local(Vector3(1., 1., _length)), center - turn * pivot
+	)
 	for i in 4:
 		var fore := i < 2
-		var shift := PI if i % 2 else 0.
-		if not fore:
-			shift += lerpf(PI / 2., PI, run)
-		shift = lerpf(shift, (0.0 if fore else PI) + (0.46 if i % 2 else 0.), bound)
-		var cycle := phase + shift
-		# Offset the resting feet to keep both pairs visible from the side.
-		var rest := (0.19 if i % 2 else -0.19) * (1.0 if fore else -1.0)
-		var advance := _leg * (stride * sin(cycle) + rest * (1.0 - smoothstep(0., 0.23, motion)))
-		var rise := _leg * stride * 0.68 * maxf(0., cos(cycle))
-		var drop := _upper[i].position.y + _body.position.y - _foot - rise
-		var knee := acos(clampf(Vector2(advance, drop).length() / (2.0 * _leg), 0., 1.))
-		var direction := -1. if fore else 1.
-		_upper[i].rotation.x = atan2(advance, drop) + direction * knee
-		_lower[i].rotation.x = -2. * direction * knee
+		var alternate := i % 2 != 0
+		var lag := 0. if fore else lerpf(_lag, 0.5, run)
+		if alternate:
+			lag += lerpf(0.5, 0.07, bound)
+		var u := fposmod(phase / TAU + lag, 1.)
+		var sweep := minf(_distance * pace * (0.5 + 0.3 * run), _leg * (0.91 + 0.13 * run))
+		# A supporting foot travels backwards at walking speed. Lift, fold the
+		# wrist/hock, pass under the body, then open the toes before contact.
+		var swing := clampf((u - pace) / (1. - pace), 0., 1.)
+		var lift := sin(swing * PI)
+		var travel := 1. - 2. * u / pace if u < pace else -cos(swing * PI)
+		var rest := (0.15 if alternate else -0.15) * (1. if fore else -1.)
+		var reach := lerpf(_leg * rest, travel * sweep, moving)
+		var raise := moving * lift * (0.28 + 0.35 * run) * effort
+		var fold := moving * lift * (0.86 - 0.40 * swing)
+		var flex := moving * lift * (1.13 * swing - 0.89)
+		if in_air or _load > 0.:
+			# Forefeet draw up against the chest before reaching out for
+			# landing. The hind pair follows later, after the push off.
+			var t := clampf(jump_phase, 0., 1.)
+			var airborne := sin(PI * t)
+			var kick := (0.39 - 0.63 * sin(TAU * t)) if fore else (-0.51 - 0.74 * sin(TAU * t))
+			var delay := 0.14 if alternate else -0.14
+			var height := (0.85 if fore else 0.70) + (0.35 if fore else -0.32) * cos(PI * t)
+			height *= 0.46 if _kind == BRUSH else 0.7 if _kind == HOG else 1.
+			reach = lerpf(_leg * (rest + airborne * (kick + delay)), reach, ground)
+			raise = lerpf(height * airborne, raise, ground)
+			fold = lerpf(0.93 * airborne + 0.24 * _load, fold, ground)
+			flex = lerpf(-0.89 * airborne, flex, ground)
+		var socket := _sockets[i]
+		var hip := center + turn * (socket - pivot)
+		# Scapulae glide farther than the pelvis as the front foot reaches.
+		hip.z -= reach * (0.18 if fore else 0.06) * moving
+		raise = maxf(raise, absf(sin(flex)) * 1.6 * _foot / _leg)
+		var goal := Vector3(socket.x, _foot + _leg * raise, socket.z - reach)
+		_place(i, hip, goal, fold, flex)
+
+
+# Solve the two-link triangle to the ankle with an articulated lower leg.
+# The wrist folds backwards, the hock forwards. The resultant of the short
+# shin and cannon sets the effective length, with no stretching of bones.
+func _place(i: int, hip: Vector3, goal: Vector3, fold: float, flex: float):
+	var fore := i < 2
+	var sign_leg := -1. if fore else 1.
+	var displacement := (goal - hip) / _leg
+	var roll := atan2(displacement.x, -displacement.y)
+	var forward := atan2(-displacement.z, Vector2(displacement.x, displacement.y).length())
+	var distance := displacement.length()
+	# Open the lower joint as the leg extends, keeping a slight bend at the elbow.
+	var minimum := maxf(0., distance - 0.97)
+	var limit := acos(clampf(1. + (minimum * minimum - 1.) / (2. * SHIN * (1. - SHIN)), -1., 1.))
+	var angle := sign_leg * minf(limit, (0.73 if fore else 0.85) + fold)
+	var shin := Vector2(SHIN, 0) + Vector2.from_angle(angle) * (1. - SHIN)
+	var length := shin.length()
+	var shoulder := acos(
+		clampf((1. + distance * distance - length * length) / (2. * distance), -1., 1.)
+	)
+	var joint := acos(clampf((distance * distance - 1. - length * length) / (2. * length), -1., 1.))
+	var a := forward + sign_leg * shoulder
+	var b := -sign_leg * joint - shin.angle()
+	_upper[i].position = hip
+	_upper[i].basis = Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, a)
+	_lower[i].rotation.x = b
+	_cannons[i].rotation.x = angle
+	_hooves[i].basis = (
+		Basis(Vector3.RIGHT, -(a + b + angle))
+		* Basis(Vector3.BACK, -roll)
+		* Basis(Vector3.RIGHT, flex)
+	)
+
+
+func _follow(time: float, phase: float, motion: float):
+	var swing := sin(phase - 0.79) * motion
+	var lag := sin(phase * 2. - 1.21) * motion
+	var airborne := maxf(jump_phase, 0.)
+	var relaxed := 1. - appetite
+	_neck.rotation.x += (0.052 * lag + 0.045 * traits.z * relaxed - 0.097 * _load) * _spring
+	_face.rotation.x += 0.12 * _tuck - 0.11 * sin(TAU * airborne) - 0.044 * lag
+	_face.rotation.z += 0.037 * swing + 0.032 * sin(time * 1.94) * relaxed
+	_tail.rotation.z += 0.23 * swing
+	_tail.rotation.x -= 0.15 * lag + 0.38 * _tuck
+	if _tuft:
+		var drift := sin(time * (3.7 + 0.24 * traits.z)) * 0.17
+		_tuft.rotation.z = drift + 0.31 * sin(phase - 1.47) * motion
+		_tuft.rotation.x = 0.19 * sin(phase * 2. - 2.4) * motion + 0.22 * _tuck
+		if _kind == BRUSH:
+			_tuft.rotation.y = 0.48 * cos(time * 44. - 0.57) * absf(_tail.rotation.x)
+	for i in 2:
+		_ears[i].rotation.x += 0.09 * lag + 0.31 * _tuck
+		_ears[i].rotation.z += (-1. if i == 0 else 1.) * (0.087 * traits.x + 0.077 * swing)
 
 
 func animate(time: float, phase: float, motion: float, alert: float, _flight: float) -> void:
-	_stride(phase, motion)
-	var calm := (1. - alert) * (1. - smoothstep(0., 0.48, motion))
+	_stride(time, phase, motion)
+	var calm := (1. - _tuck) * (1. - _load) * (1. - alert) * (1. - smoothstep(0., 0.48, motion))
 	var down := appetite * smoothstep(-0.1, 0.63, sin(time * 1.32)) * calm
 	var rhythm := sin(phase) * motion
 	var nose := sin(time * 8.7) * down
@@ -506,7 +728,9 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 		_ears[j].rotation.x = -0.31 * motion - 0.14 * flick + 0.21 * alert
 	match _kind:
 		DUIKER:
-			_neck.rotation.x = (-1.64 * down + 0.041 * nose - 0.17 * motion + 0.11 * alert + 0.081 * rhythm)
+			_neck.rotation.x = (
+				-1.64 * down + 0.041 * nose - 0.17 * motion + 0.11 * alert + 0.081 * rhythm
+			)
 			_face.rotation.x = 0.99 * down + 0.034 * nose - 0.06 * alert
 			_tail.rotation.x = -1.7 * alert - 0.13 * rhythm
 			_tail.rotation.z = 0.21 * sin(time * 4.5)
@@ -520,3 +744,4 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 			_face.rotation.x = -0.046 * down + 0.045 * sin(time * 11.)
 			_tail.rotation.y = 0.44 * sin(time * 44.) * alert + 0.13 * sin(time * 3.5)
 			_tail.rotation.x = -0.54 * alert + 0.032 * rhythm
+	_follow(time, phase, motion)

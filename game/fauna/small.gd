@@ -16,6 +16,10 @@ var _shrew: bool
 var _rat: bool
 var _squirrel: bool
 var _mouse: bool
+var _wader: bool
+var _shins: Array[MeshInstance3D]
+var _paws: Array[MeshInstance3D]
+var _sockets: Array[Vector3]
 var _back: Color
 var _flank: Color
 var _bib: Color
@@ -72,6 +76,7 @@ func build(id: String) -> void:
 	for side in [-1.0, 1.0]:
 		_limb(side, false)
 		_limb(side, true)
+	_proportions()
 
 
 func _torso() -> void:
@@ -79,7 +84,9 @@ func _torso() -> void:
 	var front := 15.2 if _shrew else (12.0 if _squirrel else 13.0)
 	var rump := 14.0 if _shrew else (15.5 if _squirrel else 17.0)
 	var z := [-27, -20, -10, 2, 15, 26, 36, 45, 50]
-	var width := [4.0, front * 0.78, front, front * 1.03, rump * 0.94, rump, rump * 0.94, rump * 0.67, 1.0]
+	var width := [
+		4.0, front * 0.78, front, front * 1.03, rump * 0.94, rump, rump * 0.94, rump * 0.67, 1.0
+	]
 	var points := []
 	var shell := []
 	var belly := []
@@ -151,10 +158,21 @@ func _head() -> void:
 		ell(_face, Vector3(0, -5.85, -14), Vector3(8.95, 5.9, 14.5), _bib, Vector3(-0.22, 0, 0))
 	var nose := Vector3(0, nose_y, -32.2)
 	ell(
-		_face, nose, Vector3(2.1, 1.55, 1.9) if _shrew else Vector3(2.7, 2, 1.8), INK if _squirrel else ROSE
+		_face,
+		nose,
+		Vector3(2.1, 1.55, 1.9) if _shrew else Vector3(2.7, 2, 1.8),
+		INK if _squirrel else ROSE
 	)
 	for side in [-1.0, 1.0]:
-		ell(_face, nose + Vector3(side * 1.1, 0, -1.42), Vector3(0.56, 0.37, 0.39), INK, Vector3.ZERO, 6, 4)
+		ell(
+			_face,
+			nose + Vector3(side * 1.1, 0, -1.42),
+			Vector3(0.56, 0.37, 0.39),
+			INK,
+			Vector3.ZERO,
+			6,
+			4
+		)
 		if _rat:
 			ell(_face, Vector3(side * 7.1, -3.4, -9), Vector3(6.4, 7.5, 10), _flank)
 			ell(_face, Vector3(side * 7, -6.1, -10), Vector3(5.9, 5.7, 10), _bib)
@@ -221,19 +239,44 @@ func _ear(side: float) -> void:
 
 func _limb(side: float, rear: bool) -> void:
 	var h := _hip if rear else _shoulder
-	var leg := part(_body, Vector3(side * (10.3 if rear else 9.0), h, 30 if rear else -10))
-	_legs.append(leg)
-	var knee := Vector3(side * 2.5, -h * 0.44, -4.5 if rear else 4.0)
-	var wrist := Vector3(side * 3.0, 3.2 - h, 5 if rear else -2)
-	var toes := wrist + Vector3(side * 0.8, -1.7, -13 if rear else -9)
-	var pad := _flank.lightened(0.15) if _squirrel else _bib.lerp(ROSE, 0.33)
+	_sockets.append(Vector3(side * (10.3 if rear else 9.0), h, 30 if rear else -10))
+	# These pieces are siblings. A moving shoulder can flex over a planted
+	# wrist without the scale of one link propagating through the skeleton.
+	var upper := part(self, Vector3.ZERO)
+	var lower := part(self, Vector3.ZERO)
+	var paw := part(self, Vector3.ZERO)
+	_legs.append(upper)
+	_shins.append(lower)
+	_paws.append(paw)
+	var mid := Vector3.DOWN * 7
+	var end := Vector3.DOWN * 14
 	if rear:
-		ell(leg, Vector3(0, -2.8, 0), Vector3(7.4, 12.5, 11), _flank, Vector3(0.46, 0, 0))
-	tube(leg, [Vector3.ZERO, knee, knee.lerp(wrist, 0.6), wrist], [6.4, 4.8, 2.6, 1.6], _flank)
-	tube(leg, [wrist, wrist.lerp(toes, 0.63), toes], [1.9, 2.15, 1.25], pad)
+		ell(upper, Vector3(0, -4, 1), Vector3(7.3, 10.8, 9.7), _flank, Vector3(0.12, 0, 0))
+	tube(upper, [Vector3.ZERO, mid, end], [6.2, 5.6, 4.4], _flank)
+	ell(upper, end, Vector3.ONE * 4.4, _flank, Vector3.ZERO, 7, 4)
+	tube(lower, [Vector3.ZERO, mid, end], [4.35, 3.0, 1.85], _flank)
+	ell(paw, Vector3.ZERO, Vector3(1.95, 1.8, 2.3), _flank, Vector3.ZERO, 7, 4)
+	_paw(paw, side, rear)
+
+
+func _paw(paw: MeshInstance3D, side: float, rear: bool):
+	var toes := Vector3(side * 0.8, -1.7, -13 if rear else -9)
+	var pad := _flank.lightened(0.15) if _squirrel else _bib.lerp(ROSE, 0.33)
+	tube(paw, [Vector3.ZERO, toes * 0.63, toes], [1.9, 2.15, 1.25], pad)
 	for i in [-1.0, 0.0, 1.0]:
-		var end := toes + Vector3(i * 2, -0.9, -2.6 + absf(i))
-		tube(leg, [wrist.lerp(toes, 0.7), end, end + Vector3.FORWARD], [0.9, 0.62, 0.06], pad, 5)
+		var tip := toes + Vector3(i * 2, -0.9, -2.6 + absf(i))
+		tube(paw, [toes * 0.7, tip, tip + Vector3.FORWARD], [0.9, 0.62, 0.06], pad, 5)
+
+
+func _proportions():
+	# Only pivot transforms vary. Every individual shares its species meshes.
+	for ear in _ears:
+		ear.scale = Vector3(1.0 + 0.055 * traits.x, 1.0 + 0.13 * traits.x, 1.0)
+	_face.scale = Vector3.ONE * (1.0 + 0.027 * traits.z)
+	_tail.scale.z = 1.0 + 0.064 * traits.y
+	_tip.scale.z = 1.0 + 0.047 * traits.y
+	for i in 4:
+		_stride(i, 0., 0., 0., 0., 0.)
 
 
 func _whip() -> void:
@@ -275,7 +318,13 @@ func _brush() -> void:
 	# core and form a broken, pointed outline even in silhouette.
 	var joint := Vector3(0, 33, 26)
 	_tip = part(_tail, joint)
-	tube(_tail, [Vector3.ZERO, Vector3(0, 2, 12), Vector3(0, 14, 23), joint], [5, 6, 8, 9.7], _back, 11)
+	tube(
+		_tail,
+		[Vector3.ZERO, Vector3(0, 2, 12), Vector3(0, 14, 23), joint],
+		[5, 6, 8, 9.7],
+		_back,
+		11
+	)
 	var path := [
 		Vector3(0, -5, 0),
 		Vector3(0, 6, -0.5),
@@ -307,41 +356,118 @@ func _brush() -> void:
 				)
 
 
-func animate(time: float, phase: float, motion: float, alert: float, _flight: float) -> void:
-	var foraging := (1.0 - alert) * (1.0 - motion)
-	var breath := sin(time * (6.2 if _shrew else 4.5))
-	var sniff := sin(time * (15 if _shrew else 11)) * (0.53 + 0.47 * sin(time * 3.2))
-	var bound := _squirrel or _mouse
-	var lift := maxf(0.0, sin(phase + 1.1)) * 4.3 if bound else 1.2 * absf(cos(phase))
-	var bounce := motion * lift + breath * 0.48 * foraging
-	_body.position.y = _unit * bounce
-	_face.rotation.x = (
-		0.32 * alert - 0.17 * appetite * foraging * absf(sniff) + (0.07 * sniff + 0.035 * breath) * foraging + sin(phase + 1.75) * 0.07 * motion
+func _link(node: MeshInstance3D, a: Vector3, b: Vector3):
+	var delta := b - a
+	var orient := Basis(Quaternion(Vector3.DOWN, delta.normalized()))
+	orient.y *= delta.length() / 14.0
+	node.transform = Transform3D(orient.scaled(Vector3.ONE * _unit), a * _unit)
+
+
+# Solve the paired upper and lower links in the sagittal plane. The elbow
+# folds toward the rump and the hind knee toward the chest.
+func _stride(i: int, phase: float, drive: float, bound: float, air: float, scoop: float):
+	var rear := i % 2 == 1
+	var side := -1.0 if i < 2 else 1.0
+	var root := _sockets[i]
+	var high := _wader and rear
+	var sole := 4.1 if high else 3.32
+	var toe := 28.5 if high else (16.6 if rear else 12.6)
+	var offset := 0.5 if rear else 0.0
+	if i >= 2:
+		offset += lerpf(0.5, 0.062, bound)
+	var step := fposmod(phase / TAU + offset, 1.0)
+	var stance := lerpf(0.46, 0.26, drive)
+	var swing := clampf((step - stance) / (1.0 - stance), 0, 1)
+	var sweep := 2.0 * minf(1.0, step / stance) - 1.0 - 2.0 * smoothstep(0, 1, swing)
+	var arc := sin(PI * swing)
+	var reach := (0.65 + 0.14 * bound) * root.y * drive
+	var forward := sweep * reach
+	var lift := arc * (5.2 + 4.4 * bound) * drive
+	var pitch := -sin(TAU * swing) * drive * (0.26 if rear else 0.36)
+	if air > 0:
+		# Hind feet finish the push, fold under the belly and come forward.
+		# Forepaws gather first and open out in anticipation of landing.
+		var extend := smoothstep(0.3, 0.89, jump_phase)
+		var gather := sin(PI * jump_phase)
+		var stretch := lerpf(25., -5., extend) if rear else lerpf(-4., -22., extend)
+		forward = lerpf(forward, stretch + side * 1.2, air)
+		lift = lerpf(lift, 0.9 + gather * (5. if rear else 8.), air)
+		pitch = lerpf(pitch, (-0.21 if rear else -0.55) * (1. - extend) + 0.15 * extend, air)
+	lift += scoop * 11.
+	forward -= scoop * 10.
+	pitch += scoop * 0.38
+	# A rolling paw pivots about its toes at push-off. Keep even the long
+	# toes of a water rat above the contact plane.
+	var ankle := Vector3(
+		root.x + side * 3.,
+		sole + lift + maxf(0., -sin(pitch)) * toe,
+		root.z + (10. if high else (5. if rear else -2.)) + forward
 	)
-	_face.rotation.y = (sin(time * 2.25) * 0.22 + 0.06 * sniff) * foraging
+	var socket := (_body.transform * root) / _unit
+	var delta := ankle - socket
+	var bend := Vector3(0, delta.z, -delta.y).normalized() * (-1. if rear else 1.)
+	var length := root.y * (0.56 if rear else 0.505)
+	var fold := sqrt(maxf(2.25, length * length - delta.length_squared() * 0.25))
+	var elbow := socket.lerp(ankle, 0.5) + bend * fold
+	elbow.y = maxf(elbow.y, 5.6)
+	_link(_legs[i], socket, elbow)
+	_link(_shins[i], elbow, ankle)
+	_paws[i].transform = Transform3D(
+		Basis(Vector3.RIGHT, pitch).scaled(Vector3.ONE * _unit), ankle * _unit
+	)
+
+
+func animate(time: float, phase: float, motion: float, alert: float, _flight: float) -> void:
+	var jump := maxf(0., jump_phase)
+	var air := smoothstep(0., 0.15, jump) * (1.0 - smoothstep(0.84, 1., jump))
+	var effort := motion * (1. - compression)
+	var idle := (1. - alert) * (1. - motion) * (1. - air) * (1. - compression)
+	var rhythm := time * (1. + traits.z * 0.055)
+	var breath := sin(rhythm * (6.2 if _shrew else 4.5))
+	var sniff := sin(rhythm * (15 if _shrew else 11)) * (0.53 + 0.47 * sin(rhythm * 3.2))
+	# Transition from a diagonal trot to staggered pairs as speed rises.
+	var bound := smoothstep(0.35, 0.77, motion) if _mouse or _squirrel else 0.
+	var pulse := phase - 0.85
+	var pitch := -bound * 0.081 * cos(pulse)
+	var bounce := effort * (1.2 + 2.6 * bound) * (0.5 - 0.5 * cos(pulse * 2))
+	bounce += breath * 0.39 * idle - compression * 2.25 + 5.1 * air
+	pitch = pitch * effort * (1. - air) + 0.266 * sin(TAU * jump) * air + 0.026 * alert
+	var sway := 0.044 * sin(phase) * effort * (1. - bound) * (1. - air)
+	var center := Vector3(0, _shoulder, 10)
+	_body.rotation = Vector3(pitch, sway * 0.68, sway)
+	_body.position = _unit * (center + Vector3.UP * bounce) - _body.basis * center
+	var dip := (0.052 if _shrew else 0.15) * appetite * absf(sniff)
+	_face.rotation.x = (
+		0.25 * alert
+		+ (0.038 * sniff + 0.019 * breath - dip) * idle
+		+ 0.035 * traits.z
+		- pitch * 0.62
+		+ 0.035 * sin(pulse - 0.53) * effort
+		+ air * 0.11
+	)
+	_face.rotation.y = (sin(rhythm * 2.25) * 0.22 + 0.06 * sniff) * idle - sway * 0.4
+	_face.rotation.z = -sway * 0.77
 	for i in 2:
-		var twitch := pow(maxf(0.0, sin(time * 2.17 + 1.86 * i)), 12.0)
-		_ears[i].rotation.x = 0.19 * alert - 0.38 * motion - 0.35 * twitch
-		_ears[i].rotation.y = (1.0 if i == 0 else -1.0) * (0.22 * alert + 0.46 * twitch)
+		var twitch := pow(maxf(0., sin(rhythm * 2.17 + 1.86 * i)), 12.)
+		_ears[i].rotation.x = 0.19 * alert + 0.42 * motion + 0.28 * air - 0.35 * twitch
+		_ears[i].rotation.y = (1. if i == 0 else -1.) * (0.22 * alert + 0.46 * twitch)
 	for i in 4:
-		var rear := i % 2 == 1
-		var h := _hip if rear else _shoulder
-		# Diagonal pairs scurry. Bounding pairs land with a slight offset.
-		var angle := phase + (PI if rear else 0.0)
-		if i >= 2:
-			angle += 0.42 if bound else PI
-		var reach := (0.55 if bound else 0.38) * cos(angle) * motion
-		var arc := maxf(0.0, -sin(angle)) * motion
-		var contact := (-11.0 if reach < 0.0 else (4.0 if rear else -2.0)) * sin(reach)
-		_legs[i].rotation.x = reach
-		_legs[i].position.y = h * cos(reach) - bounce + arc * 5.8 + contact
+		var scoop := 0.
+		if _wader and i % 2 == 0:
+			scoop = appetite * pow(maxf(0, sin(time * 2.58 + i * PI * 0.5 + 0.8)), 5) * idle
+		_stride(i, phase, effort, bound, air, scoop)
 	if _squirrel:
-		var flick := pow(maxf(0.0, sin(2.7 * time)), 8.0)
-		_tail.rotation.x = 0.67 * motion + 0.14 * flick - 0.1 * alert
-		_tip.rotation.x = 0.4 * motion + 0.2 * sin(phase) * motion + 0.23 * flick
-		_tail.rotation.z = sin(2.9 * time) * 0.18
-		_tip.rotation.y = sin(3.6 * time) * 0.12
+		var flick := pow(maxf(0., sin(2.7 * rhythm)), 8.)
+		_tail.rotation.x = 0.59 * motion + 0.14 * flick - 0.08 * alert + 0.14 * air - pitch * 0.88
+		_tip.rotation.x = (
+			motion * (0.38 + 0.19 * sin(pulse - 0.94)) + 0.23 * flick + 0.12 * traits.y + 0.27 * air
+		)
+		_tail.rotation.z = sin(2.9 * rhythm) * 0.18
+		_tip.rotation.y = sin(3.6 * rhythm) * 0.12
 	else:
-		_tail.rotation.y = sin(time * 1.58) * 0.067 + cos(phase) * motion * 0.135
-		_tip.rotation.y = sin(time * 2.23 - 0.84) * 0.14 + sin(phase) * motion * 0.19
-		_tail.rotation.x = -0.07 * motion - 0.04 * alert
+		_tail.rotation.y = sin(rhythm * 1.58) * 0.067 + cos(pulse) * motion * 0.135
+		_tip.rotation.y = (
+			sin(rhythm * 2.23 - 0.84) * 0.14 + sin(pulse) * motion * 0.19 + 0.076 * traits.y
+		)
+		_tail.rotation.x = -0.012 - 0.09 * motion - 0.05 * alert - pitch * 1.65 - compression * 0.09
+		_tip.rotation.x = -0.042 * motion * cos(pulse - 1.1) - 0.11 * air

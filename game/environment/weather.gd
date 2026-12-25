@@ -27,7 +27,17 @@ var preset := 5
 var cover := 0.0
 var rain := 0.0
 var wind := 1.0
-var mist := 0.0
+var automatic_temp := true
+var temperature := 24.0
+var _mist := 0.0
+var mist: float:
+	get:
+		if automatic_temp:
+			return _mist
+		# Cool air encourages condensation. Heat disperses existing mist.
+		var cool := 1.0 - smoothstep(14., 24., temperature)
+		var hot := smoothstep(24., 38., temperature)
+		return lerpf(_mist, 0.84, cool * 0.78) * (1.0 - 0.82 * hot)
 var flash := 0.0
 var wetness := 0.0
 var drips := 0.0
@@ -69,6 +79,38 @@ func setup(world: Node3D, camera: Camera3D) -> void:
 	_ambience.setup(world, camera)
 	add_child(_rainfield)
 	_rainfield.setup(camera)
+	_update_temperature()
+
+
+func refresh_forecast() -> void:
+	# An explicit edit resamples the same date even with the clock held.
+	# Keep any manual sky on hour changes, but resume seasonal weather on a month edit.
+	if month != _forest.clock.month and not automatic:
+		toggle_auto()
+	_climate.date = -1
+	_conditions(_forest.clock, _eye(), 0.0)
+	_update_temperature()
+
+
+func set_temperature(c: float) -> void:
+	automatic_temp = false
+	temperature = clampf(c, 14.0, 38.0)
+
+
+func auto_temperature() -> void:
+	automatic_temp = true
+	_update_temperature()
+
+
+func _update_temperature() -> void:
+	if not automatic_temp or not _forest:
+		return
+	# Approximate shaded air temperature in °C. The low comes near dawn,
+	# the high in mid-afternoon. Wetter months have a narrower range.
+	var hour := wrapf(_forest.clock.hour, 5.5, 29.5)
+	var warmth := smoothstep(5.5, 14.5, hour) * (1.0 - smoothstep(14.5, 29.5, hour))
+	temperature = lerpf(19. + moisture, 30. - 1.8 * moisture, warmth)
+	temperature -= 2.2 * warmth * cover + (0.7 + 2.1 * warmth) * rain
 
 
 func select_preset(k: int) -> void:
@@ -77,7 +119,7 @@ func select_preset(k: int) -> void:
 	automatic = false
 	_passing = false
 	_incoming = false
-	_start = Vector4(cover, rain, wind, mist)
+	_start = Vector4(cover, rain, wind, _mist)
 	_forecast = PRESETS[k]
 	if _forecast.y > 0.0 or rain_rate == 0.0:
 		cell_radius = 0.0
@@ -188,6 +230,8 @@ func _soak_ground(delta: float) -> void:
 	var drying := (0.004 + sun * 0.020) * (1.0 - 0.32 * moisture)
 	var sky := _background().x if cell_radius > 0 else cover
 	drying *= 1.0 - 0.65 * sky
+	if not automatic_temp:
+		drying *= pow(2.0, (temperature - 24.0) / 10.0)
 	_damp = false
 	for j in GRID:
 		for i in GRID:
@@ -242,13 +286,13 @@ func _conditions(clock, eye: Vector2, delta: float) -> void:
 		local = _background().lerp(local, edge)
 	if automatic:
 		cover = move_toward(cover, local.x, 0.29 * delta)
-		mist = move_toward(mist, local.w, 0.18 * delta)
+		_mist = move_toward(_mist, local.w, 0.18 * delta)
 		preset = 6 if cover > 0.64 else 5
 		if rain > 0.0:
 			preset = 9 if rain > 0.74 else (8 if rain > 0.42 else 7)
 	else:
 		cover = lerpf(_start.x, local.x, smoothstep(0.0, 3.5, _elapsed))
-		mist = lerpf(_start.w, local.w, smoothstep(0.0, 6.0, _elapsed))
+		_mist = lerpf(_start.w, local.w, smoothstep(0.0, 6.0, _elapsed))
 	if automatic or _elapsed > 0.45:
 		var target := clampf(local.z * WIND_MODES[wind_mode], 0.3, 3.0)
 		wind = move_toward(wind, target, 0.84 * delta)
@@ -260,6 +304,7 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	var eye := _eye()
 	_conditions(_forest.clock, eye, delta)
+	_update_temperature()
 	breeze.advance(delta, wind, _forest.clock.hour, month)
 	_soak_ground(delta)
 	wetness = wetness_at(eye)

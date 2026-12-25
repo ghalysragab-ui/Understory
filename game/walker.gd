@@ -3,16 +3,24 @@ extends CharacterBody3D
 const RADIUS := 0.29
 const EYE := 1.65
 const LOW := 1.05
+# Metres above the last stable foothold. Higher ledges need a jump.
+const STEP_UP := 0.35
+const CROUCH_STEP := 0.22
+const WALKABLE := 0.643
 const STEP_DURATION := 0.22
 const START := Vector3(0, 0.55, 31)
 var camera := Camera3D.new()
 var hull := CollisionShape3D.new()
 var keys := {}
 var pending_jump := false
+var flying := false
 var body := preload("res://player_body.gd").new()
 var step_motion := true
 var _impact := 0.0
 var _settle := 0.0
+var _step_base := INF
+var _eye_lag := 0.
+var _sweep := KinematicCollision3D.new()
 signal step(at: Vector3)
 signal command(key: int)
 signal listen
@@ -35,6 +43,8 @@ func _ready():
 
 
 func recover():
+	flying = false
+	body.show()
 	position = START
 	camera.position.z = 0.0
 	rotation = Vector3.ZERO
@@ -42,6 +52,8 @@ func recover():
 	set_height(EYE)
 	body.reset()
 	velocity = Vector3.ZERO
+	_step_base = INF
+	_eye_lag = 0.
 	clear_keys()
 
 
@@ -105,7 +117,133 @@ func _input(e):
 				command.emit(k)
 
 
+# Only try stepping when a steep face is actually stopping a grounded
+# stride. Test the entire capsule up, over and down. Looking a foot radius
+# beyond contact rejects tall walls before the rounded toe can climb them.
+func _step_over(motion: Vector3, crouched: bool) -> bool:
+	if motion.is_zero_approx() or not is_on_floor() or velocity.y > 0.:
+		return false
+	var start := global_transform
+	if _step_base == INF:
+		if not test_move(start, motion, _sweep, 0.001, false, 4):
+			return false
+		# A walkable triangle under one toe can mask a second, blocking
+		# contact with a buttress at a slope break.
+		var blocked := false
+		for i in _sweep.get_collision_count():
+			var normal := _sweep.get_normal(i)
+			if normal.y < WALKABLE and normal.dot(motion.normalized()) < -0.08:
+				blocked = true
+				break
+		if not blocked:
+			return false
+	var base := global_position.y if _step_base == INF else _step_base
+	var room := base + (CROUCH_STEP if crouched else STEP_UP) - global_position.y + 0.006
+	if room <= 0.:
+		return false
+	if test_move(start, Vector3.UP * room, _sweep):
+		room = _sweep.get_travel().y - 0.002
+	if room <= 0.004:
+		return false
+	var lifted := start.translated(Vector3.UP * room)
+	if test_move(lifted, motion.normalized() * (RADIUS + motion.length()), _sweep):
+		# Follow a glancing trunk or a higher part of a taper without
+		# gaining extra height. A head-on wall still stops this stride.
+		var side := _sweep.get_normal()
+		side.y = 0.
+		var tangent := motion.slide(side.normalized())
+		if tangent.length() < motion.length() * 0.56:
+			return false
+		motion = tangent
+		if test_move(lifted, motion.normalized() * (RADIUS + motion.length()), _sweep):
+			return false
+	# Land at this tick's horizontal displacement, never snap forward to
+	# the end of the probe. Shorten the stride on the first steep lip.
+	var stride := motion
+	for i in 5:
+		var over := lifted.translated(stride)
+		if not test_move(over, Vector3.DOWN * (room + 0.06), _sweep):
+			return false
+		var rise := room + _sweep.get_travel().y
+		var facing := _sweep.get_normal().y
+		if rise < -0.008 or facing < 0.035:
+			return false
+		if rise > 0.135:
+			stride *= 0.5
+			continue
+		global_position = over.origin + _sweep.get_travel()
+		_step_base = base if facing < WALKABLE else INF
+		velocity.y = 0.
+		return true
+	return false
+
+
+func set_flight(on: bool):
+	if flying == on:
+		return
+	flying = on
+	clear_keys()
+	_step_base = INF
+	_eye_lag = 0.
+	velocity = Vector3.ZERO
+	set_height(EYE)
+	camera.position.z = 0.
+	body.visible = not on
+	if not on:
+		_land()
+
+
+func _land():
+	# Find real support under the camera and space for the full upright
+	# capsule. Search nearby ground if the camera was inside a tree.
+	var forest = get_parent()
+	forest.stream_ground(position)
+	var ray := PhysicsRayQueryParameters3D.new()
+	ray.collision_mask = 1
+	ray.hit_from_inside = true
+	var probe := PhysicsShapeQueryParameters3D.new()
+	probe.shape = hull.shape
+	probe.collision_mask = 1
+	var space := get_world_3d().direct_space_state
+	for i in 100:
+		var offset := Vector2.from_angle(i * 2.39996) * (sqrt(i) * 0.62)
+		var p := position + Vector3(offset.x, 0, offset.y)
+		if maxf(absf(p.x), absf(p.z)) > 195.:
+			continue
+		p.y = forest.height_at(p.x, p.z)
+		ray.from = p + Vector3.UP * 0.78
+		ray.to = p - Vector3.UP * 0.32
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty() or hit.normal.y < 0.82 or hit.position.y < -0.45:
+			continue
+		p = hit.position + Vector3.UP * 0.06
+		probe.transform = Transform3D(Basis.IDENTITY, p + hull.position)
+		if not space.intersect_shape(probe, 1).is_empty():
+			continue
+		position = p
+		body.reset()
+		return
+	recover()
+
+
+func _fly(delta: float):
+	var input := Vector3(
+		int(keys.has(KEY_D)) - int(keys.has(KEY_A)), 0, int(keys.has(KEY_S)) - int(keys.has(KEY_W))
+	)
+	var motion := camera.global_basis * input
+	motion.y += int(keys.has(KEY_SPACE)) - int(keys.has(KEY_C))
+	velocity = motion.normalized() * (24. if keys.has(KEY_SHIFT) else 7.)
+	position += velocity * delta
+	position.x = clampf(position.x, -195., 195.)
+	position.z = clampf(position.z, -195., 195.)
+	position.y = clampf(position.y, maxf(0., get_parent().height_at(position.x, position.z)), 58.)
+	pending_jump = false
+
+
 func _physics_process(delta):
+	if flying:
+		_fly(delta)
+		return
 	var eye := camera.position.y
 	var crouch := keys.has(KEY_C)
 	if not crouch and eye < EYE:
@@ -119,12 +257,20 @@ func _physics_process(delta):
 	velocity.x = v.x
 	velocity.z = v.z
 	if pending_jump and is_on_floor():
-		velocity.y = 3.25
+		velocity.y = 3.65
 	else:
 		velocity.y -= 12.0 * delta
 	pending_jump = false
 	var before := position
-	move_and_slide()
+	var supported := is_on_floor() and velocity.y <= 0.
+	if not _step_over(v * delta, crouch):
+		_step_base = INF
+		move_and_slide()
+	# Ease the eye across a ledge independently of the collision capsule
+	# and the small optional footfall dip. Never smooth the jump itself.
+	if supported and is_on_floor() and absf(position.y - before.y) > 0.012:
+		_eye_lag = clampf(_eye_lag + before.y - position.y, -0.29, 0.21)
+	_eye_lag = move_toward(_eye_lag, 0., delta * clampf(absf(_eye_lag) * 11., 0.21, 1.85))
 	# Lean the viewpoint forward within the capsule to see past the chest.
 	var low := inverse_lerp(EYE, LOW, camera.position.y)
 	camera.position.z = -(0.267 + low * 0.008) * smoothstep(0.35, 1.35, -camera.rotation.x)
@@ -134,6 +280,8 @@ func _physics_process(delta):
 			_impact = 0.005 if crouch else (0.016 if speed > 2 else 0.011)
 			_settle = STEP_DURATION
 		step.emit(body.joints[contact])
+	camera.v_offset = 0.
 	_settle_step(delta)
+	camera.v_offset += _eye_lag
 	if position.y < -4.0:
 		recover()

@@ -3,6 +3,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "res://environment/paint.gdshaderinc"
 
 // All pieces of a resting animal move together with the wood underfoot.
+uniform vec3 colouring = vec3(0.0);
 uniform vec4 support = vec4(0.0);
 varying vec3 p;
 varying vec3 n;
@@ -16,6 +17,12 @@ void vertex(){
 	} else {
 		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	}
+	// Vary pigment warmth and lightness without recolouring ivory or eyes.
+	float dark = min(COLOR.r, min(COLOR.g, COLOR.b));
+	float bright = max(COLOR.r, max(COLOR.g, COLOR.b));
+	float pigment = smoothstep(0.025, 0.17, bright) * (1.0 - smoothstep(0.52, 0.9, dark));
+	vec3 tone = vec3(0.093, 0.009, -0.075) * colouring.x + vec3(0.116 * colouring.y);
+	COLOR.rgb *= vec3(1.0) + tone * pigment;
 	n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 

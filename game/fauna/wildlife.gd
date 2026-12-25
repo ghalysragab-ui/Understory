@@ -12,6 +12,7 @@ var voices := preload("res://fauna/voices.gd").new()
 var population_seed: int = randi()
 var sites: Array[Site] = []
 var active: Array[Animal] = []
+var guests: Array[Animal] = []
 var _last_pos := Vector3.INF
 var _last_day := -1
 var _step := 0.0
@@ -75,6 +76,10 @@ func _stream(eye: Vector3, day: int):
 	_last_pos = eye
 	_last_day = day
 	active.clear()
+	for guest in guests:
+		guest.visible = eye.distance_to(guest.position) < 72.
+		if guest.visible:
+			active.append(guest)
 	for site in sites:
 		var distance := eye.distance_to(site.anchor)
 		# Follow a retreating resident across the edge of its home patch.
@@ -118,7 +123,9 @@ func _physics_process(delta: float):
 	if _last_day != day or pos.distance_squared_to(_last_pos) > 4.0:
 		_stream(pos, day)
 	_scent_time -= dt
-	if _scent_time <= 0:
+	if player.flying:
+		_trail.clear()
+	elif _scent_time <= 0:
 		_scent_time = 0.44
 		_trail.push_front(Vector4(pos.x, pos.y, pos.z, 1.0))
 		if _trail.size() > 10:
@@ -131,10 +138,18 @@ func _physics_process(delta: float):
 	var light: float = forest.sun_level
 	var eye: Vector3 = player.camera.global_position
 	for animal in active:
+		if animal.staged and forest.inventory.visible:
+			continue
 		# Distant residents still move, but need fewer animation updates.
 		animal.accumulated += dt
 		var far := animal.position.distance_squared_to(eye) > 19.0 * 19.0
 		if not far or animal.accumulated >= 0.10:
-			animal.tick(animal.accumulated, eye, speed, light, _trail)
+			animal.tick(
+				animal.accumulated,
+				Vector3(1000, 1000, 1000) if player.flying else eye,
+				speed,
+				light,
+				_trail
+			)
 			animal.accumulated = 0.0
 	voices.mix(eye, dt)

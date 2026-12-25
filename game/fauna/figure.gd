@@ -2,13 +2,17 @@ extends Node3D
 ## Original procedural rigs. Each articulated piece has one vertex-painted mesh.
 ## Instances of the same species reuse the baked meshes across the forest.
 const COAT := preload("res://fauna/coat.gdshader")
-static var _material: ShaderMaterial
+var _material: ShaderMaterial
 static var _library := {}
 var _parts: Array[MeshInstance3D] = []
 var _draft := {}
 var _key := ""
 var appetite := 1.0
-var _on_wood: ShaderMaterial
+# Stable proportions are applied to joint transforms, never to the shared mesh.
+var traits := Vector3.ZERO
+# Grounded = -1, otherwise takeoff to landing in [0, 1].
+var jump_phase := -1.0
+var compression := 0.0
 var _contact := Vector4.ZERO
 
 
@@ -135,6 +139,7 @@ func bake():
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = COAT
+	_material.set_shader_parameter("colouring", traits)
 	var meshes := []
 	for node in _parts:
 		if _draft.has(node) and not _draft[node].points.is_empty():
@@ -146,14 +151,10 @@ func bake():
 	_draft.clear()
 	_parts.clear()
 
-# Only arboreal residents need their own wind transform. Share all meshes.
+# All joints on one animal share a coat and the same wind transform.
 func follow_branch(at: Vector3, flex: float):
 	var contact := Vector4(at.x, at.y, at.z, flex)
 	if _contact == contact:
 		return
-	if not _on_wood:
-		_on_wood = _material.duplicate()
-		for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-			part.material_override = _on_wood
 	_contact = contact
-	_on_wood.set_shader_parameter("support", contact)
+	_material.set_shader_parameter("support", contact)

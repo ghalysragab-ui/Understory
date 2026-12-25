@@ -5,7 +5,6 @@ const HEAD_BODY := {"colomys_goslingi": 0.12462, "lemniscomys_striatus": 0.10279
 const PALE := Color("f8d996")
 const BRINDLE := Color("493033")
 
-var _wader := false
 var _fans: Array[MeshInstance3D] = []
 
 
@@ -29,9 +28,8 @@ func build(id: String) -> void:
 		_limb(side, false)
 		if _wader:
 			_whiskers(side)
-			_hind_foot(side)
-		else:
-			_limb(side, true)
+		_limb(side, true)
+	_proportions()
 
 	if _mouse:
 		# The narrow centre stripe continues across the crown.
@@ -120,7 +118,15 @@ func _ear(side: float) -> void:
 		Color("ad625c") if _wader else Color("d88863"),
 		tilt
 	)
-	ell(ear, rim + Vector3(side * 0.23, -0.21, -0.20) * h, Vector3(0.41, 0.55, 0.1) * h, BRINDLE, tilt, 8, 5)
+	ell(
+		ear,
+		rim + Vector3(side * 0.23, -0.21, -0.20) * h,
+		Vector3(0.41, 0.55, 0.1) * h,
+		BRINDLE,
+		tilt,
+		8,
+		5
+	)
 
 
 func _whiskers(side: float) -> void:
@@ -134,18 +140,22 @@ func _whiskers(side: float) -> void:
 		tube(fan, [root, mid, end], [0.36, 0.25, 0.025], _bib if i % 2 else Color("c4a89e"), 4)
 
 
-func _hind_foot(side: float) -> void:
-	# Tall folded hind leg with a long heel and splayed toes, no webbing.
-	var leg := part(_body, Vector3(side * 9.9, _hip, 29))
-	_legs.append(leg)
-	var hock := Vector3(side * 3.2, 4.1 - _hip, 10)
-	var knuckles := Vector3(side * 4.5, 2.0 - _hip, -7)
-	ell(leg, Vector3(0, -4.1, 0), Vector3(6.7, 13, 9.3), _flank, Vector3(0.51, 0, 0))
-	tube(leg, [Vector3.ZERO, Vector3(side * 2, -14, -4), hock], [6.1, 4.6, 2.45], _flank)
-	tube(leg, [hock, hock.lerp(knuckles, 0.64), knuckles], [2.15, 2.26, Vector2(3.4, 1.71)], _bib)
+func _paw(paw: MeshInstance3D, side: float, rear: bool):
+	if not _wader or not rear:
+		super(paw, side, rear)
+		return
+	# Long heel and splayed toes, no webbing.
+	var knuckles := Vector3(side * 1.3, -2.1, -17)
+	tube(paw, [Vector3.ZERO, knuckles * 0.64, knuckles], [2.15, 2.26, Vector2(3.4, 1.71)], _bib)
 	for i in range(-2, 3):
 		var tip := knuckles + Vector3(side * i * 2.45, -1.16, -10.0 + i * i * 0.81)
-		tube(leg, [knuckles, tip, tip + Vector3.FORWARD * 1.5], [1.18, 0.59, 0.07], Color("e1ac98"), 5)
+		tube(
+			paw,
+			[knuckles, tip, tip + Vector3.FORWARD * 1.5],
+			[1.18, 0.59, 0.07],
+			Color("e1ac98"),
+			5
+		)
 
 
 func _build_tail() -> void:
@@ -155,7 +165,13 @@ func _build_tail() -> void:
 	_tip = part(_tail, joint)
 	tube(
 		_tail,
-		[Vector3.ZERO, Vector3(1, -4, 13), Vector3(4, 14 - _hip, 27), Vector3(11, 6 - _hip, 43), joint],
+		[
+			Vector3.ZERO,
+			Vector3(1, -4, 13),
+			Vector3(4, 14 - _hip, 27),
+			Vector3(11, 6 - _hip, 43),
+			joint
+		],
 		[3.65, 2.47, 2.08, 1.93, 1.73],
 		coat,
 		8
@@ -177,31 +193,22 @@ func _build_tail() -> void:
 
 func animate(time: float, phase: float, motion: float, alert: float, flight: float) -> void:
 	super(time, phase, motion, alert, flight)
-	var idle := (1.0 - motion) * (1.0 - alert)
-	# Compensate for the reach of the foreclaws at toe-off.
-	for i in [0, 2]:
-		_legs[i].position.y += 2.94 * maxf(0.0, -sin(_legs[i].rotation.x))
+	var idle := (1.0 - motion) * (1.0 - alert) * (1.0 - compression) if jump_phase < 0 else 0.0
 	if _wader:
 		# Lower the long whiskers towards the water. Pause, then sweep across
 		# the surface and bring the nearer forepaw up to the nose.
 		var search := 0.5 + 0.5 * sin(time * 2.58)
 		var dip := appetite * smoothstep(0.1, 0.97, search) * idle
-		_face.rotation.x -= 0.373 * dip
+		_face.rotation.x -= 0.269 * dip
 		_face.rotation.y += sin(time * 4.96) * dip * 0.28
 		_tail.rotation.x -= 0.12 * motion
 		for i in 2:
 			var side := 1.0 if i == 0 else -1.0
 			_fans[i].rotation.y = side * (0.19 * sin(time * 17.0) * idle + 0.5 * motion)
 			_fans[i].rotation.z = -side * (0.355 * dip + 0.036 * sin(11 * time))
-			var paw := _legs[i * 2]
-			var scoop := appetite * pow(maxf(0, sin(time * 2.58 + i * PI + 0.8)), 5) * idle
-			paw.position.y += scoop * 10
-			paw.rotation.x += scoop * 0.42
-			var heel := _legs[i * 2 + 1]
-			heel.position.y += 6.9 * absf(sin(heel.rotation.x))
 	else:
 		var listen := idle * pow(maxf(0, sin(time * 1.93)), 4)
 		_face.rotation.x += listen * 0.27
 		_face.rotation.z = listen * 0.16 * sin(time * 1.28)
 		_tail.rotation.x -= 0.165 * motion
-		_tip.rotation.x = (0.07 * cos(phase) - 0.04) * motion - 0.11 * listen
+		_tip.rotation.x += (0.07 * cos(phase) - 0.04) * motion - 0.11 * listen
