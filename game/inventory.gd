@@ -1,5 +1,5 @@
-extends Control
-## The field pack is local to this walk. An item stays in its source slot
+extends "res://ui/field_panel.gd"
+## The field pack is part of the saved expedition. An item stays in its source slot
 ## until a successful drop so cancellation can never lose or duplicate it.
 const COLUMNS := 4
 const ROWS := 3
@@ -11,13 +11,10 @@ const GRID := Vector2(36, 98)
 const CLOSE := Rect2(696, 22, 42, 42)
 const DEVELOPER := Rect2(267, 21, 248, 42)
 const ACTION := Rect2(494, 358, 232, 42)
-const INK := Color("07192a")
-const BRASS := Color("d3b785")
-const GOLD := Color("ffe8a5")
-const PAPER := Color("fff3d1")
-const AQUA := Color("80dfc7")
-const MUTED := Color("abcdca")
-
+const SAVE := Rect2(394, 488, 142, 42)
+const TITLE := Rect2(552, 488, 180, 42)
+var expedition
+var save_message := ""
 var slots: Array[StringName] = []
 var selected := 0
 var held := -1
@@ -52,12 +49,15 @@ func setup(player, minimap) -> void:
 
 
 func _fit() -> void:
+	var frame := FRAME
+	if expedition:
+		frame.y += 72.
 	var screen := maxf(0.01, get_viewport().get_screen_transform().get_scale().x)
 	_zoom = minf(
 		clampf(0.65 + 0.35 / screen, 0.95, 1.4),
-		minf(size.x / (FRAME.x + 40), size.y / (FRAME.y + 40))
+		minf(size.x / (FRAME.x + 40), size.y / (frame.y + 40))
 	)
-	_origin = ((size - FRAME * _zoom) * 0.5).round()
+	_origin = ((size - frame * _zoom) * 0.5).round()
 	queue_redraw()
 
 
@@ -68,6 +68,7 @@ func open() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_player.clear_keys()
 	_player.set_process_input(false)
+	save_message = ""
 	selected = slots.find(MAP)
 	_pointer = Vector2(-1, -1)
 	show()
@@ -149,6 +150,12 @@ func _input(event: InputEvent) -> void:
 		match key:
 			KEY_I, KEY_ESCAPE:
 				close(key == KEY_I)
+			KEY_P:
+				if expedition:
+					expedition.save(true)
+			KEY_X:
+				if expedition:
+					_use_selected()
 			KEY_N:
 				_map.visible = not _map.visible
 			KEY_LEFT:
@@ -206,6 +213,8 @@ func _input(event: InputEvent) -> void:
 		var button := (
 			CLOSE.has_point(_pointer) or ACTION.has_point(_pointer) or DEVELOPER.has_point(_pointer)
 		)
+		if expedition and (SAVE.has_point(_pointer) or TITLE.has_point(_pointer)):
+			button = true
 		var hover := _hit(_pointer)
 		var item := hover >= 0 and (held >= 0 or not slots[hover].is_empty())
 		mouse_default_cursor_shape = (
@@ -221,8 +230,12 @@ func _press(index: int) -> void:
 		close(true)
 	elif DEVELOPER.has_point(_pointer):
 		tools.show_tools(true)
+	elif expedition and SAVE.has_point(_pointer):
+		expedition.save(true)
+	elif expedition and TITLE.has_point(_pointer):
+		expedition.return_to_title()
 	elif ACTION.has_point(_pointer):
-		_map.visible = not _map.visible
+		_use_selected()
 	elif index >= 0:
 		selected = index
 		if held >= 0:
@@ -232,44 +245,6 @@ func _press(index: int) -> void:
 			_start = _pointer
 	else:
 		_cancel()
-
-
-func _panel(rect: Rect2, fill: Color, line: Color, cut := 7.0, weight := 1.0) -> void:
-	var a := rect.position
-	var b := rect.end
-	var corners := PackedVector2Array(
-		[
-			a + Vector2(cut, 0),
-			Vector2(b.x - cut, a.y),
-			Vector2(b.x, a.y + cut),
-			b - Vector2(0, cut),
-			b - Vector2(cut, 0),
-			Vector2(a.x + cut, b.y),
-			Vector2(a.x, b.y - cut),
-			a + Vector2(0, cut)
-		]
-	)
-	draw_colored_polygon(corners, fill)
-	if line.a > 0:
-		corners.append(corners[0])
-		draw_polyline(corners, line, weight, true)
-
-
-func _text(at: Vector2, content: String, px: int, color: Color, width := -1.0) -> void:
-	draw_string(
-		ThemeDB.fallback_font,
-		at,
-		content,
-		HORIZONTAL_ALIGNMENT_CENTER if width > 0 else HORIZONTAL_ALIGNMENT_LEFT,
-		width,
-		px,
-		color
-	)
-
-
-func _key(at: Vector2, width: float, label: String) -> void:
-	_panel(Rect2(at, Vector2(width, 26)), Color("153546"), Color("49717a"), 4)
-	_text(at + Vector2(0, 18), label, 14, PAPER, width)
 
 
 func _pack() -> void:
@@ -326,16 +301,35 @@ func _icon(at: Vector2) -> void:
 	draw_set_transform(_origin, 0, Vector2.ONE * _zoom)
 
 
+func _use_selected() -> void:
+	var item := Trade.ITEMS.find(slots[selected])
+	if item in [1, 2]:
+		expedition.equip(0 if expedition.ledger.equipped == item else item)
+	elif item == 3:
+		return
+	else:
+		_map.visible = not _map.visible
+
+
+func _item_icon(item: StringName, at: Vector2) -> void:
+	if item == MAP:
+		_icon(at)
+	else:
+		_badge(Trade.ITEMS.find(item), at)
+
+
 func _draw_slot(index: int) -> void:
 	var rect := _slot(index)
 	var center := rect.get_center()
-	var has_item := slots[index] == MAP
+	var has_item := not slots[index].is_empty()
 	var active := selected == index
 	var edge := GOLD if active else (BRASS if has_item else Color("32515c"))
 	var bg := Color("174448") if has_item else (Color("133342") if active else Color("081c2c"))
 	_panel(rect, bg, edge, 8, 2.0 if active else 1.0)
-	if has_item and not _drag:
-		_icon(center)
+	if has_item and not (_drag and held == index):
+		_item_icon(slots[index], center)
+		if expedition and expedition.ledger.equipped and Trade.ITEMS[expedition.ledger.equipped] == slots[index]:
+			_text(rect.position + Vector2(0, 84), "Equipped", 13, AQUA, TILE)
 	else:
 		draw_circle(center, 2, Color("446673"), true, -1, true)
 	if active:
@@ -404,17 +398,27 @@ func _draw() -> void:
 	draw_line(Vector2(465, 100), Vector2(465, 398), Color("2b515a"), 1, true)
 	for i in slots.size():
 		_draw_slot(i)
-	_text(Vector2(494, 128), "Trail map", 23, PAPER, 232)
-	_preview()
-	var hot := ACTION.has_point(_pointer)
-	_panel(ACTION, Color("22594f") if hot else Color("184640"), AQUA if hot else Color("599981"))
-	_text(
-		ACTION.position + Vector2(20, 27),
-		"Hide minimap" if _map.visible else "Show minimap",
-		17,
-		PAPER
-	)
-	_key(ACTION.position + Vector2(183, 8), 33, "N")
+	var item := Trade.ITEMS.find(slots[selected])
+	var gear := item in [1, 2, 3]
+	var action := "Hide minimap" if _map.visible else "Show minimap"
+	if gear:
+		_text(Vector2(494, 128), Trade.NAMES[item], 23, PAPER, 232)
+		_badge(item, Vector2(610, 213), 1.6)
+		var description: String = Trade.DESCRIPTIONS[item]
+		_text(Vector2(472, 293), description, 16, MUTED, 272)
+		if item == 3:
+			_text(Vector2(494, 327), "Passive upgrade", 16, GOLD, 232)
+		else:
+			_text(Vector2(494, 327), "Click to cast in the forest", 16, AQUA, 232)
+			action = "Stow" if item == expedition.ledger.equipped else "Equip"
+	else:
+		_text(Vector2(494, 128), "Trail map", 23, PAPER, 232)
+		_preview()
+	if item != 3:
+		var hot := ACTION.has_point(_pointer)
+		_panel(ACTION, Color("22594f") if hot else Color("184640"), AQUA if hot else Color("599981"))
+		_text(ACTION.position + Vector2(20, 27), action, 17, PAPER)
+		_key(ACTION.position + Vector2(183, 8), 33, "X" if gear else "N")
 	draw_line(Vector2(26, 420), Vector2(742, 420), Color("345563"), 1, true)
 	_key(Vector2(36, 434), 70, "Arrows")
 	_text(Vector2(116, 452), "Select", 16, MUTED)
@@ -423,5 +427,14 @@ func _draw() -> void:
 	_text(Vector2(369, 452), "Drag to move", 16, MUTED)
 	_key(Vector2(608, 434), 48, "Esc")
 	_text(Vector2(667, 452), "Close", 16, MUTED)
+	if expedition:
+		_panel(Rect2(0, 476, FRAME.x, 66), Color("0b2636"), BRASS, 12)
+		var book = expedition.ledger
+		var summary := "%d cr     ·     %d / %d imprints" % [book.credits, book.records.size(), book.capacity]
+		_text(Vector2(36, 516), save_message if save_message else summary, 17, GOLD)
+		for button in [SAVE, TITLE]:
+			var hot: bool = button.has_point(_pointer)
+			_panel(button, Color("22594f") if hot else Color("184640"), AQUA if hot else BRASS)
+			_text(button.position + Vector2(0, 27), "Save   P" if button == SAVE else "Save & title", 17, PAPER, button.size.x)
 	if _drag:
-		_icon(_pointer)
+		_item_icon(slots[held], _pointer)

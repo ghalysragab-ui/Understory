@@ -2,6 +2,12 @@ extends RefCounted
 ## Neutral lengths in millimetres. For mammals the landmark is the nose to
 ## rump extent. For birds it is tail length. See docs/appearance.md for
 ## measurement sources, older scientific names and provisional choices.
+# Game colour morphs affect pigment only. Individual markings and
+# the subdued pattern variation on leopard rosettes remain in the shader.
+const TINT := [
+	Vector4.ZERO, Vector4(.28, .045, -.19, 0.),
+	Vector4(-.48, -.40, -.29, 0.), Vector4(.1, .19, .35, .84)
+]
 enum Coat { AGOUTI, PLUME, RUSSET, SADDLE, VELVET, TABBY, HIDE, APE, ROSETTES }
 const PROFILE := {
 	"crocidura_olivieri": Vector2(108.11, Coat.AGOUTI),
@@ -45,6 +51,17 @@ const PROFILE := {
 	"pan_troglodytes": Vector2(870, Coat.APE),
 	"panthera_pardus": Vector2(1377.71, Coat.ROSETTES),
 }
+
+
+# No animal or population draws. Identity alone determines the same
+# 74 / 19 / 6 / 1 percent colour roll throughout growth and streaming.
+static func morph(individual: int) -> int:
+	var roll := hash(individual ^ 0x6ABC) % 100
+	if roll < 74:
+		return 0
+	if roll < 93:
+		return 1
+	return 2 if roll < 99 else 3
 
 
 static func stage(rig, id: String) -> Vector4:

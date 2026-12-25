@@ -86,8 +86,14 @@ Check the space above each obstacle and beyond it. Use [short detours](navigatio
 
 ## 7 · Inventory
 
-I opens a 12-slot inventory with the existing trail map. Support dragging and keyboard navigation, a map preview and the minimap toggle. Keep the world running while blocking movement and camera input. Store slot positions for this walk only. Leave the economy, missions and save system for later.
+I opens a 12-slot inventory with the existing trail map. Support dragging and keyboard navigation, a map preview and the minimap toggle. Keep the world running while blocking movement and camera input. Keep slot positions across saves. Include manual Save and Save & title actions.
 
 Include an optional [developer panel](screens/developer.png), off by default. Flight bypasses solid obstacles without footsteps. Find room to stand when landing. Let the player change the month and seasonal forecast, hold or resume the shared clock, vary air temperature and place any of the 122 animals nearby in suitable terrain. Include direct travel to the twelve landmarks. Place social species in groups and solitary species individually. Support previewing natural growth for placed young. Clearing them must leave natural residents alone.
+
+## 8 · Continue and trade
+
+Continue loads the latest valid local save and defaults to keyboard focus when available. Ask before replacing a saved walk. Save the view, location, clock, weather settings, wildlife population, gear, imprints and credits. Keep a backup for interrupted writes.
+
+Place the [trading desk](trading.md) physically on the right side of the spawn landing. E opens the shop and market only in reach of the counter. Two fictional spell weapons collect imprints from visible wildlife. Keep the animals alive and reactive. Give all 122 species individual colour tiers and growth-dependent game weights. Use both to price imprints in credits.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

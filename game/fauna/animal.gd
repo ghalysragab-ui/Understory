@@ -3,6 +3,7 @@ extends Node3D
 ## uses only that evidence, the forest geometry and the animal's companions.
 signal state_changed(previous: int, current: int)
 signal feeding_started
+const Appearance := preload("res://fauna/appearance.gd")
 const H := preload("res://fauna/habitats.gd")
 const Crossing := preload("res://fauna/crossing.gd")
 const Branches := preload("res://fauna/branches.gd")
@@ -185,6 +186,9 @@ func _rebuild_rig():
 		rig.hide()
 		rig.queue_free()
 	rig = model(kind, _traits, young)
+	if life:
+		var tier := Appearance.morph(life.individual)
+		rig._material.set_shader_parameter("morph", Appearance.TINT[tier])
 	mind._head_yaw = 0.
 	_rest_scale = rig.scale
 	mind._head = rig.get_focus()

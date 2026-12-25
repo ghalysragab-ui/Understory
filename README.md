@@ -3,7 +3,13 @@
 
 **[Play UNDERSTORY in your browser](https://ghalysragab-ui.github.io/Understory/)**
 
-Choose **New Game** and select **Congo Jungle** in **Africa**. You can also press Return twice. You begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and follow the copper leaves to Mbau Hall. Keep right for the 212 m walk, or turn left at the ginger flowers for the flooded grove. The 1.45 km circuit takes you through a mineral clearing, granite summit, broadleaf thicket, ravine and raffia swamp.
+Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
+
+Turn right on the starting dock and press **E** at the [trading desk](docs/trading.md). Buy Echo Bloom, click on wildlife to record magical imprints, and return with **R** to sell them. Colour, weight and species all affect the price.
+
+![The trading desk at dusk](docs/screens/trading-desk.jpg)
+
+On a new walk, you begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and follow the copper leaves to Mbau Hall. Keep right for the 212 m walk, or turn left at the ginger flowers for the flooded grove. The 1.45 km circuit takes you through a mineral clearing, granite summit, broadleaf thicket, ravine and raffia swamp.
 
 The walk now covers **6 km × 6 km**, with [twelve landmarks and about 69 km of expedition trails](docs/expansion.md). To find the nearest pond, turn around on the landing. At the south end, take the west fork towards the palms. Press **I** for a map of the whole forest.
 

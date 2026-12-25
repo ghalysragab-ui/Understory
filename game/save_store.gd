@@ -1,0 +1,193 @@
+extends RefCounted
+## Two alternating generations. A failed write or damaged newest record leaves
+## the last good expedition available. Only plain Variants cross this boundary.
+const VERSION := 1
+const LIMIT := 8 * 1024 * 1024
+const PREFIX := "understory.ituri."
+const CLOCK := [
+	"hour", "day", "month", "day_of_month", "year", "cycling", "elapsed_days",
+	"_start", "_distance", "_elapsed"
+]
+const SKY := [
+	"automatic", "preset", "automatic_temp", "temperature", "lightning", "wind_mode",
+	"cover", "rain_rate", "wind", "_mist", "cell_center", "cell_radius", "_start",
+	"_elapsed", "_forecast", "_passing", "_origin", "_track"
+]
+
+var revision := 0
+var memory_only := false
+var memory := {}
+var damaged := false
+var _web
+
+
+func _init() -> void:
+	if not OS.has_feature("web"):
+		return
+	# Browser storage is synchronous, including during pagehide. Waiting for
+	# the engine's next IndexedDB filesystem sync can lose a final trade.
+	JavaScriptBridge.eval("""
+		window.understorySaves = {
+			read(key) {
+				try { return localStorage.getItem(key) || ""; }
+				catch (_) { return ""; }
+			},
+			write(key, value) {
+				try { localStorage.setItem(key, value); return true; }
+				catch (_) { return false; }
+			}
+		};
+	""", true)
+	_web = JavaScriptBridge.get_interface("understorySaves")
+
+
+func _read(slot: int) -> String:
+	var key := PREFIX + str(slot)
+	if memory_only:
+		return memory.get(slot, "")
+	if OS.has_feature("web"):
+		return _web.read(key) if _web else ""
+	var path := "user://" + key
+	if not FileAccess.file_exists(path):
+		return ""
+	var file := FileAccess.open(path, FileAccess.READ)
+	return file.get_as_text() if file and file.get_length() <= LIMIT else ""
+
+
+func _write(slot: int, text: String) -> bool:
+	var key := PREFIX + str(slot)
+	if memory_only:
+		memory[slot] = text
+		return true
+	if OS.has_feature("web"):
+		return _web != null and _web.write(key, text)
+	var file := FileAccess.open("user://" + key, FileAccess.WRITE)
+	if not file:
+		return false
+	var stored := file.store_string(text)
+	file.flush()
+	var ok := stored and file.get_error() == OK
+	file.close()
+	return ok
+
+
+func latest(world, ledger) -> Dictionary:
+	var result := {}
+	damaged = false
+	revision = 0
+	for slot in 2:
+		var text := _read(slot)
+		if text.is_empty():
+			continue
+		var data := _decode(text)
+		if not _valid(data, world, ledger):
+			damaged = true
+		elif data.revision > revision:
+			result = data
+			revision = data.revision
+	return result
+
+
+func _decode(text: String) -> Dictionary:
+	if text.length() < 66 or text.length() > LIMIT:
+		return {}
+	var body := text.substr(64)
+	if body.sha256_text() != text.left(64):
+		return {}
+	var packed := Marshalls.base64_to_raw(body)
+	var bytes := packed.decompress_dynamic(LIMIT, FileAccess.COMPRESSION_DEFLATE)
+	var value = bytes_to_var(bytes)
+	return value if value is Dictionary else {}
+
+
+func save(world, ledger) -> bool:
+	var player = world.player
+	var data := {
+		"version": VERSION, "revision": revision + 1,
+		"position": player.position, "yaw": player.rotation.y,
+		"pitch": player.camera.rotation.x, "eye": player.camera.position.y,
+		"flying": player.flying, "developer": world.developer.enabled,
+		"motion": player.step_motion, "map": world.minimap.visible,
+		"muted": world.weather.muted, "high": world.palette.high,
+		"clock": _fields(world.clock, CLOCK), "sky": _fields(world.weather, SKY),
+		"wildlife": world.wildlife.save_state(),
+		"trade": ledger.snapshot(world.inventory.slots)
+	}
+	var bytes := var_to_bytes(data)
+	if bytes.size() > LIMIT:
+		return false
+	var body := Marshalls.raw_to_base64(bytes.compress(FileAccess.COMPRESSION_DEFLATE))
+	if body.length() + 64 > LIMIT or not _write((revision + 1) % 2, body.sha256_text() + body):
+		return false
+	revision += 1
+	return true
+
+
+func _fields(source, names: Array) -> Dictionary:
+	var result := {}
+	for field in names:
+		result[field] = source.get(field)
+	return result
+
+
+func _matches(data, source, names: Array) -> bool:
+	if not data is Dictionary:
+		return false
+	for field in names:
+		var value = data.get(field)
+		if typeof(value) != typeof(source.get(field)):
+			return false
+		if value is float and not is_finite(value):
+			return false
+		if (value is Vector2 or value is Vector4) and not value.is_finite():
+			return false
+	return true
+
+
+func _valid(data: Dictionary, world, ledger) -> bool:
+	if data.get("version") != VERSION or not data.get("revision") is int or data.revision < 1:
+		return false
+	for field in ["flying", "developer", "motion", "map", "muted", "high"]:
+		if not data.get(field) is bool:
+			return false
+	for field in ["yaw", "pitch", "eye"]:
+		if not data.get(field) is float or not is_finite(data[field]):
+			return false
+	if not data.get("position") is Vector3 or not data.position.is_finite():
+		return false
+	var p: Vector3 = data.position
+	if maxf(absf(p.x), absf(p.z)) > world.player.FLIGHT_EDGE + 1. or p.y < -4. or p.y > 62.:
+		return false
+	if not _matches(data.get("clock"), world.clock, CLOCK) or not _matches(data.get("sky"), world.weather, SKY):
+		return false
+	var c: Dictionary = data.clock
+	if c.month < 1 or c.month > 12 or c.year < 1 or c.day_of_month < 1 or c.day_of_month > 31:
+		return false
+	if c.hour < 0 or c.hour >= 24 or c.elapsed_days < 0 or data.sky.wind_mode not in [0, 1, 2]:
+		return false
+	return (data.get("trade") is Dictionary and ledger.valid(data.trade)
+		and data.get("wildlife") is Dictionary and world.wildlife.valid_state(data.wildlife))
+
+
+func restore(data: Dictionary, world, ledger) -> void:
+	var player = world.player
+	for field in CLOCK:
+		world.clock.set(field, data.clock[field])
+	for field in SKY:
+		world.weather.set(field, data.sky[field])
+	world.weather.muted = data.muted
+	world.palette.quality(data.high)
+	world.minimap.visible = data.map
+	world.developer.set_enabled(data.developer)
+	player.position = data.position
+	player.rotation.y = data.yaw
+	player.camera.rotation.x = clampf(data.pitch, -1.53, 1.53)
+	player.step_motion = data.motion
+	player.set_height(clampf(data.eye, player.LOW, player.EYE))
+	player.set_flight(data.flying and data.developer)
+	player.body.reset()
+	world.stream_ground(player.position)
+	world.wildlife.restore_state(data.wildlife)
+	ledger.restore(data.trade, world.inventory.slots)
+	world.weather._process(0.)
+	world._process(0.)

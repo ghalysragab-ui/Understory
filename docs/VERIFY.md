@@ -184,6 +184,20 @@ godot --path game --resolution 1440x810 --fixed-fps 30 --script ../tests/capture
 
 Compare the two PNGs in `build/shots/scale/`. Feet should stay on the trail and contact shadows should grow with the animals. The camera and poses stay fixed. In the browser, enable developer mode, select the chimpanzee on page 8 and choose **Family**. Compare the young chimp with the adults, then try **Grow +25%**.
 
+## Check saves and the trading desk
+
+Run these tests with the imported project. The expedition test uses isolated memory and exercises the same save encoding as the browser. The last command requires a display.
+
+```sh
+godot --headless --path game --fixed-fps 60 --script ../tests/test_expedition.gd
+godot --headless --path game --fixed-fps 60 --script ../tests/test_trade_fauna.gd
+godot --headless --path game --fixed-fps 60 --script ../tests/test_market.gd
+godot --headless --path game --fixed-fps 60 --script ../tests/test_charms.gd
+godot --path game --resolution 1280x720 --fixed-fps 30 --audio-driver Dummy --script ../tests/test_expedition.gd -- --capture
+```
+
+Use a fresh browser profile at the same local URL on both runs. Start a walk, open E at the counter, buy Echo Bloom, close E, walk away and save with P. Close the browser entirely. Reopen the page and press Return on Continue. Check the position, inventory and 60 credits. Use R to return to the counter. Verify that a sale pays the advertised offer once and that a new game asks before replacing the walk. Avoid clearing real players' saves.
+
 ## Publish a completed game update
 
 The user wants GitHub Pages updated as part of each finished game update. If the user asks to wait, leave the live release in place.

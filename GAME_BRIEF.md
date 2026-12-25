@@ -2,6 +2,18 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Saved expeditions and the landing desk
+
+**Continue** restores the most recent valid local walk. **P** saves manually, **I → Save & title** returns to the menu, and New Game asks before replacing a walk. [View the returning player’s menu](docs/screens/continue.jpg). Browser saves use the same site's local storage in the same browser profile. The Godot desktop version uses its own user folder. Each keeps two alternating generations. The game autosaves after stopping, after purchases, sales and collecting imprints, and every 15 seconds. Leaving the page also requests a save.
+
+Turn right at the river landing and press **E** by the [physical trading desk](docs/screens/trading-desk.jpg). Only this counter opens the Shop and Market. Each walk starts with 100 credits. Echo Bloom costs 40 and collects one imprint. Sunvine costs 240 and can reach three animals. X cycles equipped items, clicking casts a spell, and R returns to the counter from anywhere in the 6 km × 6 km forest. The 212 m core route stays open. The [trading guide](docs/trading.md) covers the folio, daily offers, [variant colours](docs/screens/morphs.jpg) and individual weights. Imprints can be sold once. Animals can flee and warn their groups. No real-world equipment or animal parts are involved.
+
+Tests covered a fresh walk, a purchase, an imprint from a staged herd, a remote save and Continue, sale at the quoted price, duplicate rejection, an unreadable newest record and a damaged backup. An isolated desktop test reopened a saved walk 5.5 m from the original position with zero measured drift, then confirmed replacement. The physical counter moved 30 cm after it caught a returning walker. The 37.67 m split-root detour and the sidestep then passed. All 122 weights matched the catalogue. In 100,000 deterministic rolls there were 74,118 Natural, 18,920 Copper, 5,949 Shadow and 1,013 Moonlit animals. A separate wildlife round trip preserved family IDs, maturity, losses, hunger and alarm memory at the landing and checked for duplicate sites after remote travel.
+
+In Chromium 156 at 960 × 540, a new browser profile bought Echo Bloom, walked away, saved, closed the browser and restarted. The first automation run tried to capture the pointer from an unfocused tab. Testing in the foreground also revealed a late pointer lock when switching quickly between the inventory and desk. Both panels now release late captures. The final foreground run restored the view, spell weapon and 60 credits, then opened the inventory, Shop and Market with a free cursor. The local WebGL 2 build logged zero console errors. Mesa llvmpipe cannot establish Mac frame rates.
+
+The source ZIP booted after clean extraction and matched all 744 game files. The strict Web export verified 5,164 joints. Developer-placed animals, exact paths and perches, puddles and leaf displacement are temporary. Storage can be lost when clearing site data or using a private window. There is no sync between devices. Review the desk and the daily prices on Mac next.
+
 ## Start screen and walking pace
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51774579223) of [Web commit 1afa3af](https://github.com/ghalysragab-ui/Understory/commit/1afa3af06f4cbd92e7e05f0b06193a991a382ac4) from [source 5155385](https://github.com/ghalysragab-ui/Understory/commit/515538502942a9c0223664b3bd7acc652bc60359). All 11 Web files matched the retrieved `gh-pages` branch. All 724 tracked game files matched the source ZIP. Two direct requests for the public site returned HTTP 403 from the cloud environment. Live Mac playback remains for review. The source is on `codex/first-walk` and `main` is unchanged.
@@ -259,6 +271,9 @@ Open `game/project.godot` with Godot 4.7.2 stable and press F5. On the command l
 
 | Controls | Effect |
 |---|---|
+| Continue, P, I | Resume a local game, save now, or open the pack to save and return to the title. |
+| E, Tab | Use the trading desk at spawn and switch between Shop and Market. |
+| X, click | Cycle spell weapons or free hands. With mouse look active, cast the equipped spell. |
 | New Game, Congo Jungle | Choose the sole map in Africa. Back or Esc returns to the title from map selection. |
 | Mouse, Esc | Selecting the map enables sound and mouse look. Press Esc to release the pointer and click to resume. |
 | WASD, Shift, C, Space | Walk, sprint, crouch, jump. R returns to the landing. |

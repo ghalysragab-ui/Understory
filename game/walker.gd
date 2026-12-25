@@ -29,6 +29,7 @@ var _sweep := KinematicCollision3D.new()
 signal step(at: Vector3)
 signal command(key: int)
 signal listen
+signal cast_requested
 
 
 func _ready():
@@ -96,6 +97,9 @@ func _notification(what):
 
 func _input(e):
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			cast_requested.emit()
+			return
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		listen.emit()
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:

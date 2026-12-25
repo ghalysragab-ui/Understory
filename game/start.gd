@@ -11,6 +11,11 @@ const INK := Color("09232b")
 const CANVAS := Vector2(740, 440)
 
 @onready var forest = $"../Ituri"
+@onready var expedition = $"../Expedition"
+var resume: Button
+var confirm := Control.new()
+var replace_save: Button
+var cancel: Button
 var title := Control.new()
 var maps := Control.new()
 var new_game := Button.new()
@@ -32,11 +37,15 @@ func _ready() -> void:
 	shade.width = 512
 	shade.height = 1
 	shade.fill_to = Vector2.RIGHT
-	for panel in [title, maps]:
+	for panel in [title, maps, confirm]:
 		add_child(panel)
 		panel.size = CANVAS
 	_make_title()
 	_make_maps()
+	if not expedition.previous.is_empty():
+		_make_continue()
+	elif expedition.saves.damaged:
+		_label(title, "Save unreadable. A new walk will start fresh.", Rect2(0, 400, 740, 36), 17, GOLD, false, 0, true)
 	resized.connect(_fit)
 	_fit()
 	_show_maps(false)
@@ -44,7 +53,7 @@ func _ready() -> void:
 
 func _fit() -> void:
 	var centre := Vector2(maxf(396., size.x * 0.31), size.y * 0.5)
-	for panel in [title, maps]:
+	for panel in [title, maps, confirm]:
 		panel.position = (centre - CANVAS * 0.5).round()
 	queue_redraw()
 
@@ -56,23 +65,38 @@ func _draw() -> void:
 func _show_maps(show_picker: bool) -> void:
 	title.visible = not show_picker
 	maps.visible = show_picker
-	(congo if show_picker else new_game).grab_focus()
+	confirm.hide()
+	if show_picker:
+		congo.grab_focus()
+	elif expedition.previous.is_empty():
+		new_game.grab_focus()
+	else:
+		resume.grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if maps.visible and event.is_action_pressed("ui_cancel"):
-		_show_maps(false)
+	if (maps.visible or confirm.visible) and event.is_action_pressed("ui_cancel"):
+		_show_maps(confirm.visible)
 		get_viewport().set_input_as_handled()
 
 
-func _enter_forest() -> void:
+func _new_walk() -> void:
+	if expedition.previous.is_empty():
+		_enter_forest(false)
+		return
+	maps.hide()
+	confirm.show()
+	cancel.grab_focus()
+
+
+func _enter_forest(continuing: bool) -> void:
 	# Request pointer lock in the user's gesture so it works on the Web.
 	get_viewport().set_input_as_handled()
 	hide()
 	forest.player.clear_keys()
 	forest.process_mode = Node.PROCESS_MODE_INHERIT
-	forest.minimap.show()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	expedition.begin(continuing)
 	forest.player.listen.emit()
 	queue_free()
 
@@ -152,7 +176,7 @@ func _make_maps() -> void:
 	_label(maps, "Choose a map", Rect2(65, 41, 610, 80), 49, PAPER, true, 1)
 	congo.accessibility_name = "Congo Jungle, Ituri Forest, DR Congo, Africa"
 	_button(maps, congo, Rect2(65, 152, 610, 192),
-			["082531f7", "103d43", "071d26"], _enter_forest)
+			["082531f7", "103d43", "071d26"], _new_walk)
 	congo.draw.connect(func():
 		congo.draw_texture_rect(AFRICA, Rect2(22, 21, 150, 150), false)
 		congo.draw_circle(Vector2(554, 96), 28, GOLD, true, -1., true)
@@ -166,3 +190,37 @@ func _make_maps() -> void:
 			["00000000", "15434bab", "15434b"], _show_maps.bind(false))
 	back.draw.connect(_arrow.bind(back, Vector2(26, 26), GOLD, -1.))
 	_label(back, "Back", Rect2(54, 0, 74, 52), 21, PAPER)
+
+
+func _make_continue() -> void:
+	var saved: Dictionary = expedition.previous
+	var c: Dictionary = saved.clock
+	var info := "%d %s  ·  Year %d  ·  %02d:%02d  ·  %d cr" % [
+		c.day_of_month, forest.clock.MONTH_NAMES[c.month - 1], c.year,
+		int(c.hour), int(c.hour * 60) % 60, saved.trade.credits
+	]
+	if expedition.saves.damaged:
+		info += "  ·  Backup"
+	new_game.position = Vector2(387, 312)
+	resume = Button.new()
+	resume.accessibility_name = "Continue Congo Jungle"
+	_button(title, resume, Rect2(49, 312, 304, 66),
+			["0c4849", "146162", "092b35"], _enter_forest.bind(true))
+	_label(resume, "Continue", Rect2(0, 0, 270, 66), 25, PAPER, false, 1, true)
+	resume.draw.connect(_arrow.bind(resume, Vector2(260, 33), GOLD))
+	_label(title, "Congo Jungle  ·  " + info, Rect2(0, 390, 740, 40), 18, PAPER, false, 0, true)
+
+	_label(confirm, "Replace your save?", Rect2(60, 72, 620, 82), 45, PAPER, true)
+	_label(confirm, "A new game will replace this walk in Congo Jungle.",
+			Rect2(62, 166, 650, 38), 22, PAPER)
+	_label(confirm, info, Rect2(62, 207, 620, 32), 18, GOLD)
+	cancel = Button.new()
+	cancel.accessibility_name = "Go back"
+	_button(confirm, cancel, Rect2(62, 285, 224, 60),
+			["184640", "215f60", "0b2832"], _show_maps.bind(true))
+	_label(cancel, "Go back", Rect2(0, 0, 224, 60), 21, PAPER, false, 0, true)
+	replace_save = Button.new()
+	replace_save.accessibility_name = "Replace save"
+	_button(confirm, replace_save, Rect2(310, 285, 250, 60),
+			["f4cf83", "ffe7a7", "d9aa60"], _enter_forest.bind(false))
+	_label(replace_save, "Replace save", Rect2(0, 0, 250, 60), 21, INK, false, 0, true)

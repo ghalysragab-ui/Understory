@@ -51,6 +51,7 @@ func capture(label: String) -> void:
 
 func run() -> void:
 	var game = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	game.get_node("Expedition").saves.memory_only = true
 	root.add_child(game)
 	var menu = game.get_node_or_null("Menu")
 	if not menu or not menu.get("new_game"):

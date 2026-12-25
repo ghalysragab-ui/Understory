@@ -2,10 +2,14 @@
 
 [ext_resource type="PackedScene" path="res://walk.tscn" id="1_walk"]
 [ext_resource type="Script" path="res://start.gd" id="2_menu"]
+[ext_resource type="Script" path="res://expedition.gd" id="3_expedition"]
 
 [node name="Understory" type="Node"]
 
 [node name="Ituri" parent="." instance=ExtResource("1_walk")]
+
+[node name="Expedition" type="Node" parent="."]
+script = ExtResource("3_expedition")
 
 [node name="Menu" type="Control" parent="."]
 layout_mode = 3

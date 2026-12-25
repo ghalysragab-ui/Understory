@@ -6,6 +6,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 // Coat family, contrast, juvenile mix and a phase unique to the individual.
 uniform vec4 markings = vec4(0.0);
 uniform float pattern_shift = 0.;
+uniform vec4 morph = vec4(0.0);
 uniform vec3 colouring = vec3(0.0);
 uniform vec4 support = vec4(0.0);
 varying vec3 p;
@@ -116,7 +117,12 @@ void vertex(){
 	float bright = max(COLOR.r, max(COLOR.g, COLOR.b));
 	float pigment = smoothstep(0.025, 0.17, bright) * (1.0 - smoothstep(0.52, 0.9, dark));
 	vec3 tone = vec3(0.093, 0.009, -0.075) * colouring.x + vec3(0.116 * colouring.y);
-	COLOR.rgb *= vec3(1.0) + tone * pigment * markings.y;
+	COLOR.rgb *= vec3(1.0) + (tone + morph.rgb) * pigment * markings.y;
+	// Silver guard hairs show up even over strongly saturated red fur.
+	if (morph.w > 0.) {
+		vec3 silver = vec3(.69, .85, .99) * (.15 + .84 * bright);
+		COLOR.rgb = mix(COLOR.rgb, silver, morph.w * pigment * markings.y);
+	}
 	n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 

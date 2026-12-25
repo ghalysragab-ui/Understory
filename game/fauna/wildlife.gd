@@ -17,6 +17,8 @@ var voices := preload("res://fauna/voices.gd").new()
 var population_seed: int = randi()
 var sites: Array[Site] = []
 var _index := {}
+var _known: Dictionary[Vector2i, Site] = {}
+var _resuming := {}
 var _explored := {}
 # Position records for sleeping herds that crossed into a different cell.
 var _wandered := {}
@@ -126,6 +128,13 @@ func _layout():
 
 
 func _register(site: Site):
+	var key_id := Vector2i(site.kind, site.index)
+	# When an outer cell is explored again after Continue, reuse any
+	# families restored ahead of it instead of duplicating those sites.
+	if _known.has(key_id):
+		return
+	if site.index < 12 or not site.family.is_empty():
+		_known[key_id] = site
 	sites.append(site)
 	var key := Vector2i((Vector2(site.anchor.x, site.anchor.z) / CELL).floor())
 	if not _index.has(key):
@@ -229,6 +238,7 @@ func _candidate(random: RandomNumberGenerator, index: int, bank: bool, kind: int
 # Draw a site's identities just once per walk. Later dates can affect
 # occupancy, but cannot change sex, reverse growth or revive eaten animals.
 func _family(site: Site, rng: RandomNumberGenerator):
+	_known[Vector2i(site.kind, site.index)] = site
 	var flock := Party.count(site.kind, rng)
 	for member in flock:
 		var id := rng.randi()
@@ -302,7 +312,7 @@ func _settle(site: Site, day: int):
 			animal.home = saved.home
 			animal.rotation.y = saved.yaw
 			animal._target = destination
-		if day == 0 and Vector2(animal.position.x, animal.position.z - 31.).length() < 12.:
+		if not returning and day == 0 and Vector2(animal.position.x, animal.position.z - 31.).length() < 12.:
 			animal.queue_free()
 			continue
 		if returning:
@@ -430,7 +440,168 @@ func _wake_near(candidates: Array, eye: Vector3, day: int):
 			_settle(site, day)
 
 
+# The central layout depends on terrain and canopy queries. Save those exact
+# anchors, plus only the sites in outlying cells that ever rolled a family.
+# A row holds its anchor followed by (id, maturity, age stamp, flags) per
+# member. Doubles preserve both unsigned 32-bit identities and clock values.
+func save_state() -> Dictionary:
+	var families := {}
+	for key in _known:
+		var site := _known[key]
+		var row := PackedFloat64Array([site.anchor.x, site.anchor.y, site.anchor.z])
+		for member in site.family:
+			row.append(member.individual)
+			row.append(member.progress)
+			row.append(member.stamp)
+			row.append(int(member.female) | (int(member.assigned) << 1) | (int(member.lost) << 2))
+		families[key] = row
+	var nearby := _resuming.duplicate()
+	for site in _awake:
+		if site.residents.is_empty():
+			continue
+		var members := {}
+		for animal in site.residents:
+			members[animal.life.individual] = _snapshot(animal, site)
+		nearby[Vector2i(site.kind, site.index)] = {
+			"day": site.day, "encountered": site.encountered, "members": members
+		}
+	return {"seed": population_seed, "seconds": _seconds, "families": families, "nearby": nearby}
+
+
+func _snapshot(animal: Animal, site: Site) -> Dictionary:
+	var snapshot := animal.mind.save(animal)
+	snapshot.location = animal._floor(animal.position)
+	snapshot.alarm = animal.save_alarm()
+	snapshot.departed = site.asleep if site.asleep >= 0. else _seconds
+	return snapshot
+
+
+static func _valid_snapshot(saved: Dictionary) -> bool:
+	for key in ["location", "home", "needs", "heading"]:
+		if not saved.get(key) is Vector3 or not saved[key].is_finite():
+			return false
+	if not saved.get("memory") is Vector3:
+		return false
+	if not saved.memory.is_finite() and saved.memory != Vector3.INF:
+		return false
+	for key in ["departed", "yaw", "hunger", "recovery", "when", "delay", "age"]:
+		if not saved.get(key) is float or not is_finite(saved[key]):
+			return false
+	if not saved.get("bites") is Array[Vector3] or not saved.get("regrowth") is PackedFloat64Array:
+		return false
+	if saved.bites.size() > 4 or saved.bites.size() != saved.regrowth.size():
+		return false
+	for i in saved.bites.size():
+		if not saved.bites[i].is_finite() or not is_finite(saved.regrowth[i]):
+			return false
+	if not saved.get("alarm") is Dictionary:
+		return false
+	var alarm: Dictionary = saved.alarm
+	if alarm.is_empty():
+		return true
+	if not alarm.get("threat") is Vector3 or not alarm.threat.is_finite():
+		return false
+	for key in ["memory", "pressure", "since", "run", "age", "range"]:
+		if not alarm.get(key) is float or not is_finite(alarm[key]):
+			return false
+	if not alarm.get("hazards") is Array[Vector4] or alarm.hazards.size() > 4:
+		return false
+	for point in alarm.hazards:
+		if not point.is_finite():
+			return false
+	return true
+
+
+static func valid_state(data: Dictionary) -> bool:
+	if not data.get("seed") is int or not data.get("seconds") is float:
+		return false
+	if not is_finite(data.seconds) or data.seconds < 0.:
+		return false
+	if not data.get("families") is Dictionary or not data.get("nearby") is Dictionary:
+		return false
+	var families: Dictionary = data.families
+	if families.is_empty() or data.nearby.size() > 1024:
+		return false
+	for key in families:
+		if not key is Vector2i or key.x < 0 or key.x >= H.IDS.size() or key.y < 0 or key.y >= 4600:
+			return false
+		if not families[key] is PackedFloat64Array:
+			return false
+		var row: PackedFloat64Array = families[key]
+		if row.size() % 4 != 3 or row.size() > 31:
+			return false
+		for value in row:
+			if not is_finite(value):
+				return false
+		if maxf(absf(row[0]), absf(row[2])) > Country.LIMIT or absf(row[1]) > 200.:
+			return false
+		for i in range(3, row.size(), 4):
+			if row[i] < 0. or row[i] > 0xffffffff or floor(row[i]) != row[i]:
+				return false
+			if row[i + 1] < 0. or row[i + 1] > 1. or row[i + 2] < 0.:
+				return false
+			if row[i + 3] < 0. or row[i + 3] > 7. or floor(row[i + 3]) != row[i + 3]:
+				return false
+	for key in data.nearby:
+		if not families.has(key) or not data.nearby[key] is Dictionary:
+			return false
+		var group: Dictionary = data.nearby[key]
+		if not group.get("day") is int or group.day < 0 or not group.get("encountered") is bool:
+			return false
+		if not group.get("members") is Dictionary or group.members.size() > 7:
+			return false
+		for member in group.members:
+			var saved = group.members[member]
+			if not member is int or not saved is Dictionary or not _valid_snapshot(saved):
+				return false
+	return true
+
+
+# Called only on the fresh landing. Defer physical placement to the first
+# streaming pass, which has the saved player's actual ground and branches.
+func restore_state(data: Dictionary) -> void:
+	if not _awake.is_empty() or not valid_state(data):
+		return
+	sites.clear()
+	_index.clear()
+	_known.clear()
+	_explored.clear()
+	population_seed = data.seed
+	_seconds = data.seconds
+	for key in data.families:
+		var row: PackedFloat64Array = data.families[key]
+		var site := Site.new()
+		site.kind = key.x
+		site.index = key.y
+		site.anchor = Vector3(row[0], row[1], row[2])
+		for i in range(3, row.size(), 4):
+			var member := Life.new(int(row[i]), row[i + 1], row[i + 2])
+			var flags := int(row[i + 3])
+			member.female = bool(flags & 1)
+			member.assigned = bool(flags & 2)
+			member.lost = bool(flags & 4)
+			site.family.append(member)
+		_register(site)
+	_resuming = data.nearby.duplicate()
+
+
+func _resume_nearby() -> void:
+	for key in _resuming:
+		var site := _known[key]
+		var group: Dictionary = _resuming[key]
+		site.last_seen = group.day
+		site.encountered = group.encountered
+		for life in site.family:
+			if group.members.has(life.individual):
+				site.snapshots[life] = group.members[life.individual]
+		_awake.append(site)
+		_settle(site, group.day)
+	_resuming.clear()
+
+
 func _stream(eye: Vector3, day: int):
+	if not _resuming.is_empty():
+		_resume_nearby()
 	if _last_day != day:
 		_wandered.clear()
 	_last_pos = eye
@@ -463,11 +634,8 @@ func _stream(eye: Vector3, day: int):
 			site.snapshots.clear()
 			site.last_seen = site.day
 			for animal in site.residents:
-				site.remembered.append(animal._floor(animal.position))
-				var snapshot := animal.mind.save(animal)
-				snapshot.location = site.remembered[-1]
-				snapshot.alarm = animal.save_alarm()
-				snapshot.departed = site.asleep if site.asleep >= 0. else _seconds
+				var snapshot := _snapshot(animal, site)
+				site.remembered.append(snapshot.location)
 				site.snapshots[animal.life] = snapshot
 				_homes.erase(animal)
 				animal.queue_free()
