@@ -37,9 +37,7 @@ func run() -> void:
 	tap(KEY_Q)
 	tap(KEY_T)
 	tap(KEY_Y)
-	check(
-		world.player.keys.is_empty() and not world.player.pending_jump, "Player shortcuts blocked"
-	)
+	check(world.player.keys.is_empty() and not world.player.pending_jump, "Player shortcuts blocked")
 	check(dev.cycling and dev.month == 1, "World shortcuts blocked")
 	var center: Vector2 = panel.BOX[panel.TIME].get_center()
 	click(center, true)
@@ -57,14 +55,14 @@ func run() -> void:
 	for i in 4:
 		button(panel.MONTH, Vector2(145, 0))
 	check(dev.month == 4 and panel._season() == "First rains", "Month and season change")
-	for page in 6:
+	for page in 8:
 		for row in 5:
 			button(panel.SPECIES, Vector2(0, (row - 2) * panel.ROW))
 			check(panel.kind == page * 5 + row, "Species selection")
 		button(panel.PAGE, Vector2(54, 0))
 	check(panel.kind == 4, "Last page wraps to first")
 	button(panel.PAGE, Vector2(-54, 0))
-	check(panel.kind == 29, "Elephant selected")
+	check(panel.kind == 39, "Leopard selected")
 	if "--capture" in OS.get_cmdline_user_args():
 		if DisplayServer.get_name() == "headless":
 			check(false, "Capture needs a rendering display")
@@ -79,9 +77,17 @@ func run() -> void:
 			)
 	button(panel.SPAWN)
 	check(not panel.status.is_empty(), "Spawn feedback")
-	check(dev.count == 1 and world.wildlife.guests[0].kind == 29, "Selected animal spawned")
+	check(dev.count == 1 and world.wildlife.guests[0].kind == 39, "Selected animal spawned")
 	button(panel.CLEAR)
 	check(dev.count == 0, "Cleared staged animals")
+	button(panel.GROUP)
+	check(dev.count == 0, "No artificial leopard herd")
+	button(panel.SPECIES, Vector2(0, panel.ROW))
+	button(panel.GROUP)
+	check(dev.count >= 2 and dev.count <= 4, "Chimpanzee group")
+	for guest in world.wildlife.guests:
+		check(guest.party and guest.group.size() == dev.count, "One shared party")
+	button(panel.CLEAR)
 	button(panel.AUTO)
 	button(panel.CLOCK)
 	check(dev.cycling and dev.automatic_temp, "Restore clock and automatic temperature")
@@ -105,12 +111,9 @@ func run() -> void:
 	check(menu.visible and panel.shown, "Reopens last panel")
 	button(panel.SPAWN)
 	button(panel.DISABLE)
-	check(
-		not panel.shown and not dev.enabled and not dev.flying and dev.count == 0,
-		"Disable cleans up"
-	)
+	check(not panel.shown and not dev.enabled and not dev.flying and dev.count == 0, "Disable cleans up")
 	tap(KEY_ESCAPE)
 	check(not menu.visible and world.player.is_processing_input(), "Back to ordinary play")
 	if failures == 0:
-		print("PASS developer controls, sliders, 30 species, keyboard focus, flight and cleanup")
+		print("PASS developer controls, sliders, 40 species, keyboard focus, flight and cleanup")
 	quit(0 if failures == 0 else 1)

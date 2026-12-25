@@ -58,9 +58,14 @@ func run() -> void:
 	for site in wild._awake:
 		if site.residents.is_empty():
 			continue
-		var animal := site.residents[0]
-		if not animal.branches:
-			initial_sites[site] = animal.position
+		if site.residents[0].branches:
+			continue
+		initial_sites[site] = []
+		for animal in site.residents:
+			# Use a distinctive hunger value so a fresh spawn at the
+			# same location cannot satisfy a continuity check.
+			animal._hunger = 0.12 + float(animal.rank_in_party) * 0.04
+			initial_sites[site].append([animal.position, animal.young, animal.size, animal._hunger])
 	var distant := 0
 	for direction in [Vector2.ONE, Vector2(-1., 1.), -Vector2.ONE, Vector2(1., -1.)]:
 		await visit_corner(direction)
@@ -85,12 +90,18 @@ func run() -> void:
 		world.outlying.is_empty() and world.litter.patches.is_empty(), "Outlying stands retained on return"
 	)
 	for site in initial_sites:
-		check(not site.residents.is_empty(), "Missing resident after same-day return")
-		if not site.residents.is_empty():
-			check(
-				site.residents[0].position.distance_to(initial_sites[site]) < 0.02,
-				"Ground resident moved during unload"
-			)
+		var before: Array = initial_sites[site]
+		check(site.residents.size() == before.size(), "Changed family size after same-day return")
+		for i in mini(before.size(), site.residents.size()):
+			var saved: Array = before[i]
+			var a = site.residents[i]
+			check(a.position.distance_to(saved[0]) < 0.02, "Ground resident moved during unload")
+			check(a.young == saved[1] and a.size == saved[2], "Changed age or body on return")
+			check(a._hunger == saved[3], "Reset feeding history on return")
+			if i > 0:
+				check(
+					a.leader == site.residents[0] and a.party == a.leader.party, "Lost companions on return"
+				)
 	if failures == 0:
 		print("PASS safe random layouts, hearing, streaming, corner landings and return")
 	quit(1 if failures else 0)

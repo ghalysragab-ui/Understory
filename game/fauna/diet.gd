@@ -1,7 +1,8 @@
 extends RefCounted
-## Local food opportunity for a candidate location. No RNG or population state.
+## Reachable mouthfuls, tracked separately from places worth investigating.
 ## The diet and landscape proxies, including their limits, are in docs/diets.md.
 const H := preload("res://fauna/habitats.gd")
+const F := preload("res://fauna/forage.gd")
 const Timber := preload("res://forest/trees.gd")
 const Canopy := preload("res://forest/river_trees.gd")
 
@@ -33,176 +34,320 @@ static func _wetness(world, q: Vector2) -> float:
 	return world.weather.wetness_at(q)
 
 
-# p lies on the ground, including the bed in the river. A dry sand lip is
-# good for a water rat reaching in, but a heron can hunt deeper in the pool.
-static func food_at(world, kind: int, p: Vector3) -> float:
+# Each value ranks one source within an animal's diet. An absent key means
+# the animal cannot eat it. Tracks attract a search but never a feeding pose.
+const FOODS := {
+	H.SHREW: {F.ANTS: 1., F.TERMITE: .9},
+	H.MOUSE: {F.POD: 1., F.GRASS: .67, F.ANTS: .55, F.PALM: .75, F.FIG: .68},
+	H.RAT: {F.FIG: .84, F.MUSANGA: .91, F.PALM: .94, F.POD: 1., F.FUNGI: .77, F.ANTS: .62, F.ROOT: .6},
+	H.GUINEAFOWL: {F.POD: 1., F.ANTS: .88, F.TERMITE: .71, F.GRASS: .52, F.FIG: .58},
+	H.IBIS: {F.ANTS: .93, F.TERMITE: .69, F.AQUATIC: 1.},
+	H.PORCUPINE: {F.ROOT: 1., F.FUNGI: .85, F.PALM: .77, F.POD: .61, F.MUSANGA: .52, F.FIG: .61},
+	H.DUIKER: {F.FIG: 1., F.PALM: .86, F.MUSANGA: .91, F.BERRY: .84, F.SHOOT: .63, F.POD: .52},
+	H.HOG: {F.ROOT: 1., F.PALM: .9, F.FUNGI: .79, F.ANTS: .87, F.FIG: .66, F.MUSANGA: .72, F.POD: .61},
+	H.GRASS_MOUSE: {F.GRASS: 1., F.SHOOT: .47, F.POD: .66},
+	H.WATER_RAT: {F.AQUATIC: 1.},
+	H.PEAFOWL: {F.ANTS: .95, F.TERMITE: .71, F.MUSANGA: .92, F.FIG: 1., F.BERRY: .82, F.POD: .51},
+	H.HERON: {F.FISH: 1.},
+	H.YELLOW_BACK: {F.FIG: 1., F.MUSANGA: .89, F.PALM: .84, F.BROWSE: .76, F.SHOOT: .69, F.FUNGI: .58},
+	H.BUFFALO: {F.GRASS: 1., F.SHOOT: .59},
+	H.BONGO: {F.SHOOT: 1., F.BROWSE: .87, F.GRASS: .44, F.PALM: .56, F.FIG: .62},
+	H.OKAPI: {F.BROWSE: 1., F.SHOOT: .45},
+	H.BLUE_DUIKER: {F.FIG: 1., F.MUSANGA: .97, F.PALM: .88, F.BERRY: .79, F.SHOOT: .55, F.FUNGI: .62},
+	H.CHEVROTAIN: {F.FIG: 1., F.PALM: .91, F.MUSANGA: .85, F.BERRY: .7, F.SHOOT: .44},
+	H.SITATUNGA: {F.GRASS: 1., F.SHOOT: .89, F.BROWSE: .48},
+	H.GIANT_HOG: {F.GRASS: 1., F.SHOOT: .86, F.BROWSE: .57, F.ROOT: .48},
+	H.CIVET: {F.PALM: 1., F.FIG: .94, F.MUSANGA: .92, F.BERRY: .77, F.ANTS: .8, F.TRACK: .74},
+	H.GENET: {F.TRACK: 1., F.ANTS: .69},
+	H.MONGOOSE: {F.AQUATIC: 1., F.ANTS: .71, F.TRACK: .68},
+	H.GOLDEN_CAT: {F.CACHE: 1., F.TRACK: .91, F.HOOF: .64},
+	H.PANGOLIN: {F.TERMITE: 1., F.ANTS: .92},
+	H.ELEPHANT: {F.BROWSE: .94, F.SHOOT: .63, F.GRASS: .67, F.FIG: 1., F.MUSANGA: .9, F.PALM: .78},
+	H.PLUMED: {F.ANTS: .96, F.TERMITE: .97, F.POD: .86, F.GRASS: .49, F.FIG: .68, F.BERRY: .64},
+	H.OLIVE_IBIS: {F.AQUATIC: 1., F.ANTS: .87, F.TERMITE: .59},
+	H.CANE_RAT: {F.GRASS: 1., F.SHOOT: .59, F.ROOT: .68, F.POD: .52},
+	H.CUSIMANSE: {F.ANTS: 1., F.TERMITE: .95, F.TRACK: .7, F.FIG: .58, F.BERRY: .59},
+	H.BLACK_FRONT: {F.SHOOT: 1., F.BROWSE: .71, F.FIG: .79, F.PALM: .82, F.MUSANGA: .69},
+	H.BAY: {F.SHOOT: .84, F.BROWSE: .69, F.FIG: 1., F.MUSANGA: .97, F.BERRY: .81, F.PALM: .88},
+	H.LHOEST: {F.FIG: 1., F.MUSANGA: .93, F.BERRY: .84, F.POD: .83, F.SHOOT: .47, F.PALM: .79},
+	H.CHIMP:
+	{F.FIG: 1., F.PALM: .95, F.MUSANGA: .94, F.BERRY: .88, F.SHOOT: .66, F.BROWSE: .61, F.TERMITE: .5},
+	H.LEOPARD: {F.CACHE: 1., F.HOOF: .96, F.TRACK: .57}
+}
+
+
+static func _index(world) -> F:
+	if "wildlife" in world and world.wildlife and "foraging" in world.wildlife:
+		return world.wildlife.foraging
+	return null
+
+
+static func _wet_edge(kind: int) -> bool:
+	return kind in [H.CANE_RAT, H.BLACK_FRONT, H.SITATUNGA, H.CHEVROTAIN, H.OLIVE_IBIS, H.IBIS, H.MONGOOSE]
+
+
+static func _worth(world, kind: int, patch: F.Patch, base: float) -> float:
+	if patch.food in [F.FIG, F.PALM, F.MUSANGA, F.BERRY]:
+		base *= .74 + .26 * _crop(world, Vector2(patch.at.x, patch.at.z))
+	if _wet_edge(kind):
+		var moisture := maxf(
+			_wetness(world, Vector2(patch.at.x, patch.at.z)), 1. - smoothstep(.1, .92, patch.at.y)
+		)
+		base *= .68 + .32 * moisture
+	return base
+
+
+static func _water(world, kind: int, p: Vector3) -> float:
 	var q := Vector2(p.x, p.z)
-	if kind == H.HERON or kind == H.WATER_RAT:
-		var water := 1. - smoothstep(0.35, 1.75, absf(_bank(world, q)))
-		if water <= 0.:
-			return 0.
-		var depth := 1. - smoothstep(0.01, 0.14, absf(p.y + 0.032))
-		if kind == H.WATER_RAT:
-			depth = 1. - smoothstep(0.003, 0.075, absf(p.y - 0.006))
-		# Use broad reaches and the inside of a bend as slack-water proxies.
-		var center: float = world.river_x(p.z)
-		var bend: float = world.river_x(p.z + 3.) + world.river_x(p.z - 3.) - 2. * center
-		var inside := smoothstep(-0.5, 0.5, signf(p.x - center) * bend)
-		var quiet := 0.6 * inside + 0.4 * smoothstep(4.5, 6., world.half_width(p.z))
-		return water * depth * (0.68 + 0.32 * quiet)
+	var delta := absf(_bank(world, q))
+	var width := 1. - smoothstep(.35, 1.75, delta)
+	if width == 0.:
+		return 0.
+	# Water rats probe from a nearly dry lip. The heron's bill can
+	# reach into the shallow pool. Ibises and mongoose work the mud.
+	if kind == H.WATER_RAT:
+		return width * (1. - smoothstep(.003, .075, absf(p.y - .006)))
+	if kind != H.HERON:
+		return width * (1. - smoothstep(.04, .42, absf(p.y - .06)))
+	var depth := 1. - smoothstep(.01, .14, absf(p.y + .032))
+	var bend: float = world.river_x(p.z + 3.) + world.river_x(p.z - 3.) - 2. * world.river_x(p.z)
+	var inside := smoothstep(-.5, .5, signf(p.x - world.river_x(p.z)) * bend)
+	return width * depth * (.68 + .19 * inside + .13 * smoothstep(4.5, 6., world.half_width(p.z)))
+
+
+# x is the score at the muzzle. A negative y denotes a search clue only.
+static func _sample(world, kind: int, p: Vector3) -> Vector2:
+	var result := Vector2(0., -1.)
+	if not FOODS.has(kind):
+		return result
 	if p.y < 0.:
 		match kind:
-			H.BUFFALO, H.SITATUNGA:
-				if p.y < -0.16:
-					return 0.
-			H.IBIS, H.MONGOOSE:
-				if p.y < -0.04:
-					return 0.
+			H.HERON, H.WATER_RAT:
+				pass
+			H.SITATUNGA, H.BUFFALO:
+				if p.y < -.16:
+					return result
+			H.OLIVE_IBIS, H.IBIS, H.MONGOOSE:
+				if p.y < -.04:
+					return result
 			_:
-				return 0.
+				return result
+	var store := _index(world)
+	var diet: Dictionary = FOODS[kind]
+	if diet.has(F.FISH) or diet.has(F.AQUATIC):
+		if not store or store.available(F.water_key(p)):
+			var value := _water(world, kind, p)
+			if value > 0.:
+				result = Vector2(value, F.FISH if kind == H.HERON else F.AQUATIC)
+		if kind in [H.WATER_RAT, H.HERON]:
+			return result
+	if store:
+		for patch in store.nearby(p, 1.45):
+			if not diet.has(patch.food):
+				continue
+			var d := patch.at.distance_squared_to(p) / patch.reach2
+			if d >= 1. or not store.available(patch.at):
+				continue
+			var weight := _worth(world, kind, patch, diet[patch.food]) * (1. - smoothstep(.14, 1., d))
+			if patch.food in [F.TRACK, F.HOOF]:
+				if result.x < .2 * weight:
+					result = Vector2(.2 * weight, -1.)
+			elif result.x < weight:
+				result = Vector2(weight, patch.food)
+	if (
+		result.x < .2
+		and (
+			kind
+			in [
+				H.SHREW,
+				H.RAT,
+				H.GUINEAFOWL,
+				H.PLUMED,
+				H.PEAFOWL,
+				H.IBIS,
+				H.OLIVE_IBIS,
+				H.HOG,
+				H.MOUSE,
+				H.CUSIMANSE
+			]
+		)
+	):
+		# Wet litter is worth investigating but cannot trigger a bite.
+		var q := Vector2(p.x, p.z)
+		var litter: float = world.litter.density_at(q) if "litter" in world and world.litter else 0.
+		result.x = maxf(result.x, .11 * litter + .08 * _wetness(world, q))
+	return result
 
-	var growth := Vector4.ZERO
-	if "flora" in world and world.flora != null:
-		growth = world.flora.forage_at(p)
-	var low := growth.x
-	var browse := growth.y
-	var grass := growth.z
-	var roots := growth.w
-	# A wet patch alone cannot substitute for plants for the large browsers.
-	if kind == H.OKAPI:
-		return 0.90 * browse + 0.10 * low
-	if kind == H.BONGO:
-		return 0.77 * maxf(low, 0.85 * browse) + 0.15 * minf(low, browse) + 0.08 * grass
 
-	var damp := maxf(_wetness(world, q), 1. - smoothstep(0.06, 0.76, p.y))
-	if kind == H.GIANT_HOG:
-		return 0.52 * grass + 0.27 * low + 0.21 * browse
-	if kind == H.SITATUNGA:
-		var sedge := maxf(grass, low)
-		return (0.79 * sedge + 0.21 * browse) * (0.57 + 0.43 * damp)
-	if kind == H.IBIS or kind == H.GRASS_MOUSE or kind == H.BUFFALO:
-		var gap: bool = world.has_method("gap") and world.gap(p.x, p.z)
-		if not gap and world.has_method("pioneer_gap"):
-			gap = world.pioneer_gap(p.x, p.z)
-		var exposed := maxf(float(gap), smoothstep(5., 11., p.y))
-		var edge := 1. - smoothstep(0.1, 2.1, absf(_bank(world, q)))
-		var open := maxf(exposed, maxf(edge, grass)) * (1. - 0.71 * browse)
-		match kind:
-			H.BUFFALO:
-				return 0.55 * grass + 0.26 * low + 0.19 * open * damp
-			H.GRASS_MOUSE:
-				return 0.48 * grass + 0.17 * open + 0.35 * low
-			H.IBIS:
-				return (0.16 + 0.64 * damp + 0.20 * low) * (0.45 + 0.55 * open)
+static func food_at(world, kind: int, p: Vector3) -> float:
+	return _sample(world, kind, p).x
 
-	var litter := 0.
-	if "litter" in world and world.litter != null:
-		litter = world.litter.density_at(q)
-	var grove: bool = world.has_method("grove") and world.grove(p.x, p.z)
-	var shade := maxf(float(grove), maxf(browse, 0.66 * low))
-	var humus := 0.61 * litter + 0.22 * shade + 0.17 * roots
-	var invertebrates := 0.71 * maxf(humus, 0.52 * low) + 0.29 * damp
-	match kind:
-		H.SHREW:
-			return invertebrates
-		H.PANGOLIN:
-			# Roots and decaying litter stand in for insect colonies.
-			return 0.46 * roots + 0.38 * humus + 0.16 * invertebrates
-		H.MONGOOSE:
-			var shore := 1. - smoothstep(0.12, 1.55, absf(_bank(world, q)))
-			return 0.55 * shore * damp + 0.45 * invertebrates
-	# Use the same planted stems as the perching system. A gap alone is
-	# insufficient evidence of a fruiting crown, especially on open rock.
-	var pods := float(grove)
-	var pioneer := 0.
-	var figs := 0.
-	var palm := 0.
-	if "boughs" in world and world.boughs != null:
-		for tree in world.boughs.nearby(p, 4.5):
-			var d2 := p.distance_squared_to(tree.pose.origin)
-			var fall := 1. - smoothstep(2.25, 20.25, d2)
-			match tree.kind:
-				Timber.MUSANGA:
-					pioneer = maxf(pioneer, fall)
-				Canopy.FIG:
-					figs = maxf(figs, fall)
-				Canopy.OIL:
-					# The palm drops smaller, tighter bunches of fruit and nuts.
-					palm = maxf(palm, 1. - smoothstep(0.81, 7.84, d2))
-				Timber.MBAU, Timber.JULBERNARDIA, Timber.CYNOMETRA:
-					pods = maxf(pods, fall)
-	var crop := _crop(world, q)
-	var seeds := 0.41 * litter + 0.24 * pods + 0.35 * maxf(grass, low)
-	seeds = maxf(seeds, palm * (0.33 + 0.36 * crop))
-	var fruit := (0.40 + 0.60 * crop) * (0.43 * litter + 0.57 * maxf(0.78 * shade, pioneer))
-	fruit = maxf(fruit, maxf(figs, palm * 0.86) * (0.56 + 0.44 * crop))
-	# Hunting opportunities use shelter and food that attract small prey.
-	# The scores do not depend on which other residents have streamed in.
-	var prey := 0.49 * seeds + 0.28 * fruit + 0.23 * invertebrates
-	match kind:
-		H.BLUE_DUIKER:
-			return 0.70 * fruit + 0.22 * low + 0.08 * invertebrates
-		H.CHEVROTAIN:
-			return fruit * (0.75 + 0.25 * damp)
-		H.CIVET:
-			return 0.35 * fruit + 0.24 * invertebrates + 0.26 * prey + 0.15 * low
-		H.GENET:
-			return 0.51 * prey + 0.32 * shade + 0.17 * invertebrates
-		H.GOLDEN_CAT:
-			return 0.68 * prey + 0.32 * maxf(shade, grass)
-		H.ELEPHANT:
-			return 0.44 * browse + 0.22 * low + 0.18 * grass + 0.16 * fruit
-		H.MOUSE:
-			return prey
-		H.RAT:
-			return 0.36 * invertebrates + 0.33 * fruit + 0.18 * seeds + 0.13 * roots
-		H.GUINEAFOWL:
-			return 0.39 * litter + 0.32 * seeds + 0.29 * invertebrates
-		H.PEAFOWL:
-			return 0.48 * invertebrates + 0.24 * shade + 0.28 * fruit
-		H.PORCUPINE:
-			return 0.47 * roots + 0.31 * low + 0.22 * fruit
-		H.HOG:
-			return 0.24 * roots + 0.25 * fruit + 0.24 * damp + 0.27 * humus
-		H.DUIKER:
-			return 0.52 * fruit + 0.36 * low + 0.12 * seeds
-		H.YELLOW_BACK:
-			return 0.39 * fruit + 0.30 * low + 0.23 * browse + 0.08 * shade
-	return 0.
+
+static func food_name(world, kind: int, p: Vector3) -> String:
+	var result := _sample(world, kind, p)
+	return F.NAMES[int(result.y)] if result.y >= 0. and result.x > .28 else ""
 
 
 static func canopy_food(world, kind: int, position: Vector3, tree_kind: int) -> float:
 	var q := Vector2(position.x, position.z)
 	if kind == H.OWL:
-		# Low fishing lookouts, including overhanging branches. No fruit bonus.
 		var distance := maxf(0., _bank(world, q))
 		var low := 1. - smoothstep(3.35, 7.5, position.y)
-		return (1. - smoothstep(0.35, 5.2, distance)) * (0.43 + 0.57 * low)
+		return (1. - smoothstep(.35, 5.2, distance)) * (.43 + .57 * low)
 	var crop := _crop(world, q)
-	var fruit := 0.48
-	var seeds := 0.53
+	if kind == H.SQUIRREL and tree_kind in [Timber.MBAU, Timber.JULBERNARDIA, Timber.CYNOMETRA]:
+		return .64 + .36 * crop
+	if kind == H.TURACO and tree_kind in [Timber.SAPLING, Canopy.FLUSH]:
+		return .47 + .18 * crop
+	if kind not in [H.HORNBILL, H.BLACK_CASQUE, H.TURACO, H.SQUIRREL]:
+		return 0.
+	var ripe := .56 + .44 * crop
 	match tree_kind:
-		Timber.MUSANGA:
-			fruit = 1.
-			seeds = 0.29
 		Canopy.FIG:
-			fruit = 1.
-			seeds = 0.43
+			return ripe
 		Canopy.OIL:
-			fruit = 0.88
-			seeds = 0.93
-		Timber.MBAU, Timber.JULBERNARDIA, Timber.CYNOMETRA:
-			fruit = 0.39
-			seeds = 1. if tree_kind == Timber.MBAU else 0.88
-		Timber.SAPLING:
-			fruit = 0.26
-			seeds = 0.21
-	var ripe := fruit * (0.43 + 0.57 * crop)
-	match kind:
-		H.HORNBILL:
-			return 0.87 * ripe + 0.13 * crop
-		H.TURACO:
-			return 0.72 * ripe + 0.28 * (1. if tree_kind == Timber.SAPLING else crop)
-		H.SQUIRREL:
-			return 0.43 * ripe + 0.57 * seeds * (0.55 + 0.45 * crop)
+			return ripe * (1. if kind in [H.BLACK_CASQUE, H.SQUIRREL] else .8)
+		Timber.MUSANGA:
+			return ripe * (.84 if kind == H.BLACK_CASQUE else .97)
 	return 0.
+
+
+static func canopy_name(world, kind: int, p: Vector3, tree_kind: int) -> String:
+	if canopy_food(world, kind, p, tree_kind) <= .28:
+		return ""
+	if kind == H.OWL:
+		return "fish"
+	match tree_kind:
+		Canopy.FIG:
+			return "ripe fig"
+		Canopy.OIL:
+			return "oil palm fruit"
+		Timber.MUSANGA:
+			return "Musanga fruit"
+		Timber.SAPLING, Canopy.FLUSH:
+			return "young leaves"
+	return "tree seeds"
+
+
+# Keep only a small, sorted set of alternatives. A single clump of
+# grass should not fill the list with nearly identical approach paths.
+static func _offer(list: Array[Vector4], p: Vector3, value: float):
+	if value <= 0. or (list.size() == 8 and value <= list.back().w):
+		return
+	var rank := 0
+	for i in list.size():
+		var v := list[i]
+		if p.distance_squared_to(Vector3(v.x, v.y, v.z)) < .25:
+			if value <= v.w:
+				return
+			list.remove_at(i)
+			break
+		if v.w > value:
+			rank += 1
+	list.insert(rank, Vector4(p.x, p.y, p.z, value))
+	if list.size() > 8:
+		list.pop_back()
+
+
+static func targets(world, kind: int, position: Vector3, radius: float) -> PackedVector3Array:
+	var result := PackedVector3Array()
+	var ranked: Array[Vector4] = []
+	if radius <= 0.:
+		return result
+	if kind in H.CANOPY or kind == H.SQUIRREL:
+		if "boughs" in world and world.boughs:
+			for tree in world.boughs.nearby(position, radius + 5.):
+				for i in tree.segments.size():
+					var p: Vector3 = tree.sample(i, .66)
+					var d := p.distance_to(position) / radius
+					if d <= 1.:
+						_offer(ranked, p, canopy_food(world, kind, p, tree.kind) * (1. - .45 * d))
+	elif FOODS.has(kind):
+		var store := _index(world)
+		var diet: Dictionary = FOODS[kind]
+		if store:
+			for patch in store.nearby(position, radius):
+				if not diet.has(patch.food) or not store.available(patch.at):
+					continue
+				if patch.at.y < -.02 and kind not in [H.SITATUNGA, H.BUFFALO]:
+					continue
+				var d := position.distance_to(patch.at) / radius
+				var strength: float = diet[patch.food] * (1. - .65 * d)
+				if ranked.size() == 8 and strength <= ranked.back().w:
+					continue
+				_offer(ranked, patch.at, _worth(world, kind, patch, strength))
+		if diet.has(F.FISH) or diet.has(F.AQUATIC):
+			_bank_targets(world, kind, position, radius, store, ranked)
+	for entry in ranked:
+		result.append(Vector3(entry.x, entry.y, entry.z))
+	return result
+
+
+static func _bank_targets(world, kind: int, p: Vector3, radius: float, store: F, ranked: Array[Vector4]):
+	if not world.has_method("river_x") or not world.has_method("half_width"):
+		return
+	if absf(_bank(world, Vector2(p.x, p.z))) > 1.6 * radius + 1.:
+		return
+	var level: float = -.032 if kind == H.HERON else (.006 if kind == H.WATER_RAT else .079)
+	for i in 9:
+		var z := p.z + radius * .225 * (i - 4)
+		var middle: float = world.river_x(z)
+		var side := signf(p.x - middle)
+		var x: float = middle + side * world.half_width(z)
+		if absf(x - p.x) > radius + .6:
+			continue
+		var a := -.52
+		var b := .64
+		var at := Vector3.ZERO
+		for j in 7:
+			var shift := (a + b) * .5
+			at = F.ground(world, Vector3(x + side * shift, level, z))
+			if at.y < level:
+				a = shift
+			else:
+				b = shift
+		if store and not store.available(F.water_key(at)):
+			continue
+		var d := at.distance_to(p) / radius
+		var value := _water(world, kind, at)
+		if d <= 1. and value > .37:
+			_offer(ranked, at, value * (1. - .44 * d))
+
+
+static func prey(kind: int, candidate: int) -> bool:
+	match kind:
+		H.GENET, H.CIVET, H.MONGOOSE, H.CUSIMANSE:
+			return candidate in [H.SHREW, H.MOUSE, H.GRASS_MOUSE, H.RAT, H.WATER_RAT]
+		H.GOLDEN_CAT:
+			return (
+				candidate
+				in [
+					H.MOUSE,
+					H.GRASS_MOUSE,
+					H.RAT,
+					H.CANE_RAT,
+					H.SQUIRREL,
+					H.GUINEAFOWL,
+					H.PLUMED,
+					H.PEAFOWL,
+					H.BLUE_DUIKER
+				]
+			)
+		H.LEOPARD:
+			return (
+				candidate
+				in [
+					H.DUIKER,
+					H.BLUE_DUIKER,
+					H.BAY,
+					H.BLACK_FRONT,
+					H.YELLOW_BACK,
+					H.CHEVROTAIN,
+					H.LHOEST,
+					H.HOG,
+					H.SITATUNGA,
+					H.CANE_RAT,
+					H.PEAFOWL
+				]
+			)
+	return false

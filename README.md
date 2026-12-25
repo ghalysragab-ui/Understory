@@ -15,9 +15,13 @@ The walk now covers **2 km × 2 km**, with about **13 km of additional trails**.
 
 ## Wildlife
 
-Thirty [forest residents](docs/WILDLIFE.md) now forage, rest and react to the walker. A shrew may be common and still disappear before you reach it. Approach slowly with C to hear foraging sounds. A startled guineafowl can call out to its flock. Watch how a pursued bird chooses its next branch. Animals can leave familiar areas when you approach and settle somewhere else. Where they eat depends on [nearby vegetation, water and soil](docs/diets.md). Each walk randomises the initial population.
+Forty [forest residents](docs/WILDLIFE.md) now forage, rest and react to the walker. A shrew may be common and still disappear before you reach it. Approach slowly with C to hear foraging sounds. A startled guineafowl can call out to its flock. Watch how a pursued bird chooses its next branch. Animals can leave familiar areas when you approach and settle somewhere else. Where they eat depends on [nearby vegetation, water and soil](docs/diets.md). Each walk randomises the initial population.
 
-[See the ten additional species in the forest](docs/screens/third-wildlife.jpg) or [compare individuals of the same species](docs/screens/individuals.jpg). Watch a hog tuck its legs to clear a root. A mouse may go around the same obstacle.
+![Bongo herd in a clearing](docs/screens/herd.jpg)
+
+[Herds, flocks and troops](docs/parties.md) travel together, leave room to feed and check back for stragglers. A hungry leopard can follow a duiker it spots. Look under fruiting trees for fallen figs or palm fruit.
+
+[See the ten newest species in the forest](docs/screens/fourth-wildlife.jpg) or [compare individuals of the same species](docs/screens/individuals.jpg). Watch a hog tuck its legs to clear a root. A mouse may go around the same obstacle.
 
 ## Play First Walk
 
@@ -34,7 +38,7 @@ Low roots and rocks are automatic steps. Approach taller ones upright and use Sp
 
 ## Developer mode
 
-Press **I** and click **Enable developer mode**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 30 animals and click **Spawn**. Press **I** to return to the forest. **F** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
+Press **I** and click **Enable developer mode**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 40 animals and click **Spawn**. Try **Herd** for bongos on page 4 or **Troop** for chimpanzees on page 8. Press **I** to return to the forest. **F** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
 
 [View the controls](docs/screens/developer.png). **Disable** lands you, restores automatic temperature and clears all the animals you placed. The clock keeps your selection. Press **T** to restart the day cycle if you left it on hold.
 

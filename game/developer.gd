@@ -2,6 +2,7 @@ extends Label
 ## In-session tools only. The calendar and residents use the normal game code.
 const H := preload("res://fauna/habitats.gd")
 const Animal := preload("res://fauna/animal.gd")
+const Party := preload("res://fauna/party.gd")
 const LIMIT := 24
 var names := [
 	"African giant shrew",
@@ -33,7 +34,17 @@ var names := [
 	"Marsh mongoose",
 	"African golden cat",
 	"Giant pangolin",
-	"Forest elephant"
+	"Forest elephant",
+	"Plumed guineafowl",
+	"Olive ibis",
+	"Greater cane rat",
+	"Alexander’s cusimanse",
+	"Black-fronted duiker",
+	"Bay duiker",
+	"Black-casqued hornbill",
+	"L’Hoest’s monkey",
+	"Chimpanzee",
+	"Leopard"
 ]
 var enabled := false
 var world
@@ -218,4 +229,52 @@ func spawn(kind: int) -> String:
 		best.rotation.y = (
 			player.rotation.y + _random.randf_range(1.85, 2.36) * (-1. if _random.randi() % 2 else 1.)
 		)
+		best._supply = best._suitability(best.position, -best.basis.z)
 	return "Spawned %s" % names[kind]
+
+
+func spawn_party(kind: int) -> String:
+	if not enabled or not Party.SOCIAL.has(kind):
+		return "This species travels alone"
+	var minimum := int(Party.SOCIAL[kind].x)
+	if LIMIT - count < minimum:
+		return "Clear spawned animals first"
+	var total := mini(LIMIT - count, Party.count(kind, _random, true))
+	var before := count
+	var result := spawn(kind)
+	if before == count:
+		return result
+	var animals = world.wildlife
+	var guide: Animal = animals.guests.back()
+	var members := [guide]
+	for i in range(1, total):
+		for attempt in 6:
+			var a := Animal.new()
+			animals.add_child(a)
+			a.staged = true
+			a.group = members
+			a.young = i == total - 1 and total >= 3 and kind in Party.FAMILY
+			if (
+				not a.setup(world, kind, guide.position, _random.randi(), i)
+				or not _room(a.position, kind)
+				or a.position.distance_to(world.player.position) < H.WIDTH[kind] + 0.9
+			):
+				a.free()
+				continue
+			if not a.branches:
+				a.rotation.y = guide.rotation.y + _random.randf_range(-0.84, 0.84)
+				a._supply = a._suitability(a.position, -a.basis.z)
+			members.append(a)
+			break
+	if members.size() < minimum:
+		animals.guests.erase(guide)
+		animals.active.erase(guide)
+		for a in members:
+			a.queue_free()
+		return "No room for the group here"
+	Party.new().start(members)
+	for a in members.slice(1):
+		animals.guests.append(a)
+		animals.active.append(a)
+		animals.voices.track(a)
+	return "%s  ·  %s of %d" % [names[kind], Party.label(kind).to_lower(), members.size()]

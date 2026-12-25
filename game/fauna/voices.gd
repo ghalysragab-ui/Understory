@@ -7,18 +7,21 @@ const H := preload("res://fauna/habitats.gd")
 const REACH := [
 	5.8, 6.0, 7.2, 12.0, 15.0, 24.0, 8.5, 23.0, 14.0, 12.0,
 	6., 6.3, 22., 16., 17., 14., 23., 18., 17., 16.,
-	13., 11., 17., 16., 10., 9., 11., 16., 9., 26.
+	13., 11., 17., 16., 10., 9., 11., 16., 9., 26.,
+	15.5, 19., 8., 10.5, 13.5, 13., 25., 18.5, 23.5, 21.
 ]
 const LEVEL := [
 	-11., -14., -12., -13., -11., -10., -10., -10., -9., -10.,
 	-11., -10., -12., -11., -11., -10., -10., -9., -10., -10.,
-	-11., -10., -10., -10., -11., -12., -11., -10., -12., -9.
+	-11., -10., -10., -10., -11., -12., -11., -10., -12., -9.,
+	-11., -12., -11., -12., -10., -10., -11., -12., -10., -10.
 ]
 # These clips depict a bite, nibble or water contact. Save them for
 # the matching behaviour, even when the animal is searching for food.
 const FEEDING := [
 	H.MOUSE, H.SQUIRREL, H.PORCUPINE, H.DUIKER, H.GRASS_MOUSE, H.WATER_RAT, H.YELLOW_BACK, H.BONGO, H.OKAPI,
-	H.BLUE_DUIKER, H.CHEVROTAIN, H.SITATUNGA, H.CIVET, H.MONGOOSE, H.PANGOLIN, H.ELEPHANT
+	H.BLUE_DUIKER, H.CHEVROTAIN, H.SITATUNGA, H.CIVET, H.MONGOOSE, H.PANGOLIN, H.ELEPHANT,
+	H.CANE_RAT, H.BLACK_FRONT, H.BAY, H.LHOEST
 ]
 var calm: Array[AudioStreamWAV] = []
 var alarms: Array[AudioStreamWAV] = []
@@ -59,8 +62,8 @@ func _ready():
 		alarms.append(load(path + "_alarm.wav"))
 		if k in [H.GUINEAFOWL, H.HOG]:
 			replies[k] = load(path + "_reply.wav")
-	# Three members of a flock plus one other animal. Each voice pans
-	# independently. Range is applied just once, in _gain.
+	# Two parties can sound an alarm and answer at the same time.
+	# Each voice pans independently. Range is applied once, in _gain.
 	for i in 4:
 		var voice := Voice.new()
 		voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
@@ -133,6 +136,12 @@ func _cue(caller: Caller, eye: Vector3):
 				soft = voice
 		elif voice.animal in animal.group:
 			companion_count += 1
+	# A single footstep can startle six birds. Allow one answer without
+	# filling the entire mixer with copies of the same call.
+	if alarm and companion_count >= 2:
+		if soft and soft.animal == animal:
+			soft.release()
+		return
 	# On alarm, cut off this resident's feeding sound even if its personal
 	# quiet interval has just begun. Don't steal another animal's alarm.
 	if alarm and soft and (not slot or soft.animal == animal):
@@ -152,7 +161,8 @@ func _cue(caller: Caller, eye: Vector3):
 		# Direct footsteps may startle a whole group in the same tick.
 		# A different take and reaction delay keep the answers distinct.
 		if companion_count:
-			slot.delay = (0.61 if k == H.GUINEAFOWL else 0.28) * companion_count / animal.temper
+			var wait := 0.61 if k in [H.GUINEAFOWL, H.PLUMED] else 0.28
+			slot.delay = wait / animal.temper
 	else:
 		caller.next_calm = animal._age + 14.0 * animal.temper
 		_quiet_gap = 2.4

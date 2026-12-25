@@ -8,6 +8,7 @@ var _parts: Array[MeshInstance3D] = []
 var _draft := {}
 var _key := ""
 var appetite := 1.0
+var juvenile := false
 # Stable proportions are applied to joint transforms, never to the shared mesh.
 var traits := Vector3.ZERO
 # Grounded = -1, otherwise takeoff to landing in [0, 1].
@@ -46,9 +47,16 @@ class Piece:
 
 
 func prepare(id: String):
-	_key = id
+	# Horn growth, facial pigment and other age details are baked per cohort.
+	_key = id + "/young" if juvenile else id
 	build(id)
 	bake()
+
+
+# The social controller turns the same joint used for feeding and scanning.
+# Mammals name it _face, while the bird rigs use _head.
+func get_focus() -> Node3D:
+	return get("_face") if "_face" in self else get("_head")
 
 
 func build(_id: String) -> void:

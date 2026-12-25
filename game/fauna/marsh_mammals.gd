@@ -32,6 +32,8 @@ func build(id: String) -> void:
 	for horn in _horns:
 		horn.scale.y = 1. + 0.13 * traits.y
 		horn.rotation.x = 0.069 * traits.x
+		if juvenile:
+			horn.scale *= Vector3(.38, .173, .239)
 
 
 func _blue():
@@ -350,7 +352,7 @@ func _sitatunga():
 
 func _giant_hog():
 	_barrel(
-		SOOT,
+		Color("734033") if juvenile else SOOT,
 		[
 			Vector4(-.636, .47, .874, .154),
 			Vector4(-.515, .352, .985, .297),
@@ -370,6 +372,8 @@ func _giant_hog():
 			var x := (j - 2) * .031
 			var root := _skin(z, .025, 1.) - _crest.position + Vector3(x, -.047 - absf(x) * .21, 0)
 			var tip := root + Vector3(x * .41, .157 + .024 * sin(i * 4.2 - j) - absf(x) * .58, .087)
+			if juvenile:
+				tip = root.lerp(tip, .545)
 			tri(
 				_crest,
 				root - Vector3.RIGHT * .04,
@@ -422,18 +426,31 @@ func _giant_hog():
 			Vector3(-.15, .12 * side, 0)
 		)
 		_eye(side, Vector3(.233 * side, .036, -.169), .022)
-		tube(
-			_face,
-			[
-				Vector3(.109 * side, -.214, -.317),
-				Vector3(.188 * side, -.21, -.356),
-				Vector3(.242 * side, -.159, -.347),
-				Vector3(.269 * side, -.089, -.311)
-			],
-			[.048, .041, .029, .002],
-			BONE,
-			9
-		)
+		if juvenile:
+			tube(
+				_face,
+				[
+					Vector3(.109 * side, -.214, -.317),
+					Vector3(.152 * side, -.202, -.342),
+					Vector3(.165 * side, -.181, -.341)
+				],
+				[.028, .019, .002],
+				BONE,
+				8
+			)
+		else:
+			tube(
+				_face,
+				[
+					Vector3(.109 * side, -.214, -.317),
+					Vector3(.188 * side, -.21, -.356),
+					Vector3(.242 * side, -.159, -.347),
+					Vector3(.269 * side, -.089, -.311)
+				],
+				[.048, .041, .029, .002],
+				BONE,
+				9
+			)
 		for i in 22:
 			var root := Vector3(.223 * side, -.08 - .113 * sin(float(i) * .13), -.109 + i * .009)
 			tri(

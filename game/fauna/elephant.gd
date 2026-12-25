@@ -87,6 +87,8 @@ func _brow():
 		_tusks.append(tusk)
 		tusk.scale.y = 1. + .154 * traits.y
 		tusk.rotation.x = -.053 * traits.z
+		if juvenile:
+			tusk.scale *= Vector3(.55, .203, .238)
 		tube(
 			tusk,
 			[

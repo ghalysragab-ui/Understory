@@ -2,8 +2,9 @@ extends RefCounted
 ## The inventory owns focus, pointer capture and the canvas transform.
 ## All world state comes from the developer controller, including live values.
 
+const Party := preload("res://fauna/party.gd")
 enum {
-	FLIGHT, TIME, CLOCK, TEMPERATURE, AUTO, MONTH, SPECIES, PAGE, SPAWN, CLEAR, BACK, PLAY, DISABLE
+	FLIGHT, TIME, CLOCK, TEMPERATURE, AUTO, MONTH, SPECIES, PAGE, SPAWN, GROUP, CLEAR, BACK, PLAY, DISABLE
 }
 const BOX := [
 	Rect2(253, 94, 107, 36),  # Flight switch
@@ -14,8 +15,9 @@ const BOX := [
 	Rect2(36, 361, 324, 39),
 	Rect2(402, 141, 330, 180),
 	Rect2(596, 94, 136, 34),
-	Rect2(402, 333, 169, 39),
-	Rect2(583, 333, 149, 39),
+	Rect2(402, 333, 98, 39),
+	Rect2(509, 333, 100, 39),
+	Rect2(618, 333, 114, 39),
 	Rect2(36, 429, 137, 36),
 	Rect2(589, 429, 143, 36),
 	Rect2(554, 12, 116, 36)
@@ -106,6 +108,8 @@ func _activate(id: int) -> void:
 				_dev.auto_temperature()
 		SPAWN, SPECIES:
 			status = _dev.spawn(kind)
+		GROUP:
+			status = _dev.spawn_party(kind)
 		CLEAR:
 			if _dev.count:
 				_dev.clear_spawned()
@@ -202,7 +206,7 @@ func _button(id: int, title: String, primary := false) -> void:
 	var hot := box.has_point(_ui._pointer)
 	var fill := Color("184640") if primary else Color("143546")
 	var line := Color("599981") if primary else Color("406572")
-	var disabled: bool = id == CLEAR and _dev.count == 0
+	var disabled: bool = (id == CLEAR and _dev.count == 0) or (id == GROUP and not Party.SOCIAL.has(kind))
 	if hot and not disabled:
 		fill = fill.lightened(0.08)
 		line = _ui.AQUA
@@ -235,9 +239,7 @@ func _arrows(id: int, label: String) -> void:
 		var point := center + Vector2((box.size.x * 0.5 - 17) * side, 0.)
 		var hot: bool = box.has_point(_ui._pointer) and (_ui._pointer.x - center.x) * side > 0.
 		var chevron := [
-			point + Vector2(-side * 4, -6),
-			point + Vector2(side * 2, 0),
-			point + Vector2(-side * 4, 6)
+			point + Vector2(-side * 4, -6), point + Vector2(side * 2, 0), point + Vector2(-side * 4, 6)
 		]
 		_ui.draw_polyline(chevron, _ui.AQUA if hot else _ui.GOLD, 2., true)
 
@@ -256,17 +258,12 @@ func _slider(id: int, title: String, value: String, fraction: float) -> void:
 	for i in 5:
 		_ui.draw_circle(start.lerp(end, i * 0.25), 2., _ui.PAPER, true, -1, true)
 	_ui.draw_circle(knob, 10., _ui.INK, true, -1, true)
-	_ui.draw_circle(
-		knob, 7.5, _ui.GOLD if box.has_point(_ui._pointer) else _ui.PAPER, true, -1, true
-	)
+	_ui.draw_circle(knob, 7.5, _ui.GOLD if box.has_point(_ui._pointer) else _ui.PAPER, true, -1, true)
 	for side in [-1., 1.]:
 		var point := center + Vector2((box.size.x * 0.5 - 15) * side, 0)
 		var rect := Rect2(point - Vector2(15, 15), Vector2(30, 30))
 		_ui._panel(
-			rect,
-			Color("204650") if rect.has_point(_ui._pointer) else Color("143546"),
-			Color("406572"),
-			5
+			rect, Color("204650") if rect.has_point(_ui._pointer) else Color("143546"), Color("406572"), 5
 		)
 		_ui.draw_line(point - Vector2(6, 0), point + Vector2(6, 0), _ui.GOLD, 2., true)
 		if side > 0:
@@ -315,12 +312,22 @@ func _animals() -> void:
 		):
 			px -= 1
 		_ui._text(center + Vector2(15, 6), name, px, _ui.GOLD if i == kind else _ui.PAPER)
+	var party := Party.label(kind)
 	_button(SPAWN, "Spawn", true)
+	_button(GROUP, "Solo only" if party.is_empty() else party, not party.is_empty())
 	_button(CLEAR, "Clear (%d)" % _dev.count)
 	_ui.draw_multiline_string(
 		ThemeDB.fallback_font,
 		Vector2(402, 393),
-		"Places one animal nearby" if status.is_empty() else status,
+		(
+			(
+				"Places one animal nearby"
+				if party.is_empty()
+				else "Spawn one or place a nearby " + party.to_lower()
+			)
+			if status.is_empty()
+			else status
+		),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		330,
 		14,
@@ -349,9 +356,7 @@ func draw() -> void:
 	var clock := "%02d:%02d" % [floori(_dev.hour) % 24, floori(_dev.hour * 60.) % 60]
 	_slider(TIME, "Time of day", clock, _dev.hour / 24.)
 	_button(CLOCK, "Pause" if _dev.cycling else "Resume", _dev.cycling)
-	_slider(
-		TEMPERATURE, "Temperature", "%.1f °C" % _dev.temperature, (_dev.temperature - 14.) / 24.
-	)
+	_slider(TEMPERATURE, "Temperature", "%.1f °C" % _dev.temperature, (_dev.temperature - 14.) / 24.)
 	_button(AUTO, "Auto" if _dev.automatic_temp else "Use auto", _dev.automatic_temp)
 	_ui._text(Vector2(36, 348), "Season", 18, _ui.PAPER)
 	_arrows(MONTH, "%s   ·   %s" % [MONTHS[_dev.month - 1], _season()])

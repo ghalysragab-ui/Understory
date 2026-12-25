@@ -27,8 +27,20 @@ func _score(animal, end: Vector3, tree: Boughs.Stem, flee: bool) -> float:
 	var score: float = animal._rng.randf_range(-1., 1.)
 	var food := Diet.canopy_food(animal.forest, kind, end, tree.kind)
 	if not support:
+		# A companion needs room to spread its wings on its own perch.
+		# A nearby point on the guide's limb can otherwise win every draw.
+		for other in animal.group:
+			if end.distance_to(other.position) < maxf(1.12, 3. * H.WIDTH[kind]):
+				return -INF
 		# The population roll locates a stand, never a specific tree.
 		return score + food * 2. - 0.5 * span - 0.6 * absf(above - 4.)
+	if animal.party and animal.leader:
+		# A pair can forage in different crowns within call range. A
+		# follower closing a large gap favours the guide's next tree.
+		var gap: float = end.distance_to(animal.leader._target)
+		if gap < 3. * H.WIDTH[kind]:
+			return -INF
+		score -= (0.31 if flee else 0.89) * maxf(0., gap - animal.party.spacing * 1.36)
 	if tree in recent:
 		score -= 14.
 	if flee:
@@ -89,6 +101,12 @@ func choose(animal, flee: bool) -> bool:
 			options.append(pick)
 	options.sort_custom(func(a, b): return a.score > b.score)
 	for pick in options:
+		if not support and animal.staged and animal.group.is_empty() and "player" in animal.forest:
+			# The first staged bird must be visible from the current view.
+			# Keep trying the remaining real limbs before rejecting a tree.
+			var eye: Vector3 = animal.forest.player.camera.global_position
+			if animal._occluded(eye, pick.end + Vector3.UP * H.HEIGHT[animal.kind] * 0.78):
+				continue
 		if animal._blocked(pick.end):
 			continue
 		# Feet can run directly along a single limb. A change of

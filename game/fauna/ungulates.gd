@@ -259,6 +259,25 @@ func _duiker() -> void:
 	_legs(0.369, 0.092, -0.188, 0.218, 0.024, 0.048, RUSSET)
 
 
+# Red river piglets have pale longitudinal bands before acquiring the
+# white dorsal crest and long white cheek whiskers of adults.
+func _piglet_bands() -> void:
+	var rings := [
+		Vector4(-.291, .46, .196, .218),
+		Vector4(-.123, .436, .222, .257),
+		Vector4(.115, .427, .244, .249),
+		Vector4(.32, .438, .226, .214),
+		Vector4(.462, .425, .139, .161)
+	]
+	for s: float in [-1., 1.]:
+		for i in 3:
+			var points: Array = []
+			for r: Vector4 in rings:
+				var a := .631 + .37 * i
+				points.append(Vector3(s * r.z * sin(a), r.y + r.w * cos(a), r.x))
+			tube(_body, points, [.005, .016, .019, .016, .003], PALE, 6)
+
+
 func _hog() -> void:
 	tube(
 		_body,
@@ -283,6 +302,8 @@ func _hog() -> void:
 		Color("cd4925"),
 		14
 	)
+	if juvenile:
+		_piglet_bands()
 	var ridge: Array = [
 		Vector3(0, 0.537, -0.467),
 		Vector3(0, 0.674, -0.292),
@@ -293,7 +314,7 @@ func _hog() -> void:
 		Vector3(0, 0.482, 0.482)
 	]
 	tube(_body, ridge, [0.018, 0.036, 0.029, 0.024, 0.02, 0.018, 0.011], PALE)
-	for j in 6:
+	for j in 0 if juvenile else 6:
 		for k in 5:
 			var a: Vector3 = ridge[j].lerp(ridge[j + 1], k / 5.)
 			var tip := a + Vector3(0, 0.052 + 0.011 * sin(k * 2.), 0.047)
@@ -371,7 +392,7 @@ func _hog() -> void:
 			[0.009, 0.029, 0.017],
 			PALE
 		)
-		for i in 8:
+		for i in 0 if juvenile else 8:
 			var start := Vector3(side * 0.125, 0.009 - i * 0.009, -0.078)
 			tri(
 				_face,

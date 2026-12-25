@@ -80,7 +80,10 @@ func run():
 		check(alarm.global_position.is_equal_approx(a._ear()), "Wrong 3D source")
 		check(voices.calm[k].data != voices.alarms[k].data, "Identical calm and alarm")
 		for clip in [voices.calm[k], voices.alarms[k]]:
-			sounds[clip.resource_path] = true
+			check(clip.mix_rate == 22050 and not clip.stereo, "Wrong format for " + H.IDS[k])
+			var fingerprint := hash(clip.data)
+			check(not sounds.has(fingerprint), "Reused recording edit " + H.IDS[k])
+			sounds[fingerprint] = true
 			check(
 				clip.loop_mode == AudioStreamWAV.LOOP_DISABLED and clip.get_length() > 0.12, "Invalid clip"
 			)
@@ -125,6 +128,23 @@ func run():
 		check(active().is_empty(), "Mute queued stale calls")
 		a.free()
 		b.free()
+	# A large flock should leave room for an unrelated nearby voice.
+	var flock := []
+	for i in 6:
+		flock.append(source(H.PLUMED, i * 0.29))
+	for member in flock:
+		member.group = flock
+		member.state = Animal.WATCH
+	var other := source(H.LEOPARD)
+	other.state = Animal.WATCH
+	for i in 23:
+		voices.mix(EYE, DT)
+	check(active().size() == 3, "Flock overwhelmed the mixer")
+	check(active().any(func(v): return v.animal == other), "Flock masked a nearby alarm")
+	other.free()
+	for member in flock:
+		member.free()
+	voices.mix(EYE, DT)
 	var bird := source(H.IBIS)
 	bird.state = Animal.WATCH
 	voices.mix(EYE, DT)
@@ -157,6 +177,6 @@ func run():
 		OS.delay_msec(15)
 	if failures == 0:
 		print(
-			"PASS 30 calm/alarm pairs, spatial tracking, range, obstruction, two group answers, mute and unloading"
+			"PASS 40 calm/alarm pairs, spatial tracking, range, obstruction, two group answers, mute and unloading"
 		)
 	quit(1 if failures else 0)

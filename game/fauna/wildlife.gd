@@ -3,6 +3,10 @@ extends Node3D
 ## Only nearby residents need a rig. Streaming is independent of the sight test.
 const H := preload("res://fauna/habitats.gd")
 const Animal := preload("res://fauna/animal.gd")
+const Party := preload("res://fauna/party.gd")
+const Forage := preload("res://fauna/forage.gd")
+var foraging: Forage
+var _companions: Array[Animal] = []
 const STEP_GAIN := {
 	"boards": 1.19, "soil": 0.83, "water": 1.18, "sand": 0.64, "litter": 1.14, "wet_litter": 0.79
 }
@@ -35,10 +39,14 @@ class Site:
 	var residents: Array[Animal] = []
 	var remembered := PackedVector3Array()
 	var last_seen := -1
+	var saved_meals: Array[Dictionary] = []
 
 
 func setup(world):
 	forest = world
+	foraging = Forage.new()
+	add_child(foraging)
+	foraging.setup(world)
 	add_child(voices)
 	forest.player.listen.connect(voices.start)
 	_layout()
@@ -67,11 +75,24 @@ func _layout():
 					continue
 				var cover: float = forest.flora.cover_at(at, at.y + H.HEIGHT[kind] * 0.62)
 				var score := random.randf() * 0.82
-				if kind in [H.GRASS_MOUSE, H.IBIS, H.BUFFALO, H.GUINEAFOWL]:
+				if kind in [H.GRASS_MOUSE, H.IBIS, H.BUFFALO, H.GUINEAFOWL, H.PLUMED]:
 					score -= cover
-				elif kind in [H.DUIKER, H.OKAPI, H.PORCUPINE, H.MOUSE, H.SHREW, H.PEAFOWL]:
+				elif (
+					kind
+					in [
+						H.DUIKER,
+						H.OKAPI,
+						H.PORCUPINE,
+						H.MOUSE,
+						H.SHREW,
+						H.PEAFOWL,
+						H.BAY,
+						H.LEOPARD,
+						H.CUSIMANSE
+					]
+				):
 					score += cover
-				if kind in [H.HOG, H.BUFFALO, H.IBIS]:
+				if kind in [H.HOG, H.BUFFALO, H.IBIS, H.OLIVE_IBIS, H.CANE_RAT, H.BLACK_FRONT]:
 					score -= minf(0.65, absf(at.y - 0.18) * 0.4)
 				if kind in H.CANOPY or kind == H.SQUIRREL:
 					if forest.boughs.nearby(at, 12.).is_empty():
@@ -160,46 +181,73 @@ func _settle(site: Site, day: int):
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = population_seed + 72431 + day * 10009 + site.kind * 1607 + site.index * 59
-	var flock := 1
-	if site.kind in [H.GUINEAFOWL, H.HOG, H.GIANT_HOG, H.ELEPHANT]:
-		flock = rng.randi_range(2, 3) if site.kind == H.GUINEAFOWL else 2
+	var flock := Party.count(site.kind, rng)
+	var returning := site.last_seen == day and not site.remembered.is_empty()
+	if returning:
+		flock = site.remembered.size()
 	for member in flock:
 		var animal := Animal.new()
 		add_child(animal)
 		animal.group = site.residents
-		var destination := site.anchor
-		if day == site.last_seen and member < site.remembered.size():
+		animal.young = member == flock - 1 and flock >= 3 and site.kind in Party.FAMILY
+		var destination: Vector3 = site.anchor if site.residents.is_empty() else site.residents[0].position
+		if returning:
 			destination = site.remembered[member]
-		if not animal.setup(forest, site.kind, destination, rng.randi(), member):
+		var individual := rng.randi()
+		if returning:
+			var data := site.saved_meals[member]
+			individual = data.individual
+			animal.young = data.young
+		if not animal.setup(forest, site.kind, destination, individual, member):
 			animal.queue_free()
 			continue
-		# Branch searches can reach into the landing even from a distant
-		# patch. Keep the initial view clear without fencing off the trail.
+		if returning and not animal.branches:
+			if animal._acceptable(destination) and not animal._blocked(destination):
+				animal.position = destination
+				animal.home = site.saved_meals[member].home
+				animal.rotation.y = site.saved_meals[member].yaw
+				animal._target = destination
 		if day == 0 and Vector2(animal.position.x, animal.position.z - 31.).length() < 12.:
 			animal.queue_free()
 			continue
-		# Preserve a ground animal's last position on same-day return.
-		# Perchers reconstruct their actual branch from the same seed.
-		if day == site.last_seen and member < site.remembered.size() and not animal.branches:
-			var rest := site.remembered[member]
-			if animal._acceptable(rest) and not animal._blocked(rest):
-				animal.position = rest
-				animal._target = rest
-		voices.track(animal)
+		if returning and member < site.saved_meals.size():
+			animal.mind.restore(site.saved_meals[member], animal)
 		site.residents.append(animal)
-		if member > 0 and site.residents.size() > 1:
-			animal.leader = site.residents[0]
+	if flock > 1 and site.residents.size() < 2:
+		# A narrow ledge with space for one body cannot host a herd.
+		for lone in site.residents:
+			lone.queue_free()
+		site.residents.clear()
+	if site.residents.size() > 1:
+		Party.new().start(site.residents)
+	for animal in site.residents:
+		voices.track(animal)
+
+
+# Only a large animal remains readable through many metres of undergrowth.
+# Smaller group members use their species' adult radius to avoid losing calves.
+func _range(kind: int, eye: Vector3) -> float:
+	if kind in H.SMALL:
+		return 29.
+	var radius := 47. if kind in H.CANOPY else clampf(27. + 22. * H.HEIGHT[kind], 33., 58.)
+	# At the outer boundary only a fraction of the circle contains forest.
+	return lerpf(radius, 58., smoothstep(935., 990., maxf(absf(eye.x), absf(eye.z))))
 
 
 func _wake_near(candidates: Array, eye: Vector3, day: int):
 	for site: Site in candidates:
 		if site.day >= 0:
 			continue
-		var radius := 38. if site.kind in H.SMALL else 62.
-		var at := site.anchor
+		var radius := _range(site.kind, eye) + 4.
+		var distance := eye.distance_to(site.anchor)
 		if day == site.last_seen and not site.remembered.is_empty():
-			at = site.remembered[0]
-		if eye.distance_squared_to(at) <= radius * radius:
+			var from_anchor := distance
+			distance = INF
+			for point in site.remembered:
+				distance = minf(distance, eye.distance_to(point))
+			if from_anchor <= radius and distance < radius + 9.:
+				distance = from_anchor
+		if distance <= radius:
 			_awake.append(site)
 			_settle(site, day)
 
@@ -210,6 +258,7 @@ func _stream(eye: Vector3, day: int):
 	_last_pos = eye
 	_last_day = day
 	active.clear()
+	_companions.clear()
 	for guest in guests:
 		guest.visible = eye.distance_to(guest.position) < 72.
 		if guest.visible:
@@ -226,12 +275,14 @@ func _stream(eye: Vector3, day: int):
 			distance = INF
 		for animal in site.residents:
 			distance = minf(distance, eye.distance_to(animal.position))
-		var reach := 33. if site.kind in H.SMALL else 58.
+		var reach := _range(site.kind, eye)
 		if distance > reach + 13.:
 			site.remembered.clear()
+			site.saved_meals.clear()
 			site.last_seen = site.day
 			for animal in site.residents:
 				site.remembered.append(animal._floor(animal.position))
+				site.saved_meals.append(animal.mind.save(animal))
 				animal.queue_free()
 			if day == site.day and not site.remembered.is_empty():
 				var saved := site.remembered[0]
@@ -252,11 +303,18 @@ func _stream(eye: Vector3, day: int):
 			if _wandered.has(key):
 				_wake_near(_wandered[key], eye, day)
 	for site in _awake:
-		var reach := 33. if site.kind in H.SMALL else 58.
+		var reach := _range(site.kind, eye)
+		# Wake the whole party at its nearest member. A guide must keep
+		# moving even when one companion has just crossed the fog line.
+		var nearest := INF
+		for animal in site.residents:
+			nearest = minf(nearest, eye.distance_to(animal.position))
 		for animal in site.residents:
 			animal.visible = eye.distance_to(animal.position) <= reach
 			if animal.visible:
 				active.append(animal)
+			elif nearest <= reach:
+				_companions.append(animal)
 
 
 func footfall(at: Vector3, surface: String):
@@ -299,13 +357,19 @@ func _physics_process(delta: float):
 		speed *= 0.32
 	var light: float = forest.sun_level
 	var eye: Vector3 = player.camera.global_position
+	for animal in _companions:
+		animal.accumulated += dt
+		if animal.accumulated >= 0.24:
+			animal.tick(animal.accumulated, Vector3(1000, 1000, 1000), 0., light, _trail)
+			animal.accumulated = 0.
 	for animal in active:
 		if animal.staged and forest.inventory.visible:
 			continue
 		# Distant residents still move, but need fewer animation updates.
 		animal.accumulated += dt
-		var far := animal.position.distance_squared_to(eye) > 19.0 * 19.0
-		if not far or animal.accumulated >= 0.10:
+		var d2 := animal.position.distance_squared_to(eye)
+		var interval := 0. if d2 < 19. * 19. else (0.10 if d2 < 36. * 36. else 0.18)
+		if animal.accumulated >= interval:
 			animal.tick(
 				animal.accumulated,
 				Vector3(1000, 1000, 1000) if player.flying else eye,

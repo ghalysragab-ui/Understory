@@ -76,11 +76,11 @@ Use the visible curved root shape for collision. Step up when grounded and the b
 
 ## 6 · Thirty forest residents
 
-The [three wildlife groups](WILDLIFE.md) are part of the walk. Keep the original ten occurrence rates. Each additional resident has a different, slightly lower rate. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
+The [forty species](WILDLIFE.md) are part of the walk. Keep the original ten occurrence rates. Keep distinct rates for the additional species. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
 
 Roll starting habitats on a fresh launch. Keep the landing clear and retain only nearby wild models. Crouching softens footfalls and sprinting makes them carry. Nearby residents have distinct calm and alarm sounds. Tie sounds to actual activity and position. Let startled companions answer each other at different times, including natural overlaps. Animals remember disturbances, seek safe cover and scan before moving back to feed.
 
-Use habitat to guide the first placement and later movement. Animals may cross into other areas, including when pursued. Birds choose a point on nearby wood for each flight. Avoid immediate reversals and forced returns. Base feeding on species-specific opportunities in the landscape. See [food preferences](diets.md).
+Use habitat to guide the first placement and later movement. Animals may cross into other areas, including when pursued. Birds choose a point on nearby wood for each flight. Avoid immediate reversals and forced returns. Base feeding on species-specific opportunities in the landscape. See [food preferences](diets.md). Follow the [social behaviour guide](parties.md) for family groups, lookouts, foraging, spacing, warnings and reunions. A solitary species can stay alone. Predators can follow visible prey and lose sight of it.
 
 Check the space above each obstacle and beyond it. Ground animals should weigh a detour against a jump based on their size, speed, species and urgency. Keep the feet clear during the leap and flex the limbs on landing. Give each individual subtle, stable differences in colour, features and movement while keeping the species recognisable.
 
@@ -88,6 +88,6 @@ Check the space above each obstacle and beyond it. Ground animals should weigh a
 
 I opens a 12-slot inventory with the existing trail map. Support dragging and keyboard navigation, a map preview and the minimap toggle. Keep the world running while blocking movement and camera input. Store slot positions for this walk only. Leave the economy, missions and save system for later.
 
-Include an optional [developer panel](screens/developer.png), off by default. Flight bypasses solid obstacles without footsteps. Find room to stand when landing. Let the player change the month and seasonal forecast, hold or resume the shared clock, vary air temperature and place any of the thirty animals nearby. Clearing them must leave natural residents alone.
+Include an optional [developer panel](screens/developer.png), off by default. Flight bypasses solid obstacles without footsteps. Find room to stand when landing. Let the player change the month and seasonal forecast, hold or resume the shared clock, vary air temperature and place any of the forty animals nearby. Offer a group placement for social species. Clearing them must leave natural residents alone.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

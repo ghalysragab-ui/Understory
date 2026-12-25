@@ -1,10 +1,10 @@
 # Escape speeds in the Ituri walk
 
-The [player](../game/walker.gd) crouch-walks at **0.75 m/s**, walks at **1.65 m/s** and sprints at **6.30 m/s**. All 30 residents can outpace a walk in a clear burst. Nineteen at nominal size can outpace a sprint. A mouse can still evade a faster runner by disappearing into nearby plants.
+The [player](../game/walker.gd) crouch-walks at **0.75 m/s**, walks at **1.65 m/s** and sprints at **6.30 m/s**. All 40 residents can outpace a walk in a clear burst. Twenty-six at nominal size can outpace a sprint. A mouse can still evade a faster runner by disappearing into nearby plants.
 
 ## How to read the table
 
-The [profiles](../game/fauna/habitats.gd) specify **game estimates** for a standard adult. We lack verified local escape measurements for these species. A burst is a short escape through forest. The player and animals share a metre scale and elapsed seconds. Body scale of 0.94–1.04 changes stride, reach and speed. Elapsed time, turning, cover, companions, prior disturbance, obstacles and available footing all change how far an animal actually gets. Endurance below gives the base time budget before temperament and pursuit adjustments. Birds marked *flight* use a checked arc between destinations. Their speed applies along the curve.
+The [profiles](../game/fauna/habitats.gd) specify **game estimates** for a standard adult. We lack verified local escape measurements for these species. A burst is a short escape through forest. The player and animals share a metre scale and elapsed seconds. Adult body scale of 0.94–1.04 changes stride, reach and speed. Young family members use an additional size factor of 0.76. The forage column describes routine travel. Animals move at 1.9 times that pace when rejoining a group and at 0.56 times that pace when stalking prey. Elapsed time, turning, cover, companions, prior disturbance, obstacles and available footing all change how far an animal actually gets. Endurance below gives the base time budget before temperament and pursuit adjustments. Birds marked *flight* use a checked arc between destinations. Their speed applies along the curve.
 
 | Resident | Escape mode | Forage m/s | Burst m/s | Burst km/h | Acceleration m/s² | Endurance s |
 |---|---|---:|---:|---:|---:|---:|
@@ -38,19 +38,31 @@ The [profiles](../game/fauna/habitats.gd) specify **game estimates** for a stand
 | African golden cat | ground | 0.62 | 11.20 | 40.3 | 20.6 | 2.21 |
 | Giant pangolin | ground | 0.32 | 2.05 | 7.4 | 3.4 | 1.62 |
 | African forest elephant | ground | 0.93 | 6.00 | 21.6 | 3.1 | 4.20 |
+| Plumed guineafowl | ground | 0.47 | 5.83 | 21.0 | 14.1 | 2.13 |
+| Olive ibis | flight | 0.29 | 9.24 | 33.3 | 15.8 | 2.61 |
+| Greater cane rat | ground | 0.36 | 4.58 | 16.5 | 13.9 | 1.76 |
+| Alexander’s cusimanse | ground | 0.45 | 5.95 | 21.4 | 19.6 | 1.83 |
+| Black-fronted duiker | ground | 0.55 | 10.21 | 36.8 | 18.4 | 2.47 |
+| Bay duiker | ground | 0.48 | 9.92 | 35.7 | 17.2 | 2.12 |
+| Black-casqued hornbill | flight | 0.57 | 10.80 | 38.9 | 16.4 | 3.15 |
+| L’Hoest’s monkey | ground | 0.66 | 8.16 | 29.4 | 19.2 | 2.54 |
+| Chimpanzee | ground | 0.83 | 7.23 | 26.0 | 11.7 | 2.87 |
+| Leopard | ground | 0.74 | 13.80 | 49.7 | 21.4 | 2.32 |
 
 ## Speed evidence
 
 - Garland (1983), *The relation between maximal running speed and body mass in terrestrial mammals*, underlies the [107 observations in the R quantreg Mammals table][data]. The [data notes][notes] identify kilograms and km/h. Excluding the records marked as hoppers or special locomotor cases leaves 86 observations. Median recorded maxima were 10.05 km/h below 0.1 kg (10 records), 16 km/h from 0.1 to under 1 kg (12), 62 km/h from 1 to under 10 kg (4), 65 km/h from 10 to under 100 kg (27), 58 km/h from 100 to under 1,000 kg (28) and 35 km/h at 1,000 kg and above (5). These coarse comparisons help bound the speed of small mammals and the decline in maximum speed at very large sizes. The table has no species names. Open-ground maxima give little guidance on reaction time, escape duration or sharp turns between trunks.
 - [Hutchinson et al. (2003)][elephant] recorded Asian elephants moving up to 6.8 m/s. That is a related-species comparison for the forest elephant. Its 6.0 m/s burst, slower acceleration and grounded gait are design choices.
-- [Alerstam et al. (2007)][flight] found airspeeds of about 8–23 m/s across migrating birds. The flying residents use the low end for short flights in clutter. The two ground birds run. Migration and escape flights differ, and the source does not establish speeds for these particular species.
-- [PanTHERIA][mass] supplies comparative body mass and dimensions. The small insectivore and rodent speeds sit near the small-body bands. Larger, longer-legged mammals can open up their stride and move much faster. The quilled porcupine and armoured pangolin have more conservative bursts. All accelerations, gait lengths, agility, activity windows, escape times, recovery and sensory tuning are estimates.
+- [Alerstam et al. (2007)][flight] found airspeeds of about 8–23 m/s across migrating birds. The flying residents use the low end for short flights in clutter. The two guineafowl and Congo peafowl run. Migration and escape flights differ, and the source does not establish speeds for these particular species.
+- [PanTHERIA][mass] supplies comparative body mass and dimensions. The small insectivore and rodent speeds sit near the small-body bands. Larger, longer-legged mammals can open up their stride and move much faster. The quilled porcupine and armoured pangolin have more conservative bursts. The leopard has the fastest short burst at about 50 km/h. L’Hoest’s monkey and the chimpanzee use ground speeds, with the chimpanzee moving on its knuckles. All accelerations, gait lengths, agility, activity windows, escape times, recovery and sensory tuning are estimates.
 
 ## Which animals occur here?
 
-The [catalogue][catalogue] lists blue duiker and forest elephant under local literature. It marks water chevrotain, sitatunga, giant forest hog, African civet, servaline genet, marsh mongoose, African golden cat and giant pangolin for **regional review**. All eight remain provisional in the game’s depiction of the area.
+The [catalogue][catalogue] lists the blue, bay and black-fronted duikers, chimpanzee and forest elephant under local literature. The three additional birds, plumed guineafowl, olive ibis and black-casqued hornbill, have province checklist support.
 
-The American Society of Mammalogists’ [Mammal Diversity Database][mdd] includes the Democratic Republic of the Congo in the country distribution of all ten. The cat appears there as *Caracal auratus*. We retain the catalogue ID `caracal_aurata`. The [PanTHERIA range extrema][mass] span the study point near Epulu (1.40° N, 28.58° E) on both axes for all ten. The historical names there include *Profelis aurata* and *Manis gigantea*. Country lists and rectangular geographic bounds cannot confirm a local population or current abundance. Site selection and occupancy rates are gameplay estimates. The research catalogue and observation designations stay unchanged.
+Twelve mammals remain under **regional review**. They are water chevrotain, sitatunga, giant forest hog, African civet, servaline genet, marsh mongoose, African golden cat, giant pangolin, greater cane rat, Alexander’s cusimanse, L’Hoest’s monkey and leopard. The American Society of Mammalogists’ [Mammal Diversity Database][mdd] includes the Democratic Republic of the Congo in the country distribution of all twelve. The cat appears there as *Caracal auratus*. We retain the catalogue ID `caracal_aurata`.
+
+The [PanTHERIA range extrema][mass] span the study point near Epulu (1.40° N, 28.58° E) on both axes for all twelve. The historical names there include *Profelis aurata*, *Manis gigantea* and *Cercopithecus lhoesti*. Country lists and rectangular geographic bounds cannot confirm a local population or current abundance. Site selection, social alarm distances and occupancy rates are gameplay estimates. The research catalogue and observation designations stay unchanged.
 
 ## Reproduce the movement check
 

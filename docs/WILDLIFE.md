@@ -1,12 +1,14 @@
 # Wildlife in First Walk
 
-All thirty species are free to explore beyond their starting habitats. Watch for a shrew nosing through leaves, a hornbill gliding over the trail or a pair of hogs rooting near wet ground. Crouch with **C** to soften your steps. The animals stay unmarked on the map.
+All forty species are free to explore beyond their starting habitats. Watch for a shrew nosing through leaves, a hornbill gliding over the trail or a family of hogs rooting near wet ground. Crouch with **C** to soften your steps. The animals stay unmarked on the map.
 
 ![Ten animal portraits rendered in the Ituri forest](screens/wildlife.jpg)
 
 ![The second ten animal portraits rendered in the Ituri forest](screens/second-wildlife.jpg)
 
 ![Ten new mammals rendered on the trail and at the water](screens/third-wildlife.jpg)
+
+![The latest ten residents rendered in Godot](screens/fourth-wildlife.jpg)
 
 These are close-ups of the game models in Godot. The camera moves closer for the smaller species. The frame sizes do not represent relative body size.
 
@@ -18,7 +20,7 @@ Each pair shares a camera and lighting setup. These are staged poses from the ga
 
 Ground animals check the height of a root, space overhead and room to land. They may take a detour, especially when a leap would use most of their reach. Shorter legs can clear small sticks. Hooves tuck under the body on bigger jumps. The species limits are tuned for this forest. Perching birds still fly between limbs and the squirrel leaps between branches.
 
-To compare animals, open **I → Enable developer mode**. Choose a species on one of six pages, click **Spawn**, then close with **I**. Flight lets you watch without causing a disturbance. New arrivals pause while the pack is open. They use the regular behaviours when you return. The tool looks for clear ground or a suitable branch and turns the camera towards the animal. Try a different view if placement fails. Bank species may be placed on dry ground for inspection.
+To compare animals, open **I → Enable developer mode**. Choose a species on one of eight pages, click **Spawn** or the adjacent [group button](parties.md), then close with **I**. Flight lets you watch without causing a disturbance. New arrivals pause while the pack is open. They use the regular behaviours when you return. The tool looks for clear ground or a suitable branch and turns the camera towards the animal. Try a different view if placement fails. Bank species may be placed on dry ground for inspection.
 
 There is room for 24 developer placements at once. **Clear** removes only these animals. Natural site rates are unchanged.
 
@@ -26,11 +28,11 @@ There is room for 24 developer placements at once. **Clear** removes only these 
 
 A fresh walk randomises the habitat patches as well as their occupants. No wild resident starts within 12 m of the landing. In the inner forest, each species has up to twelve candidate sites, or nine for bank specialists. Farther out, the game samples 100 m squares as you explore. It remembers each visit without keeping distant models in memory.
 
-Small wild residents load within 38 m of a site and larger ones within 62 m. The game releases a group once all its members are beyond 46 or 71 m respectively. These margins allow for a change in direction without rebuilding the same animals on every step. There are separate limits for the developer tools.
+Viewing ranges vary from 29 m for the smallest residents to 58 m for large animals. The game prepares models 4 m before that threshold and releases a group once all members are at least 13 m beyond it. These margins allow for a change in direction without rebuilding the same animals on every step. There are separate limits for the developer tools.
 
 Sprinting carries a footstep farther. At the same point on the same surface, crouching applies 0.22 times the walking gain and sprinting applies 2.25 times. Rain, wind, obstructions and temperament affect detection. See the [speed comparison](speeds.md) for estimated bursts relative to a player on foot.
 
-The rates below describe the **chance that one suitable site is occupied for a game day**. A site may be empty, have no safe space, or have a resident hidden in the undergrowth. Hogs, forest elephants and guineafowl can form small groups at one occupied site.
+The rates below describe the **chance that one suitable site is occupied for a game day**. A site may be empty, have no safe space, or have a resident hidden in the undergrowth. Twenty-one species can form [travelling groups](parties.md).
 
 | Species | Site rate | More active | Behaviour |
 |---|---:|---|---|
@@ -63,9 +65,19 @@ The rates below describe the **chance that one suitable site is occupied for a g
 | Marsh mongoose | 12% | Night | Sniffs along the wet bank and searches the waterline |
 | African golden cat | 10% | Twilight | Stalks through cover and accelerates in short bursts |
 | Giant pangolin | 8% | Night | Investigates woody ground with snout and foreclaws |
-| African forest elephant | 6% | Day and night | Moves in pairs and reaches for food with its trunk |
+| African forest elephant | 6% | Day and night | Travels in a family and reaches for food with its trunk |
+| Plumed guineafowl | 43% | Day | Scratches near termites as the flock spreads out |
+| Olive ibis | 33% | Twilight | Probes wet ground near a companion |
+| Greater cane rat | 41% | Night | Seeks grass and sedges at humid margins |
+| Alexander’s cusimanse | 27% | Day | Searches deadwood in close groups |
+| Black-fronted duiker | 25% | Day | Seeks shoots near marshes, alone or in pairs |
+| Bay duiker | 21% | Night | Searches for fruit alone and watches for leopards |
+| Black-casqued hornbill | 23% | Day | Chooses fruiting limbs and favours palms |
+| L’Hoest’s monkey | 17% | Day | Forages with a troop and picks up seeds and fruit |
+| Chimpanzee | 9% | Day | Travels in small parties, handles fruit and grooms |
+| Leopard | 4.5% | Twilight | Investigates hoofprints, stalks visible prey and pauses if watched |
 
-The [catalogue](../future/wildlife/Understory-Wildlife.json) contains appearance, behaviour and occurrence evidence, but no rarity labels. All ten additions occur in the DRC. Eight remain [provisional for this locality](speeds.md#which-animals-occur-here). The first twenty rates are unchanged. They do not measure wild population abundance, conservation status or a player's likelihood of spotting an individual.
+The [catalogue](../future/wildlife/Understory-Wildlife.json) contains appearance, behaviour and occurrence evidence, but no rarity labels. The ten new species occur in the DRC. Four of them and eight earlier mammals remain [provisional for this locality](speeds.md#which-animals-occur-here). The first thirty rates are unchanged. They do not measure wild population abundance, conservation status or a player's likelihood of spotting an individual.
 
 ## How the forest responds
 
@@ -108,4 +120,4 @@ Click once to enable sound. Listen for movement or a contact call as a resident 
 | Bongo | Leaf pull and breath | Low bark |
 | Okapi | Twig and leaves | Forceful breath |
 
-The hadada ibis and great blue turaco recordings match the exact species. The other cues use related or substitute recordings and foley. Calm and alarm describe the game’s use of the clips. The original recordings do not establish the animal’s emotional state. See the [bird](bird-audio.md) and [mammal](mammal-audio.md) recording credits for licenses, edits and sources.
+The hadada ibis, great blue turaco and chimpanzee recordings match the exact species. The other cues use related or substitute recordings and foley. Calm and alarm describe the game’s use of the clips. The original recordings do not establish the animal’s emotional state. See the [bird](bird-audio.md) and [mammal](mammal-audio.md) recording credits for licenses, edits and sources.

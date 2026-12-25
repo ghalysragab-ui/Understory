@@ -2,6 +2,7 @@ extends SceneTree
 ## Exercise individual rigs, habitat rolls and movement. No encounter scoring.
 const H := preload("res://fauna/habitats.gd")
 const Animal := preload("res://fauna/animal.gd")
+const Party := preload("res://fauna/party.gd")
 var failures := 0
 
 
@@ -27,7 +28,8 @@ func run():
 		# Regional candidates have DRC range support, not a verified
 		# observation at Epulu. See docs/speeds.md for the range check.
 		elif entry.occurrence == "regional review" and H.IDS.find(entry.id) in [
-			H.CHEVROTAIN, H.SITATUNGA, H.GIANT_HOG, H.CIVET, H.GENET, H.MONGOOSE, H.GOLDEN_CAT, H.PANGOLIN
+			H.CHEVROTAIN, H.SITATUNGA, H.GIANT_HOG, H.CIVET, H.GENET, H.MONGOOSE, H.GOLDEN_CAT, H.PANGOLIN,
+			H.CANE_RAT, H.CUSIMANSE, H.LHOEST, H.LEOPARD
 		]:
 			approved[entry.id] = true
 	var rates := {}
@@ -38,11 +40,13 @@ func run():
 		check(H.RATE[k] > 0 and H.RATE[k] < 1.0, "Rate outside probability range")
 		if k >= H.GRASS_MOUSE:
 			check(H.RATE[k] < H.RATE[H.HOG], "New resident must be less frequent " + id)
+		if Party.SOCIAL.has(k):
+			check(H.WARN_RANGE[k] >= 2. * Party.SOCIAL[k].z, "Short companion alarm " + id)
 		rates[H.RATE[k]] = true
 		species[id] = true
 		check(H.occupied(k, 0, 5, 61283) == H.occupied(k, 0, 5, 61283), "Unstable home roll")
 		check(H.PACE[k] < H.BURST[k] and H.DELAY[k] > 0, "Invalid gait parameters")
-	check(rates.size() == 30 and species.size() == 30, "Need thirty distinct species and rates")
+	check(rates.size() == 40 and species.size() == 40, "Need forty distinct species and rates")
 	check(H.activity(H.MOUSE, 23.0) > H.activity(H.MOUSE, 12.0), "Night preference")
 	check(H.activity(H.IBIS, 13.0) > H.activity(H.IBIS, 23.0), "Day preference")
 	var forest = load("res://walk.tscn").instantiate()
@@ -87,7 +91,12 @@ func run():
 			var k := animal.kind
 			animal.tick(1.0 / 30.0, Vector3(1200, 2, 1205), 0, 1.0, traces)
 			check(animal.transform.is_finite(), "Invalid motion " + H.IDS[k])
-			check(animal.position.distance_to(old) < 0.4, "Position jump " + H.IDS[k])
+			# Allow the fastest cats their actual one-frame burst distance
+			# plus the vertical component of a checked leap.
+			var cap: float = H.BURST[k] * animal.size
+			var rise: float = Animal.Crossing.RISE[k] * animal.size
+			var travel := sqrt(cap * cap + 2. * Animal.Crossing.GRAVITY * rise)
+			check(animal.position.distance_to(old) < maxf(0.4, travel / 30. + 0.01), "Position jump " + H.IDS[k])
 			if animal.state == Animal.SHELTER:
 				if concealed.has(k):
 					check(animal.position == concealed[k], "Moved while hiding " + H.IDS[k])
@@ -121,8 +130,8 @@ func run():
 		check(returning.has(k) and settled.has(k), "No cautious return " + H.IDS[k])
 	for k in H.CANOPY:
 		check(flying.has(k), "No flight between perches " + H.IDS[k])
-	check(flying.has(H.HERON), "No heron flight")
-	check(flying.has(H.IBIS), "No ibis flight")
+	for k in H.WADERS:
+		check(flying.has(k), "No bank escape by " + H.IDS[k])
 	forest.wildlife._stream(forest.player.START, 0)
 	var old_group: Array = forest.wildlife.active.duplicate()
 	forest.wildlife._stream(forest.player.START, 1)
@@ -132,6 +141,6 @@ func run():
 	await physics_frame
 	if not failures:
 		print(
-			"PASS 30 catalogue IDs, distinct rates, shared meshes, step reactions, refuge, recheck, recovery, free branch selection and calendar streaming"
+			"PASS 40 catalogue IDs, distinct rates, shared meshes, step reactions, refuge, recheck, recovery, free branch selection and calendar streaming"
 		)
 	quit(1 if failures else 0)

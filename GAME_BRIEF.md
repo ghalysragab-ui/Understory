@@ -2,6 +2,24 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). GitHub [deployed](https://github.com/ghalysragab-ui/Understory/actions/runs/51712594073) Web revision [`1e5733b`](https://github.com/ghalysragab-ui/Understory/commit/1e5733b33f1cae1586b94ce918f3633844e405c4) from [`0c940cd`](https://github.com/ghalysragab-ui/Understory/commit/0c940cd6195f3e926aef3473d5a505bdbf526aae) on `codex/first-walk`. Only the Web export goes to `gh-pages`.
 
+## Travelling groups and foraging
+
+The 2 km × 2 km walk now has [40 species](docs/WILDLIFE.md). The [new portraits](docs/screens/fourth-wildlife.jpg) show plumed guineafowl, olive ibis, greater cane rat, Alexander’s cusimanse, black-fronted duiker, bay duiker, black-casqued hornbill, L’Hoest’s monkey, chimpanzee and leopard.
+
+![A bongo family crossing the forest floor in Godot](docs/screens/herd.jpg)
+
+Open **I → Enable developer mode**. Select **Bongo → Herd** on page 4 or **Chimpanzee → Troop** on page 8. Enable flight and close with **I** to watch without disturbing them. For a quieter approach on foot, hold **C**.
+
+- [21 species can travel together](docs/parties.md). Individuals adjust their route around roots, catch up via the guide's recent trail, keep room for one another and pass on warnings. Adults pause to look around while others feed. Eight family species have smaller juveniles with distinctive features.
+- [All 40 diets](docs/diets.md) use plants, wood, food patches, the river or canopy opportunities. A hungry animal can pursue a food choice through several turns. A completed mouthful depletes a shared ground patch. Animals remember what they have eaten. Cats follow tracks and approach visible prey. Other live residents can flee and escape. Cats can feed from caches.
+- The original 30 site rates are unchanged. There are ten new pairs of sound cues. Chimpanzee calls use a recorded pant-hoot. The other nine additions use sound substitutes. [Local occurrence](docs/speeds.md#which-animals-occur-here) is provisional for four new mammals. The game represents small travelling groups and estimates food supply and recovery times.
+
+### Checks for this update
+
+Godot 4.7.2 passed the species, diet, party, herd, range, speed, crossing, pursuit, retreat, inventory, developer, panel, voice and sound checks. A fixed clearing test checked one group waiting for a young bongo, a lookout change, an alarm relay and a feeding bout at a rosette. A separate real-forest test ran 66 animals across all 21 social species and recorded six kinds of food. The first test missed an opportunity to place a hornbill pair. Trying other visible limbs and leaving room to spread wings resolved the failure.
+
+Seed 61283 gave 24 visible residents near the landing and 20 by the remote pond. The test travelled to each corner and returned to the original positions. A forest buffalo detected one of three crouched steps, two of three walking steps and three of three sprinting steps. The controller completed the 212 m loop and 730 m outer loop in both directions during development. The [verification guide](docs/VERIFY.md) lists commands. Native family scenes and portraits are staged Godot renders.
+
 ## The 2 km × 2 km basin
 
 Turn around at the landing, walk south to the end of the deck and take the west fork towards the palms. A 139 m trail curves around a lily pond. For a longer walk, head through the flooded grove towards the mineral clearing, then follow a new branch out to the western ponds. The inventory map shows the entire network. The top-right map follows you at a local scale.
@@ -10,12 +28,14 @@ Turn around at the landing, walk south to the end of the deck and take the west 
 
 The game adds nine ponds and nine glades. Moving between riverbank forest, palms, fig groves, copper-tipped crowns, mbau, grass and ridge woodland changes the mix of trees, shrubs, ferns and grasses. The paths and terrain stay fixed. Each fresh game chooses new wildlife sites and rolls their occupancy. **R** returns you to the landing in the same game.
 
-- The [ten new mammals](docs/screens/third-wildlife.jpg) bring the total to thirty. See the [species guide](docs/WILDLIFE.md), [escape speeds and evidence](docs/speeds.md) and [food preferences](docs/diets.md). Speeds are estimates. Eight new species await confirmation in this part of the DRC. The twenty new audio cues are edits of CC0 stand-ins.
-- **Shift** sprints at 6.30 m/s. **C** crouches at 0.75 m/s. Walking is 1.65 m/s. Short bursts let nineteen species outpace a sprint at standard size on clear ground. Weather and surface affect the reach of footsteps. Look down to see your [field clothes, boots and working watch](docs/screens/hunter.jpg).
-- Wild sites activate within 38 m for small species and 62 m for others. Once the entire group leaves the 46 m or 71 m buffer, the game releases its models. It remembers ground positions on the same day. Developer placements have a separate cap and stay available until cleared.
+- The [previous ten mammals](docs/screens/third-wildlife.jpg) remain in the forest. See the [species guide](docs/WILDLIFE.md), [escape speeds and evidence](docs/speeds.md) and [food preferences](docs/diets.md). Speeds are estimates. Eight new species await confirmation in this part of the DRC. The twenty new audio cues are edits of CC0 stand-ins.
+- **Shift** sprints at 6.30 m/s. **C** crouches at 0.75 m/s. Walking is 1.65 m/s. Short bursts let 26 species outpace a sprint at standard size on clear ground. Weather and surface affect the reach of footsteps. Look down to see your [field clothes, boots and working watch](docs/screens/hunter.jpg).
+- Visible range varies from 29 to 58 m. A nearby party can keep moving as its leading members pass out of view. Beyond a 13 m margin, the entire group unloads. Ground positions, hunger and recent meals are remembered for the same day.
 - Outer terrain, collisions, branches, understory and loose leaves load in 24 m squares. A separate unload boundary reduces repeated work while turning. The first 12 m around the landing are clear of wildlife on arrival.
 
-## Verification for this expansion
+Chromium 156 at 960 × 540 on Mesa llvmpipe loaded the WebGL 2 export. The test enabled sound by clicking, placed [four chimpanzees by the river](docs/screens/troop.png), changed the month, temperature and time, flew, landed, cleared the placed group, walked, crouched and sprinted. Mute reduced the measured output to zero and unmute restored it. The exported site and separately served single-file version reported zero console errors. The source ZIP matched the current game scripts, shaders, audio and scenes, and a fresh import and launch succeeded. Mac performance and subjective sound balance still need review.
+
+## Earlier basin verification
 
 The new network adds 12,998.69 m in plan. **52,339** samples along the trail centrelines found a maximum grade of 40.6°. A controller test covered 1,471.56 m on the pond loop, the entrance to every outer branch and both distant fords. The first eastern exit stalled at a ravine wall. Moving the junction north to higher ground resolved the stall. The tests sample the long branches and leave some ground for a full human walkthrough.
 
@@ -36,7 +56,7 @@ These measurements use Godot 4.7.2, native Compatibility, Mesa llvmpipe software
 
 ## Try developer mode
 
-Open **I → Enable developer mode**. Pick an animal on any of six pages, click **Spawn** and press **I** to see it. The camera faces the new arrival. Placement searches for a gap between plants and solid obstacles. If the view is too crowded, move a few steps and try again. The panel pauses animals you placed while the rest of the forest keeps running.
+Open **I → Enable developer mode**. Pick an animal on any of eight pages, click **Spawn** and press **I** to see it. The camera faces the new arrival. Placement searches for a gap between plants and solid obstacles. If the view is too crowded, move a few steps and try again. The panel pauses animals you placed while the rest of the forest keeps running.
 
 - Press **F** to fly or land. Aim with the mouse and use WASD, Space to rise, C to descend and Shift to fly faster. The player makes no footsteps or scent trail in flight. Landing searches for stable ground with standing room and falls back to the starting platform if there is no room nearby.
 - Choose a month within the current year for the Ituri forecast. December to February is drier, March to May has the first rains, June and July have a lull, and August to November brings the second rains. A wet month can still have dry hours. Set time in 15-minute increments and press **Resume** to restart the 30-minute day.
@@ -59,11 +79,11 @@ The automated walker crossed all 64 stone approaches and 51 of 52 sampled low-ro
 
 ## Animals beyond their starting areas
 
-[See the new models](docs/screens/second-wildlife.jpg) or [compare all thirty residents](docs/WILDLIFE.md). The original ten site rates are unchanged. The second group ranges from 44% for the striped grass mouse to 26% for the okapi. These are game settings for daily occupancy of a suitable starting site. Each animal can leave that area.
+[See the new models](docs/screens/second-wildlife.jpg) or [compare all forty residents](docs/WILDLIFE.md). The original ten site rates are unchanged. The second group ranges from 44% for the striped grass mouse to 26% for the okapi. These are game settings for daily occupancy of a suitable starting site. Each animal can leave that area.
 
 Watch a hornbill choose a way out when approached. On each flight the bird samples positions along real, tapered limbs near its current location. It avoids the previous tree, checks the flight path and can continue into another stand. Perched bodies share the wind movement of the wood beneath them. A ground animal can change direction to reach cover, remain at a refuge or work back towards familiar ground as danger fades.
 
-[Food preferences](docs/diets.md) use vegetation height, plant form, tree species, litter, moisture and water depth. Hunger, previous meals and remembered danger influence the next move. Food abundance and aquatic prey are estimates. The simulation does not track individual fish, insects or fruit. Eating motions and the accompanying bite sounds depend on a suitable feeding location.
+[Food preferences](docs/diets.md) use vegetation height, plant form, tree species, litter, moisture and water depth. Hunger, previous meals and remembered danger influence the next move. Food abundance and aquatic prey are estimates. The simulation does not track individual fish, insects or every fruit in a tree. Eating motions and the accompanying bite sounds depend on a suitable feeding location.
 
 ## Inventory
 
@@ -79,11 +99,11 @@ The short and ridge routes passed in both directions during development. The out
 
 ## Hearing the forest
 
-After clicking, approach a feeding animal slowly. Listen for the change when it detects you. Each of the thirty species has a quiet activity sound and a separate alarm or escape sound. Guineafowl and hogs can give an overlapping reply from a companion. A maximum of four animal sounds play together. Distance, solid cover and the caller’s movement affect the mix. Hiding and scanning generate no feeding sounds.
+After clicking, approach a feeding animal slowly. Listen for the change when it detects you. Each of the forty species has a quiet activity sound and a separate alarm or escape sound. Guineafowl and hogs can give an overlapping reply from a companion. A maximum of four animal sounds play together. Distance, solid cover and the caller’s movement affect the mix. Hiding and scanning generate no feeding sounds.
 
 Animals remember the direction of a disturbance. They can change course if intercepted, use vegetation suited to their size and wait in cover before checking for danger. A new disturbance can send them back into hiding. They use short local routes and can stay in place when blocked. The original ten site rates are unchanged.
 
-The [bird](docs/bird-audio.md) and [mammal](docs/mammal-audio.md) recording credits cover 62 short WAV files. The hadada ibis and great blue turaco are confirmed species matches. Other sounds use substitutes and foley. The meanings of the calls are interpretations for the game.
+The [bird](docs/bird-audio.md) and [mammal](docs/mammal-audio.md) recording credits cover 82 short WAV files. The hadada ibis, great blue turaco and chimpanzee are confirmed species matches. Other sounds use substitutes and foley. The meanings of the calls are interpretations for the game.
 
 In the previous release, the [browser audio checks](docs/screens/calls-browser.txt) found a 268 ms pause between river buffers in the previous build under load. In the revised Web export and single HTML, Web Audio kept one continuous river source through two loop boundaries and a deliberate audio suspend and resume. Both builds passed capture, movement, mute and unmute in Chromium 156 on Linux over local HTTP with zero console errors. Ambient fades maintain power through the transition between river and canopy. Footstep levels are unchanged.
 

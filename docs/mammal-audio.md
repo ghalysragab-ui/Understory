@@ -1,8 +1,8 @@
 # Mammal sound credits
 
-The [47 mammal cues](../game/fauna/audio/mammals/) use recordings and effects released under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Each animal has a quiet cue named after its catalogue ID and a separate startle cue ending in `_alarm.wav`. Red river hogs also have a short `_reply.wav` for another member of the group.
+The [61 mammal cues](../game/fauna/audio/mammals/) use [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) recordings and effects, except for four attributed clips listed under [primate and leopard calls](#primate-and-leopard-calls). Each animal has a quiet cue named after its catalogue ID and a separate startle cue ending in `_alarm.wav`. Red river hogs also have a short `_reply.wav` for another member of the group.
 
-**All 23 species use stand-ins.** The recordings could not be verified as these exact Ituri species. The calm and alarm roles are sound design choices. They describe when the game plays each clip. They do not establish what the recorded animal was communicating.
+**Both chimpanzee cues use a real chimpanzee recording.** The other 29 species use stand-ins. The calm and alarm roles are sound design choices. They describe when the game plays each clip. They do not establish what the recorded animal was communicating.
 
 ## Quiet encounters for the first seven mammals
 
@@ -114,3 +114,39 @@ These 20 edits reuse the credited CC0 cues above. Each source name refers to the
 | `smutsia_gigantea_alarm.wav` | Scales and leaf litter scrape | `crocidura_olivieri_alarm` 0.04–0.575 s at 53% | `okapia_johnstoni` 0.046–0.65 s at 73% after 0.145 s × 0.74 |
 | `loxodonta_cyclotis.wav` | Breaks a branch and breathes | `okapia_johnstoni` 0.17–1.13 s at 61% | `syncerus_caffer_nanus` 0.085–0.74 s at 65% after 0.531 s × 0.91 |
 | `loxodonta_cyclotis_alarm.wav` | Deep rumbling exhale | `syncerus_caffer_nanus_alarm` 0.15–1.345 s at 71% | `okapia_johnstoni_alarm` 0–0.522 s at 58% after 0.609 s × 0.69 |
+
+## Seven additional mammals
+
+All source intervals are in seconds before playback speed adjustments. The following edits use the existing CC0 recordings credited above. The gain in the second layer is relative to its normalized peak. Both layers receive a band-pass filter, fades and peak normalization before mixing. All 14 new cues receive soft limiting and level adjustment and use the same 22,050 Hz mono PCM format.
+
+| File | Intended effect | First layer | Second layer |
+|---|---|---|---|
+| `thryonomys_swinderianus.wav` | A cane rat bites into a grass stem | `lemniscomys_striatus` 0.013–0.476 at 76% | `atherurus_africanus` 0.105–0.733 at 117% after 0.221 s × 0.81 |
+| `thryonomys_swinderianus_alarm.wav` | A short squeal and wet scramble | `cricetomys_emini_alarm` 0.067–0.430 at 59% | `colomys_goslingi` 0.016–0.520 at 76% after 0.239 s × 0.76 |
+| `crossarchus_alexandri.wav` | A cusimanse sniffs under leaves | `crocidura_olivieri` 0.078–0.591 at 139% | `potamochoerus_porcus` 0.019–0.310 at 156% after 0.133 s × 0.53 |
+| `crossarchus_alexandri_alarm.wav` | Chatter and sudden movement | `paraxerus_boehmi_alarm` 0.028–0.394 at 76% | `crocidura_olivieri_alarm` 0.082–0.586 at 103% after 0.292 s × 0.64 |
+| `cephalophus_nigrifrons.wav` | Black-fronted duiker browsing at a wet edge | `cephalophus_silvicultor` 0.081–0.728 at 108% | `colomys_goslingi` 0.032–0.430 at 73% after 0.316 s × 0.51 |
+| `cephalophus_nigrifrons_alarm.wav` | Two breathy snorts | `cephalophus_callipygus_alarm` 0.003–0.503 at 116% | `cephalophus_silvicultor_alarm` 0.059–0.417 at 91% after 0.350 s × 0.78 |
+| `cephalophus_dorsalis.wav` | A bay duiker chews fallen fruit | `atherurus_africanus` 0.106–0.468 at 79% | `cephalophus_callipygus` 0.241–0.788 at 114% after 0.243 s × 0.78 |
+| `cephalophus_dorsalis_alarm.wav` | A blow and a bark | `cephalophus_silvicultor_alarm` 0.010–0.180 at 97% | `tragelaphus_eurycerus_alarm` 0.010–0.688 at 151% after 0.197 s × 0.94 |
+| `allochrocebus_lhoesti.wav` | L’Hoest’s monkey picks at food | `okapia_johnstoni` 0.030–0.510 at 127% | `paraxerus_boehmi` 0.005–0.599 at 74% after 0.181 s × 0.79 |
+| `panthera_pardus.wav` | A leopard pads through low plants | `crocidura_olivieri` 0.027–0.585 at 63% | `lemniscomys_striatus` 0.017–0.505 at 71% after 0.517 s × 0.61 |
+
+## Primate and leopard calls
+
+These four clips use three field or zoo recordings shared through Wikimedia Commons. Intervals below refer to the [mono MP3 excerpts][mp3] in the [animal sound archive][archive], which applied trims, fades and level adjustments. We checked the mirrored Commons records for permissions and authors. Our edits add frequency filtering, fades and level adjustment. We credit and distribute these adaptations under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+- `allochrocebus_lhoesti_alarm.wav` uses two barks of a yellow baboon (*Papio cynocephalus*) standing in for L’Hoest’s monkey. [Roland McVicker, Ramis, Kenya, 4 September 1983, British Library W1CDR0001419 BD20][baboon], [CC BY 4.0][by4]. See the [recordist and licence entry][baboon-record]. We used `baboon.mp3` from 0.069–0.580 s at 126% speed and 2.438–2.985 s at 121%, starting the second at 0.384 s with a relative gain of 0.92.
+- `pan_troglodytes.wav` and `pan_troglodytes_alarm.wav` use an adult male chimpanzee's pant-hoot. [Paweł Fedurek et al. (2017), supplementary audio][chimp-paper], [Wikimedia Commons][chimp], [CC BY 4.0][by4]. See the [licence entry][chimp-record]. The low opening of `chimpanzee.mp3` from 0.018–0.907 s provides the quiet cue. The higher phrase from 1.393–2.973 s provides the alarm. Both retain their original speed. The recording gives no basis to infer the same behaviour or location as the game.
+- `panthera_pardus_alarm.wav` uses [Jaguar saw][jaguar] by About Zoos, recorded at Attica Zoological Park, Greece. A jaguar (*Panthera onca*) stands in for the leopard. We used 0.023–1.193 s of `jaguar.mp3` at 106% speed. The archive index lists the recording under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Its [copy of the Commons attribution][jaguar-record] credits About Zoos and gives [CC BY 4.0][by4] for the extracted audio.
+
+[mp3]: https://github.com/orkuneyb/animal_sounds_flutter/tree/ca2a371d1b3e4336a7ad94b39454f5e941bc7dca/animal-sound-research/processed
+[archive]: https://github.com/orkuneyb/animal_sounds_flutter/blob/ca2a371d1b3e4336a7ad94b39454f5e941bc7dca/animal-sound-research/credits.json
+[baboon]: https://commons.wikimedia.org/wiki/File:Yellow_Baboon_(Papio_cynocephalus)_(W_PAPIO_CYNOCEPHALUS_R1_C1).ogg
+[baboon-record]: https://github.com/orkuneyb/animal_sounds_flutter/blob/ca2a371d1b3e4336a7ad94b39454f5e941bc7dca/animal-sound-research/reports/pages/File_Yellow_Baboon_Papio_cynocephalus_W_PAPIO_CYNOCEPHALUS_R1_C1_ogg.txt
+[chimp-paper]: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5674848/#MOESM1
+[chimp]: https://commons.wikimedia.org/wiki/File:Pant-hoot_call_made_by_a_male_chimpanzee.ogg
+[chimp-record]: https://github.com/orkuneyb/animal_sounds_flutter/blob/ca2a371d1b3e4336a7ad94b39454f5e941bc7dca/animal-sound-research/reports/pages/File_Pant_hoot_call_made_by_a_male_chimpanzee_ogg.txt
+[jaguar]: https://commons.wikimedia.org/wiki/File:Jaguar_saw.flac
+[jaguar-record]: https://github.com/orkuneyb/animal_sounds_flutter/blob/ca2a371d1b3e4336a7ad94b39454f5e941bc7dca/animal-sound-research/reports/pages/File_Jaguar_saw_flac.txt
+[by4]: https://creativecommons.org/licenses/by/4.0/

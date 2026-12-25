@@ -72,7 +72,7 @@ func run():
 		if fastest > Walker.SPRINT:
 			faster_than_sprint += 1
 		a.free()
-	check(faster_than_sprint >= 18, "Too few residents can outrun a sprint")
+	check(faster_than_sprint >= 25, "Too few residents can outrun a sprint")
 	if not failures:
-		print("PASS 30 escape speeds, ", faster_than_sprint, " faster than sprint on a clear route")
+		print("PASS 40 escape speeds, ", faster_than_sprint, " faster than sprint on a clear route")
 	quit(1 if failures else 0)

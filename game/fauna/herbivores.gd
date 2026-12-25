@@ -277,6 +277,20 @@ func _bongo() -> void:
 
 
 func _spiral(side: float) -> void:
+	if juvenile:
+		# The first short, pale points have no full spiral yet.
+		tube(
+			_face,
+			[
+				Vector3(.066 * side, .105, .014),
+				Vector3(.084 * side, .181, .051),
+				Vector3(.094 * side, .225, .096)
+			],
+			[.036, .025, .002],
+			Color("bf946d"),
+			9
+		)
+		return
 	var curve: Array = []
 	var ridge: Array = []
 	var widths: Array = []
@@ -354,17 +368,26 @@ func _forest_buffalo() -> void:
 			Vector3(side * 0.325, 0.322, 0.138),
 			Vector3(side * 0.33, 0.382, 0.193)
 		]
-		tube(_face, path.slice(0, 4), [0.083, 0.086, 0.067, 0.052], Color("49394a"), 12)
-		tube(_face, path.slice(3), [0.052, 0.033, 0.003], INK, 12)
-		for i in 4:
-			var center: Vector3 = path[0].lerp(path[2], 0.26 + 0.168 * i)
+		if juvenile:
 			tube(
 				_face,
-				[center, center + Vector3(side * 0.011, 0.004, 0.003)],
-				[0.09 - i * 0.005, 0.091 - i * 0.005],
-				Color("7f655b"),
+				[path[0], path[1], Vector3(.225 * side, .191, .019)],
+				[.046, .039, .003],
+				Color("ae8372"),
 				9
 			)
+		else:
+			tube(_face, path.slice(0, 4), [0.083, 0.086, 0.067, 0.052], Color("49394a"), 12)
+			tube(_face, path.slice(3), [0.052, 0.033, 0.003], INK, 12)
+			for i in 4:
+				var center: Vector3 = path[0].lerp(path[2], 0.26 + 0.168 * i)
+				tube(
+					_face,
+					[center, center + Vector3(side * 0.011, 0.004, 0.003)],
+					[0.09 - i * 0.005, 0.091 - i * 0.005],
+					Color("7f655b"),
+					9
+				)
 		ell(
 			_body,
 			Vector3(side * 0.226, 0.691, -0.468),

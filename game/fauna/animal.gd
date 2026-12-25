@@ -6,6 +6,8 @@ signal feeding_started
 const H := preload("res://fauna/habitats.gd")
 const Crossing := preload("res://fauna/crossing.gd")
 const Branches := preload("res://fauna/branches.gd")
+const Mind := preload("res://fauna/mind.gd")
+const Party := preload("res://fauna/party.gd")
 const Diet := preload("res://fauna/diet.gd")
 const Small := preload("res://fauna/small.gd")
 const Birds := preload("res://fauna/birds.gd")
@@ -19,6 +21,10 @@ enum { REST, FORAGE, WATCH, FLEE, SHELTER, RECHECK, RETURNING }
 var forest
 var kind: int
 var staged := false
+var mind := Mind.new()
+var party: Party
+var rank_in_party := 0
+var young := false
 var leader: Node3D
 var group := []
 var accumulated := 0.0
@@ -84,7 +90,7 @@ func setup(world, species: int, anchor: Vector3, individual: int, member: int) -
 	_phase = _rng.randf_range(0, TAU)
 	_scan = _rng.randf_range(0.03, 0.14)
 	_wait = _rng.randf_range(1.2, 4.3)
-	size = _rng.randf_range(0.94, 1.04)
+	size = _rng.randf_range(0.94, 1.04) * (0.76 if young else 1.)
 	temper = _rng.randf_range(0.86, 1.16)
 	_ray.collision_mask = 1
 	_ray.hit_from_inside = true
@@ -110,6 +116,8 @@ func setup(world, species: int, anchor: Vector3, individual: int, member: int) -
 			if spot.is_finite() or (not staged and kind in [H.WATER_RAT, H.HERON]):
 				break
 			var offset := member * maxf(0.96, H.WIDTH[kind] * 5.)
+			if member > 0 and Party.SOCIAL.has(kind):
+				offset = Party.SOCIAL[kind].z * (0.76 if young else 1. + 0.18 * (member - 1))
 			var length := offset + _rng.randf_range(0.10, 0.54) + 0.15 * attempt
 			var radial := Vector2.from_angle(_rng.randf_range(0, TAU)) * length
 			var candidate := _floor(anchor + Vector3(radial.x, 0, radial.y))
@@ -133,14 +141,16 @@ func setup(world, species: int, anchor: Vector3, individual: int, member: int) -
 	var variation := Vector3(
 		appearance.randf_range(-1, 1), appearance.randf_range(-1, 1), appearance.randf_range(-1, 1)
 	)
-	rig = model(kind, variation)
+	rig = model(kind, variation, young)
+	mind._head = rig.get_focus()
+	rig.appetite = 0.
 	rig.scale *= size
 	add_child(rig)
 	rig.animate(_age, _phase, 0, 0, 0)
 	return true
 
 
-static func model(species: int, variation := Vector3.ZERO) -> Node3D:
+static func model(species: int, variation := Vector3.ZERO, juvenile := false) -> Node3D:
 	var actor
 	if species <= H.SQUIRREL:
 		actor = Small.new()
@@ -150,6 +160,16 @@ static func model(species: int, variation := Vector3.ZERO) -> Node3D:
 		actor = Large.new()
 	elif species in [H.GRASS_MOUSE, H.WATER_RAT]:
 		actor = RiverSmall.new()
+	elif species in [H.PLUMED, H.OLIVE_IBIS, H.BLACK_CASQUE]:
+		actor = preload("res://fauna/crown_birds.gd").new()
+	elif species in [H.BLACK_FRONT, H.BAY]:
+		actor = preload("res://fauna/russet_duikers.gd").new()
+	elif species in [H.CANE_RAT, H.CUSIMANSE]:
+		actor = preload("res://fauna/reed_mammals.gd").new()
+	elif species in [H.LHOEST, H.CHIMP]:
+		actor = preload("res://fauna/primates.gd").new()
+	elif species == H.LEOPARD:
+		actor = preload("res://fauna/leopard.gd").new()
 	elif species in H.BIRDS:
 		actor = Canopy.new()
 	elif species in [H.BLUE_DUIKER, H.CHEVROTAIN, H.SITATUNGA, H.GIANT_HOG]:
@@ -163,6 +183,7 @@ static func model(species: int, variation := Vector3.ZERO) -> Node3D:
 	else:
 		actor = Herbivores.new()
 	actor.traits = variation
+	actor.juvenile = juvenile
 	actor.prepare(H.IDS[species])
 	return actor
 
@@ -222,7 +243,9 @@ func _acceptable(p: Vector3) -> bool:
 	if absf(p.x) < 2.42 and absf(p.z - 31.25) < 3.48:
 		return false
 	match kind:
-		H.IBIS:
+		H.BLACK_FRONT:
+			return p.y > -0.085
+		H.IBIS, H.OLIVE_IBIS:
 			return p.y > -0.04
 		H.HERON:
 			return p.y > -0.082
@@ -294,6 +317,7 @@ func _warn_group():
 
 
 func _notice(where: Vector3, indirect := false):
+	mind.cancel()
 	var d := position.distance_to(where)
 	# A second approach before the previous alarm has subsided warrants a
 	# longer escape. Repeated sensor samples from one glance count only once.
@@ -371,6 +395,9 @@ func _sense(eye: Vector3, movement: float, light: float, traces: Array[Vector4])
 	var sight: float = H.SIGHT[kind] * temper * (0.54 + 0.48 * clampf(light, 0, 1))
 	if H.PERIOD[kind] == H.NIGHT:
 		sight = H.SIGHT[kind] * temper * (1.0 - 0.16 * light)
+	if party and party.lookout(self) and state == REST:
+		sight *= 1.25
+		facing = maxf(facing, -0.05)
 	# A wary animal picks up a moving pursuer sooner than a relaxed one.
 	sight *= 1.0 + 0.26 * _pressure
 	var motion := smoothstep(0.1, 2.0, movement)
@@ -438,6 +465,14 @@ func _avoidance(p: Vector3) -> float:
 func _suitability(p: Vector3, direction: Vector3) -> float:
 	if branches:
 		return Diet.canopy_food(forest, kind, p, branches.support.kind)
+	return Diet.food_at(forest, kind, _muzzle(p, direction))
+
+
+func _muzzle(p: Vector3, direction: Vector3) -> Vector3:
+	return _floor(p + Vector3(direction.x, 0., direction.z).normalized() * _reach())
+
+
+func _reach() -> float:
 	# Ground animals eat at the end of their muzzle, not under their feet.
 	var reach: float = H.WIDTH[kind] * size * 2.1
 	match kind:
@@ -449,13 +484,13 @@ func _suitability(p: Vector3, direction: Vector3) -> float:
 			reach = 2.53 * size
 		H.SITATUNGA:
 			reach = 0.83 * size
-		H.YELLOW_BACK, H.DUIKER, H.HOG, H.GIANT_HOG, H.PANGOLIN:
+		H.YELLOW_BACK, H.DUIKER, H.HOG, H.GIANT_HOG, H.PANGOLIN, H.BLACK_FRONT, H.BAY:
 			reach *= 1.26
-		H.BLUE_DUIKER, H.CHEVROTAIN, H.CIVET, H.GENET, H.MONGOOSE, H.GOLDEN_CAT:
+		H.BLUE_DUIKER, H.CHEVROTAIN, H.CIVET, H.GENET, H.MONGOOSE, H.GOLDEN_CAT, H.LEOPARD, H.CUSIMANSE:
 			reach *= 1.52
 	if kind in [H.HERON, H.WATER_RAT]:
 		reach *= 0.27
-	return Diet.food_at(forest, kind, _floor(p + direction * reach))
+	return reach
 
 
 func _food(p: Vector3) -> float:
@@ -474,17 +509,28 @@ func _food(p: Vector3) -> float:
 	# Avoid searching the same patch just after taking a mouthful.
 	for previous in _bites:
 		score -= 0.68 * (1. - smoothstep(0., H.PACE[kind] * 2.4, p.distance_to(previous)))
-	if kind in H.SMALL or kind in [
-		H.OKAPI, H.DUIKER, H.BONGO, H.PEAFOWL, H.BLUE_DUIKER, H.CIVET, H.GENET, H.GOLDEN_CAT
-	]:
+	if (
+		kind in H.SMALL
+		or kind in [H.OKAPI, H.DUIKER, H.BONGO, H.PEAFOWL, H.BLUE_DUIKER, H.CIVET, H.GENET, H.GOLDEN_CAT]
+	):
 		score += forest.flora.cover_at(p, p.y + minf(0.94, H.HEIGHT[kind] * size)) * 0.52
-	if leader:
+	if mind.goal.is_finite():
+		var progress := (
+			(position.distance_to(mind.goal) - p.distance_to(mind.goal))
+			/ maxf(0.14, p.distance_to(position))
+		)
+		score += progress * (0.76 if mind.purpose == Mind.EXPLORE else 4.7)
+	if party:
+		score += party.fit(self, p)
+	elif leader:
 		var ideal := _spacing()
 		score -= 0.83 * absf(leader.position.distance_to(p) - ideal)
 	return score
 
 
 func _spacing() -> float:
+	if party:
+		return party.spacing
 	match kind:
 		H.GUINEAFOWL:
 			return 0.88
@@ -501,8 +547,9 @@ func _choose(flee: bool):
 	var destination := home
 	if state == RETURNING and not _wayback.is_empty():
 		destination = _wayback[-1]
-	elif leader and position.distance_to(leader.position) > _spacing() + 0.23:
-		destination = leader.position
+	elif not flee and state == FORAGE:
+		mind.plan(self)
+		destination = mind.goal
 	var dir := position - _threat if flee else destination - position
 	dir.y = 0
 	var distance: float
@@ -511,14 +558,9 @@ func _choose(flee: bool):
 	elif state == RETURNING:
 		distance = minf(dir.length(), H.RETURN_PACE[kind] * _rng.randf_range(2.8, 4.6))
 	else:
-		distance = H.PACE[kind] * _wait
-		if not leader or dir.length() < _spacing() + 0.23:
-			var yaw := _rng.randf_range(-PI, PI)
-			if not _last_heading.is_zero_approx() and _rng.randf() < 0.62:
-				yaw = _heading(_last_heading) + _rng.randf_range(-0.72, 0.72)
-			dir = Vector3.FORWARD.rotated(Vector3.UP, yaw)
+		distance = mind.travel(self, H.PACE[kind] * _wait)
 		# Waders take shorter feeding steps and follow the shoreline.
-		if kind in [H.WATER_RAT, H.HERON]:
+		if kind in [H.WATER_RAT, H.HERON] and mind.purpose != Mind.APPROACH:
 			distance = minf(0.49, distance)
 			var side := signf(position.x - forest.river_x(position.z))
 			var z := position.z + distance * (1 if dir.z >= 0. else -1)
@@ -575,12 +617,12 @@ func _choose(flee: bool):
 				H.OKAPI, H.BONGO, H.ELEPHANT, H.GIANT_HOG:
 					var slope := absf(last.y - position.y) / travel
 					score -= smoothstep(0.21, 0.52, slope) * travel * 0.36
-				H.CHEVROTAIN, H.SITATUNGA, H.MONGOOSE:
+				H.CHEVROTAIN, H.SITATUNGA, H.MONGOOSE, H.BLACK_FRONT, H.CANE_RAT:
 					# Seek the water's edge without entering swimming depth.
 					if forest.has_method("river_x") and forest.has_method("half_width"):
 						var bank: float = absf(last.x - forest.river_x(last.z)) - forest.half_width(last.z)
 						score += (1. - smoothstep(0.35, 2.6, absf(bank))) * travel * 0.48
-				H.GOLDEN_CAT:
+				H.GOLDEN_CAT, H.LEOPARD:
 					score += (cover + absf(sin(turn)) * _pressure) * travel * 0.26
 			if forest.path_distance(last.x, last.z) < 1.36:
 				score -= travel * 0.15
@@ -621,6 +663,8 @@ func _clear_flight(end: Vector3) -> bool:
 	var n := maxi(4, ceili(position.distance_to(end) / 0.55))
 	var clearance: float = H.HEIGHT[kind] * size * 0.56
 	var spread := 0.62 if kind == H.OWL else (0.46 if kind in [H.HERON, H.TURACO] else 0.39)
+	if kind == H.BLACK_CASQUE:
+		spread = 0.68
 	var wing := position.direction_to(end).cross(Vector3.UP).normalized() * spread * size
 	if kind == H.SQUIRREL:
 		wing *= 0.12
@@ -722,6 +766,7 @@ func _escape_leg():
 
 
 func _rest():
+	var foraging := state == FORAGE
 	_hop = null
 	speed = 0.0
 	if state == FLEE:
@@ -738,8 +783,10 @@ func _rest():
 			_wait *= 4.2 if kind == H.OWL else (1.65 if kind == H.TURACO else 2.9)
 		elif kind in [H.HERON, H.OKAPI, H.BUFFALO, H.PANGOLIN, H.ELEPHANT]:
 			_wait *= 1.5
-		elif kind in [H.GOLDEN_CAT, H.GENET]:
+		elif kind in [H.GOLDEN_CAT, H.GENET, H.LEOPARD]:
 			_wait *= 1.9 if _supply > 0.37 else 0.84
+		if foraging:
+			mind.arrived(self)
 
 
 func _return_leg():
@@ -820,6 +867,11 @@ func _travel(delta: float):
 	var pace: float = H.BURST[kind] if state == FLEE or _arc > 0.0 else H.PACE[kind]
 	if state == RETURNING and _arc <= 0.:
 		pace = H.RETURN_PACE[kind]
+	elif state == FORAGE and not branches:
+		if mind.purpose == Mind.REJOIN:
+			pace *= 1.9
+		elif mind.purpose == Mind.STALK:
+			pace *= 0.56
 	speed = move_toward(speed, pace * size, delta * H.ACCEL[kind])
 	var before := position
 	if _arc > 0.0:
@@ -894,6 +946,7 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 	_turn_after -= delta
 	_pause -= delta
 	_memory = maxf(0., _memory - delta)
+	mind.update(self, delta)
 	if _age - _last_notice > H.RECOVER[kind]:
 		_pressure = maxf(0., _pressure - delta * 0.054)
 	if _memory <= 0. and state in [REST, FORAGE, RETURNING]:
@@ -905,6 +958,8 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 	if _scan <= 0.0:
 		_scan = 0.125
 		_sense(eye, movement, light, traces)
+		if state in [REST, FORAGE]:
+			mind.observe(self)
 	if state in [FORAGE, FLEE, RETURNING]:
 		if state == RETURNING and _settling:
 			if _memory > 0.:
@@ -932,7 +987,12 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 		if _wait <= 0.:
 			state = RETURNING
 			_wait = 9. + 2.5 * position.distance_to(home) / H.RETURN_PACE[kind]
-			_settling = branches != null or _pressure >= 0.37 or _avoidance(home) > 0.34
+			_settling = (
+				branches != null
+				or (party and party.separated(self))
+				or _pressure >= 0.37
+				or _avoidance(home) > 0.34
+			)
 			if _settling:
 				_wait = _rng.randf_range(1.1, 2.4)
 				_target = position
@@ -940,7 +1000,14 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 				_return_leg()
 	elif _wait <= 0.0:
 		var activity := H.activity(kind, forest.clock.hour) * (0.72 + _hunger * 0.54)
-		if _rng.randf() < activity * (1.0 - 0.50 * forest.weather.rain):
+		var intent := mind.remaining > 0. and mind.purpose in [Mind.APPROACH, Mind.COVER, Mind.STALK]
+		if mind.waiting_for_party(self):
+			pass
+		elif (
+			intent
+			or (party and party.separated(self))
+			or _rng.randf() < activity * (1.0 - 0.50 * forest.weather.rain)
+		):
 			_depart(false)
 		else:
 			_wait = _rng.randf_range(2.5, 6.5)
@@ -965,16 +1032,9 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 	if speed > 0:
 		motion = 0.28 + 0.72 * motion
 	# A relaxed animal can inspect a poor site without eating there.
-	var eat := state == REST and alarm < 0.1 and _supply > 0.28 and _hunger > 0.1
-	_feeding = move_toward(_feeding, smoothstep(0.22, 0.56, _supply) if eat else 0., delta * 3.)
-	_hunger = clampf(_hunger + delta * (0.023 - _feeding * 0.113), 0., 1.)
-	if eat:
-		if _bites.is_empty() or _bites[-1] != position:
-			feeding_started.emit()
-			_bites.append(position)
-			if _bites.size() > 4:
-				_bites.pop_front()
-		_supply = maxf(0., _supply - delta * 0.056)
+	var eat := mind.eat(self, delta)
+	_feeding = move_toward(_feeding, smoothstep(0.19, 0.52, _supply) if eat else 0., delta * 3.)
+	_hunger = clampf(_hunger + delta * (0.023 - _feeding * 0.148), 0., 1.)
 	if branches:
 		var weight := branches.flex
 		if _arc > 0. and _arc < 0.5:
@@ -983,4 +1043,7 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 	rig.jump_phase = _hop.phase if _hop else (_arc if kind == H.SQUIRREL and _arc > 0. else -1.)
 	rig.compression = _compression
 	rig.appetite = _feeding
+	if mind._head:
+		mind._head.rotation.y -= mind._head_yaw
 	rig.animate(_age, _phase, motion, alarm, _flight)
+	mind.look(self, delta)

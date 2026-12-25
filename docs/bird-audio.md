@@ -1,6 +1,6 @@
 # Bird recording credits
 
-The filenames in `game/fauna/audio/birds/` identify the animals in UNDERSTORY. The ibis and turaco recordings match the species. The other five birds use recordings of relatives as stand-ins. “Calm”, “alarm” and “reply” describe how the game uses each clip. The birds' emotional states at the time of recording are unknown.
+The filenames in `game/fauna/audio/birds/` identify the animals in UNDERSTORY. The hadada ibis and turaco recordings match the species. The other eight birds use recordings of relatives as stand-ins. “Calm”, “alarm” and “reply” describe how the game uses each clip. The birds' emotional states at the time of recording are unknown.
 
 Times below refer to the linked source excerpts. Each calm call comes from a different section of its recording than the corresponding alarm.
 
@@ -74,8 +74,35 @@ Hersson Ramírez recorded [Bare-throated Tiger Heron, iNaturalist sound 123985](
 | `tigriornis_leucolopha.wav` | 1.355–2.350 s | One low grunt |
 | `tigriornis_leucolopha_alarm.wav` | 5.460–7.940 s | Longer rasping double call |
 
+## Plumed guineafowl
+
+These two cues use the [helmeted guineafowl recording by Kileo Jumah](https://xeno-canto.org/1149015), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The bird stands in for *Guttera plumifera*. Source intervals refer to the same ZilpZalp excerpt credited under [black guineafowl](#black-guineafowl).
+
+| File | Source interval | Treatment |
+| --- | --- | --- |
+| `guttera_plumifera.wav` | 0.076–0.960 s | Brief clucks at 87% speed |
+| `guttera_plumifera_alarm.wav` | 3.674–4.583 s and 1.210–1.943 s | Two cries played at 109% and 105% speed, second entrance at 0.707 s |
+
+## Olive ibis
+
+Frank shirima's [hadada ibis recording](https://xeno-canto.org/1163454) stands in for *Bostrychia olivacea*. The source and both adaptations are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Source intervals refer to the ZilpZalp excerpt credited under [hadada ibis](#hadada-ibis).
+
+| File | Source interval | Treatment |
+| --- | --- | --- |
+| `bostrychia_olivacea.wav` | 3.776–4.348 s | Short note at 114% speed |
+| `bostrychia_olivacea_alarm.wav` | 2.052–3.796 s | Longer phrase at 108% speed |
+
+## Black-casqued hornbill
+
+Chris Vynbos's [trumpeter hornbill recording](https://www.inaturalist.org/observations/35369117) stands in for *Ceratogymna atrata*. The source and both adaptations are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Source intervals refer to the Birdclock excerpt credited under [black-and-white-casqued hornbill](#black-and-white-casqued-hornbill). A noise profile from 6.755–7.144 s reduces the steady background in both excerpts.
+
+| File | Source interval | Treatment |
+| --- | --- | --- |
+| `ceratogymna_atrata.wav` | 1.080–2.207 s | Nasal call at 91% speed |
+| `ceratogymna_atrata_alarm.wav` | 8.183–10.199 s | Rapid calls at 103% speed |
+
 ## Processing and source checks
 
-All fifteen clips were trimmed, frequency filtered, converted to mono 22,050 Hz 16-bit PCM WAV, faded, normalized and peak limited. Keep these credits with distributions of the clips. Share adaptations of the ibis and hornbill recordings under CC BY-SA 4.0 and the peafowl recordings under CC BY-SA 3.0.
+All 21 clips were trimmed, frequency filtered, converted to mono 22,050 Hz 16-bit PCM WAV, faded, normalized and peak limited. Keep these credits with distributions of the clips. Share adaptations of both ibis and both hornbill recordings under CC BY-SA 4.0 and the peafowl recordings under CC BY-SA 3.0.
 
 The two Xeno-canto excerpts were verified against the SHA-256 hashes and license entries in the [ZilpZalp Africa pack manifest](https://github.com/schnaq/zilpzalp/blob/edb441d4693ec8d692ad2e5ce66f7b8079847a05/data/packs/afrika/manifest.json). The embedded credits and licenses of the hornbill, peafowl, owl and heron recordings match [Birdclock's audio sources](https://github.com/Ben-Keller/birdclock/blob/4b858e48d892ef58818f590446e460ec59859dbb/assets/bird-audio-sources.json). The original archive pages were inaccessible from the build environment.
