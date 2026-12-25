@@ -4,11 +4,13 @@ Open project.godot with Godot 4.7.2 stable and press F5. Select New Game, then C
 
 Press / for controls and O for the journal. Watch an animal briefly to unlock its page as Seen. Only a successful hunt marks it Hunted and awards hunt XP. First hunts earn a larger reward than repeats. Rarer individuals give more XP. Level up to improve carrying capacity and timed focus.
 
-X cycles equipment. E toggles arcade focus, Shift briefly slows time during focus. The two bow styles use hold and release. Other styles use a click. Walk up to collect with F. Use Z to drag or let go. Bring the wheelbarrow for large loads, Z to push or park, F to load and U to unload one. F delivers at the landing. Open the bag with I then B to drop an item. R leaves the cart and any dragged body where you let go.
+X cycles equipment. E toggles arcade focus. During focus, hold Shift for 40% game speed. The initial allowance is three real seconds. The two bow styles use hold and release. Other styles use a click. Walk up to collect with F. Use Z to drag or let go. Bring the wheelbarrow for large loads, Z to push or park, F to load and U to unload one. F delivers at the landing. Open the bag with I then B to drop an item. R leaves the cart and any dragged body where you let go.
+
+Unpreserved bodies keep their full value for one forest day. They gradually lose value, then disappear after five elapsed forest days. Preserved exhibits last indefinitely.
 
 Use F at the trading desk for equipment and both markets. Choose Keep to preserve an exhibit. Press F in the cabin across the pier to arrange exhibits and buy furniture. P saves the walk. Select Continue in the same browser profile to resume.
 
-The journal illustrations, wheelbarrow, arm poses, desk, cabin, props, trophy miniatures, tracks, icons and synthesized percussion were made for UNDERSTORY. Game weights derive from the project's 122-entry wildlife catalogue, with 35 provisional values. Equipment points, encounters, recovery, collectible sets, colour tiers, trade restrictions and prices are fictional.
+The journal illustrations, wheelbarrow, arm and hand poses, animal falls, trail droplets, desk, cabin, props, trophy miniatures, tracks, icons and synthesized percussion were made for UNDERSTORY. Game weights derive from the project's 122-entry wildlife catalogue, with 35 provisional values. Equipment points, encounters, recovery, collectible sets, colour tiers, trade restrictions and prices are fictional.
 
 With inventory open, click Enable developer mode or use F2. Adjust the month, hour and temperature or choose any of 122 species. Select Places, then Travel to visit a named part of the forest. Six species marked Preview are available only by explicit placement. For aquatic species, stand near water. The Family or Young button includes a youngster. Grow +25% advances the animals you placed by 25% of their growth span. Close with I. Use F3 to fly or land, WASD to move, Shift for speed, Space to rise and C to descend. Disabling developer mode lands you and clears the animals you spawned.
 

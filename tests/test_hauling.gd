@@ -87,7 +87,7 @@ func run() -> void:
 	book.pack.append(light)
 	check(book.needs(heavy) != "" and book.can_drag(heavy), "Drag limit exceeds bag limit")
 	var trail := {
-		"at": player.position + Vector3.FORWARD * 90., "yaw": 0., "item": heavy,
+		"at": player.position + Vector3.FORWARD * (haul.SPAWN_DISTANCE + 20.), "yaw": 0., "item": heavy,
 		"ready": true, "points": PackedVector3Array(), "progress": 1., "wear": 0., "left": 0.
 	}
 	book.tracks.append(trail)
@@ -133,7 +133,12 @@ func run() -> void:
 	book = session.ledger
 	player = world.player
 	check(haul.busy() and book.dragging == heavy.id, "Continued mid-drag")
-	check(book.pack == [light] and book.tracks.size() == 1, "Separate cargo restored")
+	check(book.pack.size() == 1 and book.tracks.size() == 1, "Separate cargo restored")
+	var after := book.pack.front() as Dictionary
+	check(after.age_days >= light.age_days, "Time in transit is retained")
+	light.age_days = after.age_days
+	check(after == light, "Same individual and freshness timestamp after Continue")
+	light = after
 	check(haul.bodies.has(heavy.id) and book.tracks[0].at.distance_to(at) < .05, "Saved position")
 	tap(KEY_Z)
 	check(not haul.busy() and book.dragging == "", "Release")
@@ -169,6 +174,17 @@ func run() -> void:
 	tap(KEY_F)
 	check(book.pack.size() == 1 and book.tracks.is_empty(), "Pick back up")
 	check(is_equal_approx(book.mass(), 950.) and book.used() == 1, "Mass and slots restored")
+	# Resolve decay with the body attached to both the hand pose and ledger.
+	var payload := book.records.pop_back() as Dictionary
+	trail.item = payload
+	trail.at = world.player.position + Vector3.FORWARD * 1.4
+	book.tracks.append(trail)
+	session.haul.refresh()
+	tap(KEY_Z)
+	check(session.haul.busy(), "Attach before expiry")
+	world.clock.elapsed_days += 5.1
+	session._age_bodies()
+	check(not session.haul.busy() and not book.dragging and not session.haul.bodies, "Expired load lets go")
 	if failures == 0:
 		print("PASS hauling reach, drag physics, release, Continue, ground drop, bag, overlays and delivery")
 	quit(0 if failures == 0 else 1)

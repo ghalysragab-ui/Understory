@@ -381,7 +381,7 @@ func _places(local: bool) -> Array[Dictionary]:
 	# One diamond per small patch. Do not scan residents or re-bake terrain.
 	var patches := {}
 	for t in ledger.tracks:
-		if not t.ready or t.get("loaded", false) or ledger.dragging == t.item.id:
+		if not t.ready or t.get("loaded", false) or ledger.dragging == t.item.id or ledger.falling.has(t.item.id):
 			continue
 		var p := _map_point(t.at, local)
 		if not bounds.has_point(p):

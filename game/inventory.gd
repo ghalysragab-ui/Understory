@@ -16,7 +16,11 @@ const JOURNAL := Rect2(367, 429, 108, 36)
 const ACTION := Rect2(494, 358, 232, 42)
 const SAVE := Rect2(394, 488, 142, 42)
 const TITLE := Rect2(552, 488, 180, 42)
-var expedition
+var expedition:
+	set(value):
+		expedition = value
+		if expedition:
+			expedition.ledger.bodies_aged.connect(bag.bodies_aged)
 var save_message := ""
 var slots: Array[StringName] = []
 var selected := 0

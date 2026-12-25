@@ -7,9 +7,12 @@ const Primates := preload("res://fauna/primates.gd")
 var dimensions := Vector3.ZERO
 var _body := MeshInstance3D.new()
 var _shade := MeshInstance3D.new()
+var _seat := Transform3D.IDENTITY
 
 
-func setup(record: Dictionary) -> void:
+# The short transition to the ground can keep these exact posed joints.
+# Loose items restored from a save only need their two static surfaces.
+func setup(record: Dictionary, keep_joints := false) -> Node3D:
 	var k: int = record.kind
 	var individual := String(record.id).get_slice("/", 1).to_int()
 	var rig := Animal.model(k, Animal.traits_for(individual), record.young)
@@ -22,7 +25,6 @@ func setup(record: Dictionary) -> void:
 	_body.name = "Resting"
 	_body.mesh = _settle(surface.commit_to_arrays())
 	_body.material_override = rig._material
-	rig.free()
 	# Undo the mass scaling used by valuation, including the individual's
 	# condition. The three species with bounded adult mass are approximate.
 	var condition := .94 + .12 * float(hash(individual ^ 0x3CA1) % 10001) / 10000.
@@ -33,6 +35,12 @@ func setup(record: Dictionary) -> void:
 	add_child(_body)
 	_shade.scale = Vector3.ONE * size
 	add_child(_shade)
+	if keep_joints:
+		var placed := _seat * Transform3D(pose, Vector3.ZERO) * rig.transform
+		rig.transform = placed.scaled(Vector3.ONE * size)
+		return rig
+	rig.free()
+	return null
 
 
 # Preserve the actual body size if the load already fits between the sides.
@@ -172,6 +180,7 @@ func _settle(arrays: Array) -> ArrayMesh:
 	var center := bounds.get_center()
 	center.y = levels[levels.size() / 50]
 	var frame := Basis(Vector3.UP, PI * .5) if bounds.size.x > bounds.size.z else Basis.IDENTITY
+	_seat = Transform3D(frame, -(frame * center))
 	for i in vertices.size():
 		var p := frame * (vertices[i] - center)
 		vertices[i] = Vector3(p.x, maxf(0., p.y), p.z)

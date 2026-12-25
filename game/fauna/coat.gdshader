@@ -9,6 +9,7 @@ uniform float pattern_shift = 0.;
 uniform vec4 morph = vec4(0.0);
 uniform vec3 colouring = vec3(0.0);
 uniform vec4 support = vec4(0.0);
+uniform float weathering = 0.;
 uniform bool display_lamp = false;
 uniform bool journal_portrait = false;
 varying vec3 p;
@@ -140,6 +141,12 @@ void fragment() {
 	vec3 pigment=COLOR.rgb;
 	if (UV2.y > 0.5) {
 		pigment=pelt(pigment,UV,UV2,journal_portrait ? 1. : length(walker-p));
+	}
+	if (weathering > 0.) {
+		// Muted umber, with the individual's painted markings still visible.
+		float luma = dot(pigment, vec3(.30, .57, .13));
+		vec3 leaf_brown = vec3(.74,.58,.39) * luma + vec3(.051,.034,.018);
+		pigment = mix(pigment, leaf_brown, .89 * weathering);
 	}
 	vec3 c = pigment*value;
 	// Cool sky on the shoulder, narrow sunset highlights, indigo contours.

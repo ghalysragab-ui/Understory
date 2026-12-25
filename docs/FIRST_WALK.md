@@ -102,6 +102,12 @@ Give the cabin beside the desk six trophy spaces and four furnishing spots. Keep
 
 On foot or in flight, a clear look unlocks the animal’s journal page as Seen for zero XP. Only a completed hunt changes the page to Hunted. Award the large bonus once per species. Subsequent hunts have a smaller award, with species and colour rarity affecting both. Keep the portrait, count, XP and level benefits on Continue. O opens the book. The slash key opens the controls.
 
-Start the game bag at 40 kg. Weight and space both matter. Give 10 kg extra for a single dragged animal, with the entire combined load capped at 80 kg. Leave completed animals in the world until collected. Show the hands pulling or pushing. Let the player buy a physical wheelbarrow on the landing, take it to a load and push several bodies back. Keep the bag, the cart, the ground and the desk as separate locations. See the [transport rules](trading.md#bringing-animals-back).
+Start the game bag at 40 kg. Weight and space both matter. Give 10 kg extra for a single dragged animal, with the entire combined load capped at 80 kg. Leave completed animals in the world until collected or decomposed. Show the hands pulling or pushing. Let the player buy a physical wheelbarrow on the landing, take it to a load and push several bodies back. Keep the bag, the cart, the ground and the desk as separate locations. See the [transport rules](trading.md#bringing-animals-back).
+
+## 10 · Movement and decomposition
+
+Start each fall from the live pose. Use the height of the branch or flight path, let grounded animals buckle sideways and settle on the local slope. Keep the animal visible through contact. Only show the gold marker and allow collection once it lands. Keep bleeding residents active through streaming and Continue. Draw falling drops and marks that fade faster in wet weather.
+
+Keep the hand on both bow styles during movement. Start steady focus at three real seconds and run the simulation at 40% while active. Track [decomposition](trading.md#decomposition) with elapsed days on the same forest clock as the rest of the game.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

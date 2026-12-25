@@ -9,6 +9,7 @@ const NEXT := Rect2(668, 377, 62, 33)
 const COLOURS := [Field.AQUA, Color("ffa76c"), Color("c7b4ff"), Color("c8eaff")]
 var shown := false
 var selected := 0
+var _selected_id := ""
 var _ui
 var _notice := ""
 
@@ -25,7 +26,27 @@ func toggle() -> void:
 
 
 func _select(i: int) -> void:
-	selected = clampi(i, 0, maxi(0, _ui.expedition.ledger.pack.size() - 1))
+	var pack: Array = _ui.expedition.ledger.pack
+	selected = clampi(i, 0, maxi(0, pack.size() - 1))
+	_selected_id = pack[selected].id if pack else ""
+	_notice = ""
+
+
+func bodies_aged(_market_expired: bool, pack_expired: bool) -> void:
+	if not _ui.visible:
+		return
+	if shown and pack_expired:
+		var pack: Array = _ui.expedition.ledger.pack
+		var previous := _selected_id
+		for i in pack.size():
+			if pack[i].id == previous:
+				selected = i
+				break
+		_select(selected)
+		if previous != _selected_id:
+			_notice = "The selected animal expired after five days."
+	if shown or pack_expired:
+		_ui.queue_redraw()
 
 
 func _first() -> int:
@@ -42,7 +63,7 @@ func _drop_area(i: int) -> Rect2:
 
 func _drop() -> void:
 	var pack: Array = _ui.expedition.ledger.pack
-	if pack.is_empty():
+	if selected >= pack.size():
 		return
 	var label: String = pack[selected].name
 	if _ui.expedition.drop_item(selected):
@@ -81,7 +102,7 @@ func mouse(press: bool) -> bool:
 	for i in range(_first(), mini(_first() + ROWS, count)):
 		if _row(i).has_point(_ui._pointer):
 			if press:
-				selected = i
+				_select(i)
 				if _drop_area(i).has_point(_ui._pointer):
 					_drop()
 			return true
@@ -103,12 +124,18 @@ func _entry(i: int, item: Dictionary) -> void:
 	_ui._panel(rect, Color("174448") if active or hot else Field.INK,
 		Field.GOLD if active else Color("32515c"), 5, 1.5 if active else 1.)
 	var y := rect.position.y + 25
-	_ui._text(Vector2(47, y), item.name, 15, Field.PAPER)
+	var px := 15
+	while px > 12 and ThemeDB.fallback_font.get_string_size(item.name, 0, -1, px).x > 230.:
+		px -= 1
+	_ui._text(Vector2(47, y), item.name, px, Field.PAPER)
 	var tint: Color = COLOURS[Trade.Value.VARIANT.find(item.variant)]
-	_ui.draw_circle(Vector2(325, y - 5), 3, tint, true, -1, true)
-	_ui._text(Vector2(337, y), item.variant, 15, tint)
-	_ui._text(Vector2(435, y), Trade.weight(item.grams), 15, Field.PAPER)
-	_ui._text(Vector2(542, y), str(Trade.space(item)), 15, Field.PAPER, 70)
+	_ui.draw_circle(Vector2(289, y - 5), 3, tint, true, -1, true)
+	_ui._text(Vector2(300, y), item.variant, 15, tint)
+	_ui._text(Vector2(385, y), Trade.weight(item.grams), 15, Field.PAPER)
+	_ui._text(Vector2(476, y), str(Trade.space(item)), 15, Field.PAPER, 55)
+	var decay := Trade.Decay.progress(item)
+	var age_tint := Field.AQUA if decay == 0. else Field.GOLD.lerp(Color("ff946c"), decay)
+	_ui._text(Vector2(536, y), Trade.Decay.remaining(item), 15, age_tint, 93)
 	_button(_drop_area(i), "Drop")
 
 
@@ -129,12 +156,16 @@ func draw() -> void:
 		_ui._text(Vector2(0, 322), detail, 16, Field.MUTED, 768)
 		return
 	_ui._text(Vector2(47, 145), "Animal", 14, Field.MUTED)
-	_ui._text(Vector2(321, 145), "Variant", 14, Field.MUTED)
-	_ui._text(Vector2(435, 145), "Weight", 14, Field.MUTED)
-	_ui._text(Vector2(542, 145), "Slots", 14, Field.MUTED, 70)
+	_ui._text(Vector2(285, 145), "Variant", 14, Field.MUTED)
+	_ui._text(Vector2(385, 145), "Weight", 14, Field.MUTED)
+	_ui._text(Vector2(476, 145), "Slots", 14, Field.MUTED, 55)
+	_ui._text(Vector2(536, 145), "Expires in", 14, Field.MUTED, 93)
 	for i in range(_first(), mini(_first() + ROWS, count)):
 		_entry(i, book.pack[i])
-	var hint := _notice if _notice else "Dropped animals stay on the ground nearby."
+	var item: Dictionary = book.pack[selected]
+	var market := "Black market" if Trade.restricted(item) else "Market"
+	var hint := _notice if _notice else "%s today   ·   %d cr   ·   %s" % [
+		market, Trade.price(item, _ui._player.get_parent().clock.day), Trade.Decay.status(item)]
 	_ui._text(Vector2(39, 399), hint, 15, Field.GOLD if _notice else Field.MUTED)
 	if count > ROWS:
 		_button(PREV, "Prev", selected >= ROWS)

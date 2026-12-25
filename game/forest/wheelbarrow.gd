@@ -1,6 +1,7 @@
 extends Node3D
 ## Local -Z points down the trail. Both the body and the load pivot at
 ## the axle when the player lifts the handles. Only the wheel spins.
+const Decay := preload("res://fauna/decay.gd")
 const Resting := preload("res://fauna/resting_body.gd")
 const RADIUS := .28
 const AXLE := Vector3(0, RADIUS, -.66)
@@ -72,6 +73,8 @@ func load_records(items: Array) -> void:
 	for i in mini(items.size(), CAPACITY):
 		ids.append(items[i].id)
 	if ids == _items:
+		for i in ids.size():
+			_weather(_load.get_child(i), items[i])
 		return
 	_items = ids
 	for child in _load.get_children():
@@ -81,6 +84,7 @@ func load_records(items: Array) -> void:
 	for i in ids.size():
 		var model := Resting.new()
 		model.setup(items[i])
+		_weather(model, items[i])
 		# With three items both shorter loads share the right side.
 		var side := 1. if i % 2 or (ids.size() == 3 and i == 2) else -1.
 		var split := ids.size() == 4 or (ids.size() == 3 and i != 0)
@@ -93,6 +97,10 @@ func load_records(items: Array) -> void:
 		if i % 2:
 			model.rotation.y = PI
 		_load.add_child(model)
+
+
+func _weather(model: Resting, item: Dictionary) -> void:
+	model._body.material_override.set_shader_parameter("weathering", Decay.progress(item))
 
 
 class Joinery:

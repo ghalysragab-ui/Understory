@@ -2,7 +2,21 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
-## Wildlife journal, progression and bringing animals back
+## Wildlife movement, trails and decomposition
+
+[Red-tailed monkey](docs/screens/fall-canopy.webp) · [Black-and-white-casqued hornbill](docs/screens/fall-hornbill.webp) · [Red river hog](docs/screens/fall-hog.webp)
+
+These are staged sequences rendered in Godot. A fall starts from the current joint positions, including branch motion and flight. Wings lift and fold, legs buckle and an animal rolls onto its side. Gravity and forward motion carry the body to the ground, where it settles on the slope. The marker and pickup become available together after landing. Predators also leave a moving body during their short feeding sequence. The animation uses scripted joints and a landing sample. It can pass through foliage along the way. Saving during the motion restores the settled pose at its landing point.
+
+A bleeding animal stays active outside the usual viewing range. Follow [falling drops and red marks](docs/screens/forest-trail.jpg). Small injuries leave thinner marks and rain washes away old trails. A completed encounter starts a [five-day clock](docs/trading.md#decomposition) for the unpreserved body. The first day keeps full value. The discount grows to nearly 85% before expiry and applies to either buyer and individual parts. Aged bodies darken, including those in the cart. Transferring them never resets the timer. Preserved trophies are permanent. Earlier stock starts fresh.
+
+Both bows now show a [gloved hand](docs/screens/held-gear.jpg) that moves with the grip and sleeve. With E active, hold Shift for 40% speed. The level 1 reserve is three real seconds, increasing to 7.5 at level 31. The 6 km × 6 km map and 1.45 km main circuit are unchanged.
+
+**Verification.** Godot 4.7.2 passed all 244 age and species transitions, including inclined landings and the restored pose. The field check exercised a 4.55 m drop from a live branch, contact, expiry and a saved active trail. The range test took a living resident out to 165 m. Headless checks covered hunting, controls, progression, hauling, trade and storage. Native captures covered ground falls, both flying and perched poses, the first-person hand, weathering and [market discounts](docs/screens/decay-market.jpg). The source ZIP imported and booted in a clean directory. Chromium 156 ran the exported Web build locally with an earlier save, focus, the game bag and a new save with no console errors. No Safari or Mac session was available.
+
+**Next.** Review the timing of falls and the visibility of the red marks in the forest. The source branch is `codex/first-walk`. No merge into `main` is part of this release.
+
+## Earlier release · Wildlife journal, progression and bringing animals back
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51790419649) of [Web build 4a95549](https://github.com/ghalysragab-ui/Understory/commit/4a9554939dab6cce4ccef3a99d7a78a0b8190e39) from [source bfd1516](https://github.com/ghalysragab-ui/Understory/commit/bfd1516) on `codex/first-walk`. All 11 retrieved Pages files matched the Web archive. Chromium ran the final export locally, including inventory, developer status, journal and save, with no console errors. The cloud network returned HTTP 403 when connecting to the public Pages URL, including on retry, so live playback could not be checked here.
 

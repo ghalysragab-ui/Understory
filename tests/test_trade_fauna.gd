@@ -111,12 +111,15 @@ func run() -> void:
 	copy.set_physics_process(false)
 	copy.setup(forest)
 	copy.restore_state(restored)
+	var tracked_id: String = seen.keys().front()
+	copy.resume_trails([{"item": seen[tracked_id], "ready": false}])
 	check(copy.population_seed == wild.population_seed and copy.sites.size() == wild.sites.size(),
 			"Wrong layout")
 	copy._stream(pos, 0)
 	var found := 0
 	for a in copy.active:
 		var record := V.describe(a)
+		check(a.tracked == (record.id == tracked_id), "Only the active trail is pinned")
 		check(record.id != missing, "Lost resident returned")
 		if not seen.has(record.id):
 			continue
@@ -131,6 +134,12 @@ func run() -> void:
 	forest.stream_ground(remote)
 	await physics_frame
 	copy._stream(remote, 0)
+	var pinned := copy.active.filter(func(a): return a.tracked)
+	check(pinned.size() == 1 and V.describe(pinned[0]).id == tracked_id, "Continued resident survives distance streaming")
+	for a in pinned:
+		a.tracked = false
+	copy._stream(remote, 0)
+	check(not copy.active.any(func(a): return V.describe(a).id == tracked_id), "Recovered animal streams normally")
 	var far := copy.save_state()
 	check(not far.nearby.is_empty() and Wild.valid_state(far), "Remote save")
 	var visitor := Wild.new()

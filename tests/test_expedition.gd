@@ -59,12 +59,12 @@ func select_button(action: String, id := -1) -> void:
 	check(false, "Missing button %s %d" % [action, id])
 
 
-func shot(label: String) -> void:
+func shot(label: String, folder := "haul") -> void:
 	if "--capture" not in OS.get_cmdline_user_args():
 		return
 	await process_frame
 	await RenderingServer.frame_post_draw
-	var dir := ProjectSettings.globalize_path("res://../build/shots/haul/")
+	var dir := ProjectSettings.globalize_path("res://../build/shots/%s/" % folder)
 	DirAccess.make_dir_recursive_absolute(dir)
 	check(root.get_texture().get_image().save_png(dir + label + ".png") == OK, label)
 
@@ -98,7 +98,7 @@ func run() -> void:
 	check(session.encounter.aiming and not panel.trading, "E toggles focus at desk")
 	key(KEY_SHIFT, true)
 	session._process(.25)
-	check(Engine.time_scale < 1. and session.encounter.breath < 4., "Focus uses real time")
+	check(is_equal_approx(Engine.time_scale, .4) and is_equal_approx(session.encounter.breath, 2.75), "Focus uses real time")
 	tap(KEY_SLASH)
 	check(session.controls.visible and Engine.time_scale == 1., "Guide safely releases focus")
 	await shot("guide")
@@ -182,6 +182,13 @@ func run() -> void:
 		print(trail)
 		quit(1)
 		return
+	check(book.falling.has(trail.item.id) and session.haul.nearest().is_empty(), "No collection before landing")
+	check(not session.haul.bodies.has(trail.item.id), "No duplicate during fall")
+	var pose = session.haul._falls[trail.item.id]
+	session.haul._advance_falls(pose.impact * .6)
+	await shot("collapse")
+	session.haul._advance_falls(2.)
+	check(not book.falling.has(trail.item.id) and session.haul.bodies.get(trail.item.id) == pose, "Seamless handover")
 	var kind: int = trail.item.kind
 	check(book.sightings[kind].count == 1 and book.xp >= 100, "First successful hunt")
 	check(book.records.is_empty() and book.pack.is_empty() and session.haul.bodies.has(trail.item.id), "Body in forest")

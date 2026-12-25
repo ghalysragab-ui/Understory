@@ -5,6 +5,8 @@ const H := preload("res://fauna/habitats.gd")
 const Life := preload("res://fauna/life.gd")
 const Animal := preload("res://fauna/animal.gd")
 const Party := preload("res://fauna/party.gd")
+const Falling := preload("res://fauna/falling_body.gd")
+const Value := preload("res://fauna/valuation.gd")
 const Forage := preload("res://fauna/forage.gd")
 var foraging: Forage
 var _companions: Array[Animal] = []
@@ -19,6 +21,7 @@ var sites: Array[Site] = []
 var _index := {}
 var _known: Dictionary[Vector2i, Site] = {}
 var _resuming := {}
+var _pending_trails := {}
 var _explored := {}
 # Position records for sleeping herds that crossed into a different cell.
 var _wandered := {}
@@ -34,6 +37,7 @@ const Country := preload("res://forest/country.gd")
 var active: Array[Animal] = []
 var guests: Array[Animal] = []
 var remains: Dictionary[Animal,float] = {}
+var meals: Dictionary[Animal,Falling] = {}
 var _homes: Dictionary[Animal,Site] = {}
 var _last_pos := Vector3.INF
 var _last_day := -1
@@ -318,6 +322,8 @@ func _settle(site: Site, day: int):
 			animal.queue_free()
 			continue
 		if returning:
+			if _pending_trails.has(member.individual) and site.kind == _pending_trails[member.individual]:
+				animal.tracked = true
 			animal.mind.restore(saved, animal, _seconds - saved.departed)
 			if saved.has("alarm"):
 				animal.restore_alarm(saved.alarm, _seconds - saved.departed)
@@ -344,7 +350,7 @@ func _retire(animal: Animal) -> bool:
 		return false
 	if animal not in active or (animal.life and animal.life.lost):
 		return false
-	if animal.staged and "inventory" in forest and forest.inventory.visible:
+	if animal.staged and not animal.tracked and "inventory" in forest and forest.inventory.visible:
 		return false
 	animal.dead = true
 	if animal.life:
@@ -362,9 +368,11 @@ func _retire(animal: Animal) -> bool:
 	return true
 
 
-func harvest(animal: Animal) -> bool:
+func harvest(animal: Animal, on_fall := Callable()) -> bool:
 	if not _retire(animal):
 		return false
+	if on_fall.is_valid():
+		on_fall.call()
 	animal.hide()
 	animal.queue_free()
 	# Existing pursuers enter their ordinary lost-contact response.
@@ -381,46 +389,50 @@ func capture(predator: Animal, prey: Animal) -> bool:
 	if predator not in active or not _retire(prey):
 		return false
 	remains[prey] = 0.
+	var item := Value.describe(prey)
+	item.young = prey.young
+	var pose := Falling.new()
+	add_child(pose)
+	meals[prey] = pose
+	var ground := prey._floor(prey.position)
+	ground.y = maxf(-.04, ground.y) + .012
+	# Keep the prey node as the predator's feeding reference. Only the
+	# display rig changes, so another predator cannot take it a second time.
+	var frame := Transform3D(Basis(Vector3.UP, prey.rotation.y), ground)
+	pose.begin(prey, frame, item)
+	prey.rig.hide()
+	if prey._shade:
+		prey._shade.hide()
 	prey.speed = 0.
-	prey._feeding = 0.
-	prey._hop = null
-	prey._arc = 0.
-	prey.rig.jump_phase = -1.
-	prey.rig.appetite = 0.
-	prey.rig.animate(prey._age, prey._phase, 0., 0., 0.)
-	prey.position = prey._floor(prey.position)
 	return true
+
+
+func _consume(body: Animal) -> void:
+	remains.erase(body)
+	meals[body].queue_free()
+	meals.erase(body)
+	body.queue_free()
 
 
 func clear_remains(staged_only := true):
 	for body in remains.keys():
 		if not staged_only or body.staged:
-			remains.erase(body)
-			body.queue_free()
+			_consume(body)
 
 
 func _feeding_sites(dt: float):
-	if remains.is_empty():
-		return
 	for body: Animal in remains.keys():
 		var age := remains[body] + dt
 		if age >= 10.7:
-			remains.erase(body)
-			body.queue_free()
+			_consume(body)
 			continue
 		remains[body] = age
-		var roll := smoothstep(0., 0.38, age) * 1.5
-		var chest: float = H.HEIGHT[body.kind] * body.size * 0.64
-		body.rig.rotation.z = roll
-		# Roll about the chest, keeping the flank in contact with the floor.
-		var flank: float = H.WIDTH[body.kind] * body.size * 0.72
-		body.rig.position = Vector3(sin(roll) * chest, sin(roll) * flank, 0.)
+		var pose := meals[body]
+		if pose.elapsed < pose.duration:
+			if pose.advance(dt):
+				body.position = pose.position
 		if age > 10.:
-			var fade := 1. - smoothstep(10., 10.7, age)
-			body.rig.position *= fade
-			body.rig.scale = body._rest_scale * body.size * fade
-			if body._shade:
-				body._shade.scale = Vector3.ONE * fade
+			pose.scale = Vector3.ONE * maxf(.001, 1. - smoothstep(10., 10.7, age))
 
 
 # Only a large animal remains readable through many metres of undergrowth.
@@ -633,6 +645,34 @@ func restore_state(data: Dictionary) -> void:
 	_resuming = data.nearby.duplicate()
 
 
+# Protect trails before the first visibility/distance pass on Continue.
+# Ordinary developer placements are temporary. A placed animal with an
+# open trail has a saved individual identity until that trail ends.
+func resume_trails(tracks: Array) -> void:
+	_pending_trails.clear()
+	for t in tracks:
+		if t.ready:
+			continue
+		var id := String(t.item.id).get_slice("/", 1).to_int()
+		if not t.get("guest", false):
+			_pending_trails[id] = t.item.kind
+			continue
+		var a := Animal.new()
+		a.staged = true
+		a.tracked = true
+		a.young = t.item.young
+		add_child(a)
+		if not a.setup(forest, t.item.kind, t.at, id, 0):
+			a.queue_free()
+			continue
+		if not a.branches and not a.swimmer:
+			a.position = a._floor(t.at)
+			a._target = a.position
+		a.rotation.y = t.get("yaw", 0.)
+		guests.append(a)
+		voices.track(a)
+
+
 func _resume_nearby() -> void:
 	for key in _resuming:
 		var site := _known[key]
@@ -645,6 +685,7 @@ func _resume_nearby() -> void:
 		_awake.append(site)
 		_settle(site, group.day)
 	_resuming.clear()
+	_pending_trails.clear()
 
 
 func _stream(eye: Vector3, day: int):
@@ -657,7 +698,7 @@ func _stream(eye: Vector3, day: int):
 	active.clear()
 	_companions.clear()
 	for guest in guests:
-		guest.visible = eye.distance_squared_to(guest.position) <= ENCOUNTER * ENCOUNTER
+		guest.visible = guest.tracked or eye.distance_squared_to(guest.position) <= ENCOUNTER * ENCOUNTER
 		if guest.visible:
 			if guest.asleep_since >= 0.:
 				guest.resume_after(_seconds - guest.asleep_since)
@@ -676,6 +717,9 @@ func _stream(eye: Vector3, day: int):
 		if not site.residents.is_empty():
 			distance = INF
 		for animal in site.residents:
+			if animal.tracked:
+				distance = 0.
+				break
 			distance = minf(distance, eye.distance_to(animal.position))
 		if distance > KEEP:
 			site.remembered.clear()
@@ -727,7 +771,7 @@ func _stream(eye: Vector3, day: int):
 			var d2 := eye.distance_squared_to(animal.position)
 			# The outer edge of the streamed ground isn't circular. Freeze
 			# beyond the last loaded stand to avoid running through its trees.
-			animal.visible = d2 <= reach * reach and (d2 < 64. * 64. or _loaded(animal))
+			animal.visible = animal.tracked or (d2 <= reach * reach and (d2 < 64. * 64. or _loaded(animal)))
 			if animal.visible:
 				active.append(animal)
 				awake = true
@@ -807,7 +851,7 @@ func _physics_process(delta: float):
 	for animal: Animal in active.duplicate():
 		if animal.dead:
 			continue
-		if animal.staged and forest.inventory.visible:
+		if animal.staged and not animal.tracked and forest.inventory.visible:
 			continue
 		animal.nav.incremental = true
 		animal.nav.advance(animal)

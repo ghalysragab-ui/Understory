@@ -186,17 +186,20 @@ Compare the two PNGs in `build/shots/scale/`. Feet should stay on the trail and 
 
 ## Check encounters, trails, trade and the cabin
 
-Run these tests with the imported project. The expedition test uses isolated memory and exercises the same save encoding as the browser. The last command requires a display.
+Run these tests with the imported project. The expedition test uses isolated memory and exercises the same save encoding as the browser. The capture commands require a display.
 
 ```sh
 godot --headless --path game --fixed-fps 60 --script ../tests/test_expedition.gd
 godot --headless --path game --fixed-fps 60 --script ../tests/test_trade_fauna.gd
 godot --headless --path game --fixed-fps 60 --script ../tests/test_market.gd
 godot --headless --path game --fixed-fps 30 --script ../tests/test_hauling.gd
-for check in encounter escape footprints gear_art lodge trophies focus_art haul_arms controls journal wheelbarrow resting_body bag_panel minimap; do
+for check in encounter escape footprints gear_art lodge trophies focus_art haul_arms controls journal wheelbarrow resting_body bag_panel minimap grip_art falling_body field_falls decay; do
     godot --headless --path game --fixed-fps 60 --script "../tests/test_$check.gd" || exit 1
 done
 godot --path game --resolution 1280x720 --fixed-fps 30 --audio-driver Dummy --script ../tests/test_expedition.gd -- --capture
+for check in grip_art falling_body field_falls decay; do
+    godot --path game --resolution 1280x720 --fixed-fps 30 --audio-driver Dummy --script "../tests/test_$check.gd" -- --capture || exit 1
+done
 ```
 
 Use an isolated profile with the same local URL on both runs. Choose New Game and the Congo map. At the landing press F, select Customize on the trail bow and buy the first rank. Change finish. Close with F, walk away and save with P. Close the browser and reopen it. Choose Continue. Verify the position, inventory, finish, rank and 40 credits. Use R to return. Exercise each desk tab and reopen the inventory to check pointer capture. Also test a profile from the previous version. Avoid clearing real players' saves.
@@ -204,6 +207,10 @@ Use an isolated profile with the same local URL on both runs. Choose New Game an
 Look at a visible animal briefly. Open O to check Seen and zero XP, then try turning the model and searching for it. A completed hunt should show Hunted · 1 even before pickup. Check that an escape never increments the count. A second successful encounter with the same species must pay the smaller rate for its own variant. Check I then B and /, then interrupt focus with the inventory and verify normal time resumes.
 
 The expedition test stages a herd, checks both journal states, buys a wheelbarrow, stages the approach on the path, loads two bodies and pushes them onto the landing. It also exercises both buyers, item preservation and the cabin. In a rendered run it clicks the controls and writes to `build/shots/haul/`. The hauling test checks range, obstacles, dragging, release and two saved transitions. To capture the pull and release in `build/haul/`, run `tests/test_hauling.gd` with a display and `-- --capture`. For detailed tracks in `build/lodge/`, run `tests/test_footprints.gd` with the same display arguments. Walk, jump, water, boards and a test relocation must leave no marks. A full-speed retreat on exposed sand or soil should make subtle prints that weather away.
+
+Check falls in `build/fall/` and the live canopy in `build/shots/fall/`. The 244 age and species cases must preserve the first pose and settle into the same geometry used on Continue. Compare ground contact, folding wings, the last bounce and the final shadow. No gold marker or pickup should be available midair. Check the hand while running and looking down, then switch to the cart. With level 1 steady focus, check 40% speed through 2.99 real seconds and normal speed at three.
+
+The range test takes a tracked resident beyond its usual streaming radius. The field test saves an active trail and resolves it once on Continue. Verify the time remaining and value in the bag and at the desk, including older stock, preserved items and an expired load still attached to the player.
 
 ## Publish a completed game update
 

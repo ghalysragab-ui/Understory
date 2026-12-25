@@ -28,19 +28,29 @@ These are base XP amounts. The [habitat rates](../game/fauna/habitats.gd) below 
 
 After a hunt, each individual can also earn 5 XP for packing, 8 for pulling it along, 10 for loading, 15 for delivering, 10 for a sale and 18 for preservation. Each action pays once for that animal, even if you take several parts or unload and reload it.
 
-Level 2 starts at 150 total XP. Each further level costs 40 XP more than the previous one. Every level adds 1 kg of carrying capacity and 0.15 seconds of steady focus, up to level 31 with 70 kg and 8.5 seconds. Check your progress in **I → Game bag**. The original [progression curve](../game/trade.gd) draws on outcome-based rewards in [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth/blob/master/doc/manual/manual.txt#L755) and the graduated [experience tables in Pokémon Emerald](https://github.com/pret/pokeemerald/blob/master/src/data/pokemon/experience_tables.h).
+Level 2 starts at 150 total XP. Each further level costs 40 XP more than the previous one. Every level adds 1 kg of carrying capacity and 0.15 seconds of steady focus, up to level 31 with 70 kg and 7.5 seconds. Check your progress in **I → Game bag**. The original [progression curve](../game/trade.gd) draws on outcome-based rewards in [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth/blob/master/doc/manual/manual.txt#L755) and the graduated [experience tables in Pokémon Emerald](https://github.com/pret/pokeemerald/blob/master/src/data/pokemon/experience_tables.h).
 
 ## On the trail
 
-Start with a trail bow, arrows and 100 credits. **X** cycles through the equipment you own and free hands. **I** opens the pack. Use **E** to toggle focus while equipped. Hold **Shift** during focus for up to four seconds at level 1. Time slows to 68% and the view steadies. Let go to recover. The two bow styles use hold and release. The other two styles use a click. Each has its own arcade emblem. The outer arc shows the current placement score. All species share one non-anatomical scoring ring. A trunk or rock can hide a resident. The scoring, equipment points and recovery periods are fictional.
+Start with a trail bow, arrows and 100 credits. **X** cycles through the equipment you own and free hands. **I** opens the pack. Use **E** to toggle focus while equipped. Hold **Shift** during focus for up to three real seconds at level 1. Time slows to 40% and the view steadies. Let go to recover. The two bow styles use hold and release. The other two styles use a click. Each has its own arcade emblem. The outer arc shows the current placement score. All species share one non-anatomical scoring ring. A trunk or rock can hide a resident. The scoring, equipment points and recovery periods are fictional.
 
-![Trail bow on the landing](screens/trail-bow.jpg)
+![Trail bow on the landing](screens/held-gear.jpg)
 
-A completed encounter leaves a body in the world. A partial score can start a chase. A fleeing animal reacts to the disturbance, alerts companions and uses its existing routes through cover. One encounter can take several attempts, with extra wear each time. If a gold marker appears, walk to it and press **F** to collect or load it. If the animal escapes, its short red trail fades. Some ground animals favour one foot until they recover. Recovery lasts up to 14 elapsed game days. **T** resumes the calendar if you have held the time of day.
+Ground animals [fold and roll onto their side](screens/fall-hog.webp). [Flying birds](screens/fall-hornbill.webp) and [monkeys in trees](screens/fall-canopy.webp) fall from their current height. Wait for the body to settle before collecting it. A save during the fall restores the body at its landing point.
+
+A bleeding animal stays active beyond normal viewing distance. [Red drops and ground marks](screens/forest-trail.jpg) make the trail easier to follow. A light injury leaves smaller marks farther apart. Rain shortens the time marks remain after a successful encounter.
+
+A partial score can start a chase. A fleeing animal reacts to the disturbance, alerts companions and uses its existing routes through cover. One encounter can take several attempts, with extra wear each time. If a gold marker appears, walk to it and press **F** to collect or load it. If the animal escapes, its short red trail fades. Some ground animals favour one foot until they recover. Recovery lasts up to 14 elapsed game days. **T** resumes the calendar if you have held the time of day.
 
 ![Close view of paired impressions on the forest floor](screens/paw-prints.jpg)
 
 *Staged sprint on Ituri soil, rendered in Godot.* A sprint on sand or soil can leave faint hoof, paw, round, toe, hand or small-animal impressions. The contact depends on stride, actual movement, ground angle and moisture. Leaves can cover prints and local rain washes them away. Water, boards, flight, jumps and walking leave no prints. Marks are temporary, with a maximum of 240 impressions in one draw batch.
+
+## Decomposition
+
+A body keeps its full value for the first 24 hours of forest time. Over the next four days fresh stock loses value gradually. At three days it has lost 42.5% of its value before rounding. The discount approaches 85% as the fifth day ends. At five full days the body and its unsold parts disappear. [Both markets](screens/decay-market.jpg) and the game bag show the remaining time and price loss. Preserving a trophy makes it permanent.
+
+A day takes 30 minutes at normal speed. Age follows the running forest clock. Holding the clock, closing the game and previewing a different month or hour add no time. Picking up, dragging, loading, delivering or saving a body keeps its original timestamp. Existing stock from older saves starts fresh.
 
 ## Equipment
 

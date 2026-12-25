@@ -9,9 +9,13 @@ Press **O** for the [animal journal](docs/trading.md#animal-journal). Keep a vis
 
 ![A red river hog recorded in the animal journal](docs/screens/journal-hunted.jpg)
 
-**/** opens the controls. **E** toggles arcade focus with gear equipped. Hold Shift during focus to steady the view and briefly slow time. Approach the animal on foot. Use **F** to pick up, load or deliver, **Z** to drag or push and **U** to unload one. The [game bag](docs/trading.md#bringing-animals-back) opens with **I then B**. Returning with **R** leaves the wheelbarrow and any dragged animal in place.
+**/** opens the controls. **E** toggles arcade focus with gear equipped. Hold **Shift** in focus for 40% speed. You start with three real seconds. Approach the animal on foot. Use **F** to pick up, load or deliver, **Z** to drag or push and **U** to unload one. The [game bag](docs/trading.md#bringing-animals-back) opens with **I then B**. Returning with **R** leaves the wheelbarrow and any dragged animal in place.
 
-Start with a trail bow and 100 credits. **X** cycles gear and free hands. Press **F** by the [trading desk](docs/trading.md) on the right of the starting dock for upgrades, tools and daily offers. Use **R** to return. You can preserve a whole animal or individual collectibles. Walk back along the pier to the trophy cabin and press **F** inside to arrange your collection.
+Watch an [airborne hornbill](docs/screens/fall-hornbill.webp) or a [red river hog](docs/screens/fall-hog.webp) settle onto the ground. During a chase, [red marks](docs/screens/forest-trail.jpg) remain visible longer in dry weather. An animal with an active trail stays in the forest even if you move far away.
+
+Unpreserved bodies keep their full value for one forest day. Their [market value](docs/screens/decay-market.jpg) then falls until they disappear at five days, including time in the bag, cart and at the desk. Preserved trophies last indefinitely.
+
+Start with a [trail bow](docs/screens/held-gear.jpg) and 100 credits. **X** cycles gear and free hands. Press **F** by the [trading desk](docs/trading.md) on the right of the starting dock for upgrades, tools and daily offers. Use **R** to return. You can preserve a whole animal or individual collectibles. Walk back along the pier to the trophy cabin and press **F** inside to arrange your collection.
 
 ![Trophy cabin and shop at the landing](docs/screens/cabin-porch.jpg)
 

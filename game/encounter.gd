@@ -3,6 +3,7 @@ extends Node3D
 ## screen-space marker for every pose. No anatomical regions or ballistics.
 signal feedback(message: String)
 signal changed
+signal falling(animal, trail: Dictionary)
 const Trade := preload("res://trade.gd")
 const Animal := preload("res://fauna/animal.gd")
 const H := Animal.H
@@ -17,7 +18,7 @@ var focus := 0.
 var aiming := false
 var zoom := 0.
 var charge := -1.
-var breath := 4.
+var breath := 3.
 var steady := false
 var _exhausted := false
 var _rest := 0.
@@ -28,6 +29,7 @@ const ZOOM_FOV := [67., 53., 47., 32., 50.]
 const CHARGE_TIME := 1.1
 var _camera: Camera3D
 var _ray := PhysicsRayQueryParameters3D.new()
+var _drops := preload("res://fauna/trail_drops.gd").new()
 var _lines := MeshInstance3D.new()
 var _mesh := ImmediateMesh.new()
 var _update := 0.
@@ -56,6 +58,7 @@ func setup(forest, ledger: Trade) -> void:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_lines.material_override = mat
 	add_child(_lines)
+	add_child(_drops)
 	add_child(_sound)
 	_sound.volume_db = -16.
 	set_process(false)
@@ -74,7 +77,7 @@ func _exit_tree() -> void:
 func _slow(on: bool) -> void:
 	if steady != on:
 		steady = on
-		Engine.time_scale = .68 if on else 1.
+		Engine.time_scale = .4 if on else 1.
 
 
 func cancel_input() -> void:
@@ -244,6 +247,9 @@ func attempt(energy := 1.) -> void:
 		a.recover_for(clampf(trail.progress * 23. + item.kind % 3, 1., 14.))
 	trail.left = clampf(14. - 8. * trail.progress + item.kind % 3, 5., 16.)
 	_players[item.id] = a
+	a.tracked = true
+	trail.guest = a.staged
+	trail.yaw = a.rotation.y
 	a.react_to_encounter(_camera.global_position, trail.left)
 	_mark(trail, a.position)
 	if trail.progress >= 1.:
@@ -262,23 +268,32 @@ func _surface(p: Vector3) -> Vector3:
 func _mark(trail: Dictionary, p: Vector3) -> void:
 	var at := _surface(p)
 	trail.at = at
-	var spacing := 1.7 if trail.progress < .57 else .92
+	var spacing := 1.4 if trail.progress < .57 else .68
 	if trail.points.is_empty() or trail.points[-1].distance_squared_to(at) >= spacing * spacing:
+		# Thin older contacts first. The start of a long run should still
+		# be there when the player reaches it.
 		if trail.points.size() >= 84:
-			trail.points.remove_at(0)
+			for i in range(55, 0, -2):
+				trail.points.remove_at(i)
 		trail.points.append(at)
 
 
 func _finish(trail: Dictionary, a: Animal) -> void:
-	if not world.wildlife.harvest(a):
+	if not world.wildlife.harvest(a, _begin_fall.bind(a, trail)):
 		return
 	_players.erase(trail.item.id)
 	trail.ready = true
-	trail.left = 48.
-	trail.yaw = a.rotation.y
+	trail.left = 58.
+	Trade.Decay.stamp(trail.item, Animal.Life.now(world))
 	book.award(trail.item, "encounter")
 	feedback.emit("Hunted   ·   " + trail.item.name + "   ·   Walk up to collect")
 	changed.emit()
+
+
+func _begin_fall(a: Animal, trail: Dictionary) -> void:
+	a.tracked = false
+	trail.yaw = a.rotation.y
+	falling.emit(a, trail)
 
 
 func _advance(trail: Dictionary, dt: float) -> void:
@@ -298,16 +313,26 @@ func _advance(trail: Dictionary, dt: float) -> void:
 			if candidate.kind == trail.item.kind and candidate.life and Trade.Value.describe(candidate).id == trail.item.id:
 				a = candidate
 				_players[trail.item.id] = a
+				a.tracked = true
 				a.react_to_encounter(_camera.global_position, trail.left)
 				break
 	trail.left -= dt
-	if not is_instance_valid(a) or a.dead or not a.is_visible_in_tree():
+	if not is_instance_valid(a) or a.dead or a.is_queued_for_deletion():
 		if trail.left <= 0. or (is_instance_valid(a) and a.dead):
 			if is_instance_valid(a) and not a.dead:
 				a.end_encounter()
 			_release(trail)
 		return
+	trail.yaw = a.rotation.y
 	_mark(trail, a.position)
+	if trail.left > 0. and a.position.distance_squared_to(world.player.position) < 36. * 36.:
+		var interval := .48 if trail.progress < .57 else .18
+		if fmod(_age, interval) < dt:
+			var height: float = H.HEIGHT[a.kind] * a.size
+			var side: float = .42 * H.WIDTH[a.kind] * a.size
+			var from: Vector3 = a.position + Vector3.UP * height * .48
+			from += a.basis.x * (side if sin(29. * _age) > 0. else -side)
+			_drops.shed(from, trail.at.y, trail.get("trace", .5))
 	if trail.left > 0.:
 		return
 	# A partial score can resolve after a chase. Light contact fades away.
@@ -319,6 +344,9 @@ func _advance(trail: Dictionary, dt: float) -> void:
 
 
 func _release(trail: Dictionary) -> void:
+	var a = _players.get(trail.item.id)
+	if is_instance_valid(a):
+		a.tracked = false
 	_players.erase(trail.item.id)
 	book.tracks.erase(trail)
 	feedback.emit(trail.item.name + "   ·   Trail lost")
@@ -345,24 +373,30 @@ func _process(dt: float) -> void:
 		if trail.get("loaded", false) or trail.item.id == book.dragging:
 			continue
 		var points: PackedVector3Array = trail.points
-		var fade := clampf(trail.left / (16. if trail.ready else 5.), .04, 1.)
+		var fade := clampf(trail.left / 16., .04, 1.) if trail.ready else 1.
 		var intensity: float = trail.get("trace", .5)
 		var minor: bool = trail.progress < .57
 		for i in points.size():
 			var p := points[i]
 			if p.distance_squared_to(world.player.position) > 62. * 62.:
 				continue
-			if p.y <= .017:
+			var on_deck := absf(p.x) < 2.25 and absf(p.z - 31.25) < 3.25
+			if not on_deck and p.y <= .017:
 				continue
 			var direction := p - points[i - 1] if i else Vector3.FORWARD
 			var variation := .82 + .24 * sin(37. * i + trail.item.kind)
-			var radius := (.026 if minor else .058) * variation * (.64 + intensity)
+			var radius := (.034 if minor else .071) * variation * (.74 + intensity)
 			var frame := Prints.ground_frame(world, p, direction, Vector2.ONE * radius * 2.)
-			var alpha := fade * lerpf(.53, .95, float(i + 1) / points.size())
-			var tint := Color("ad252a" if minor else "d52e30", alpha)
+			# At the landing the visible surface is timber above the terrain.
+			if on_deck:
+				frame.origin.y = .56
+				frame.basis = Basis(Vector3.UP, atan2(-direction.x, -direction.z))
+				frame.basis = frame.basis.scaled(Vector3(radius * 2., 1., radius * 2.))
+			var alpha := fade * lerpf(.81, 1., float(i + 1) / points.size())
+			var tint := Color("c62a33" if minor else "ef3438", alpha)
 			_stain(frame, tint, i)
 			count += 1
-		if trail.ready and trail.at.distance_squared_to(world.player.position) < 32. * 32.:
+		if trail.ready and not book.falling.has(trail.item.id) and trail.at.distance_squared_to(world.player.position) < 32. * 32.:
 			var c: Vector3 = trail.at + Vector3.UP * (.74 + .045 * sin(3. * _age))
 			var right := _camera.global_basis.x
 			_diamond(c, right * .066, Vector3.UP * .102, Color("ffce68"))
@@ -379,8 +413,8 @@ func _process(dt: float) -> void:
 func _stain(frame: Transform3D, tint: Color, index: int) -> void:
 	var x := frame.basis.x * .85
 	var y := frame.basis.z
-	var at := frame.origin + Vector3.UP * .003
-	var rim := Color(tint.darkened(.23), tint.a * .16)
+	var at := frame.origin + Vector3.UP * .009
+	var rim := Color("651128", tint.a * .84)
 	var a := at + x
 	for i in range(1, 14):
 		var phase := TAU * i / 13.
@@ -395,7 +429,7 @@ func _stain(frame: Transform3D, tint: Color, index: int) -> void:
 	for shift in [Vector2(-.74, .46), Vector2(.93, .16), Vector2(.52, -1.22)]:
 		var offset: Vector2 = shift.rotated(index * 1.7)
 		var dist := at + x * offset.x + y * offset.y
-		_diamond(dist, x * .13, y * .16, Color(tint, tint.a * .61))
+		_diamond(dist, x * .17, y * .21, Color(tint, tint.a * .84))
 
 
 func _diamond(p: Vector3, x: Vector3, y: Vector3, tint: Color) -> void:

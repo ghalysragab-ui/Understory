@@ -1,5 +1,7 @@
 extends RefCounted
 ## The expedition ledger is shared by the pack, landing counter and cabin.
+signal bodies_aged(market_expired: bool, pack_expired: bool)
+const Decay := preload("res://fauna/decay.gd")
 const Value := preload("res://fauna/valuation.gd")
 const Loot := preload("res://fauna/yields.gd")
 const LEGACY := [&"", &"echo_bloom", &"sunvine", &"folio"]
@@ -49,6 +51,8 @@ var pushing := false
 var dragging := ""
 var trophies: Array = []
 var tracks: Array = []
+# Transient only. A save made during a fall already has the landing point.
+var falling := {}
 var mounts := [-1, -1, -1, -1, -1, -1]
 var furniture := [0, 0, 0, 0]
 var unlocked := [true, false, false, false, false]
@@ -86,7 +90,34 @@ static func rate(item: Dictionary, day: int) -> int:
 
 static func price(item: Dictionary, day: int, part := -1) -> int:
 	var share: float = 1. if part < 0 else Loot.SHARE[part]
-	return maxi(1, roundi(item.price * rate(item, day) / 100. * FACTOR[item.quality] * share))
+	var quote: float = item.price * rate(item, day) / 100. * FACTOR[item.quality] * share
+	return maxi(1, roundi(quote * Decay.multiplier(item)))
+
+
+func age_bodies(elapsed_days: float) -> int:
+	var at_market := records.size()
+	var packed := pack.size()
+	var removed := 0
+	var updated := false
+	for stock in [records, pack, tracks]:
+		var field := is_same(stock, tracks)
+		for i in range(stock.size() - 1, -1, -1):
+			var row: Dictionary = stock[i]
+			# Tracks still in progress are living animals.
+			if field and not row.ready:
+				continue
+			var item: Dictionary = row.item if field else row
+			var previous: float = item.get("age_days", 0.)
+			if Decay.expired(item, elapsed_days):
+				if dragging == item.id:
+					dragging = ""
+				stock.remove_at(i)
+				removed += 1
+			elif not field and item.age_days != previous:
+				updated = true
+	if at_market != records.size() or packed != pack.size() or updated:
+		bodies_aged.emit(at_market != records.size(), packed != pack.size())
+	return removed
 
 
 static func bulk(item: Dictionary) -> int:
@@ -122,7 +153,7 @@ func next_xp() -> int:
 
 
 func breath_max() -> float:
-	return 4. + .15 * (level() - 1)
+	return 3. + .15 * (level() - 1)
 
 
 func limit() -> float:
@@ -310,6 +341,8 @@ func exchange(index: int, day: int, private_sale: bool, part: int, keep: bool) -
 			return false
 		var trophy := item.duplicate()
 		trophy.erase("taken")
+		trophy.erase("fresh_at")
+		trophy.erase("age_days")
 		trophy.part = part
 		trophies.append(trophy)
 		credits -= fee
@@ -416,6 +449,8 @@ func valid(data: Dictionary) -> bool:
 		if t.item.get("taken") != [] or ids.has(t.item.id) or not t.get("ready") is bool:
 			return false
 		ids[t.item.id] = []
+		if not t.get("guest", false) is bool:
+			return false
 		if not t.get("trace", .5) is float or not is_finite(t.get("trace", .5)):
 			return false
 		if not t.get("at") is Vector3 or not t.at.is_finite() or not t.get("points") is PackedVector3Array or t.points.size() > 84:
@@ -514,7 +549,7 @@ func _valid_haul(data: Dictionary, ids: Dictionary) -> bool:
 
 
 static func _condition(row: Dictionary) -> bool:
-	return row.get("quality") is int and row.quality in [0, 1, 2] and row.get("young") is bool
+	return row.get("quality") is int and row.quality in [0, 1, 2] and row.get("young") is bool and Decay.valid(row)
 
 
 func restore(data: Dictionary, gear: Array) -> void:

@@ -5,18 +5,20 @@ extends Node3D
 signal feedback(message: String)
 signal changed
 const Trade := preload("res://trade.gd")
+const Falling := preload("res://fauna/falling_body.gd")
 const Body := preload("res://fauna/resting_body.gd")
 const Barrow := preload("res://forest/wheelbarrow.gd")
 const Desk := preload("res://forest/trading_desk.gd")
 const Cabin := preload("res://forest/lodge.gd")
 const CART_OFFSET := 1.38
 const REACH := 2.15
-const SPAWN_DISTANCE := 68.
+const SPAWN_DISTANCE := 115.
 var book: Trade
 var world
 var player
 var barrow := Barrow.new()
 var bodies := {}
+var _falls := {}
 var _drag := {}
 var _arms
 var _poll := 0.
@@ -74,6 +76,8 @@ func refresh() -> void:
 		if trail.at.distance_squared_to(player.position) > SPAWN_DISTANCE * SPAWN_DISTANCE:
 			continue
 		var id: String = trail.item.id
+		if book.falling.has(id):
+			continue
 		keep[id] = true
 		if not bodies.has(id):
 			var body := Body.new()
@@ -81,6 +85,7 @@ func refresh() -> void:
 			add_child(body)
 			bodies[id] = body
 			_place_body(trail, body)
+		bodies[id]._body.material_override.set_shader_parameter("weathering", Trade.Decay.progress(trail.item))
 	for id in bodies.keys():
 		if not keep.has(id):
 			bodies[id].queue_free()
@@ -113,10 +118,71 @@ func _slope(p: Vector3, yaw: float, size: float) -> Basis:
 	return Basis(up.cross(grade).normalized(), up, grade.normalized())
 
 
-func _place_body(t: Dictionary, body: Body) -> void:
+func _rest_transform(dimensions: Vector3, t: Dictionary) -> Transform3D:
 	t.at = _ground(t.at)
-	var frame := _slope(t.at, t.get("yaw", 0.), clampf(body.dimensions.z * .36, .09, .64))
-	body.transform = Transform3D(frame, t.at + Vector3.UP * .012)
+	var frame := _slope(t.at, t.get("yaw", 0.), clampf(dimensions.z * .36, .09, .64))
+	return Transform3D(frame, t.at + Vector3.UP * .012)
+
+
+func _place_body(t: Dictionary, body: Body) -> void:
+	body.transform = _rest_transform(body.dimensions, t)
+
+
+# The figure starts at its actual height. Keep some forward motion, then
+# limit the slide if a trunk or another solid surface is in the way.
+func _landing_point(a) -> Vector3:
+	var start: Vector3 = a.position
+	var foot := _ground(start)
+	var drop := maxf(0., start.y - foot.y)
+	var drift := minf(3.5, a.speed * (.07 + .42 * sqrt(2. * drop / 9.81)))
+	if drift < .02:
+		return foot
+	var forward := -Vector3(a.basis.z.x, 0., a.basis.z.z).normalized()
+	_ray.from = start + Vector3.UP * .22
+	_ray.to = _ray.from + forward * drift
+	var hit := get_world_3d().direct_space_state.intersect_ray(_ray)
+	if hit:
+		drift = maxf(0., _ray.from.distance_to(hit.position) - .22)
+	var end := _ground(start + forward * drift)
+	if end.y > start.y + .28:
+		return foot
+	return end
+
+
+func begin_fall(animal, trail: Dictionary) -> void:
+	trail.at = _landing_point(animal)
+	# A distant trail still resolves at its endpoint. Only animate inside
+	# the camera's far plane. Do not instantiate the whole group again.
+	if player.position.distance_to(animal.position) > player.camera.far + 5.:
+		return
+	var figure := Falling.new()
+	add_child(figure)
+	var id: String = trail.item.id
+	book.falling[id] = true
+	_falls[id] = figure
+	figure.begin(animal, _rest_transform.bind(trail), trail.item)
+
+
+func _advance_falls(dt: float) -> void:
+	if _falls.is_empty():
+		return
+	for id in _falls.keys():
+		var figure = _falls[id]
+		if figure.advance(dt):
+			book.falling.erase(id)
+			_falls.erase(id)
+			bodies[id] = figure
+
+
+func after_decay() -> void:
+	if _drag and not book.dragging:
+		disconnect_load()
+	for id in _falls.keys():
+		if not book.tracks.any(func(t): return t.item.id == id):
+			_falls[id].queue_free()
+			_falls.erase(id)
+			book.falling.erase(id)
+	refresh()
 
 
 func _place_cart() -> void:
@@ -142,6 +208,8 @@ func nearest() -> Dictionary:
 	var score := INF
 	for trail in book.tracks:
 		if not trail.ready or trail.get("loaded", false):
+			continue
+		if book.falling.has(trail.item.id):
 			continue
 		var at: Vector3 = trail.at
 		var body: Body = bodies.get(trail.item.id)
@@ -194,6 +262,8 @@ func hint(by_desk: bool, cabin: bool) -> String:
 		return "F   Deliver full wheelbarrow"
 	if t:
 		var label := "%s   ·   %s" % [t.item.name, Trade.weight(t.item.grams)]
+		if Trade.Decay.progress(t.item) > 0.:
+			label += "   ·   " + Trade.Decay.status(t.item)
 		if _can_load(t) and load_count < Trade.CART_SLOTS:
 			var action := "Drag" if book.can_drag(t.item) else "Push"
 			return label + "     F   Load     Z   " + ("Park" if book.pushing else action)
@@ -484,6 +554,7 @@ func _update_cart(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_advance_falls(delta)
 	var travel: Vector3 = player.position - _last_player
 	_last_player = player.position
 	_poll -= delta

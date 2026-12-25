@@ -138,6 +138,7 @@ func selection() -> void:
 func timing() -> void:
 	var lens: Camera3D = field.player.camera
 	var natural := lens.fov
+	check(book.breath_max() == 3. and game.breath == 3., "Three-second initial reserve")
 	equip(0)
 	game.toggle_aim()
 	game.primary(true)
@@ -146,7 +147,7 @@ func timing() -> void:
 		equip(index)
 		game.toggle_aim()
 		game.update_focus(.08, true)
-		check(game.steady and Engine.time_scale < 1., "Steady effect")
+		check(game.steady and is_equal_approx(Engine.time_scale, .4), "Steady effect")
 		check(lens.fov < natural and lens.fov > Encounter.ZOOM_FOV[index], "Smooth transition")
 		game.update_focus(.15, true)
 		check(is_equal_approx(lens.fov, Encounter.ZOOM_FOV[index]), "Individual focus view")
@@ -166,7 +167,9 @@ func timing() -> void:
 		game.update_focus(6., false)
 	equip(1)
 	game.toggle_aim()
-	game.update_focus(book.breath_max() + .1, true)
+	game.update_focus(2.99, true)
+	check(game.steady and is_equal_approx(game.breath, .01), "Full three real seconds of focus")
+	game.update_focus(.01, true)
 	check(game.breath == 0. and not game.steady and Engine.time_scale == 1., "Exhaustion")
 	game.update_focus(7., false)
 	check(is_equal_approx(game.breath, book.breath_max()), "Recovery after release")
@@ -194,7 +197,7 @@ func recovery() -> void:
 	check(trail.progress == progress and book.tracks.size() == 1, "Switch preserves cooldown")
 	game._process(trail.left + .2)
 	check(book.records.is_empty() and book.tracks.is_empty(), "Unfinished trail resolves")
-	check(not a.dead and a._limp > 0., "Recovery on a light encounter")
+	check(not a.dead and not a.tracked and a._limp > 0., "Recovery on a light encounter")
 	check(book.xp == 0 and book.sightings[H.YELLOW_BACK].count == 0, "No XP for an escape")
 	clear(a)
 
@@ -206,7 +209,7 @@ func continuation() -> void:
 	if not book.tracks:
 		return
 	var t: Dictionary = book.tracks[0]
-	check(t.item.quality == 2 and t.progress >= .57, "Centre condition and progress")
+	check(t.item.quality == 2 and t.progress >= .57 and a.tracked, "Centre condition and progress")
 	a.position.z -= 2.
 	game._process(.15)
 	check(t.points.size() == 2 and game._mesh.get_surface_count() == 1, "Trail follows motion")
@@ -225,7 +228,7 @@ func continuation() -> void:
 	check(not book.needs(t.item).is_empty(), "A heavy record stays in the field")
 	check(book.xp > 0 and book.sightings[t.item.kind].count == 1, "First completion after escape")
 	field.weather.rain = 1.
-	game._process(25.)
+	game._process(30.)
 	field.weather.rain = 0.
 	check(t.points.is_empty() and t in book.tracks, "Rain clears marks while retaining the record")
 	check(book.valid(book.snapshot(book.slots)), "Ready record survives its trail")

@@ -21,6 +21,7 @@ var panel := preload("res://trade_panel.gd").new()
 var previous := {}
 var active := false
 var _interval := 0.
+var _aged_at := 0.
 var _stopping := 0.
 var _last_pos := Vector3.ZERO
 var _leave
@@ -40,6 +41,7 @@ func _ready() -> void:
 	encounter.setup(world, ledger)
 	world.add_child(haul)
 	haul.setup(world, ledger)
+	encounter.falling.connect(haul.begin_fall)
 	haul.feedback.connect(_notice)
 	haul.changed.connect(_haul_changed)
 	encounter.changed.connect(_encounter_changed)
@@ -65,6 +67,9 @@ func begin(continuing: bool) -> void:
 	else:
 		world.minimap.show()
 		ledger.start(world.inventory.slots)
+	_aged_at = world.clock.elapsed_days
+	ledger.age_bodies(_aged_at)
+	world.wildlife.resume_trails(ledger.tracks)
 	encounter.refresh()
 	encounter.breath = ledger.breath_max()
 	haul.start()
@@ -118,6 +123,9 @@ func _process(delta: float) -> void:
 	encounter.update_focus(real_time, world.player.keys.has(KEY_SHIFT))
 	world.player.focus_mode = encounter.aiming
 	world.player.steady = encounter.steady
+	# Elapsed forest time ignores the lighting and month previews.
+	if world.clock.elapsed_days - _aged_at >= 1. / world.clock.DAY_SECONDS:
+		_age_bodies()
 	_interval += delta
 	if _last_pos.distance_squared_to(world.player.position) > 0.01:
 		_last_pos = world.player.position
@@ -127,6 +135,15 @@ func _process(delta: float) -> void:
 		if _stopping <= 0:
 			save()
 	if _interval >= 15.:
+		save()
+
+
+func _age_bodies() -> void:
+	_aged_at = world.clock.elapsed_days
+	var gone := ledger.age_bodies(_aged_at)
+	if gone:
+		haul.after_decay()
+		_notice("Decomposition   ·   %d expired" % gone)
 		save()
 
 

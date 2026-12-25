@@ -121,7 +121,9 @@ func pursuit(k: int):
 	for i in 42:
 		wood.wildlife._feeding_sites(1. / 30.)
 		a.tick(1. / 30., FAR, 0., 1., traces)
-	check(a._feeding > .88 and a._hunger < .9 and b.rig.rotation.z > 1., "No visible meal")
+	var pose = wood.wildlife.meals[b]
+	check(a._feeding > .88 and a._hunger < .9 and pose._body.is_visible_in_tree()
+			and not b.rig.visible, "No visible meal")
 	var hunger := a._hunger
 	if k == H.LEOPARD:
 		for i in 175:

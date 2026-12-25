@@ -34,6 +34,9 @@ var female := false
 var maturity := 1.
 var life: Life
 var dead := false
+# Owned by the active trail. Unlike the brief reaction timer it remains
+# set until the simulation has resolved this particular encounter.
+var tracked := false
 var _adult_size := 1.
 var _traits := Vector3.ZERO
 var _next_growth := 0.

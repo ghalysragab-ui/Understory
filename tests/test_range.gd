@@ -274,6 +274,11 @@ func check_pursuit():
 	wild._seconds += .6
 	wild._stream(start, day)
 	check(a in wild.active and is_equal_approx(a._memory, memory - .6), "Alarm lost while dormant")
+	a.tracked = true
+	wild._stream(start + Vector3.RIGHT * 165., day)
+	check(a in site.residents and a.visible and a in wild.active, "Active bleeding beyond the sleep radius")
+	check(not a.is_queued_for_deletion(), "No pending disappearance")
+	a.tracked = false
 	wild._stream(start + Vector3.RIGHT * 128., day)
 	check(site.residents.is_empty() and a.is_queued_for_deletion(), "Unbounded retention")
 	wild._seconds += .6

@@ -14,6 +14,7 @@ var decorating := false
 var tab := WEAPONS
 var page := 0
 var detail := -1
+var _detail_id := ""
 var spot := 0
 var _buttons := []
 var _cursor := -1
@@ -36,6 +37,7 @@ var _pickup := ""
 func setup(expedition) -> void:
 	session = expedition
 	book = session.ledger
+	book.bodies_aged.connect(_bodies_aged)
 	session.world.inventory.visibility_changed.connect(queue_redraw)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -44,6 +46,29 @@ func setup(expedition) -> void:
 	resized.connect(_fit)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
+
+
+func _bodies_aged(market_expired: bool, _pack_expired: bool) -> void:
+	if not trading or decorating:
+		return
+	if market_expired and tab in [MARKET, PRIVATE]:
+		# Existing buttons refer to the old stock indices. Keep a parts view
+		# only if the very same individual is still available.
+		_buttons.clear()
+		_cursor = -1
+		var list := _entries()
+		page = mini(page, maxi(0, ceili(list.size() / 4.) - 1))
+		if detail != -1:
+			detail = -1
+			for i in list.size():
+				if book.records[list[i]].id == _detail_id:
+					detail = list[i]
+					page = floori(i / 4.)
+					break
+			if detail == -1:
+				notice("This offer expired after five days.")
+	if market_expired or tab in [MARKET, PRIVATE]:
+		queue_redraw()
 
 
 func _fit() -> void:
@@ -183,6 +208,8 @@ func _activate(action: String, id := -1) -> void:
 			spot = id
 		"detail":
 			detail = id
+			if tab in [MARKET, PRIVATE] and detail >= 0:
+				_detail_id = book.records[detail].id
 			_duration = 0.
 		"buy":
 			if session.purchase(id):
@@ -201,7 +228,11 @@ func _activate(action: String, id := -1) -> void:
 			else:
 				notice("Not enough credits for this upgrade")
 		"sell", "keep", "part_sell", "part_keep":
+			if action.begins_with("part_") != (detail >= 0):
+				return
 			var idx := detail if detail >= 0 else id
+			if idx < 0 or idx >= book.records.size():
+				return
 			var part := id if detail >= 0 else -1
 			var keep := action.ends_with("keep")
 			var row: Dictionary = book.records[idx]
@@ -351,32 +382,42 @@ func _summary(row: Dictionary, y: float, max_width: float) -> void:
 	_fit_label(Vector2(51, y + 49), desc, max_width, 15, TINT[row.rarity])
 
 
+func _freshness(row: Dictionary, x: float, y: float) -> void:
+	var decay := Trade.Decay.progress(row)
+	var tint := AQUA if decay == 0. else GOLD.lerp(Color("ff946c"), decay)
+	_text(Vector2(x, y + 25), Trade.Decay.status(row), 15, tint, 109)
+	_text(Vector2(x, y + 49), Trade.Decay.remaining(row) + " left", 14, MUTED, 109)
+
+
 func _market(list: Array) -> void:
-	_hint = "Parts are sold or kept separately. Whole trophies cost 15 cr to keep."
+	_hint = "Value falls after 1 day. Animals expire after 5 days. Choose Keep to preserve a trophy."
 	if list.is_empty():
 		_empty("No restricted game" if tab == PRIVATE else "No game to sell", "Only species under the landing’s fictional embargo appear here." if tab == PRIVATE else "Bring your game here to sell it or preserve it for the cabin.")
 		return
-	_text(Vector2(36, 169), "SPECIES    /    VARIANT    /    WEIGHT    /    CONDITION", 13, MUTED)
-	_text(Vector2(495, 169), "DAILY OFFER", 13, MUTED)
+	_text(Vector2(51, 169), "ANIMAL   /   CONDITION", 13, MUTED)
+	_text(Vector2(307, 169), "FRESHNESS", 13, MUTED, 109)
+	_text(Vector2(519, 169), "OFFER  ·  CR", 13, MUTED, 121)
+	_text(Vector2(651, 169), "COST  ·  CR", 13, MUTED, 119)
 	for i in mini(4, list.size() - 4 * page):
 		var idx: int = list[page * 4 + i]
 		var row: Dictionary = book.records[idx]
 		var y := 182 + 74 * i
 		_stripe(y, 66)
-		_summary(row, y, 363)
+		_summary(row, y, 251)
+		_freshness(row, 307, y)
 		_button(Rect2(425, y + 13, 85, 40), "Parts", "detail", idx)
 		if row.taken.is_empty():
-			_button(Rect2(520, y + 13, 121, 40), "Sell  %d" % Trade.price(row, _day), "sell", idx, true)
-			_button(Rect2(651, y + 13, 119, 40), "Keep  15", "keep", idx)
+			_button(Rect2(520, y + 13, 121, 40), "Sell  +%d" % Trade.price(row, _day), "sell", idx, true)
+			_button(Rect2(651, y + 13, 119, 40), "Keep  −%d" % Trade.PRESERVE, "keep", idx)
 		else:
 			var left: int = Loot.types(row.kind).size() - row.taken.size()
 			_text(Vector2(525, y + 39), "%d parts remaining" % left, 17, AQUA, 240)
-	_hint = "Keep preserves a trophy for your cabin   ·   Prices in credits"
 
 
 func _parts(row: Dictionary) -> void:
 	_stripe(154, 66)
-	_summary(row, 154, 560)
+	_summary(row, 154, 433)
+	_freshness(row, 511, 154)
 	_button(Rect2(645, 166, 123, 42), "Back", "detail")
 	var parts := Loot.types(row.kind)
 	for i in parts.size():
@@ -389,8 +430,8 @@ func _parts(row: Dictionary) -> void:
 		if part in row.taken:
 			_text(Vector2(516, y + 33), "Collected", 17, MUTED, 248)
 		elif book.available(row, part):
-			_button(Rect2(513, y + 8, 126, 39), "Sell  %d" % Trade.price(row, _day, part), "part_sell", part, true)
-			_button(Rect2(650, y + 8, 119, 39), "Keep  5", "part_keep", part)
+			_button(Rect2(513, y + 8, 126, 39), "Sell  +%d" % Trade.price(row, _day, part), "part_sell", part, true)
+			_button(Rect2(650, y + 8, 119, 39), "Keep  −%d" % Trade.KEEP, "part_keep", part)
 		else:
 			_text(Vector2(508, y + 33), "Locked    ·    See Tools", 16, BRASS, 260)
 	_hint = "Taking any part ends the whole-animal offer. Each part can be taken once."
