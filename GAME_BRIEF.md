@@ -4,6 +4,8 @@
 
 ## Start screen and walking pace
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51774579223) of [Web commit 1afa3af](https://github.com/ghalysragab-ui/Understory/commit/1afa3af06f4cbd92e7e05f0b06193a991a382ac4) from [source 5155385](https://github.com/ghalysragab-ui/Understory/commit/515538502942a9c0223664b3bd7acc652bc60359). All 11 Web files matched the retrieved `gh-pages` branch. All 724 tracked game files matched the source ZIP. Two direct requests for the public site returned HTTP 403 from the cloud environment. Live Mac playback remains for review. The source is on `codex/first-walk` and `main` is unchanged.
+
 The [title screen](docs/screens/start-title.jpg) opens over the 3D river landing. Select **New Game** and choose [**Congo Jungle** in **Africa**](docs/screens/start-map.jpg), the only map. The marker locates Ituri in northeastern DR Congo. Return or Space activates the focused button. Back and Esc return to the title from map selection. The player, clock and wildlife wait for confirmation. The same landing becomes playable at 18:15 on 1 January, Year 1. R returns to the landing during play.
 
 The walker covers **23 m in ten seconds** at 2.30 m/s, up from 1.65 m/s. The stride now gives about 2.8 footfalls per second and leaf movement uses the new walking speed as its reference. Crouching stays at 0.75 m/s and sprinting at 6.30 m/s. In the [speed test](tests/test_speeds.gd), 99 of 122 standard adult profiles can outpace a walk on clear ground.
