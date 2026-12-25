@@ -1,6 +1,6 @@
 # First Walk · The Ituri forest
 
-[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). GitHub [deployed](https://github.com/ghalysragab-ui/Understory/actions/runs/51712594073) Web revision [`1e5733b`](https://github.com/ghalysragab-ui/Understory/commit/1e5733b33f1cae1586b94ce918f3633844e405c4) from [`0c940cd`](https://github.com/ghalysragab-ui/Understory/commit/0c940cd6195f3e926aef3473d5a505bdbf526aae) on `codex/first-walk`. Only the Web export goes to `gh-pages`.
+[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). GitHub [deployed](https://github.com/ghalysragab-ui/Understory/actions/runs/51716546936) Web revision [`ebea7f2`](https://github.com/ghalysragab-ui/Understory/commit/ebea7f29145d95bac7b482ead43603a1e2e61656) from [`c590649`](https://github.com/ghalysragab-ui/Understory/commit/c590649c856c974c2fbee67f0089432f2d81e844) on `codex/first-walk`. Only the Web export goes to `gh-pages`.
 
 ## Travelling groups and foraging
 
@@ -34,6 +34,17 @@ The game adds nine ponds and nine glades. Moving between riverbank forest, palms
 - Outer terrain, collisions, branches, understory and loose leaves load in 24 m squares. A separate unload boundary reduces repeated work while turning. The first 12 m around the landing are clear of wildlife on arrival.
 
 Chromium 156 at 960 × 540 on Mesa llvmpipe loaded the WebGL 2 export. The test enabled sound by clicking, placed [four chimpanzees by the river](docs/screens/troop.png), changed the month, temperature and time, flew, landed, cleared the placed group, walked, crouched and sprinted. Mute reduced the measured output to zero and unmute restored it. The exported site and separately served single-file version reported zero console errors. The source ZIP matched the current game scripts, shaders, audio and scenes, and a fresh import and launch succeeded. Mac performance and subjective sound balance still need review.
+
+GitHub confirmed the deployment of the exact Pages revision above. A fresh fetch matched the tested HTML, PCK, JavaScript, WebAssembly and credits byte for byte. The public address returned HTTP 403 from this cloud environment. The independent browser check used the local HTTP copy.
+
+### Rendering cost with 40 species
+
+Godot 4.7.2 native Compatibility on Mesa llvmpipe at 960 × 540, seed 61283. After one warm-up, the renderer sampled 16 camera positions on each of three laps. The software driver could not change VSync. Both quality settings missed the target on this machine. This test does not measure a Mac GPU.
+
+| Quality | Median FPS | 95th percentile frame | Median draws | Godot static / render memory, all three laps |
+| --- | ---: | ---: | ---: | ---: |
+| High | 2.00 | 743.98 ms | 740.0 | 373.83 / 42.48 MiB |
+| Low | 2.13 | 642.17 ms | 624.5 | 373.77 / 44.25 MiB |
 
 ## Earlier basin verification
 
