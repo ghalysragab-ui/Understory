@@ -52,9 +52,10 @@ func run() -> void:
 	game.feedback.connect(func(s): feedback.append(s))
 	await physics_frame
 	await selection()
+	timing()
 	recovery()
 	continuation()
-	instant()
+	journal()
 	offscreen()
 	field.queue_free()
 	# Let queued audio mix before closing a fixed-FPS session.
@@ -62,7 +63,7 @@ func run() -> void:
 		await process_frame
 		OS.delay_msec(20)
 	if not failures:
-		print("PASS Ring, obstruction, pack limits, quality, cooldown, recovery, Continue and trails")
+		print("PASS Ring, focus, charge, gear controls, journal XP, condition, recovery, Continue and field records")
 	quit(1 if failures else 0)
 
 
@@ -95,6 +96,16 @@ func selection() -> void:
 	var a := resident(H.RAT)
 	equip(0)
 	check(game.target() == null, "Empty hands")
+	var seen := game.target(1., true)
+	check(seen == a, "Observation with free hands")
+	game.observe(seen, .41)
+	game.observe(null, .63)
+	game.observe(seen, .41)
+	check(book.journal.is_empty(), "Observation needs continuous contact")
+	game.observe(seen, .31)
+	game.observe(seen, .8)
+	check(book.journal == [H.RAT] and book.sightings[H.RAT].count == 0, "First sight")
+	check(book.xp == 0, "Observation alone awards no XP")
 	equip(1)
 	var b := resident(H.RAT)
 	b.position.x += .22
@@ -124,16 +135,50 @@ func selection() -> void:
 	await physics_frame
 
 
+func timing() -> void:
+	var lens: Camera3D = field.player.camera
+	var natural := lens.fov
+	equip(0)
+	game.toggle_aim()
+	game.primary(true)
+	check(not game.aiming and game.charge < 0., "No gear input with free hands")
+	for index in [1, 2, 3, 4]:
+		equip(index)
+		game.toggle_aim()
+		game.update_focus(.08, true)
+		check(game.steady and Engine.time_scale < 1., "Steady effect")
+		check(lens.fov < natural and lens.fov > Encounter.ZOOM_FOV[index], "Smooth transition")
+		game.update_focus(.15, true)
+		check(is_equal_approx(lens.fov, Encounter.ZOOM_FOV[index]), "Individual focus view")
+		game.primary(true)
+		game.update_focus(Encounter.CHARGE_TIME * .5, true)
+		if index <= 2:
+			check(is_equal_approx(game.charge, .5), "Charge uses input seconds")
+		else:
+			check(game.charge < 0., "Instant items skip charge")
+		game.update_focus(.02, false)
+		check(not game.steady and Engine.time_scale == 1., "Immediate release")
+		game.toggle_aim()
+		game.update_focus(.21, false)
+		check(is_equal_approx(lens.fov, natural), "Normal view restored")
+		game.cancel_input()
+		check(game.charge < 0. and game.zoom == 0., "Cancellation discards charge")
+		game.update_focus(6., false)
+	equip(1)
+	game.toggle_aim()
+	game.update_focus(book.breath_max() + .1, true)
+	check(game.breath == 0. and not game.steady and Engine.time_scale == 1., "Exhaustion")
+	game.update_focus(7., false)
+	check(is_equal_approx(game.breath, book.breath_max()), "Recovery after release")
+	game.primary(true)
+	game.update_focus(.3, true)
+	equip(2)
+	check(Engine.time_scale == 1. and game.charge < 0. and lens.fov == natural, "Swap cancels focus")
+	equip(1)
+
+
 func recovery() -> void:
 	var a := resident(H.YELLOW_BACK)
-	game.attempt()
-	check(book.tracks.is_empty() and game.cooldown == 0., "Missing field bag")
-	check(feedback[-1].contains("bag"), "Missing bag feedback")
-	check(book.buy(5), "Buy a bag")
-	book.records.resize(book.capacity)
-	game.attempt()
-	check(book.tracks.is_empty() and game.cooldown == 0., "Full bag")
-	book.records.clear()
 	var radius := maxf(H.WIDTH[a.kind], H.HEIGHT[a.kind] * .38) * a.size
 	field.player.camera.position.x += .8 * (radius + 14. * (.010 + .00029 * book.stats(1)[1]))
 	game.attempt()
@@ -150,6 +195,7 @@ func recovery() -> void:
 	game._process(trail.left + .2)
 	check(book.records.is_empty() and book.tracks.is_empty(), "Unfinished trail resolves")
 	check(not a.dead and a._limp > 0., "Recovery on a light encounter")
+	check(book.xp == 0 and book.sightings[H.YELLOW_BACK].count == 0, "No XP for an escape")
 	clear(a)
 
 
@@ -175,37 +221,73 @@ func continuation() -> void:
 	game._process(.2)
 	check(game._players.get(t.item.id) == a, "Restore by resident identity")
 	game._process(t.left + .2)
-	check(t.ready and a.dead and book.records.is_empty(), "Gold marker awaits pickup")
-	check(not game.collect_nearby(), "Distant pickup rejected")
-	field.player.position = t.at
-	book.records.resize(book.capacity)
-	game.collect_nearby()
-	check(book.tracks.size() == 1, "Full bag retains marker")
-	book.records.clear()
-	check(game.collect_nearby() and not game.collect_nearby(), "Collect exactly once")
-	check(book.records.size() == 1 and book.records[0].id == t.item.id, "Original identity")
-	check(book.valid(book.snapshot(book.slots)), "Record valid after pickup")
+	check(t.ready and a.dead and book.pack.is_empty() and book.records.is_empty(), "Awaits pickup")
+	check(not book.needs(t.item).is_empty(), "A heavy record stays in the field")
+	check(book.xp > 0 and book.sightings[t.item.kind].count == 1, "First completion after escape")
+	field.weather.rain = 1.
+	game._process(25.)
+	field.weather.rain = 0.
+	check(t.points.is_empty() and t in book.tracks, "Rain clears marks while retaining the record")
+	check(book.valid(book.snapshot(book.slots)), "Ready record survives its trail")
 
 
-func instant() -> void:
-	var a := resident(H.MOUSE)
-	game.attempt()
-	check(a.dead and book.records.size() == 2 and book.tracks.is_empty(), "Immediate collection")
+func journal() -> void:
+	var first_xp := 0
+	var first_id := ""
+	var tier := 0
+	for i in 2:
+		if i:
+			while Animal.Appearance.morph(serial + 1) != tier:
+				serial += 1
+		var a := resident(H.RAT)
+		tier = Animal.Appearance.morph(serial)
+		var before := book.xp
+		var n := book.tracks.size()
+		game.primary(true)
+		game.update_focus(.22, false)
+		check(not a.dead and book.tracks.size() == n, "Charge on press")
+		game.update_focus(Encounter.CHARGE_TIME, false)
+		check(game.charge == 1., "Charge capped at full")
+		game.primary(false)
+		check(game.charge < 0. and a.dead and book.tracks.size() == n + 1, "Resolve on release")
+		var t: Dictionary = book.tracks.back()
+		check(t.ready and t.item.kind == H.RAT, "Field record created immediately")
+		check(book.pack.is_empty() and book.records.is_empty(), "No automatic remote pickup")
+		var earned := book.xp - before
+		if i == 0:
+			first_xp = earned
+			first_id = t.item.id
+			check(earned == Trade.discovery_xp(H.RAT, tier), "First award after observation")
+		else:
+			check(earned == Trade.repeat_xp(H.RAT, tier), "Only the repeat award")
+			check(earned > 0 and earned < first_xp, "Smaller repeat award for same variant")
+		book.award(t.item, "encounter")
+		check(book.xp == before + earned, "No duplicate award")
+		check(book.sightings[H.RAT].count == i + 1, "Completed count")
+		check(book.sightings[H.RAT].id == first_id, "Journal keeps first completed specimen")
+		var saved: Dictionary = bytes_to_var(var_to_bytes(book.snapshot(book.slots)))
+		var copy := Trade.new()
+		check(copy.valid(saved), "Journal snapshot")
+		copy.restore(saved, [])
+		check(copy.sightings == book.sightings and copy.xp == book.xp, "Continue keeps XP")
+		game._process(1.)
 	check(Encounter.quality(22.) == 2 and Encounter.quality(56.) == 0, "Wear tiers")
-	game._process(1.)
 	var b := resident(H.YELLOW_BACK)
+	var n := book.tracks.size()
 	game.attempt()
 	game._process(1.)
 	game.attempt()
-	check(b.dead and book.records.size() == 3, "Quick continuation resolves once")
-	check(book.tracks.is_empty() and book.valid(book.snapshot(book.slots)), "No duplicate IDs")
+	check(b.dead and book.tracks.size() == n + 1, "Quick continuation resolves once")
+	check(book.valid(book.snapshot(book.slots)), "No duplicate identities")
 
 
 func offscreen() -> void:
 	game._process(1.)
+	var before := book.tracks.size()
+	var xp := book.xp
 	var a := resident(H.YELLOW_BACK)
 	game.attempt()
-	check(book.tracks.size() == 1, "Open trail before streaming")
+	check(book.tracks.size() == before + 1, "Open trail before streaming")
 	clear(a)
 	game._process(20.)
-	check(book.tracks.is_empty() and book.records.size() == 3, "No extra record after streaming")
+	check(book.tracks.size() == before and book.xp == xp, "No extra record after streaming")

@@ -17,11 +17,14 @@ func check(ok: bool, msg: String) -> void:
 
 func _initialize() -> void:
 	test_gear()
+	test_carry_limits()
+	test_progress()
 	test_quotes()
 	test_sales()
 	test_home()
 	test_saves()
 	test_legacy()
+	test_version_two()
 	if not errors:
 		print("PASS %d species, prices, pack, exchanges, trophies, furniture, saves and migration" % H.IDS.size())
 	quit(1 if errors else 0)
@@ -60,17 +63,10 @@ func test_gear() -> void:
 	for id in [-1, 0, 1, 2, Trade.ITEMS.size()]:
 		check(not book.buy(id) and book.credits == 100, "Invalid, owned or unaffordable product")
 	check(not book.customise(2, "finish"), "Cannot customise unowned gear")
-	var medium := {"grams": 20000.01}
-	var large := {"grams": 95000.01}
-	check(book.needs({"grams": 20000.}).is_empty() and not book.needs(medium).is_empty(), "Small limit")
 	check(book.buy(5) and book.capacity == 24 and book.credits == 35, "Bag purchase")
-	check(book.needs(medium).is_empty() and not book.needs(large).is_empty(), "Bag size limit")
 	check(not book.buy(5) and book.credits == 35, "No duplicate charge")
 	book.credits = 5000
-	check(book.buy(6) and book.capacity == 36 and book.needs(large).is_empty(), "Cart capacity")
-	book.records.resize(book.capacity)
-	check(not book.needs(medium).is_empty(), "Full pack")
-	book.records.clear()
+	check(book.buy(6) and book.capacity == 24 and book.cargo().is_empty(), "Cart is separate from bag")
 	for id in [2, 3, 4]:
 		var before := book.credits
 		check(book.buy(id) and book.equipped == id and book.owns(id), "Gear ownership")
@@ -84,6 +80,82 @@ func test_gear() -> void:
 		check(not book.customise(id, "upgrade") and book.credits == before, "Upgrade ceiling")
 		check(book.customise(id, "finish") and book.finishes[id] == 1, "Individual finish")
 	check(book.finishes[1] == 0 and not book.customise(5, "finish"), "Independent ownership")
+
+
+func test_carry_limits() -> void:
+	var book := ledger()
+	for limit in [[1000., 1, 2], [5000., 2, 3], [15000., 3, 5], [30000., 5, 8]]:
+		check(Trade.space({"grams": limit[0]}) == limit[1], "Slot boundary included")
+		check(Trade.space({"grams": limit[0] + .01}) == limit[2], "Next slot band")
+	check(book.limit() == 40000. and book.needs({"grams": 40000.}).is_empty(), "40 kg accepted")
+	check(not book.needs({"grams": 40000.01}).is_empty(), "Overweight rejected")
+	check(book.can_drag({"grams": 50000.}), "50 kg and an empty bag")
+	book.pack.append({"grams": 5000.})
+	check(not book.can_drag({"grams": 50000.}), "50 kg plus 5 kg too heavy")
+	book.pack[0].grams = 2000.
+	check(book.can_drag({"grams": 47000.}), "47 kg plus 2 kg within reach")
+	check(book.mass() == 2000. and book.used() == 2, "Independent weight and volume")
+	book.pack.clear()
+	for n in 12:
+		book.pack.append({"grams": 15.})
+	check(not book.needs({"grams": 5.}).is_empty(), "Full despite low mass")
+	check(book.buy(5) and book.needs({"grams": 5.}).is_empty(), "Field bag increases space")
+	check(book.limit() == 40000., "Space upgrade does not raise weight limit")
+	book.pack.clear()
+	for n in 36:
+		book.records.append({"grams": 90000.})
+	check(book.mass() == 0. and book.used() == 0, "Camp stock stays at the landing")
+
+
+func test_progress() -> void:
+	for kind in H.IDS.size():
+		for tier in Trade.Value.VARIANT.size():
+			var initial := Trade.discovery_xp(kind, tier)
+			var later := Trade.repeat_xp(kind, tier)
+			check(initial > later and later > 0, "First hunt premium")
+			if tier:
+				check(Trade.discovery_xp(kind, tier - 1) < initial, "First hunt rarity")
+				check(Trade.repeat_xp(kind, tier - 1) < later, "Repeat rarity")
+	var book := ledger()
+	var sample := row(H.HOG)
+	var first := row(H.HOG, 831)
+	var second := row(H.HOG, 312)
+	check(book.discover(sample) and not book.discover(sample), "Single entry per species")
+	check(book.xp == 0 and book.sightings[H.HOG].count == 0, "Sight alone grants no XP")
+	var pending := ledger()
+	var snapshot := book.snapshot(book.slots)
+	check(pending.valid(snapshot), "Valid Seen save")
+	pending.restore(snapshot, pending.slots)
+	check(pending.xp == 0 and pending.sightings[H.HOG].count == 0, "Continue before first hunt preserves Seen")
+	book = pending
+	var earned := Trade.discovery_xp(H.HOG, Trade.Value.VARIANT.find(first.variant))
+	book.award(first, "encounter")
+	book.award(first, "encounter")
+	check(book.xp == earned and book.sightings[H.HOG].count == 1, "First bonus paid once")
+	check(book.sightings[H.HOG].id == first.id, "Portrait records the first success")
+	var repeat := Trade.repeat_xp(H.HOG, Trade.Value.VARIANT.find(second.variant))
+	book.award(second, "encounter")
+	check(repeat < earned and book.xp == earned + repeat, "Smaller repeat bonus")
+	check(book.sightings[H.HOG].count == 2 and book.journal.size() == 1, "Count repeated individuals")
+	for action in Trade.XP:
+		var before := book.xp
+		book.award(first, action)
+		book.award(first.duplicate(true), action)
+		check(book.xp == before + Trade.XP[action], "Single award for " + action)
+	var saved := book.snapshot(book.slots)
+	var copy := ledger()
+	copy.restore(saved, copy.slots)
+	check(copy.xp == book.xp and copy.sightings == book.sightings, "Progress survives Continue")
+	for level in range(1, Trade.MAX_LEVEL):
+		var target := 150 * level + 20 * level * (level - 1)
+		book.xp = target - 1
+		check(book.level() == level and book.next_xp() == target, "XP below level boundary")
+		book.xp = target
+		check(book.level() == level + 1, "Exact level boundary")
+		check(book.limit() == 40000. + 1000. * level, "Per-level weight allowance")
+	book.xp += 1000000
+	check(book.level() == Trade.MAX_LEVEL and book.next_xp() == 0, "Maximum level")
+	check(book.can_drag({"grams": 80000.}) and not book.can_drag({"grams": 80000.01}), "80 kg ceiling")
 
 
 func test_quotes() -> void:
@@ -219,7 +291,7 @@ func test_legacy() -> void:
 	book.restore(old, restored)
 	var payout := maxi(1, roundi(item.price * Trade.rate(item, 12) / 100.))
 	check(book.credits == 19 + payout and book.records.is_empty(), "Legacy value credited")
-	check(book.owns(1) and book.owns(2) and book.equipped == 2 and book.capacity == 36, "Legacy gear")
+	check(book.owns(1) and book.owns(2) and book.equipped == 2 and book.owns(6), "Legacy gear")
 	book.restore(old, restored)
 	check(book.credits == 19 + payout, "Repeat migration is idempotent")
 	var upgraded := book.snapshot(restored)
@@ -227,3 +299,29 @@ func test_legacy() -> void:
 	var reloaded := Trade.new()
 	reloaded.restore(upgraded, pack())
 	check(reloaded.credits == 19 + payout, "No second credit on continue")
+
+
+func test_version_two() -> void:
+	var old := ledger()
+	old.records.assign([row(H.RAT), row(H.HORNBILL), row(H.RAT, 8920)])
+	old.exchange(0, 1, false, -1, true)
+	old.exchange(0, 1, false, Loot.FEATHER, true)
+	for k in [H.OKAPI, H.DUIKER]:
+		old.tracks.append({
+			"item": row(k), "at": Vector3(7., .55, 31.), "left": 5., "wear": .2,
+			"progress": .73 if k == H.OKAPI else .25, "ready": k == H.OKAPI,
+			"points": PackedVector3Array([Vector3(6., .55, 31.)])
+		})
+	var v2 := old.snapshot(old.slots)
+	v2.version = 2
+	for key in ["pack", "xp", "journal", "sightings", "cart_at", "cart_yaw", "pushing", "dragging"]:
+		v2.erase(key)
+	var book := ledger()
+	check(book.valid(v2), "Historical v2 save accepted")
+	book.restore(v2, book.slots)
+	check(book.xp == 0 and book.pack.is_empty(), "Historical finds are not new XP or bag weight")
+	check(book.sightings[H.RAT].count == 2, "Two individuals count twice")
+	check(book.sightings[H.HORNBILL].count == 1, "Partial and preserved part count only once")
+	check(book.sightings.has(H.OKAPI) and book.sightings[H.OKAPI].count == 1, "Ready v2 track is hunted")
+	check(book.sightings.has(H.DUIKER) and book.sightings[H.DUIKER].count == 0, "Pending v2 track is seen")
+	check(book.valid(book.snapshot(book.slots)), "Upgraded v2 save accepted")

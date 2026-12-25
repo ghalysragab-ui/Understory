@@ -5,6 +5,14 @@ const Trade := preload("res://trade.gd")
 const Desk := preload("res://forest/trading_desk.gd")
 var saves := preload("res://save_store.gd").new()
 var ledger := Trade.new()
+var haul := preload("res://hauling.gd").new()
+var controls := preload("res://ui/controls.gd").new()
+var journal
+var _modal: Control
+var _recapture := false
+var _last_xp := 0
+var _last_level := 1
+var _last_seen := 0
 var encounter := preload("res://encounter.gd").new()
 var lodge := preload("res://forest/lodge.gd").new()
 const Trophy := preload("res://trophy_display.gd")
@@ -30,19 +38,26 @@ func _ready() -> void:
 	prints.setup(world)
 	world.add_child(encounter)
 	encounter.setup(world, ledger)
-	encounter.changed.connect(save)
+	world.add_child(haul)
+	haul.setup(world, ledger)
+	haul.feedback.connect(_notice)
+	haul.changed.connect(_haul_changed)
+	encounter.changed.connect(_encounter_changed)
 	encounter.feedback.connect(_notice)
 	world.player.command.connect(_command)
 	world.player.hunt_requested.connect(_hunt)
+	world.player.action_cancelled.connect(_cancel_focus)
 	world.inventory.expedition = self
 	add_child(panel)
 	panel.setup(self)
+	add_child(controls)
+	controls.dismissed.connect(_dismiss)
 	previous = saves.latest(world, ledger)
 	set_process(false)
 
 
 func begin(continuing: bool) -> void:
-	var migrate: bool = continuing and not previous.trade.has("version")
+	var migrate: bool = continuing and previous.trade.get("version", 1) < 3
 	if continuing:
 		saves.restore(previous, world, ledger)
 		lodge.furnish(ledger.furniture)
@@ -51,6 +66,12 @@ func begin(continuing: bool) -> void:
 		world.minimap.show()
 		ledger.start(world.inventory.slots)
 	encounter.refresh()
+	encounter.breath = ledger.breath_max()
+	haul.start()
+	world.minimap.ledger = ledger
+	_last_xp = ledger.xp
+	_last_level = ledger.level()
+	_last_seen = ledger.journal.size()
 	AudioServer.set_bus_mute(0, world.weather.muted)
 	previous.clear()
 	_last_pos = world.player.position
@@ -61,10 +82,10 @@ func begin(continuing: bool) -> void:
 		_leave = JavaScriptBridge.create_callback(_pagehide)
 		JavaScriptBridge.get_interface("window").addEventListener("pagehide", _leave)
 	if migrate:
-		_notice("Gear updated   ·   Previous collection credited %d cr" % ledger.migrated_credit)
+		_notice("Welcome back   ·   Previous collection at the desk   ·   / Controls")
 		save()
 	elif not continuing:
-		_notice("Trail bow equipped   ·   X to stow   ·   E for the desk")
+		_notice("Trail bow   ·   E Aim   ·   F Trading desk   ·   / Controls")
 		save()
 	elif saves.damaged:
 		_notice("Recovered the previous save")
@@ -89,8 +110,14 @@ func _pagehide(_args: Array) -> void:
 func _process(delta: float) -> void:
 	# Browser pointer lock is asynchronous. A request from closing the pack
 	# can finish after the desk opens, leaving the cursor trapped in the UI.
-	if (panel.trading or world.inventory.visible) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if (_modal or panel.trading or world.inventory.visible) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var real_time := delta / Engine.time_scale
+	if (encounter.charge >= 0. or encounter.aiming) and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
+		_cancel_focus()
+	encounter.update_focus(real_time, world.player.keys.has(KEY_SHIFT))
+	world.player.focus_mode = encounter.aiming
+	world.player.steady = encounter.steady
 	_interval += delta
 	if _last_pos.distance_squared_to(world.player.position) > 0.01:
 		_last_pos = world.player.position
@@ -107,6 +134,10 @@ func save(manual := false) -> bool:
 	if not active:
 		return false
 	_interval = 0.
+	if ledger.xp > _last_xp:
+		panel.progress(ledger.xp - _last_xp, ledger.level() > _last_level)
+		_last_xp = ledger.xp
+		_last_level = ledger.level()
 	var ok := saves.save(world, ledger)
 	if not ok or manual:
 		var message := "Game saved" if ok else "Save failed. Check available storage."
@@ -133,16 +164,26 @@ func in_cabin() -> bool:
 
 
 func _command(key: int) -> void:
-	if not active:
+	if not active or _modal or panel.trading or world.inventory.visible:
 		return
 	match key:
+		KEY_SLASH, KEY_QUESTION:
+			show_controls()
+		KEY_O:
+			show_journal()
 		KEY_E:
-			if not world.player.flying and encounter.collect_nearby():
-				return
-			if nearby() or in_cabin():
-				panel.open()
+			if ledger.equipped:
+				encounter.toggle_aim()
+				world.player.focus_mode = encounter.aiming
 			else:
-				_notice("R to return   ·   The trophy cabin is across the pier")
+				_interact()
+		KEY_F:
+			_interact()
+		KEY_Z:
+			_cancel_focus()
+			haul.toggle()
+		KEY_U:
+			haul.unload()
 		KEY_P:
 			save(true)
 		KEY_X:
@@ -153,8 +194,82 @@ func _command(key: int) -> void:
 					break
 
 
+func _interact() -> void:
+	_cancel_focus()
+	if haul.interact(nearby()):
+		return
+	if nearby() or in_cabin():
+		if nearby():
+			haul.deliver_bag()
+		panel.open()
+	else:
+		_notice("Move closer to interact   ·   R for camp   ·   / Controls")
+
+
+func _encounter_changed() -> void:
+	haul.refresh()
+	if journal and journal.visible:
+		journal.refresh()
+	if ledger.journal.size() > _last_seen:
+		_last_seen = ledger.journal.size()
+		var page: Dictionary = ledger.sightings[ledger.journal.back()]
+		if not page.count:
+			_notice("Seen   ·   " + page.name + "   ·   O to open journal")
+	save()
+
+
+func _haul_changed() -> void:
+	encounter.refresh()
+	save()
+
+
+func drop_item(index: int) -> bool:
+	return active and world.inventory.visible and not _modal and haul.drop_item(index)
+
+
+func _open(modal: Control) -> void:
+	_modal = modal
+	_recapture = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	world.player.clear_keys()
+	world.player.set_process_input(false)
+	world.inventory.set_process_input(false)
+	panel.queue_redraw()
+
+
+func show_controls() -> void:
+	if active and not _modal:
+		_open(controls)
+		controls.open()
+
+
+func show_journal() -> void:
+	if active and not _modal:
+		if not journal:
+			journal = load("res://ui/journal.gd").new()
+			add_child(journal)
+			journal.dismissed.connect(_dismiss)
+		_open(journal)
+		journal.open(ledger)
+
+
+func _dismiss() -> void:
+	_modal = null
+	world.inventory.set_process_input(world.inventory.visible)
+	world.player.set_process_input(not world.inventory.visible)
+	if _recapture and not world.inventory.visible:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	panel.queue_redraw()
+
+
+func _cancel_focus() -> void:
+	encounter.cancel_input()
+	world.player.focus_mode = false
+	world.player.steady = false
+
+
 func equip(id: int) -> void:
-	if id != 0 and (id > 4 or not ledger.owns(id)):
+	if id != 0 and (haul.busy() or id > 4 or not ledger.owns(id)):
 		return
 	ledger.equipped = id
 	encounter.refresh()
@@ -169,6 +284,7 @@ func purchase(id: int) -> bool:
 	if not at_desk() or not ledger.buy(id):
 		return false
 	encounter.refresh()
+	haul.refresh()
 	save()
 	return true
 
@@ -224,9 +340,9 @@ func _refresh_shelves() -> void:
 			display.setup(ledger.trophies[id], world)
 
 
-func _hunt() -> void:
-	if active and not panel.trading and not world.inventory.visible:
-		encounter.attempt()
+func _hunt(pressed: bool) -> void:
+	if active and not _modal and not panel.trading and not world.inventory.visible and not haul.busy():
+		encounter.primary(pressed)
 
 
 func _notice(message: String) -> void:

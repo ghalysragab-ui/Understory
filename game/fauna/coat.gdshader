@@ -10,6 +10,7 @@ uniform vec4 morph = vec4(0.0);
 uniform vec3 colouring = vec3(0.0);
 uniform vec4 support = vec4(0.0);
 uniform bool display_lamp = false;
+uniform bool journal_portrait = false;
 varying vec3 p;
 varying vec3 n;
 
@@ -132,11 +133,13 @@ void fragment() {
 	vec3 facet = normalize(cross(dFdx(p), dFdy(p)));
 	normal = mix(normal, facet * sign(dot(facet, normal)), 0.32);
 	float facing = dot(normal, vec3(0.53, 0.78, -0.32));
-	float edge = abs(dot(normalize(normal), normalize(walker-p)));
+	// Journal portraits use an orthographic camera in their own world.
+	vec3 eye = journal_portrait ? vec3(0., 0., 1.) : normalize(walker-p);
+	float edge = abs(dot(normalize(normal), eye));
 	float value = 0.58 + 0.19*smoothstep(-0.35,-0.28,facing) + 0.24*smoothstep(0.15,0.22,facing);
 	vec3 pigment=COLOR.rgb;
 	if (UV2.y > 0.5) {
-		pigment=pelt(pigment,UV,UV2,length(walker-p));
+		pigment=pelt(pigment,UV,UV2,journal_portrait ? 1. : length(walker-p));
 	}
 	vec3 c = pigment*value;
 	// Cool sky on the shoulder, narrow sunset highlights, indigo contours.
@@ -154,6 +157,13 @@ void fragment() {
 		float rim = top * (1.-smoothstep(.14,.43,edge));
 		ALBEDO = mix(ALBEDO,c*vec3(1.16,1.02,.94),.78);
 		ALBEDO += vec3(.65,.34,.13) * (.038+.138*top+.48*rim);
+	}
+	if (journal_portrait) {
+		float top = smoothstep(-.5,.69,normal.y);
+		float rim = (1.-smoothstep(.07,.5,edge)) * top;
+		ALBEDO = pigment * (value + .14) + vec3(.16,.33,.39)*rim;
+		ALBEDO += vec3(.12,.076,.03)*top;
+		shade = 0.;
 	}
 	EMISSION = ALBEDO;
 }

@@ -10,7 +10,7 @@ const NAMES := ["Free hands", "Trail bow", "Ridge bow", "Longview", "Stormdrum",
 const COST := [0, 0, 240, 650, 980, 65, 210, 35, 40, 50]
 const DESCRIPTIONS := [
 	"", "Bow & arrows", "Upgraded bow & arrows", "Long range", "Heavy impact",
-	"24 slots  ·  medium game", "36 slots  ·  all sizes", "Unlock field dressing",
+	"24 game bag slots", "Physical cart  ·  4 places", "Unlock field dressing",
 	"Unlock clipped trophies", "Unlock hard trophies"
 ]
 const MODE := ["Balanced", "Reach", "Steady"]
@@ -24,13 +24,29 @@ const RATES := [90, 100, 110, 125]
 const FURNITURE_COST := [0, 30, 45, 25, 75]
 const PRESERVE := 15
 const KEEP := 5
+const CART_HOME := Vector3(-1.2, .55, 32.35)
+const CART_SLOTS := 4
+const MAX_LEVEL := 31
+const XP := {"pack": 5, "drag": 8,
+	"load": 10, "delivery": 15, "sale": 10, "preserve": 18}
 var credits := 100
 var equipped := 1
 var slots: Array = []
 var capacity: int:
 	get:
-		return 36 if owns(6) else (24 if owns(5) else 12)
+		return 24 if owns(5) else 12
+
+# Market stock is kept on the landing. It has no effect on what the
+# player can pick up on the next walk.
 var records: Array = []
+var pack: Array = []
+var xp := 0
+var journal := []
+var sightings := {}
+var cart_at := CART_HOME
+var cart_yaw := 0.
+var pushing := false
+var dragging := ""
 var trophies: Array = []
 var tracks: Array = []
 var mounts := [-1, -1, -1, -1, -1, -1]
@@ -43,13 +59,15 @@ var finishes := [0, 0, 0, 0, 0]
 var migrated_credit := 0
 
 
-func start(pack: Array) -> void:
-	slots = pack
+func start(gear: Array) -> void:
+	slots = gear
 	if not owns(1):
 		slots[slots.find(&"")] = ITEMS[1]
 
 
 static func weight(grams: float) -> String:
+	if grams == 0.:
+		return "0 kg"
 	if grams < 1.:
 		return "%d mg" % roundi(grams * 1000.)
 	if grams < 1000.:
@@ -75,14 +93,133 @@ static func bulk(item: Dictionary) -> int:
 	return 2 if item.grams > 95000. else (1 if item.grams > 20000. else 0)
 
 
+static func space(item: Dictionary) -> int:
+	if item.grams <= 1000.:
+		return 1
+	if item.grams <= 5000.:
+		return 2
+	if item.grams <= 15000.:
+		return 3
+	if item.grams <= 30000.:
+		return 5
+	return 8
+
+
+func level() -> int:
+	var n := 1
+	while n < MAX_LEVEL and xp >= _threshold(n):
+		n += 1
+	return n
+
+
+static func _threshold(n: int) -> int:
+	return 150 * n + 20 * n * (n - 1)
+
+
+func next_xp() -> int:
+	var n := level()
+	return _threshold(n) if n < MAX_LEVEL else 0
+
+
+func breath_max() -> float:
+	return 4. + .15 * (level() - 1)
+
+
+func limit() -> float:
+	return 40000. + 1000. * (level() - 1)
+
+
+func award(item: Dictionary, action: String) -> void:
+	# These flags travel with the individual through every transfer.
+	var flag := "earned_" + action
+	if item.has(flag):
+		return
+	item[flag] = true
+	if action == "encounter":
+		discover(item)
+		var page: Dictionary = sightings[item.kind]
+		var tier := Value.VARIANT.find(item.variant)
+		if page.count == 0:
+			xp += discovery_xp(item.kind, tier)
+			# Display the specimen that earned the first-hunt bonus.
+			page = item.duplicate(true)
+			page.count = 0
+			sightings[item.kind] = page
+		else:
+			xp += repeat_xp(item.kind, tier)
+		page.count += 1
+		# Reopen the most recently updated page even if something else was
+		# spotted between first observation and the end of a chase.
+		journal.erase(item.kind)
+		journal.append(item.kind)
+	else:
+		xp += XP[action]
+
+
+static func _scarcity(kind: int) -> int:
+	var rate: float = Value.H.RATE[kind]
+	return 0 if rate >= .50 else (1 if rate >= .25 else (2 if rate > .12 else 3))
+
+
+static func discovery_xp(kind: int, tier: int) -> int:
+	return [100, 145, 210, 340][tier] + [0, 15, 40, 75][_scarcity(kind)]
+
+
+static func repeat_xp(kind: int, tier: int) -> int:
+	return [18, 30, 48, 78][tier] + [0, 4, 9, 18][_scarcity(kind)]
+
+
+func discover(item: Dictionary) -> bool:
+	if sightings.has(item.kind):
+		return false
+	var page := item.duplicate(true)
+	page.count = 0
+	journal.append(item.kind)
+	sightings[item.kind] = page
+	return true
+
+
+func mass() -> float:
+	var total := 0.
+	for item in pack:
+		total += item.grams
+	return snappedf(total, .01)
+
+
+func used() -> int:
+	var total := 0
+	for item in pack:
+		total += space(item)
+	return total
+
+
 func needs(item: Dictionary) -> String:
-	if records.size() >= capacity:
-		return "Pack full   ·   R to return to the market"
-	if bulk(item) == 2 and not owns(6):
-		return "Wheelbarrow required"
-	if bulk(item) == 1 and not (owns(5) or owns(6)):
-		return "Field bag or wheelbarrow required"
+	if item.grams + mass() > limit() + .001:
+		return "Too heavy for your bag"
+	if used() + space(item) > capacity:
+		return "Not enough bag space"
 	return ""
+
+
+func drag_limit() -> float:
+	return minf(80000., limit() + 10000.)
+
+
+func can_drag(item: Dictionary) -> bool:
+	return item.grams + mass() <= drag_limit() + .001
+
+
+func cargo() -> Array:
+	var items := []
+	for trail in tracks:
+		if trail.get("loaded", false):
+			items.append(trail.item)
+	return items
+
+
+func deposit(item: Dictionary) -> void:
+	records.push_front(item)
+	award(item, "delivery")
 
 
 func owns(id: int) -> bool:
@@ -178,6 +315,7 @@ func exchange(index: int, day: int, private_sale: bool, part: int, keep: bool) -
 		credits -= fee
 	else:
 		credits += price(item, day, part)
+	award(item, "preserve" if keep else "sale")
 	if part >= 0:
 		item.taken.append(part)
 	if part == -1 or item.taken.size() == Loot.types(item.kind).size():
@@ -207,8 +345,9 @@ func furnish(spot: int, id: int) -> bool:
 	return true
 
 
-func snapshot(pack: Array) -> Dictionary:
-	return {"version": 2, "slots": pack.duplicate(), "equipped": equipped, "credits": credits,
+func snapshot(gear: Array) -> Dictionary:
+	return {"version": 3, "slots": gear.duplicate(), "pack": pack, "xp": xp, "journal": journal, "sightings": sightings,
+		"cart_at": cart_at, "cart_yaw": cart_yaw, "pushing": pushing, "dragging": dragging, "equipped": equipped, "credits": credits,
 		"records": records, "tracks": tracks, "trophies": trophies, "mounts": mounts, "furniture": furniture,
 		"unlocked": unlocked, "ranks": ranks, "modes": modes, "ammo": ammo, "finishes": finishes}.duplicate(true)
 
@@ -224,7 +363,7 @@ static func _numbers(values, length: int, low: int, high: int) -> bool:
 
 func valid(data: Dictionary) -> bool:
 	var legacy := not data.has("version")
-	if not legacy and data.version != 2:
+	if not legacy and data.version not in [2, 3]:
 		return false
 	if not data.get("slots") is Array or data.slots.size() != 12 or data.slots.count(&"trail_map") != 1:
 		return false
@@ -240,8 +379,8 @@ func valid(data: Dictionary) -> bool:
 		return false
 	if not data.get("credits") is int or data.credits < 0 or not data.get("records") is Array:
 		return false
-	var limit := 36 if &"folio" in data.slots or ITEMS[6] in data.slots else (24 if ITEMS[5] in data.slots else 12)
-	if data.records.size() > limit:
+	var old_limit := 36 if &"folio" in data.slots or ITEMS[6] in data.slots else (24 if ITEMS[5] in data.slots else 12)
+	if data.get("version", 1) < 3 and data.records.size() > old_limit:
 		return false
 	var ids := {}
 	for row in data.records:
@@ -261,8 +400,16 @@ func valid(data: Dictionary) -> bool:
 		return data.get("day") is int and data.get("seen") is Dictionary
 	if ITEMS[1] not in data.slots or not data.get("trophies") is Array:
 		return false
-	if not data.get("tracks") is Array or data.tracks.size() > 12:
+	var current: bool = data.version == 3
+	if not data.get("tracks") is Array:
 		return false
+	if current and not _valid_haul(data, ids):
+		return false
+	if not current and data.tracks.size() > 12:
+		return false
+	var loaded := 0
+	var active := 0
+	var attached := false
 	for t in data.tracks:
 		if not t is Dictionary or not t.get("item") is Dictionary or not Value.valid(t.item) or not _condition(t.item):
 			return false
@@ -273,12 +420,31 @@ func valid(data: Dictionary) -> bool:
 			return false
 		if not t.get("at") is Vector3 or not t.at.is_finite() or not t.get("points") is PackedVector3Array or t.points.size() > 84:
 			return false
+		if not t.get("loaded", false) is bool or not t.get("yaw", 0.) is float or not is_finite(t.get("yaw", 0.)):
+			return false
+		if t.get("loaded", false):
+			if not t.ready or not current or ITEMS[6] not in data.slots:
+				return false
+			loaded += 1
+		if not t.ready:
+			active += 1
+		if current and data.dragging == t.item.id:
+			if not t.ready or t.get("loaded", false) or data.pushing:
+				return false
+			var candidate := new()
+			candidate.xp = data.xp
+			candidate.pack = data.pack
+			if not candidate.can_drag(t.item):
+				return false
+			attached = true
 		for point in t.points:
 			if not point.is_finite():
 				return false
 		for key in ["left", "wear", "progress"]:
 			if not t.get(key) is float or not is_finite(t[key]):
 				return false
+	if loaded > CART_SLOTS or active > 12 or (current and data.dragging != "" and not attached):
+		return false
 	var kept := {}
 	for row in data.trophies:
 		if not row is Dictionary or not Value.valid(row) or not _condition(row):
@@ -311,22 +477,58 @@ func valid(data: Dictionary) -> bool:
 	return true
 
 
+func _valid_haul(data: Dictionary, ids: Dictionary) -> bool:
+	if not data.get("pack") is Array or data.pack.size() > 24:
+		return false
+	if not data.get("journal") is Array or data.journal.size() > Value.H.IDS.size():
+		return false
+	if not data.get("sightings") is Dictionary or data.sightings.size() != data.journal.size():
+		return false
+	for kind in data.journal:
+		if not kind is int or kind < 0 or kind >= Value.H.IDS.size() or data.journal.count(kind) != 1:
+			return false
+		var page = data.sightings.get(kind)
+		if not page is Dictionary or not Value.valid(page) or page.kind != kind:
+			return false
+		if not page.get("young") is bool or not page.get("count") is int or page.count < 0:
+			return false
+	if not data.get("xp") is int or data.xp < 0 or not data.get("dragging") is String:
+		return false
+	if not data.get("pushing") is bool or (data.pushing and ITEMS[6] not in data.slots):
+		return false
+	if not data.get("cart_at") is Vector3 or not data.cart_at.is_finite():
+		return false
+	if not data.get("cart_yaw") is float or not is_finite(data.cart_yaw):
+		return false
+	var candidate := new()
+	candidate.slots = data.slots
+	candidate.xp = data.xp
+	for row in data.pack:
+		if not row is Dictionary or not Value.valid(row) or not _condition(row) or ids.has(row.id):
+			return false
+		if row.get("taken") != [] or not candidate.needs(row).is_empty():
+			return false
+		ids[row.id] = []
+		candidate.pack.append(row)
+	return true
+
+
 static func _condition(row: Dictionary) -> bool:
 	return row.get("quality") is int and row.quality in [0, 1, 2] and row.get("young") is bool
 
 
-func restore(data: Dictionary, pack: Array) -> void:
+func restore(data: Dictionary, gear: Array) -> void:
 	migrated_credit = 0
-	pack.assign(data.slots)
+	gear.assign(data.slots)
 	credits = data.credits
 	equipped = data.equipped
 	if not data.has("version"):
 		# Retire the old keepsakes at their full original value. Their living
-		# subjects remain in the population. The large folio retains 36 spaces.
-		for i in pack.size():
-			var id := LEGACY.find(pack[i])
+		# subjects remain in the population. The large folio becomes a barrow.
+		for i in gear.size():
+			var id := LEGACY.find(gear[i])
 			if id > 0:
-				pack[i] = ITEMS[6 if id == 3 else id]
+				gear[i] = ITEMS[6 if id == 3 else id]
 		for item in data.records:
 			migrated_credit += maxi(1, roundi(item.price * rate(item, data.day) / 100.))
 		credits += migrated_credit
@@ -335,4 +537,25 @@ func restore(data: Dictionary, pack: Array) -> void:
 	else:
 		for key in ["records", "tracks", "trophies", "mounts", "unlocked", "furniture", "ranks", "modes", "ammo", "finishes"]:
 			set(key, data[key].duplicate(true))
-	start(pack)
+	pack = data.get("pack", []).duplicate(true)
+	xp = data.get("xp", 0)
+	journal = data.get("journal", []).duplicate()
+	sightings = data.get("sightings", {}).duplicate(true)
+	if data.get("version", 1) == 2:
+		var counted := {}
+		var completed := records + trophies
+		for t in tracks:
+			if t.ready:
+				completed.append(t.item)
+			else:
+				discover(t.item)
+		for old in completed:
+			discover(old)
+			if not counted.has(old.id):
+				sightings[old.kind].count += 1
+				counted[old.id] = true
+	cart_at = data.get("cart_at", CART_HOME)
+	cart_yaw = data.get("cart_yaw", 0.)
+	pushing = data.get("pushing", false)
+	dragging = data.get("dragging", "")
+	start(gear)

@@ -10,6 +10,9 @@ const PITCH := 104.0
 const GRID := Vector2(36, 98)
 const CLOSE := Rect2(696, 22, 42, 42)
 const DEVELOPER := Rect2(267, 21, 248, 42)
+const BAG := Rect2(529, 21, 150, 42)
+const CONTROLS := Rect2(488, 429, 108, 36)
+const JOURNAL := Rect2(367, 429, 108, 36)
 const ACTION := Rect2(494, 358, 232, 42)
 const SAVE := Rect2(394, 488, 142, 42)
 const TITLE := Rect2(552, 488, 180, 42)
@@ -27,6 +30,7 @@ var _pointer := Vector2(-1, -1)
 var _pressed := -1
 var _start := Vector2.ZERO
 var _drag := false
+var bag := preload("res://ui/game_bag.gd").new()
 var tools := preload("res://developer_panel.gd").new()
 var dev
 var _last_display := Vector2i(-1, -1)
@@ -37,6 +41,7 @@ func setup(player, minimap) -> void:
 	_map = minimap
 	dev = _player.get_parent().developer
 	tools.setup(self, dev)
+	bag.setup(self)
 	slots.resize(COLUMNS * ROWS)
 	slots[0] = MAP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -69,6 +74,7 @@ func open() -> void:
 	_player.clear_keys()
 	_player.set_process_input(false)
 	save_message = ""
+	bag.shown = false
 	selected = slots.find(MAP)
 	_pointer = Vector2(-1, -1)
 	show()
@@ -117,6 +123,8 @@ func _slot(i: int) -> Rect2:
 
 
 func _hit(at: Vector2) -> int:
+	if bag.shown:
+		return -1
 	for i in slots.size():
 		if _slot(i).has_point(at):
 			return i
@@ -147,32 +155,15 @@ func _input(event: InputEvent) -> void:
 		if tools.shown and key not in [KEY_I, KEY_ESCAPE]:
 			tools.key(key, event.shift_pressed)
 			return
-		match key:
-			KEY_I, KEY_ESCAPE:
-				close(key == KEY_I)
-			KEY_P:
-				if expedition:
-					expedition.save(true)
-			KEY_X:
-				if expedition:
-					_use_selected()
-			KEY_N:
-				_map.visible = not _map.visible
-			KEY_LEFT:
-				if selected % COLUMNS > 0:
-					selected -= 1
-			KEY_RIGHT:
-				if selected % COLUMNS < COLUMNS - 1:
-					selected += 1
-			KEY_UP:
-				if selected >= COLUMNS:
-					selected -= COLUMNS
-			KEY_DOWN:
-				if selected + COLUMNS < slots.size():
-					selected += COLUMNS
-			KEY_ENTER, KEY_KP_ENTER:
-				if _pressed == -1:
-					_activate(selected)
+		if expedition and key in [KEY_SLASH, KEY_QUESTION, KEY_O]:
+			_open_guide(key == KEY_O)
+			return
+		if expedition and key == KEY_B:
+			bag.toggle()
+		elif bag.shown and key not in [KEY_I, KEY_ESCAPE, KEY_P]:
+			bag.key(key)
+		else:
+			_gear_key(key)
 	elif event is InputEventMouse:
 		_pointer = (event.position - _origin) / _zoom
 		if tools.shown:
@@ -196,6 +187,9 @@ func _input(event: InputEvent) -> void:
 		elif event is InputEventMouseButton:
 			if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 				_cancel()
+			elif bag.shown and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+				if event.pressed:
+					bag.key(KEY_LEFT if event.button_index == MOUSE_BUTTON_WHEEL_UP else KEY_RIGHT)
 			elif event.button_index == MOUSE_BUTTON_LEFT:
 				if event.pressed:
 					_press(index)
@@ -210,10 +204,14 @@ func _input(event: InputEvent) -> void:
 						_activate(_pressed)
 						_pressed = -1
 	if visible:
-		var button := (
-			CLOSE.has_point(_pointer) or ACTION.has_point(_pointer) or DEVELOPER.has_point(_pointer)
-		)
-		if expedition and (SAVE.has_point(_pointer) or TITLE.has_point(_pointer)):
+		var button := CLOSE.has_point(_pointer) or DEVELOPER.has_point(_pointer)
+		if expedition:
+			for area in [SAVE, TITLE, BAG, CONTROLS, JOURNAL]:
+				if area.has_point(_pointer):
+					button = true
+		if bag.shown:
+			button = button or bag.mouse(false)
+		elif ACTION.has_point(_pointer):
 			button = true
 		var hover := _hit(_pointer)
 		var item := hover >= 0 and (held >= 0 or not slots[hover].is_empty())
@@ -225,6 +223,43 @@ func _input(event: InputEvent) -> void:
 		queue_redraw()
 
 
+func _open_guide(journal: bool) -> void:
+	_cancel()
+	if journal:
+		expedition.show_journal()
+	else:
+		expedition.show_controls()
+
+
+func _gear_key(key: Key) -> void:
+	match key:
+		KEY_I, KEY_ESCAPE:
+			close(key == KEY_I)
+		KEY_P:
+			if expedition:
+				expedition.save(true)
+		KEY_X:
+			if expedition:
+				_use_selected()
+		KEY_N:
+			_map.visible = not _map.visible
+		KEY_LEFT:
+			if selected % COLUMNS > 0:
+				selected -= 1
+		KEY_RIGHT:
+			if selected % COLUMNS < COLUMNS - 1:
+				selected += 1
+		KEY_UP:
+			if selected >= COLUMNS:
+				selected -= COLUMNS
+		KEY_DOWN:
+			if selected + COLUMNS < slots.size():
+				selected += COLUMNS
+		KEY_ENTER, KEY_KP_ENTER:
+			if _pressed == -1:
+				_activate(selected)
+
+
 func _press(index: int) -> void:
 	if CLOSE.has_point(_pointer):
 		close(true)
@@ -234,6 +269,12 @@ func _press(index: int) -> void:
 		expedition.save(true)
 	elif expedition and TITLE.has_point(_pointer):
 		expedition.return_to_title()
+	elif expedition and BAG.has_point(_pointer):
+		bag.toggle()
+	elif expedition and (CONTROLS.has_point(_pointer) or JOURNAL.has_point(_pointer)):
+		_open_guide(JOURNAL.has_point(_pointer))
+	elif bag.shown:
+		bag.mouse(true)
 	elif ACTION.has_point(_pointer):
 		_use_selected()
 	elif index >= 0:
@@ -381,9 +422,15 @@ func _draw() -> void:
 		tools.draw()
 		return
 	_pack()
-	_text(Vector2(84, 54), "Inventory", 32, PAPER)
-	var count := slots.size() - slots.count(&"")
-	_text(Vector2(552, 48), "%d of %d slots" % [count, slots.size()], 17, MUTED)
+	_text(Vector2(84, 54), "Game bag" if bag.shown else "Inventory", 32, PAPER)
+	if expedition:
+		var hot := BAG.has_point(_pointer)
+		_panel(BAG, Color("22594f") if hot else Color("184640"), AQUA if hot else BRASS)
+		_text(BAG.position + Vector2(13, 27), "Gear" if bag.shown else "Game bag", 17, GOLD)
+		_key(BAG.position + Vector2(108, 8), 30, "B")
+	else:
+		var count := slots.size() - slots.count(&"")
+		_text(Vector2(552, 48), "%d of %d slots" % [count, slots.size()], 17, MUTED)
 	var hover := DEVELOPER.has_point(_pointer)
 	_panel(
 		DEVELOPER, Color("22594f") if hover else Color("184640"), AQUA if hover else Color("599981")
@@ -395,6 +442,45 @@ func _draw() -> void:
 		AQUA if dev.enabled else PAPER
 	)
 	_key(DEVELOPER.position + Vector2(202, 8), 36, "F2")
+	if bag.shown:
+		bag.draw()
+	else:
+		_draw_gear()
+	draw_line(Vector2(26, 420), Vector2(742, 420), Color("345563"), 1, true)
+	_key(Vector2(36, 434), 70, "Arrows")
+	_text(Vector2(116, 452), "Select", 16, MUTED)
+	_key(Vector2(200, 434), 64, "Enter")
+	var action := "Place" if held >= 0 else "Pick up"
+	_text(Vector2(274, 452), "Drop" if bag.shown else action, 16, MUTED)
+	if expedition:
+		for area in [JOURNAL, CONTROLS]:
+			var hot: bool = area.has_point(_pointer)
+			_panel(area, Color("22594f") if hot else INK, AQUA if hot else Color("49717a"), 5)
+			_text(area.position + Vector2(0, 23), "Journal  O" if area == JOURNAL else "Controls  ?", 15, PAPER, area.size.x)
+	else:
+		_text(Vector2(369, 452), "Drag to move", 16, MUTED)
+	_key(Vector2(608, 434), 48, "Esc")
+	_text(Vector2(667, 452), "Close", 16, MUTED)
+	if expedition:
+		_panel(Rect2(0, 476, FRAME.x, 66), Color("0b2636"), BRASS, 12)
+		var book: Trade = expedition.ledger
+		var summary := "%d cr    ·    Bag   %d / %d slots" % [book.credits, book.used(), book.capacity]
+		_text(Vector2(36, 503), save_message if save_message else summary, 16, GOLD)
+		var mass := book.mass()
+		var weight := Trade.weight(mass) if mass > 0. else "0 kg"
+		_text(Vector2(36, 527), "%s / %d kg" % [weight, book.limit() / 1000.], 16, PAPER)
+		var fraction := clampf(mass / book.limit(), 0., 1.)
+		draw_rect(Rect2(221, 516, 144, 7), Color("305461"))
+		draw_rect(Rect2(221, 516, 144 * fraction, 7), AQUA if fraction < .9 else GOLD)
+		for button in [SAVE, TITLE]:
+			var hot: bool = button.has_point(_pointer)
+			_panel(button, Color("22594f") if hot else Color("184640"), AQUA if hot else BRASS)
+			_text(button.position + Vector2(0, 27), "Save   P" if button == SAVE else "Save & title", 17, PAPER, button.size.x)
+	if _drag:
+		_item_icon(slots[held], _pointer)
+
+
+func _draw_gear() -> void:
 	draw_line(Vector2(465, 100), Vector2(465, 398), Color("2b515a"), 1, true)
 	for i in slots.size():
 		_draw_slot(i)
@@ -419,22 +505,3 @@ func _draw() -> void:
 		_panel(ACTION, Color("22594f") if hot else Color("184640"), AQUA if hot else Color("599981"))
 		_text(ACTION.position + Vector2(20, 27), action, 17, PAPER)
 		_key(ACTION.position + Vector2(183, 8), 33, "X" if gear else "N")
-	draw_line(Vector2(26, 420), Vector2(742, 420), Color("345563"), 1, true)
-	_key(Vector2(36, 434), 70, "Arrows")
-	_text(Vector2(116, 452), "Select", 16, MUTED)
-	_key(Vector2(200, 434), 64, "Enter")
-	_text(Vector2(274, 452), "Place" if held >= 0 else "Pick up", 16, MUTED)
-	_text(Vector2(369, 452), "Drag to move", 16, MUTED)
-	_key(Vector2(608, 434), 48, "Esc")
-	_text(Vector2(667, 452), "Close", 16, MUTED)
-	if expedition:
-		_panel(Rect2(0, 476, FRAME.x, 66), Color("0b2636"), BRASS, 12)
-		var book = expedition.ledger
-		var summary := "%d cr     ·     Pack   %d / %d" % [book.credits, book.records.size(), book.capacity]
-		_text(Vector2(36, 516), save_message if save_message else summary, 17, GOLD)
-		for button in [SAVE, TITLE]:
-			var hot: bool = button.has_point(_pointer)
-			_panel(button, Color("22594f") if hot else Color("184640"), AQUA if hot else BRASS)
-			_text(button.position + Vector2(0, 27), "Save   P" if button == SAVE else "Save & title", 17, PAPER, button.size.x)
-	if _drag:
-		_item_icon(slots[held], _pointer)

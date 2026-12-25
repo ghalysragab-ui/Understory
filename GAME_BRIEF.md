@@ -2,7 +2,25 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
-## Tracking, trade and the trophy cabin
+## Wildlife journal, progression and bringing animals back
+
+Use **O** to open the [animal journal](docs/trading.md#animal-journal). The 122 species are searchable by common or scientific name. A clear view near the centre for 0.65 seconds unlocks [Seen](docs/screens/journal-seen.jpg) and an individual 3D portrait. Looking and escapes earn zero XP. A first successful hunt changes the entry to [Hunted · 1](docs/screens/journal-hunted.jpg) before collection. The book counts further successes and keeps the first hunted portrait. Repeat awards are lower, with bonuses for harder-to-find species and rarer variants. The six Preview species are labelled separately.
+
+The [game bag](docs/screens/haul-bag.jpg) starts at 12 slots and 40 kg. The field bag doubles slots. Level 2 starts at 150 XP and each further level costs another 40 XP above the last increment. At level 31 capacity reaches 70 kg and timed focus grows from four to 8.5 seconds. A [dragged animal](docs/screens/haul-drag.jpg) may take the combined load up to 10 kg over the current limit, never above 80 kg. The [wheelbarrow](docs/screens/haul-delivery.jpg) lives in the forest, carries four and requires a trip back to the landing. Returning with R releases the handles or sling. The camp desk accepts delivered items. A gold diamond indicates a loose animal, a turquoise marker the parked barrow and a small hut the landing.
+
+The [controls card](docs/screens/haul-controls.jpg) is available with **/** and from the inventory. The four arcade profiles have distinct centre emblems. E toggles focus. Shift steadies the view and slows the world to 68% while focused. Time is restored on release, menu entry, lost window focus or exhaustion. The clock and weather still share a single simulation.
+
+Continue reads the earlier cabin save, places stock at the landing and reconstructs the journal from remaining records without awarding retroactive XP. Earlier sales without a record cannot be recovered. See [transport and saves](docs/trading.md#bringing-animals-back).
+
+### Verification and review
+
+The [verification procedure](docs/VERIFY.md#check-encounters-trails-trade-and-the-cabin) uses staged wildlife for repeatable comparisons. The journal screenshots show the same 68.73 kg red river hog before and after a successful encounter. The delivery test stages the loaded approach on the path and uses normal movement to push onto the landing. The physical drag test restores the same animal in a second session. The barrow uses scaled models to fit all four positions, so the relative sizes inside the cart are illustrative.
+
+All 21 relevant headless suites passed in Godot 4.7.2, including all species and rarity tiers, save corruption, upgrades from both older formats, field collection, bag space and keyboard isolation. Full-session native renders passed with V-Sync control unavailable on the virtual display. A separate test loaded all 122 journal models and checked that dismissing the book releases its viewport. All 782 game files matched the source ZIP, which imported and booted in a new directory. The Web export verified 5,164 packaged joints. The separate HTML contained the same PCK, WASM, worklets and credits. It passed package checks only. The 6 km × 6 km terrain, approximately 69 km trail network and 212 m opening walk are unchanged. No temporary art was added.
+
+A local Chromium 156 run at 960 × 540 with WebGL 2 tested a new walk and Continue across a browser restart. A separate saved walk from the cabin release retained its equipment, location and 40-credit balance. Browser review caught a lingering HUD over the inventory. The next export hides it immediately. A native review moved the developer-mode label to a separate line. The desktop and Web builds share one project. A Mac and Safari were unavailable. Next review the feel of pulling and parking on rough ground, especially on a Mac trackpad.
+
+## Earlier release · Tracking, trade and the trophy cabin
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51785224779) of [Web commit 3824295](https://github.com/ghalysragab-ui/Understory/commit/382429513dcd0e869bd67542f36caade3d2191b6) from [source 48ff1cb](https://github.com/ghalysragab-ui/Understory/commit/48ff1cb6f142a8b28babfd0ae8338b9dc2a8b26b). All 11 retrieved Pages files matched the tested archive. The fresh and migrated Chromium profiles both opened each market and logged zero console errors locally. Two requests to the public page from this cloud environment returned HTTP 403, so live playback on Mac remains unverified. Source stays on `codex/first-walk`. The release leaves `main` unchanged.
 
@@ -294,14 +312,18 @@ Open `game/project.godot` with Godot 4.7.2 stable and press F5. On the command l
 | Controls | Effect |
 |---|---|
 | Continue, P, I | Resume a local game, save now, or open the pack to save and return to the title. |
-| E, Tab | Collect a marked trophy or open the nearby desk or cabin. Tab changes sections. |
-| X, click | Cycle gear or free hands. With mouse look active, click to enter an arcade encounter. |
+| O, / | Open the animal journal or the controls. In the journal, slash starts a search. |
+| F, Tab | Collect, load, deliver or open the local desk or cabin. Tab changes sections. |
+| Z, U | Drag or release, push or park the barrow. U unloads one body. |
+| I then B | Check weight, slots, level and XP. Select a packed item to drop it. |
+| E, Shift | Toggle focus with gear equipped. Hold Shift during focus for temporary slow motion. |
+| X, click | Cycle gear or free hands. The bow styles respond to holding and releasing. Other styles use a click. |
 | New Game, Congo Jungle | Choose the sole map in Africa. Back or Esc returns to the title from map selection. |
 | Mouse, Esc | Selecting the map enables sound and mouse look. Press Esc to release the pointer and click to resume. |
 | WASD, Shift, C, Space | Walk, sprint, crouch, jump. R returns to the landing. |
 | I | Open or close the inventory. Drag the map or use arrows and Enter. |
 | Enable developer mode or F2 in the inventory | Open tools for flight, time, temperature, month and animals. Use Tab, arrows and Enter or the mouse. |
-| F in developer mode | Toggle flight. Aim and use WASD, Space to rise, C to descend and Shift to accelerate. |
+| F3 in developer mode | Toggle flight. Aim and use WASD, Space to rise, C to descend and Shift to accelerate. |
 | N, B, M | Toggle the map, the small footstep dip and mute respectively. |
 | 1, 2, 3, 4 | Blend to dawn, midday, dusk or night over three seconds, then hold. T pauses or resumes the day cycle. |
 | Y | Go to the first day of the next month at the same hour and restore seasonal weather. |

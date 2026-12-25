@@ -14,6 +14,18 @@ var world
 var art := preload("res://gear_art.gd").new()
 var cooldown := 0.
 var focus := 0.
+var aiming := false
+var zoom := 0.
+var charge := -1.
+var breath := 4.
+var steady := false
+var _exhausted := false
+var _rest := 0.
+var _natural_fov := 67.
+var _observing := ""
+var _observed := 0.
+const ZOOM_FOV := [67., 53., 47., 32., 50.]
+const CHARGE_TIME := 1.1
 var _camera: Camera3D
 var _ray := PhysicsRayQueryParameters3D.new()
 var _lines := MeshInstance3D.new()
@@ -29,6 +41,7 @@ func setup(forest, ledger: Trade) -> void:
 	world = forest
 	book = ledger
 	_camera = world.player.camera
+	_natural_fov = _camera.fov
 	_ray.collision_mask = 1
 	_ray.hit_from_inside = true
 	add_child(art)
@@ -49,19 +62,101 @@ func setup(forest, ledger: Trade) -> void:
 
 
 func refresh() -> void:
+	cancel_input()
 	art.show_gear(book.equipped, book.finishes[book.equipped])
 	set_process(true)
+
+
+func _exit_tree() -> void:
+	_slow(false)
+
+
+func _slow(on: bool) -> void:
+	if steady != on:
+		steady = on
+		Engine.time_scale = .68 if on else 1.
+
+
+func cancel_input() -> void:
+	_slow(false)
+	aiming = false
+	zoom = 0.
+	charge = -1.
+	_observing = ""
+	_observed = 0.
+	_camera.fov = _natural_fov
+	art.set_focus(0., -1.)
+
+
+func toggle_aim() -> void:
+	aiming = book.equipped != 0 and not aiming
+	if not aiming:
+		_slow(false)
+
+
+func primary(pressed: bool) -> void:
+	if not book.equipped or cooldown > 0.:
+		return
+	if book.equipped in [1, 2]:
+		if pressed:
+			charge = 0.
+		elif charge >= 0.:
+			var energy := charge
+			charge = -1.
+			attempt(energy)
+	elif pressed:
+		attempt()
+
+
+func update_focus(seconds: float, held: bool) -> void:
+	# This clock is real input time, independent of the environmental calendar.
+	zoom = move_toward(zoom, 1. if aiming else 0., seconds * 5.5)
+	if charge >= 0.:
+		charge = minf(1., charge + seconds / CHARGE_TIME)
+	if aiming and held and not _exhausted and breath > 0.:
+		breath = maxf(0., breath - seconds)
+		_rest = 1.1
+		_exhausted = breath <= .0001
+		_slow(not _exhausted)
+	else:
+		_slow(false)
+		_rest = maxf(0., _rest - seconds)
+		if not held:
+			_exhausted = false
+		if _rest <= 0.:
+			breath = minf(book.breath_max(), breath + seconds * .67)
+	var blend := smoothstep(0., 1., zoom)
+	_camera.fov = lerpf(_natural_fov, ZOOM_FOV[book.equipped], blend)
+	art.set_focus(zoom, charge)
+
+
+func observe(animal: Animal, dt: float) -> void:
+	if not animal or animal.kind in book.sightings:
+		_observing = ""
+		_observed = 0.
+		return
+	var item := Trade.Value.describe(animal)
+	if _observing != item.id:
+		_observing = item.id
+		_observed = 0.
+	_observed += dt
+	if _observed >= .65:
+		item.young = animal.young
+		if book.discover(item):
+			changed.emit()
 
 
 func _centre(a: Animal) -> Vector3:
 	return a.to_global(Vector3.UP * (a._ear().y - a.position.y) * .69)
 
 
-func target() -> Animal:
+func target(energy := 1., sighting := false) -> Animal:
 	focus = 0.
-	if not book.equipped:
+	if not book.equipped and not sighting:
 		return null
-	var stats := book.stats(book.equipped)
+	var stats := book.stats(book.equipped) if book.equipped else [24, 62, 0, 0]
+	# Looking at a subject has the same reach with or without gear.
+	var reach := 55. if sighting else float(stats[0]) * lerpf(.33, 1., energy)
 	var best: Animal
 	var score := INF
 	var eye := _camera.global_position
@@ -72,12 +167,14 @@ func target() -> Animal:
 		var at := _centre(a)
 		var offset := at - eye
 		var depth := offset.dot(direction)
-		if depth <= _camera.near or offset.length_squared() > stats[0] * stats[0]:
+		if depth <= _camera.near or offset.length_squared() > reach * reach:
 			continue
 		var radius := maxf(H.WIDTH[a.kind], H.HEIGHT[a.kind] * .38) * a.size
 		# Stability widens the forgiveness ring for tiny and moving figures.
 		var tolerance: float = radius + depth * (.010 + .00029 * stats[1])
 		var miss := (offset - direction * depth).length() / tolerance
+		if steady:
+			miss *= .79
 		var cost := miss + depth * .0008
 		if miss > 1. or cost >= score:
 			continue
@@ -105,26 +202,22 @@ func track_for(id: String) -> Dictionary:
 	return {}
 
 
-func attempt() -> void:
+func attempt(energy := 1.) -> void:
 	if not book.equipped or cooldown > 0.:
 		return
-	var a := target()
+	var a := target(energy)
 	if not a:
 		feedback.emit("No wildlife in the ring")
 		return
 	var item := Trade.Value.describe(a)
-	var required := book.needs(item)
-	if required:
-		feedback.emit(required + "   ·   R for the desk")
-		return
 	var trail := track_for(item.id)
 	if trail.is_empty():
-		for entry in book.records + book.trophies:
+		for entry in book.pack + book.records + book.trophies:
 			if entry.id == item.id:
 				feedback.emit("Already collected")
 				return
-		if book.tracks.size() >= MAX_TRAILS:
-			feedback.emit("Collect your outstanding trophies first")
+		if book.tracks.filter(func(t): return not t.ready).size() >= MAX_TRAILS:
+			feedback.emit("Wait for an active trail to resolve")
 			return
 		item.young = a.young
 		item.quality = 2
@@ -134,11 +227,13 @@ func attempt() -> void:
 		book.tracks.append(trail)
 	if trail.ready:
 		return
+	item.young = a.young
+	book.discover(item)
 	cooldown = DELAY
 	art.pulse()
 	_cue()
 	var stats := book.stats(book.equipped)
-	trail.progress += stats[2] * (.60 + .50 * focus) / difficulty(item)
+	trail.progress += lerpf(.30, 1., energy) * stats[2] * (.60 + .50 * focus) / difficulty(item)
 	trail.wear += stats[3] + (1. - focus) * 43. + (9. if trail.left > 0. else 0.)
 	trail.item.quality = quality(trail.wear)
 	# Scale only the artwork by screen distance and individual size.
@@ -152,7 +247,7 @@ func attempt() -> void:
 	a.react_to_encounter(_camera.global_position, trail.left)
 	_mark(trail, a.position)
 	if trail.progress >= 1.:
-		_finish(trail, a, true)
+		_finish(trail, a)
 	else:
 		feedback.emit(item.name + " fled   ·   Follow the red trail")
 		changed.emit()
@@ -174,69 +269,16 @@ func _mark(trail: Dictionary, p: Vector3) -> void:
 		trail.points.append(at)
 
 
-func _finish(trail: Dictionary, a: Animal, immediate: bool) -> void:
+func _finish(trail: Dictionary, a: Animal) -> void:
 	if not world.wildlife.harvest(a):
 		return
-	_settle_figure(a)
 	_players.erase(trail.item.id)
 	trail.ready = true
 	trail.left = 48.
-	if immediate and book.needs(trail.item).is_empty():
-		_collect(trail)
-	else:
-		feedback.emit(trail.item.name + "   ·   Follow the trail to the gold marker")
-		changed.emit()
-
-
-# The resident is already retired. Keep just the posed artwork through a
-# small bow and taper, without dropping a perch or swimmer onto the ground.
-func _settle_figure(a: Animal) -> void:
-	var figure := a.rig
-	if not is_instance_valid(figure) or not figure.is_inside_tree():
-		return
-	var grounded := not a.branches and not a.swimmer and a._arc <= 0. and not a._hop
-	figure.reparent(self, true)
-	var size := figure.scale
-	var settle := Vector3(1., .79, 1.) if grounded else Vector3.ONE * .95
-	var motion := figure.create_tween().set_trans(Tween.TRANS_SINE)
-	motion.tween_property(figure, "rotation:z", .19 if grounded else .05, .32).as_relative()
-	motion.parallel().tween_property(figure, "scale", size * settle, .32)
-	motion.tween_property(figure, "scale", size * .015, .31).set_ease(Tween.EASE_IN)
-	motion.tween_callback(figure.queue_free)
-
-
-func _collect(trail: Dictionary) -> void:
-	var item: Dictionary = trail.item
-	book.records.push_front(item)
-	book.tracks.erase(trail)
-	feedback.emit("%s   ·   %s %s   ·   %s   ·   %s" % [
-		item.name, item.rarity, item.variant, Trade.weight(item.grams), Trade.QUALITY[item.quality]])
+	trail.yaw = a.rotation.y
+	book.award(trail.item, "encounter")
+	feedback.emit("Hunted   ·   " + trail.item.name + "   ·   Walk up to collect")
 	changed.emit()
-
-
-func nearest() -> Dictionary:
-	var best := {}
-	var distance := 12.25
-	for trail in book.tracks:
-		if not trail.ready:
-			continue
-		var d: float = world.player.position.distance_squared_to(trail.at)
-		if d < distance:
-			best = trail
-			distance = d
-	return best
-
-
-func collect_nearby() -> bool:
-	var trail := nearest()
-	if trail.is_empty():
-		return false
-	var need := book.needs(trail.item)
-	if need:
-		feedback.emit(need)
-		return false
-	_collect(trail)
-	return true
 
 
 func _advance(trail: Dictionary, dt: float) -> void:
@@ -270,7 +312,7 @@ func _advance(trail: Dictionary, dt: float) -> void:
 		return
 	# A partial score can resolve after a chase. Light contact fades away.
 	if trail.progress >= .57 and a in world.wildlife.active:
-		_finish(trail, a, false)
+		_finish(trail, a)
 	else:
 		a.end_encounter()
 		_release(trail)
@@ -300,6 +342,8 @@ func _process(dt: float) -> void:
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var count := 0
 	for trail in book.tracks:
+		if trail.get("loaded", false) or trail.item.id == book.dragging:
+			continue
 		var points: PackedVector3Array = trail.points
 		var fade := clampf(trail.left / (16. if trail.ready else 5.), .04, 1.)
 		var intensity: float = trail.get("trace", .5)
@@ -318,11 +362,11 @@ func _process(dt: float) -> void:
 			var tint := Color("ad252a" if minor else "d52e30", alpha)
 			_stain(frame, tint, i)
 			count += 1
-		if trail.ready:
-			var c: Vector3 = trail.at + Vector3.UP * (.82 + .08 * sin(3. * _age))
+		if trail.ready and trail.at.distance_squared_to(world.player.position) < 32. * 32.:
+			var c: Vector3 = trail.at + Vector3.UP * (.74 + .045 * sin(3. * _age))
 			var right := _camera.global_basis.x
-			_diamond(c, right * .17, Vector3.UP * .27, Color("ffce68"))
-			_diamond(c + _camera.global_basis.z * .01, right * .10, Vector3.UP * .17, Color("603326"))
+			_diamond(c, right * .066, Vector3.UP * .102, Color("ffce68"))
+			_diamond(c + _camera.global_basis.z * .01, right * .038, Vector3.UP * .061, Color("603326"))
 			count += 1
 	# An ImmediateMesh must have vertices to close the surface.
 	if not count:

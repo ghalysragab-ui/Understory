@@ -1,5 +1,6 @@
 extends "res://ui/field_panel.gd"
 ## Both interiors share the same focus, interaction and resizing rules.
+const Focus := preload("res://ui/focus_art.gd")
 const Lodge := preload("res://forest/lodge.gd")
 const Loot := Trade.Loot
 const FRAME := Vector2(820, 548)
@@ -25,15 +26,17 @@ var _note := ""
 var _duration := 0.
 var _refresh := 0.
 var _target := {}
+var _in_ring := false
 var _day := 0
-var _near := false
-var _cabin := false
+var _gain := ""
+var _gain_time := 0.
 var _pickup := ""
 
 
 func setup(expedition) -> void:
 	session = expedition
 	book = session.ledger
+	session.world.inventory.visibility_changed.connect(queue_redraw)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_process_input(false)
@@ -101,21 +104,40 @@ func _process(dt: float) -> void:
 	if _day != session.world.clock.day:
 		_day = session.world.clock.day
 		queue_redraw()
-	if trading:
+	if _gain_time > 0.:
+		_gain_time -= dt
+		if _gain_time <= 0.:
+			queue_redraw()
+	var encounter = session.encounter
+	if trading or session._modal or session.world.inventory.visible:
+		_target.clear()
+		encounter.observe(null, 0.)
 		return
-	_refresh -= dt
+	_refresh -= dt / Engine.time_scale
 	if _refresh > 0.:
+		if encounter.aiming or encounter.zoom > 0. or encounter.charge >= 0.:
+			queue_redraw()
 		return
+	var elapsed := minf(.25, .085 - _refresh)
 	_refresh = .085
-	_near = session.nearby()
-	_cabin = session.in_cabin()
-	var pending: Dictionary = session.encounter.nearest()
-	_pickup = "" if pending.is_empty() or session.world.player.flying or book.needs(pending.item) else pending.item.name
+	_pickup = session.haul.hint(session.nearby(), session.in_cabin())
 	_target = {}
-	if book.equipped and not session.world.inventory.visible:
-		var animal = session.encounter.target()
-		if animal and animal.life:
-			_target = Trade.Value.describe(animal)
+	var animal = encounter.target(1., true)
+	encounter.observe(animal, elapsed)
+	_in_ring = false
+	if animal:
+		if book.equipped:
+			var strength: float = encounter.charge if encounter.charge >= 0. else 1.
+			_in_ring = encounter.target(strength) == animal
+		_target = Trade.Value.describe(animal)
+	queue_redraw()
+
+
+func progress(amount: int, increased: bool) -> void:
+	_gain = "+%d XP" % amount
+	if increased:
+		_gain += "    ·    Level %d    ·    %s capacity" % [book.level(), Trade.weight(book.limit())]
+	_gain_time = 3.3
 	queue_redraw()
 
 
@@ -164,7 +186,10 @@ func _activate(action: String, id := -1) -> void:
 			_duration = 0.
 		"buy":
 			if session.purchase(id):
-				notice(Trade.NAMES[id] + (" equipped" if id <= 4 else " added to your pack"))
+				if id == 6:
+					notice("Wheelbarrow parked behind you on the landing   ·   Z to push")
+				else:
+					notice(Trade.NAMES[id] + (" equipped" if id <= 4 else " added to your pack"))
 			else:
 				notice("You need %d more credits" % (Trade.COST[id] - book.credits))
 		"equip":
@@ -182,11 +207,15 @@ func _activate(action: String, id := -1) -> void:
 			var row: Dictionary = book.records[idx]
 			var gain := Trade.price(row, _day, part)
 			var size_before := book.records.size()
+			var previous_xp := book.xp
 			if session.trade(idx, part, keep):
 				if book.records.size() < size_before:
 					detail = -1
 					page = mini(page, maxi(0, ceili(_entries().size() / 4.) - 1))
-				notice("Preserved   ·   Display it in the trophy cabin" if keep else "Sold   ·   +%d credits" % gain)
+				var sale := "Preserved   ·   Display it in the trophy cabin" if keep else "Sold   ·   +%d credits" % gain
+				if book.xp > previous_xp:
+					sale += "    ·    +%d XP" % (book.xp - previous_xp)
+				notice(sale)
 			else:
 				notice("Check your credits and tools")
 		"place":
@@ -202,11 +231,11 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var code: int = event.physical_keycode if event.physical_keycode else event.keycode
 		match code:
-			KEY_ESCAPE, KEY_E:
+			KEY_ESCAPE, KEY_E, KEY_F:
 				if detail != -1 and code == KEY_ESCAPE:
 					_activate("detail")
 				else:
-					close(code == KEY_E)
+					close(code != KEY_ESCAPE)
 			KEY_TAB:
 				_select(TROPHIES + posmod(tab - TROPHIES + 1, 2) if decorating else posmod(tab + 1, 4))
 			KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT:
@@ -280,7 +309,7 @@ func _stock(list: Array) -> void:
 			var cost: int = Trade.COST[id]
 			_text(Vector2(536, mid + 6), "%d cr" % cost, 18, GOLD, 108)
 			_button(Rect2(655, mid - 20, 112, 40), "Buy", "buy", id, cost <= book.credits, cost > book.credits)
-	_hint = "Bag for medium game   ·   Wheelbarrow for any size" if tools else "X cycles gear   ·   The trophy cabin is across the pier"
+	_hint = "Field bag doubles slots   ·   Wheelbarrow carries four" if tools else "X cycles gear   ·   The trophy cabin is across the pier"
 
 
 func _workshop() -> void:
@@ -413,40 +442,43 @@ func _pill(at: Vector2, label: String, color: Color, px := 17) -> void:
 
 func _hud() -> void:
 	var center := size * .5
-	if _duration > 0.:
-		_pill(Vector2(center.x, 63), _note, GOLD)
-	var action := ""
-	if _pickup:
-		action = "E    Collect   ·   " + _pickup
-	elif _near:
-		action = "E    Trading desk    ·    Shop & market"
-	elif _cabin:
-		action = "E    Decorate cabin"
-	if action:
-		_pill(Vector2(center.x, size.y - 83), action, PAPER, 18)
+	var e = session.encounter
 	if book.equipped:
-		var ready: float = 1. - session.encounter.cooldown / session.encounter.DELAY
-		var tint := AQUA if _target.is_empty() else GOLD
-		draw_circle(center, 3., INK, true, -1., true)
-		draw_circle(center, 1.9, PAPER, true, -1., true)
-		draw_arc(center, 9., -PI * .5, TAU * ready - PI * .5, 30, tint, 1.7, true)
-		var line := "%s   ·   %d / %d    [X]" % [Trade.NAMES[book.equipped], book.records.size(), book.capacity]
-		_pill(Vector2(167, size.y - 85), line, tint)
-		if not _target.is_empty():
-			var label := "%s    ·    %s %s    ·    %s" % [
-				_target.name, _target.rarity, _target.variant, Trade.weight(_target.grams)
-			]
-			var need := book.needs(_target)
-			if need:
-				label += "    ·    " + need
-			elif Trade.restricted(_target):
-				label += "    ·    Restricted"
-			_pill(center + Vector2(0, 100), label, TINT[_target.rarity])
-			draw_arc(center, 14., -PI * .5, TAU * session.encounter.focus - PI * .5, 38, GOLD, 2., true)
+		Focus.paint(self, center, book.equipped, e.zoom, e.charge, e.cooldown / e.DELAY,
+			e.focus if _target and _in_ring else -1.)
+	elif not session.haul.busy():
+		draw_circle(center, 2.4, INK)
+		draw_circle(center, 1.5, PAPER)
+	if _duration > 0.:
+		_pill(Vector2(center.x, 54), _note, GOLD)
+	if _gain_time > 0.:
+		_pill(Vector2(center.x, 104 if _duration > 0. else 54), _gain, AQUA)
+	if _pickup:
+		_pill(Vector2(center.x, size.y - 134), _pickup, PAPER, 17)
+	var base := Vector2(24, size.y - 102)
+	var line := "Lv %d   ·   %s   ·   %s / %d kg" % [
+		book.level(), Trade.NAMES[book.equipped], Trade.weight(book.mass()), int(book.limit()/1000.)]
+	var w := maxf(284., ThemeDB.fallback_font.get_string_size(line, 0, -1., 16).x + 30.)
+	_panel(Rect2(base, Vector2(w, 66)), Color("051a29df"), Color("897c58"), 8)
+	_text(base + Vector2(0, 26), line, 16, PAPER, w)
+	_text(base + Vector2(0, 50), "O  Journal     /  Controls     I  Inventory", 14, AQUA, w)
+	if _target:
+		var page: Dictionary = book.sightings.get(_target.kind, {})
+		var state := "Observing" if not page else ("Hunted" if page.count else "Seen")
+		var label := "%s    ·    %s %s    ·    %s    ·    %s" % [
+			_target.name, _target.rarity, _target.variant, Trade.weight(_target.grams), state]
+		_pill(center + Vector2(0, 106), label, TINT[_target.rarity])
+	if e.aiming or e.charge >= 0.:
+		line = ""
+		if e.aiming:
+			line = ("Steady" if e.steady else "Shift   Steady") + "  %.1f s" % e.breath
+		if e.charge >= 0.:
+			line += ("     ·     " if line else "") + "Draw   %d%%" % roundi(e.charge * 100.)
+		_pill(center + Vector2(0, 162), line, AQUA, 16)
 
 
 func _draw() -> void:
-	if not visible or not session or session.world.inventory.visible:
+	if not visible or not session or session._modal or session.world.inventory.visible:
 		return
 	if not trading:
 		_hud()
@@ -465,7 +497,7 @@ func _draw() -> void:
 	for i in (2 if decorating else 4):
 		var id: int = i + TROPHIES if decorating else i
 		_button(Rect2(34 + i * 148, 92, 139, 45), TABS[id], "tab", id, id == tab)
-	var info := "%d trophies" % book.trophies.size() if decorating else "Pack   %d / %d" % [book.records.size(), book.capacity]
+	var info := "%d trophies" % book.trophies.size() if decorating else "At camp   %d" % book.records.size()
 	_text(Vector2(622, 121), info, 16, MUTED, 166)
 	var list := _entries()
 	if tab == WEAPONS and detail != -1:

@@ -35,7 +35,11 @@ func setup(forest):
 	world = forest
 	_random.randomize()
 	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	position += Vector2(22, -50)
+	# Keep the status on its own line below the walk HUD. The preset
+	# already subtracts the label's minimum height from its top offset.
+	offset_left = 24.
+	offset_top = -30.
+	offset_bottom = -6.
 	add_theme_font_size_override("font_size", 16)
 	add_theme_color_override("font_color", Color("ffe8a5"))
 	add_theme_constant_override("outline_size", 6)
@@ -47,7 +51,7 @@ func setup(forest):
 func _process(_dt):
 	visible = enabled and not world.inventory.visible
 	if visible:
-		var hint := "F  Fly" if not flying else "F  Land    Space  Up    C  Down    Shift  Fast"
+		var hint := "F3  Fly" if not flying else "F3  Land    Space  Up    C  Down    Shift  Fast"
 		text = "Developer    ·    %.1f °C    ·    %s    ·    I  Tools" % [temperature, hint]
 
 

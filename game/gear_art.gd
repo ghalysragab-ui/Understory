@@ -22,6 +22,8 @@ var _grain: Color
 var _enamel: Color
 var _phase := 0.
 var _pulse := 0.
+var _focus := 0.
+var _energy := 0.
 
 
 func setup(world) -> void:
@@ -42,6 +44,7 @@ func show_gear(index: int, finish: int) -> void:
 		return
 	_showing = key
 	_pulse = 0.
+	set_focus(0., -1.)
 	visible = index >= 1 and index <= 4
 	set_process(visible)
 	if not visible:
@@ -69,14 +72,22 @@ func pulse() -> void:
 		_pulse = 1.
 
 
+func set_focus(zoom: float, charge: float) -> void:
+	_focus = smoothstep(0., 1., zoom)
+	_energy = smoothstep(0., 1., charge)
+
+
 func _process(delta: float) -> void:
 	_pulse = maxf(0., _pulse - 4. * delta)
 	_phase = fmod(_phase + delta * .96, TAU)
 	global_transform = _camera.get_camera_transform()
 	var lower := smoothstep(.6, 1.45, -_camera.rotation.x)
-	_material.set_shader_parameter("drift", Vector2(
-		2.5 * sin(_phase) + 168. * lower, 3. * sin(2. * _phase) + 39. * lower + 7. * sin(PI * _pulse)
-	))
+	var breath := Vector2(2.5 * sin(_phase), 3. * sin(2. * _phase))
+	var drift := breath * (1. - .72 * _focus) + Vector2(168., 39.) * lower
+	# Make room around the active emblem and ease into a still pose.
+	drift += Vector2(46., 22.) * _focus + Vector2(-7., -12.) * _energy
+	drift.y += 7. * sin(PI * _pulse)
+	_material.set_shader_parameter("drift", drift)
 
 
 func _face(a: Vector3, b: Vector3, c: Vector3, colour: Color) -> void:

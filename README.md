@@ -5,7 +5,13 @@
 
 Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
-Start with a trail bow and 100 credits. **X** cycles gear and free hands. Press **E** by the [trading desk](docs/trading.md) on the right of the starting dock for upgrades, tools and daily offers. Use **R** to return. You can preserve a whole animal or individual collectibles. Walk back along the pier to the trophy cabin and press **E** inside to arrange your collection.
+Press **O** for the [animal journal](docs/trading.md#animal-journal). Keep a visible animal near the centre of the screen for a moment to unlock **Seen** and its 3D portrait. Looking earns zero XP. A first successful hunt marks the species **Hunted**, grants a first-hunt bonus and starts its count. Further hunts give smaller rewards based on species and coat rarity.
+
+![A red river hog recorded in the animal journal](docs/screens/journal-hunted.jpg)
+
+**/** opens the controls. **E** toggles arcade focus with gear equipped. Hold Shift during focus to steady the view and briefly slow time. Approach the animal on foot. Use **F** to pick up, load or deliver, **Z** to drag or push and **U** to unload one. The [game bag](docs/trading.md#bringing-animals-back) opens with **I then B**. Returning with **R** leaves the wheelbarrow and any dragged animal in place.
+
+Start with a trail bow and 100 credits. **X** cycles gear and free hands. Press **F** by the [trading desk](docs/trading.md) on the right of the starting dock for upgrades, tools and daily offers. Use **R** to return. You can preserve a whole animal or individual collectibles. Walk back along the pier to the trophy cabin and press **F** inside to arrange your collection.
 
 ![Trophy cabin and shop at the landing](docs/screens/cabin-porch.jpg)
 
@@ -56,7 +62,7 @@ Low roots and rocks are automatic steps. Approach taller ones upright and use Sp
 
 ## Developer mode
 
-Press **I** and click **Enable developer mode**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 122 animals and click **Adult** or **Young** for a solitary species. For a group, try **Family** with bongos on page 4 or chimpanzees on page 8. Use **Grow +25%** to see the changes as they mature. Press **I** to return to the forest. **F** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
+Press **I** and click **Enable developer mode**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 122 animals and click **Adult** or **Young** for a solitary species. For a group, try **Family** with bongos on page 4 or chimpanzees on page 8. Use **Grow +25%** to see the changes as they mature. Press **I** to return to the forest. **F3** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
 
 **Places → Travel** takes you directly to a landmark. Try Amber Gorge or Mbau Cathedral. The **Landing** button takes you back to the river. Use **Wildlife** to return to your last species. To find barbs, try page 25 while standing on the landing.
 

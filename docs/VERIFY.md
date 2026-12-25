@@ -108,7 +108,7 @@ The steps test includes low and tall ledges, a crouched approach, a ceiling, a t
 
 The developer test spawns all 122 species, fills the 24 available places, flies away and returns, then checks cleanup and landing near a trunk. The panel test drives inventory input and checks the 25 wildlife pages, group placement and return trips to landmarks. The environment test covers calendar edits, temperature, mist and evaporation.
 
-In the browser select New Game, then Congo Jungle for sound and mouse look. Open I, click Enable developer mode, select a different month, drag the sliders and choose Chimpanzee on page 8. Click Family and verify that the count includes one youngster. Press Grow young +25% and check that maturity reaches 45%. Look for the troop when you return to the forest. Use F, Space, C and Shift to fly and land. Check that disabling tools clears placed animals, restores the normal temperature and leaves ordinary movement working. Press T to resume a held clock.
+In the browser select New Game, then Congo Jungle for sound and mouse look. Open I, click Enable developer mode, select a different month, drag the sliders and choose Chimpanzee on page 8. Click Family and verify that the count includes one youngster. Press Grow young +25% and check that maturity reaches 45%. Look for the troop when you return to the forest. Use F3, Space, C and Shift to fly and land. Check that disabling tools clears placed animals, restores the normal temperature and leaves ordinary movement working. Press T to resume a held clock.
 
 ## Animal checks
 
@@ -192,15 +192,18 @@ Run these tests with the imported project. The expedition test uses isolated mem
 godot --headless --path game --fixed-fps 60 --script ../tests/test_expedition.gd
 godot --headless --path game --fixed-fps 60 --script ../tests/test_trade_fauna.gd
 godot --headless --path game --fixed-fps 60 --script ../tests/test_market.gd
-for check in encounter escape footprints gear_art lodge trophies; do
+godot --headless --path game --fixed-fps 30 --script ../tests/test_hauling.gd
+for check in encounter escape footprints gear_art lodge trophies focus_art haul_arms controls journal wheelbarrow resting_body bag_panel minimap; do
     godot --headless --path game --fixed-fps 60 --script "../tests/test_$check.gd" || exit 1
 done
 godot --path game --resolution 1280x720 --fixed-fps 30 --audio-driver Dummy --script ../tests/test_expedition.gd -- --capture
 ```
 
-Use an isolated profile with the same local URL on both runs. Choose New Game and the Congo map. At the landing press E, select Customize on the trail bow and buy the first rank. Change finish. Close E, walk away and save with P. Close the browser and reopen it. Choose Continue. Verify the position, inventory, finish, rank and 40 credits. Use R to return. Exercise each desk tab and reopen the inventory to check pointer capture. Also test a profile from the previous version. Avoid clearing real players' saves.
+Use an isolated profile with the same local URL on both runs. Choose New Game and the Congo map. At the landing press F, select Customize on the trail bow and buy the first rank. Change finish. Close with F, walk away and save with P. Close the browser and reopen it. Choose Continue. Verify the position, inventory, finish, rank and 40 credits. Use R to return. Exercise each desk tab and reopen the inventory to check pointer capture. Also test a profile from the previous version. Avoid clearing real players' saves.
 
-The expedition test stages a herd, follows the pending reward and exercises both buyers, item preservation and the cabin. In a rendered run it clicks the controls. Check the images in `build/shots/lodge`. To inspect detailed tracks, run `tests/test_footprints.gd` with the same display arguments. Walk, jump, water, boards and a test relocation must leave no marks. A full-speed retreat on exposed sand or soil should make subtle prints that weather away.
+Look at a visible animal briefly. Open O to check Seen and zero XP, then try turning the model and searching for it. A completed hunt should show Hunted · 1 even before pickup. Check that an escape never increments the count. A second successful encounter with the same species must pay the smaller rate for its own variant. Check I then B and /, then interrupt focus with the inventory and verify normal time resumes.
+
+The expedition test stages a herd, checks both journal states, buys a wheelbarrow, stages the approach on the path, loads two bodies and pushes them onto the landing. It also exercises both buyers, item preservation and the cabin. In a rendered run it clicks the controls and writes to `build/shots/haul/`. The hauling test checks range, obstacles, dragging, release and two saved transitions. To capture the pull and release in `build/haul/`, run `tests/test_hauling.gd` with a display and `-- --capture`. For detailed tracks in `build/lodge/`, run `tests/test_footprints.gd` with the same display arguments. Walk, jump, water, boards and a test relocation must leave no marks. A full-speed retreat on exposed sand or soil should make subtle prints that weather away.
 
 ## Publish a completed game update
 

@@ -64,7 +64,7 @@ func shot(label: String) -> void:
 		return
 	await process_frame
 	await RenderingServer.frame_post_draw
-	var dir := ProjectSettings.globalize_path("res://../build/shots/lodge/")
+	var dir := ProjectSettings.globalize_path("res://../build/shots/haul/")
 	DirAccess.make_dir_recursive_absolute(dir)
 	check(root.get_texture().get_image().save_png(dir + label + ".png") == OK, label)
 
@@ -95,6 +95,16 @@ func run() -> void:
 	await shot("arrival")
 	var book = session.ledger
 	tap(KEY_E)
+	check(session.encounter.aiming and not panel.trading, "E toggles focus at desk")
+	key(KEY_SHIFT, true)
+	session._process(.25)
+	check(Engine.time_scale < 1. and session.encounter.breath < 4., "Focus uses real time")
+	tap(KEY_SLASH)
+	check(session.controls.visible and Engine.time_scale == 1., "Guide safely releases focus")
+	await shot("guide")
+	tap(KEY_ESCAPE)
+	key(KEY_SHIFT, false)
+	tap(KEY_F)
 	check(panel.trading and panel.tab == panel.WEAPONS, "Desk opens on the pier")
 	check(not session.purchase(2), "Cannot overspend")
 	tap(KEY_W)
@@ -119,7 +129,7 @@ func run() -> void:
 	tap(KEY_TAB)
 	check(panel.tab == panel.MARKET, "Market tab")
 	await shot("empty")
-	tap(KEY_E)
+	tap(KEY_F)
 	tap(KEY_I)
 	var pack = world.inventory
 	check(pack.slots[1] == Trade.ITEMS[1], "Starter gear")
@@ -144,9 +154,21 @@ func run() -> void:
 		return
 	var animal = world.wildlife.guests.front()
 	world.player.camera.look_at(session.encounter._centre(animal))
+	for i in 9:
+		panel._process(.105)
+	check(book.sightings.has(animal.kind) and book.sightings[animal.kind].count == 0 and book.xp == 0, "Looking unlocks without XP")
+	tap(KEY_O)
+	await shot("seen")
+	tap(KEY_O)
 	await shot("field")
 	world.player.camera.look_at(session.encounter._centre(animal))
-	world.player.hunt_requested.emit()
+	tap(KEY_E)
+	world.player.hunt_requested.emit(true)
+	session.encounter.update_focus(1.2, false)
+	await shot("focus")
+	world.player.camera.look_at(session.encounter._centre(animal))
+	world.player.hunt_requested.emit(false)
+	tap(KEY_E)
 	check(not book.tracks.is_empty(), "Started trail at landing")
 	if book.tracks.is_empty():
 		print(panel._note)
@@ -160,16 +182,85 @@ func run() -> void:
 		print(trail)
 		quit(1)
 		return
-	world.player.position = trail.at
-	tap(KEY_E)
-	check(book.records.size() == 1, "E picks up once")
-	if book.records.is_empty():
+	var kind: int = trail.item.kind
+	check(book.sightings[kind].count == 1 and book.xp >= 100, "First successful hunt")
+	check(book.records.is_empty() and book.pack.is_empty() and session.haul.bodies.has(trail.item.id), "Body in forest")
+	tap(KEY_O)
+	await shot("hunted")
+	tap(KEY_O)
+	world.player.position = trail.at + Vector3(0, 0, 1.32)
+	world.player.camera.look_at(trail.at + Vector3.UP * .36)
+	panel._process(.15)
+	await shot("collect")
+	tap(KEY_F)
+	check(book.pack.is_empty() and not book.owns(6) and trail in book.tracks, "Too heavy to lift")
+	tap(KEY_R)
+	book.credits += Trade.COST[6]
+	tap(KEY_F)
+	panel._select(panel.TOOLS)
+	await select_button("buy", 6)
+	tap(KEY_F)
+	check(book.owns(6) and session.haul.barrow.visible and book.cart_at.distance_to(Trade.CART_HOME) < .15, "Physical purchase")
+	tap(KEY_Z)
+	check(book.pushing, "Reach parked handles")
+	tap(KEY_Z)
+	check(not book.pushing, "Park")
+	# Stage the return route on the actual terrain. Use normal input for
+	# loading, pushing and the delivery, including multiple bodies.
+	var field := Vector3(0., .55, 25.7)
+	world.player.position = field
+	book.cart_at = field + Vector3.BACK * 1.38
+	trail.at = field + Vector3(.96, 0., 1.14)
+	session.haul.refresh()
+	session.haul._place_body(trail, session.haul.bodies[trail.item.id])
+	panel._process(.15)
+	var prompt: String = panel._pickup
+	check(not book.can_drag(trail.item) and "Load" in prompt and "Push" in prompt and "Drag" not in prompt,
+		"Above drag capacity the cart should offer Load and Push, got " + prompt)
+	tap(KEY_F)
+	check(book.cargo().size() == 1 and book.pack.is_empty() and not session.haul.bodies.has(trail.item.id), "Loaded heavy body")
+	var small = preload("res://fauna/animal.gd").new()
+	small.kind = Trade.Value.H.RAT
+	small.life = preload("res://fauna/life.gd").new(4312, 1., 0.)
+	var second := Trade.Value.describe(small)
+	second.merge({"quality": 1, "young": false, "taken": []})
+	small.free()
+	book.tracks.append({"item": second, "ready": true, "points": PackedVector3Array(),
+		"progress": 1., "wear": 0., "left": 0., "at": field + Vector3(-.74, 0, .7)})
+	session.haul.refresh()
+	tap(KEY_F)
+	check(book.cargo().size() == 2, "Multiple passengers")
+	var paid: int = book.xp
+	tap(KEY_U)
+	check(book.cargo().size() == 1 and session.haul.bodies.has(second.id), "Unload one")
+	tap(KEY_F)
+	check(book.cargo().size() == 2 and book.xp == paid, "Reload without duplicate XP")
+	tap(KEY_Z)
+	check(book.pushing and not book.equipped, "Hands on barrow")
+	var saved: Dictionary = session.saves.latest(world, book)
+	check(saved.trade.pushing and saved.trade.tracks.size() == 2, "Both loads saved")
+	var initial: Vector3 = book.cart_at
+	world.player.camera.rotation = Vector3(-.58, 0, 0)
+	# Settle both the arms and the player's eye on the approach.
+	for i in 3:
+		await physics_frame
+	await shot("barrow")
+	key(KEY_W, true)
+	for i in 55:
+		await physics_frame
+	key(KEY_W, false)
+	check(book.cart_at.z > initial.z + 1.25 and session.haul._landing(book.cart_at), "Pushed onto landing")
+	await shot("delivery")
+	tap(KEY_F)
+	check(book.records.size() == 2 and book.cargo().is_empty() and not book.pushing, "Delivered two animals")
+	if book.records.size() != 2:
 		quit(1)
 		return
+	check(book.exchange(1, world.clock.day, false, -1, false), "Clear test passenger")
 	var item: Dictionary = book.records[0]
 	check(Trade.Value.valid(item), "Valid specimen")
 	tap(KEY_R)
-	tap(KEY_E)
+	tap(KEY_F)
 	check(panel.tab == panel.MARKET, "Market offered on return")
 	await shot("market")
 	await select_button("detail", 0)
@@ -177,7 +268,7 @@ func run() -> void:
 	await select_button("part_keep", Trade.Loot.MEAT)
 	check(book.trophies.size() == 1 and not session.trade(0, -1, false), "Part precludes whole")
 	check(not session.trade(0, Trade.Loot.MEAT, false), "No duplicate part")
-	tap(KEY_E)
+	tap(KEY_F)
 	# The remaining exhibits are staged to check paging and restricted buyers.
 	for k in [7, 8, 19, 38, 39]:
 		var extra = preload("res://fauna/animal.gd").new()
@@ -187,7 +278,7 @@ func run() -> void:
 		sample.merge({"quality": 1, "young": false, "taken": []})
 		book.records.append(sample)
 		extra.free()
-	tap(KEY_E)
+	tap(KEY_F)
 	check(not session.trade(5, -1, false), "Separate restricted buyer")
 	tap(KEY_TAB)
 	await shot("black-market")
@@ -197,11 +288,11 @@ func run() -> void:
 	panel._select(panel.MARKET)
 	await select_button("keep", 1)
 	check(book.trophies.size() == 2, "Keep a miniature")
-	tap(KEY_E)
+	tap(KEY_F)
 	world.player.position = Vector3(5.1, .55, 34.5)
 	world.player.rotation.y = -PI / 2.
 	world.player.camera.rotation = Vector3(-.07, 0., 0.)
-	tap(KEY_E)
+	tap(KEY_F)
 	check(panel.decorating and not session.purchase(7), "Cabin access only")
 	await select_button("spot", 2)
 	await select_button("place", 1)
@@ -213,11 +304,12 @@ func run() -> void:
 	await select_button("spot", 3)
 	await select_button("place", 4)
 	await shot("furniture")
-	tap(KEY_E)
+	tap(KEY_F)
 	session.equip(0)
 	await shot("cabin")
 	session.equip(1)
 	check(book.furniture == [1, 0, 0, 4] and book.mounts == [-1, -1, 1, 0, -1, -1], "Decoration")
+	var total_xp: int = book.xp
 	var balance: int = book.credits
 	var unsold: Dictionary = book.records[1]
 	tap(KEY_R)
@@ -230,7 +322,7 @@ func run() -> void:
 	world.stream_ground(world.player.position)
 	for i in 3:
 		await physics_frame
-	tap(KEY_E)
+	tap(KEY_F)
 	check(not panel.trading and not session.trade(0, -1, false), "No remote sale")
 	tap(KEY_N)
 	var seed_before: int = world.wildlife.population_seed
@@ -259,6 +351,7 @@ func run() -> void:
 	check(world.weather.temperature == 29., "Temperature")
 	check(world.inventory.slots[2] == Trade.ITEMS[1] and session.ledger.equipped == 1, "Gear and equip persisted")
 	book = session.ledger
+	check(book.xp == total_xp and book.sightings[kind].count == 1 and book.owns(6), "Journal, cart and XP persisted")
 	check(book.credits == balance and book.records.size() == 4 and book.finishes[1] == 1, "Wallet, gear and game")
 	check(book.trophies.size() == 2 and book.mounts[3] == 0 and book.furniture[3] == 4, "Cabin persisted")
 	check(session.lodge.trophy_slots()[3].get_child_count() == 1, "Physical trophy recreated")
@@ -266,7 +359,7 @@ func run() -> void:
 	await physics_frame
 	await shot("resumed")
 	tap(KEY_R)
-	tap(KEY_E)
+	tap(KEY_F)
 	var quote := Trade.price(unsold, world.clock.day)
 	await select_button("sell", 1)
 	check(book.credits == balance + quote and book.records.size() == 3, "Sale pays the quote once")
@@ -277,5 +370,5 @@ func run() -> void:
 	memory[session.saves.revision % 2] = "broken!"
 	check(session.saves.latest(world, session.ledger).is_empty(), "Bad data discarded")
 	if not failures:
-		print("PASS landing, arcade encounters, both buyers, cabin, travel, Continue, sale, backup")
+		print("PASS physical delivery, journal, XP, encounters, both buyers, cabin, travel, Continue, sale, backup")
 	quit(1 if failures else 0)

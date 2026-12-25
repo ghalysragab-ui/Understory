@@ -1,0 +1,131 @@
+extends SceneTree
+## godot --headless --path game --fixed-fps 60 --script ../tests/test_wheelbarrow.gd
+## For a visual check use a display, --resolution 1280x720 and -- --capture.
+const Barrow := preload("res://forest/wheelbarrow.gd")
+const H := Barrow.Resting.H
+const OUT := "res://../build/haul/"
+const PARKED := preload("res://trade.gd").CART_HOME
+var failures := 0
+var cart := Barrow.new()
+var samples := []
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		push_error(message)
+
+
+func run() -> void:
+	for kind in [H.BONGO, H.HOG, H.HORNBILL, H.GENET, H.OKAPI]:
+		samples.append({"kind": kind, "id": H.IDS[kind] + "/1840", "young": false,
+			"grams": H.MASS_MG[kind] * .001})
+	root.add_child(cart)
+	cart.setup()
+	var wheel: MeshInstance3D = cart.get_node("Wheel")
+	var frame: Node3D = cart.get_node("Frame")
+	var body: MeshInstance3D = frame.get_node("Timber")
+	var cargo: Node3D = frame.get_node("Cargo")
+	var footprint := body.global_transform * body.mesh.get_aabb()
+	check(footprint.size.x <= .92 and footprint.end.z <= 1.15, "Cart footprint")
+	check(absf(footprint.position.y) < .001, "Resting on both feet")
+	check(absf((wheel.transform * wheel.mesh.get_aabb()).position.y) < .001, "Grounded wheel")
+	check(cargo.get_child_count() == 0, "Empty tray")
+	check(cart.grip(-1.).distance_to(Vector3(-.29, .727, .984)) < .002, "Left grip at rest")
+	cart.roll(.73 * Barrow.RADIUS, true)
+	check(is_equal_approx(wheel.rotation.x, -.73), "Forward roll in metres")
+	check(frame.rotation.x < 0 and frame.rotation.x > -Barrow.LIFT, "Gradual handle lift")
+	cart.roll(-.73 * Barrow.RADIUS, true)
+	check(is_zero_approx(wheel.rotation.x), "Reverse wheel")
+	for i in 30:
+		cart.roll(0., true)
+	check(is_equal_approx(frame.rotation.x, -Barrow.LIFT), "Lifted position")
+	check(cart.grip(1.).distance_to(Vector3(.29, .928, .915)) < .002, "Right grip lifted")
+	# The frame's axis-aligned box includes empty space below the fork.
+	var clearance := INF
+	for vertex in body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		clearance = minf(clearance, body.to_global(vertex).y)
+	check(clearance > .095, "Lifted feet")
+	check(wheel.position == Barrow.AXLE, "Fixed wheel axle")
+	for count in range(1, 6):
+		var records := samples.slice(0, count)
+		cart.load_records(records)
+		check(cargo.get_child_count() == mini(count, 4), "Bounded load")
+		var first := cargo.get_child(0)
+		var used: Array[AABB] = []
+		for item in cargo.get_children():
+			var dim: Vector3 = item.dimensions
+			var bounds := AABB(item.position - dim * Vector3(.5, 0, .5), dim)
+			check(dim.x > 0 and dim.y > 0 and dim.z > 0, "Nonempty model")
+			check(bounds.position.y == 0 and bounds.end.y <= .561, "On reed mat")
+			check(bounds.position.x >= -.37 and bounds.end.x <= .37, "Within side rails")
+			check(bounds.position.z >= -.52 and bounds.end.z <= .52, "Within front and back")
+			for existing in used:
+				check(not bounds.intersects(existing), "Separate loads")
+			used.append(bounds)
+		cart.load_records(records.duplicate(true))
+		check(cargo.get_child(0) == first, "Reuse identical load")
+	for i in 30:
+		cart.roll(0., false)
+	check(is_zero_approx(frame.rotation.x), "Handles lowered")
+	cart.load_records([])
+	check(cargo.get_child_count() == 0, "Unload")
+	if "--capture" in OS.get_cmdline_user_args():
+		await render()
+	if not failures:
+		print("PASS wheel direction, axle lift, parking, empty through four loads, clearance and reuse")
+	quit(1 if failures else 0)
+
+
+func render() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	var world = load("res://walk.tscn").instantiate()
+	root.add_child(world)
+	for part in [preload("res://forest/trading_desk.gd"), preload("res://forest/lodge.gd")]:
+		var prop = part.new()
+		world.add_child(prop)
+		prop.setup(world)
+	world.minimap.hide()
+	world.player.set_physics_process(false)
+	world.player.body.hide()
+	world.clock.cycling = false
+	world.clock.hour = 18.25
+	cart.position = PARKED
+	var lens := Camera3D.new()
+	world.add_child(lens)
+	lens.current = true
+	lens.near = .04
+	lens.fov = 46.
+	await view(lens, "empty", Vector3(.61, 1.81, 31.29))
+	await view(lens, "wheel", Vector3(-.25, 1., 31.33), -.37)
+	cart.load_records(samples.slice(0,1))
+	await view(lens, "one", Vector3(.51, 1.97, 33.90))
+	cart.load_records(samples.slice(0,2))
+	await view(lens, "two", Vector3(.62, 2.50, 32.80))
+	cart.load_records(samples.slice(0,4))
+	await view(lens, "four", Vector3(-.41, 2.46, 33.59))
+	for i in 30:
+		cart.roll(.023, true)
+	lens.fov = 67.
+	await view(lens, "pushed", PARKED + Vector3(0, 1.65, 1.33))
+	lens.position = Vector3(0., 2.2, 31.)
+	lens.rotation = Vector3(deg_to_rad(-7.5), 0, 0)
+	await capture("arrival")
+
+
+func view(lens: Camera3D, label: String, at: Vector3, offset := .03) -> void:
+	lens.position = at
+	lens.look_at(PARKED + Vector3(0., .50, offset))
+	await capture(label)
+
+
+func capture(label: String) -> void:
+	for i in 2:
+		await RenderingServer.frame_post_draw
+	var result := root.get_texture().get_image()
+	check(result.save_png(OUT + "barrow-" + label + ".png") == OK, "Save " + label)
+	print("Rendered ", label)

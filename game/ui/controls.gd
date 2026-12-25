@@ -1,0 +1,201 @@
+extends "res://ui/field_panel.gd"
+## Modal help can sit over the walk or the inventory. The caller restores the
+## appropriate input owner and mouse mode after receiving dismissed.
+signal dismissed
+
+const FERN := preload("res://ui/fern.svg")
+const TITLE := preload("res://ui/Cinzel.ttf")
+const TABS := ["Walking & gear", "Forest & tools"]
+const PAGES := [
+	[
+		["On foot",
+			["W A S D", "Walk · Move the mouse to look"],
+			["O", "Open the animal journal"],
+			["Shift", "Hold to sprint"],
+			["C", "Hold to crouch and move quietly"],
+			["Space", "Jump"],
+			["Esc", "Release the pointer · Click to resume"]],
+		["Field gear",
+			["X", "Cycle gear and free hands"],
+			["E", "Toggle aim mode"],
+			["Hold Shift", "Aiming · Steady focus and slow time"],
+			["Left click", "Bows · Hold and release. Others · Click"]],
+		["Pack & camp",
+			["I", "Open or close the inventory"],
+			["I then B", "Open the bag to drop an item"],
+			["P", "Save this walk"],
+			["F", "Open the desk or decorate the cabin"],
+			["Tab", "Switch desk or cabin sections"],
+			["R", "Return to camp"]],
+		["Hauling",
+			["F", "Pick up, load or deliver"],
+			["Z", "Drag or release a body"],
+			["Z", "Push or park the wheelbarrow"],
+			["U", "Unload one item"]]
+	],
+	[
+		["Day & seasons",
+			["1 / 2", "Dawn / midday"],
+			["3 / 4", "Dusk / night"],
+			["T", "Pause or resume the day cycle"],
+			["Y", "Next month and seasonal weather"]],
+		["Weather",
+			["5 / 6", "Clear sky / overcast"],
+			["7 / 8", "Light rain / heavy rain"],
+			["9 / 0", "Storm / clearing mist"],
+			["V", "Toggle automatic weather"],
+			["J", "Start a passing shower"],
+			["G / L", "Change wind / toggle lightning"]],
+		["View & sound",
+			["N", "Show or hide the map"],
+			["B", "Toggle camera bob while walking"],
+			["M", "Mute or unmute sound"],
+			["Q / H", "Change quality / toggle statistics"]],
+		["Developer mode",
+			["I then F2", "Open developer tools"],
+			["F3", "Fly or land in developer mode"],
+			["F", "Fly or land from the tools panel"],
+			["Space / C", "Rise / descend in flight"],
+			["Tab", "Move between controls"],
+			["Arrows", "Change a value · Enter to select"]]
+	]
+]
+const NOTE := [
+	["Starting bag  40 kg   ·   Drag up to 10 kg extra", "Returning to camp leaves the cart and dragged body behind."],
+	["A forest day lasts 30 minutes.", "After a time preset, press T to restart the clock."]
+]
+const PAGE := Vector2(920, 574)
+const NARROW := Vector2(470, 1040)
+const RULE := Color("295461")
+const ACTIVE := Color("1c544e")
+var page := 0
+var _stack := false
+var _frame := PAGE
+var _origin := Vector2.ZERO
+var _zoom := 1.
+var _hover := -1
+
+
+func _ready() -> void:
+	hide()
+	set_process_input(false)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	z_index = 100
+	resized.connect(_fit)
+	get_viewport().size_changed.connect(_fit)
+
+
+func _fit() -> void:
+	_stack = size.y > size.x * 1.18
+	_frame = NARROW if _stack else PAGE
+	var density := maxf(.1, get_viewport().get_screen_transform().get_scale().x)
+	_zoom = maxf(.01, minf(clampf(1. / density, 1., 2.3),
+		minf((size.x - 36.) / _frame.x, (size.y - 36.) / _frame.y)))
+	_origin = ((size - _frame * _zoom) * .5).round()
+	queue_redraw()
+
+
+func open() -> void:
+	page = 0
+	_hover = -1
+	mouse_default_cursor_shape = CURSOR_ARROW
+	show()
+	set_process_input(true)
+	_fit()
+
+
+func _dismiss() -> void:
+	set_process_input(false)
+	hide()
+	dismissed.emit()
+
+
+func _tab(index: int) -> Rect2:
+	if _stack:
+		return Rect2(22 + 217 * index, 66, 210, 37)
+	return Rect2(488 + 177 * index, 22, 169, 38)
+
+
+func _close_box() -> Rect2:
+	return Rect2(_frame.x - 66, 19, 42, 42)
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
+		if key in [KEY_SLASH, KEY_QUESTION, KEY_ESCAPE] or event.unicode in [47, 63]:
+			_dismiss()
+		elif key in [KEY_TAB, KEY_RIGHT, KEY_LEFT]:
+			page = 1 - page
+			queue_redraw()
+	elif event is InputEventMouse:
+		var point: Vector2 = (event.position - _origin) / _zoom
+		var hit := 2 if _close_box().has_point(point) else -1
+		for i in 2:
+			if _tab(i).has_point(point):
+				hit = i
+		if _hover != hit:
+			_hover = hit
+			mouse_default_cursor_shape = CURSOR_POINTING_HAND if hit >= 0 else CURSOR_ARROW
+			queue_redraw()
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			if hit == 2:
+				_dismiss()
+			elif hit >= 0:
+				page = hit
+				queue_redraw()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("020b19ba"))
+	draw_set_transform(_origin, 0, Vector2.ONE * _zoom)
+	var frame := Rect2(Vector2.ZERO, _frame)
+	_panel(frame.grow(7), Color("03101dbd"), Color.TRANSPARENT, 21)
+	_panel(frame, Color("0a2333"), BRASS, 17, 1.4)
+	var top := 118 if _stack else 80
+	_panel(Rect2(2, 2, _frame.x - 4, top - 3), Color("103742"), Color.TRANSPARENT, 16)
+	draw_texture_rect(FERN, Rect2(21, 21, 66, 38), false)
+	draw_string(TITLE, Vector2(98, 51), "Field guide", HORIZONTAL_ALIGNMENT_LEFT, -1, 31, PAPER)
+	for i in 2:
+		var box := _tab(i)
+		var selected := i == page
+		_panel(box, ACTIVE if selected else INK, AQUA if selected or _hover == i else RULE, 6)
+		_text(box.position + Vector2(0, 25), TABS[i], 16, PAPER if selected else MUTED, box.size.x)
+	var cross := _close_box().get_center()
+	for side in [-1., 1.]:
+		var d := Vector2(8, 8 * side)
+		draw_line(cross - d, cross + d, GOLD if _hover == 2 else MUTED, 2.4, true)
+	if not _stack:
+		draw_line(Vector2(460, top + 22), Vector2(460, 472), RULE)
+	for col in 2:
+		var x := 28 if _stack else 29 + 450 * col
+		var y := top + 30 + (407 * col if _stack else 0)
+		for group in 2:
+			var section: Array = PAGES[page][col * 2 + group]
+			y = _section(x, y, section)
+	var bottom := _frame.y - (100 if _stack else 77)
+	draw_line(Vector2(24, bottom), Vector2(_frame.x - 24, bottom), RULE, 1., true)
+	_text(Vector2(28, bottom + 28), NOTE[page][0], 16, GOLD)
+	_text(Vector2(28, bottom + 52), NOTE[page][1], 14 if _stack else 16, MUTED)
+	var x := 28 if _stack else 640
+	var y := bottom + (80 if _stack else 42)
+	_text(Vector2(x, y), "Tab   Switch page      / or ?   Close", 15, AQUA)
+
+
+func _section(x: int, y: int, section: Array) -> int:
+	var title: String = section[0].to_upper()
+	var w := ThemeDB.fallback_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	var p := Vector2(x + 5, y - 5)
+	draw_colored_polygon([p + Vector2.UP * 5, p + Vector2.RIGHT * 4,
+		p + Vector2.DOWN * 5, p + Vector2.LEFT * 4], BRASS)
+	_text(Vector2(x + 18, y), title, 15, AQUA)
+	draw_line(Vector2(x + 31 + w, y - 5), Vector2(x + 411, y - 5), RULE, 1., true)
+	y += 11
+	for i in range(1, section.size()):
+		_key(Vector2(x, y), 82, section[i][0])
+		_text(Vector2(x + 96, y + 19), section[i][1], 16, PAPER)
+		y += 32
+	return y + 27

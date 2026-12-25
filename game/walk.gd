@@ -105,6 +105,9 @@ func _command(key: int):
 		KEY_G:
 			weather.toggle_wind()
 		KEY_F:
+			if not inventory.expedition:
+				developer.set_flight(not player.flying)
+		KEY_F3:
 			developer.set_flight(not player.flying)
 		KEY_I:
 			inventory.open()

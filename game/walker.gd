@@ -29,7 +29,11 @@ var _sweep := KinematicCollision3D.new()
 signal step(at: Vector3)
 signal command(key: int)
 signal listen
-signal hunt_requested
+signal hunt_requested(pressed: bool)
+signal action_cancelled
+var porter
+var focus_mode := false
+var steady := false
 
 
 func _ready():
@@ -49,6 +53,8 @@ func _ready():
 
 
 func recover():
+	if porter:
+		porter.disconnect_load()
 	flying = false
 	body.show()
 	position = START
@@ -71,6 +77,7 @@ func set_height(eye: float):
 
 
 func clear_keys():
+	action_cancelled.emit()
 	keys.clear()
 	pending_jump = false
 	_settle = 0.0
@@ -96,15 +103,18 @@ func _notification(what):
 
 
 func _input(e):
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			hunt_requested.emit()
+			hunt_requested.emit(e.pressed)
+			return
+		if not e.pressed:
 			return
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		listen.emit()
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-e.screen_relative.x * 0.0022)
-		camera.rotation.x = clampf(camera.rotation.x - e.screen_relative.y * 0.0022, -1.53, 1.53)
+		var gain := .0022 * camera.fov / 67. * (.72 if steady else 1.)
+		rotate_y(-e.screen_relative.x * gain)
+		camera.rotation.x = clampf(camera.rotation.x - e.screen_relative.y * gain, -1.53, 1.53)
 	if e is InputEventKey and not e.echo:
 		var k = e.physical_keycode if e.physical_keycode else e.keycode
 		if not e.pressed:
@@ -189,6 +199,8 @@ func _step_over(motion: Vector3, crouched: bool) -> bool:
 
 
 func set_flight(on: bool):
+	if on and porter:
+		porter.disconnect_load()
 	if flying == on:
 		return
 	flying = on
@@ -255,7 +267,11 @@ func _fly(delta: float):
 func noise_gain() -> float:
 	if keys.has(KEY_C) or _low_ceiling:
 		return 0.22
-	return 2.25 if keys.has(KEY_SHIFT) else 1.0
+	return 2.25 if _sprint() else 1.0
+
+
+func _sprint() -> bool:
+	return keys.has(KEY_SHIFT) and not focus_mode and (not porter or not porter.busy())
 
 
 func _physics_process(delta):
@@ -271,8 +287,13 @@ func _physics_process(delta):
 	var dir := Vector3(
 		int(keys.has(KEY_D)) - int(keys.has(KEY_A)), 0, int(keys.has(KEY_S)) - int(keys.has(KEY_W))
 	)
-	var speed := STEALTH if crouch else (SPRINT if keys.has(KEY_SHIFT) else WALK)
+	var speed := STEALTH if crouch else (SPRINT if _sprint() else WALK)
+	if porter and porter.busy():
+		speed = minf(speed, porter.speed_limit())
+		pending_jump = false
 	var v := basis * dir.normalized() * speed
+	if porter and porter.busy() and not v.is_zero_approx() and not porter.can_step(v * delta):
+		v = Vector3.ZERO
 	velocity.x = v.x
 	velocity.z = v.z
 	if pending_jump and is_on_floor():

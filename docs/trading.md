@@ -2,15 +2,41 @@
 
 ![Trading desk and the covered entrance to the trophy cabin](screens/cabin-porch.jpg)
 
-**R** returns you to the landing. Press **E** at the wooden counter for Weapons, Tools, Market and Black market. **Tab** changes sections. Click the controls or use the arrows and Enter. **E** closes the counter.
+**R** returns you to the landing. Press **F** at the wooden counter for Weapons, Tools, Market and Black market. **Tab** changes sections. Click the controls or use the arrows and Enter. **F** closes the counter.
+
+## Animal journal
+
+Hold an animal in the centre of the view for about two thirds of a second. A clear view with empty hands works. Press **O** to search by common or scientific name, turn the animal with the mouse and read about its food, activity, habitat and companions. The book lists all 122 species. The six marked Preview are available through developer placement. **/** opens the controls in the forest or searches inside the journal.
+
+| Journal entry | What changes | Hunt XP |
+|---|---|---:|
+| Undiscovered | The book lists the name | 0 |
+| [Seen](screens/journal-seen.jpg) | The first sighting reveals the animal and its notes | 0 |
+| [Hunted · 1](screens/journal-hunted.jpg) | The first success records that individual and starts a count | First award |
+| Hunted · 2 and later | Each additional success increments the count | Repeat award |
+
+An escape never increases the count. The high award is once per species. Each successful hunt uses the colour variant of that individual. The page keeps the first successfully hunted animal as its portrait, so its quoted rates describe that variant.
+
+| Variant | First hunt | Repeat |
+|---|---:|---:|
+| Natural · Common | 100 | 18 |
+| Copper · Uncommon | 145 | 30 |
+| Shadow · Rare | 210 | 48 |
+| Moonlit · Legendary | 340 | 78 |
+
+These are base XP amounts. The [habitat rates](../game/fauna/habitats.gd) below 50%, below 25% and at or below 12% add 15, 40 or 75 XP on a first hunt and 4, 9 or 18 on repeats. Use the single highest applicable bonus. A common red river hog therefore earns 115 XP the first time and 22 on repeats. Returning to a body does not repeat the award.
+
+After a hunt, each individual can also earn 5 XP for packing, 8 for pulling it along, 10 for loading, 15 for delivering, 10 for a sale and 18 for preservation. Each action pays once for that animal, even if you take several parts or unload and reload it.
+
+Level 2 starts at 150 total XP. Each further level costs 40 XP more than the previous one. Every level adds 1 kg of carrying capacity and 0.15 seconds of steady focus, up to level 31 with 70 kg and 8.5 seconds. Check your progress in **I → Game bag**. The original [progression curve](../game/trade.gd) draws on outcome-based rewards in [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth/blob/master/doc/manual/manual.txt#L755) and the graduated [experience tables in Pokémon Emerald](https://github.com/pret/pokeemerald/blob/master/src/data/pokemon/experience_tables.h).
 
 ## On the trail
 
-Start with a trail bow, arrows and 100 credits. **X** cycles through the equipment you own and free hands. **I** opens the pack. Click with mouse look active to play the ring challenge. The outer arc shows the current placement score. All species share one non-anatomical scoring ring. A trunk or rock can hide a resident. The scoring, equipment points and recovery periods are fictional.
+Start with a trail bow, arrows and 100 credits. **X** cycles through the equipment you own and free hands. **I** opens the pack. Use **E** to toggle focus while equipped. Hold **Shift** during focus for up to four seconds at level 1. Time slows to 68% and the view steadies. Let go to recover. The two bow styles use hold and release. The other two styles use a click. Each has its own arcade emblem. The outer arc shows the current placement score. All species share one non-anatomical scoring ring. A trunk or rock can hide a resident. The scoring, equipment points and recovery periods are fictional.
 
 ![Trail bow on the landing](screens/trail-bow.jpg)
 
-A completed encounter adds one record to the pack. A partial score can start a chase. A fleeing animal reacts to the disturbance, alerts companions and uses its existing routes through cover. One encounter can take several attempts, with extra wear each time. If a gold marker appears, walk to it and press **E** to collect. If the animal escapes, its short red trail fades. Some ground animals favour one foot until they recover. Recovery lasts up to 14 elapsed game days. **T** resumes the calendar if you have held the time of day.
+A completed encounter leaves a body in the world. A partial score can start a chase. A fleeing animal reacts to the disturbance, alerts companions and uses its existing routes through cover. One encounter can take several attempts, with extra wear each time. If a gold marker appears, walk to it and press **F** to collect or load it. If the animal escapes, its short red trail fades. Some ground animals favour one foot until they recover. Recovery lasts up to 14 elapsed game days. **T** resumes the calendar if you have held the time of day.
 
 ![Close view of paired impressions on the forest floor](screens/paw-prints.jpg)
 
@@ -26,15 +52,22 @@ A completed encounter adds one record to the pack. A partial score can start a c
 | Ridge bow | 240 | Second bow style |
 | Longview | 650 | Long-range profile |
 | Stormdrum | 980 | High power and wear |
-| Field bag | 65 | Up to 24 records, medium game included |
-| Wheelbarrow | 210 | Up to 36 records, all sizes |
+| Field bag | 65 | Doubles space to 24 slots |
+| Wheelbarrow | 210 | A physical barrow with four places |
 | Skinning kit | 35 | Pelt, skin, scales, shell or pattern |
 | Shears | 40 | Fur, plume, bristle, quill or fin |
 | Pliers | 50 | Tooth, claw, horn or casque |
 
 **Customize** on an owned item opens three paid upgrade ranks. The profile, fictional ammunition and finish can be changed freely. Each item remembers its own settings. Stability widens the scoring ring, power contributes to encounter progress, and wear reduces the condition of a trophy. Reach trades power for range. Steady increases stability and reduces range. Standard, Silk and Tempest each give a different balance between progress and wear. Choose Timber, Jade or Amber for the finish.
 
-The starting pack can hold 12 records up to 20 kg each. The bag raises the individual limit to 95 kg. The wheelbarrow covers every weight. These are inventory unlocks. The HUD identifies missing equipment before the encounter starts.
+## Bringing animals back
+
+You can finish a hunt before owning a wheelbarrow. The gold diamond marks a body awaiting collection. Your [game bag](screens/haul-bag.jpg) starts at 12 slots and 40 kg total. The field bag doubles the slots. You still need the capacity for the weight. Animals up to 1, 5, 15 and 30 kg cost 1, 2, 3 and 5 slots respectively. Anything larger takes 8. Use **I then B** to select a packed animal and drop it on nearby ground.
+
+* Stand close and use **F** to pack a body. Take it to the desk and press **F** to transfer your bag into camp stock and start trading.
+* Press **Z** to take hold and back up to [drag](screens/haul-drag.jpg). Press **Z** again to release it. Your bag and the dragged animal together may exceed the usual weight limit by up to 10 kg, with an 80 kg ceiling. At level 1, 47 kg plus a 2 kg bag works. A 50 kg animal requires an empty bag.
+* Buy the wheelbarrow at the desk. It starts on the landing behind you. **Z** takes the handles or parks it. Bring it alongside a body and press **F** to load. The cart holds four animals of any size. **U** takes one out. Push the loaded [wheelbarrow](screens/haul-delivery.jpg) onto the landing and press **F** to deliver. Deliver a dragged body there the same way.
+* **R** returns you and your packed items to the landing. The barrow and any body you were pulling stay behind. Look for the turquoise wheelbarrow and gold camp hut on your map. Arrows at the edge point to them when they are far away.
 
 ## Sell, preserve or separate
 
@@ -48,7 +81,7 @@ The desk opens on the appropriate buyer for the latest collection. The local Mar
 
 ## Decorate the cabin
 
-Follow the pier behind and to the right of the landing. Stand inside and press **E**. Choose a shelf from left to right and place or move a preserved trophy. Replacing an exhibit returns it to storage. The furniture tab has four positions. Unlock the potted palm for 25 credits, cane chair for 30, travel trunk for 45 or lantern table for 75. Reuse a design at any spot. Step clear before moving furniture into place.
+Follow the pier behind and to the right of the landing. Stand inside and press **F**. Choose a shelf from left to right and place or move a preserved trophy. Replacing an exhibit returns it to storage. The furniture tab has four positions. Unlock the potted palm for 25 credits, cane chair for 30, travel trunk for 45 or lantern table for 75. Reuse a design at any spot. Step clear before moving furniture into place.
 
 ![Six staged specimens in the lit trophy cabin](screens/trophy-cabin.jpg)
 
@@ -75,8 +108,10 @@ The [variant](../game/fauna/appearance.gd) is stable through growth, streaming a
 
 Press **P** to save, or open **I** and choose **Save** or **Save & title**. Autosaves run after trades and captures, shortly after you stop moving, every 15 seconds, and when the window loses focus. The browser also attempts a final save when leaving the page. Wait for **Game saved** before closing if you want to be sure.
 
-[Continue](screens/continue.jpg) restores your place, view, clock, weather settings, inventory layout, equipment, credits, unsold items, active trails, trophy storage, cabin layout and wildlife population. Family membership, growth, losses and nearby animals' needs and alarms carry over. Animals check safe ground and perches again. Exact movement paths, footprints, developer placements, wind gusts, puddles and loose leaf positions are temporary.
+[Continue](screens/continue.jpg) restores your place, view, clock, weather settings, inventory layout, equipment, journal, XP, credits, bag contents, loose bodies, wheelbarrow position and loads, unsold items, active trails, trophy storage, cabin layout and wildlife population. Family membership, growth, losses and nearby animals' needs and alarms carry over. Animals check safe ground and perches again. Exact movement paths, footprints, developer placements, wind gusts, puddles and loose leaf positions are temporary.
 
 One local walk is available per browser profile and site, with a backup generation for recovery. Return in the same browser on the same device. Private browsing, blocked storage or clearing site data can prevent recovery. The native Godot version uses its own local user data folder. Starting a new walk asks for confirmation if a save exists.
 
-When opening a walk from the imprint release, the game keeps the wallet and converts old equipment to the new gear. Echo Bloom becomes the starter bow and Sunvine becomes the Ridge bow. The folio becomes a wheelbarrow to keep all 36 spaces. Unsold imprints are credited once at the old ledger’s last recorded daily rate. The original animals remain alive.
+When opening a walk from the cabin release, unsold animals move to camp. Previous trophies, stock and ready bodies count as Hunted without retroactive XP. A pending chase counts as Seen. Sold animals that left no saved record cannot be reconstructed.
+
+When opening a walk from the imprint release, the game keeps the wallet and converts old equipment to the new gear. Echo Bloom becomes the starter bow and Sunvine becomes the Ridge bow. The folio becomes a wheelbarrow parked on the landing. Unsold imprints are credited once at the old ledger’s last recorded daily rate. The original animals remain alive.

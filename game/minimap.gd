@@ -13,7 +13,15 @@ const ZOOM := METRES / LOCAL
 const INK := Color("07192a")
 const BRASS := Color("d3b785")
 const PAPER := Color("fff0bc")
+const CAMP := preload("res://walker.gd").START
+const JADE := Color("75f4d1")
+const GOLD := Color("ffca51")
+enum { HOME, CART, FIELD }
 
+var ledger:
+	set(value):
+		ledger = value
+		_pins.queue_redraw()
 var _world
 var _detail_map: ImageTexture
 var _noise := FastNoiseLite.new()
@@ -25,6 +33,7 @@ var _trails: Array[PackedVector2Array] = []
 var _river := PackedVector2Array()
 var _shores: Array[PackedVector2Array] = []
 var _paper := Node2D.new()
+var _pins := Node2D.new()
 var _rim := Node2D.new()
 var _center := Vector2.ZERO
 var _marker := Node2D.new()
@@ -96,6 +105,8 @@ func setup(world) -> void:
 	_cloud.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_cloud.size = size
 	_cloud.hide()
+	add_child(_pins)
+	_pins.draw.connect(_draw_pins.bind(_pins, true))
 	add_child(_rim)
 	_rim.draw.connect(_draw_rim)
 	add_child(_marker)
@@ -159,6 +170,7 @@ func _process(delta: float) -> void:
 	if _refresh <= 0.0:
 		_refresh = 0.2
 		_update_rain()
+		_pins.queue_redraw()
 		_nearby.text = ""
 		for title: String in Country.LANDMARKS:
 			var d := _center.distance_to(Country.LANDMARKS[title])
@@ -306,6 +318,124 @@ func draw_atlas(target: CanvasItem, local: bool) -> void:
 		target.draw_circle(pos, r + 1., INK, true, -1., true)
 		target.draw_circle(pos, r, PAPER, true, -1., true)
 		target.draw_circle(pos, r * .53, Color("b24c29"), true, -1., true)
+	if not local:
+		_draw_pins(target, false)
+
+
+func _map_point(p: Vector3, local: bool) -> Vector2:
+	var xz := Vector2(p.x, p.z)
+	return _project(xz) if local else _overview(xz)
+
+
+# Keep the point on the bearing from the walker, including near a boundary
+# where the arrow is no longer in the middle of the map.
+func _edge(origin: Vector2, destination: Vector2) -> Vector2:
+	var d := destination - origin
+	var t := 1.
+	for i in 2:
+		if not is_zero_approx(d[i]):
+			var bound := 18. if d[i] < 0. else SIDE - 18.
+			t = minf(t, (bound - origin[i]) / d[i])
+	return origin + d * t
+
+
+# Prefer the true location. Offset colliding badges and draw a thin leader
+# to their point, leaving the heading, compass and scale unobstructed.
+func _slot(p: Vector2, kind: int, local: bool, occupied: Array[Vector2]) -> Vector2:
+	var pad := 18. if local else 12.
+	var origin := p.clampf(pad, SIDE - pad)
+	for i in 17:
+		var q := origin
+		if i:
+			var a: float = [-2.35, -.79, .79][kind] + (i - 1) * TAU / 8.
+			q += Vector2.from_angle(a) * (22. if i <= 8 else 41.)
+			q = q.clampf(pad, SIDE - pad)
+		if q.x < 39. and q.y < 42. or (local and q.x < 60. and q.y > 144.):
+			continue
+		var free := true
+		for other in occupied:
+			if q.distance_squared_to(other) < (21. * 21. if local else 17. * 17.):
+				free = false
+				break
+		if free:
+			return q
+	return origin
+
+
+func _places(local: bool) -> Array[Dictionary]:
+	var player := _map_point(_player.position, local)
+	var occupied: Array[Vector2] = [player]
+	var places: Array[Dictionary] = []
+	var bounds := Rect2(10., 10., SIDE - 20., SIDE - 20.)
+	var fixed := [CAMP]
+	if ledger and ledger.owns(6) and not ledger.pushing:
+		fixed.append(ledger.cart_at)
+	for kind in fixed.size():
+		var p := _map_point(fixed[kind], local)
+		var distant := local and not bounds.has_point(p)
+		var at := _slot(_edge(player, p) if distant else p, kind, local, occupied)
+		places.append({"kind": kind, "point": p, "at": at, "distant": distant})
+		occupied.append(at)
+	if not ledger:
+		return places
+	# One diamond per small patch. Do not scan residents or re-bake terrain.
+	var patches := {}
+	for t in ledger.tracks:
+		if not t.ready or t.get("loaded", false) or ledger.dragging == t.item.id:
+			continue
+		var p := _map_point(t.at, local)
+		if not bounds.has_point(p):
+			continue
+		var key := Vector2i((p / 11.).round())
+		if patches.has(key):
+			patches[key].multiple = true
+			continue
+		var pin := {"kind": FIELD, "point": p, "at": _slot(p, FIELD, local, occupied),
+			"distant": false, "multiple": false}
+		places.append(pin)
+		patches[key] = pin
+	return places
+
+
+func _draw_pins(c: CanvasItem, local: bool) -> void:
+	var places := _places(local)
+	for pin in places:
+		if not pin.distant and pin.at.distance_squared_to(pin.point) > 16.:
+			c.draw_line(pin.point, pin.at, INK, 3., true)
+			c.draw_line(pin.point, pin.at, BRASS, 1., true)
+	for pin in places:
+		var at: Vector2 = pin.at
+		if pin.kind == FIELD:
+			if pin.multiple:
+				_diamond(c, at + Vector2(4, -2))
+			_diamond(c, at)
+			continue
+		var tint := JADE if pin.kind == CART else PAPER
+		if pin.distant:
+			var out := _map_point(_player.position, true).direction_to(pin.point)
+			var side := out.orthogonal() * 6.
+			c.draw_colored_polygon([at + out * 14., at + side, at - side], INK)
+			c.draw_colored_polygon([at + out * 13., at + side * .8, at - side * .8], tint)
+		c.draw_circle(at, 8., INK, true, -1, true)
+		c.draw_circle(at, 8., tint, false, 1., true)
+		if pin.kind == HOME:
+			c.draw_rect(Rect2(at + Vector2(-4, -1), Vector2(8, 5)), PAPER)
+			c.draw_rect(Rect2(at + Vector2(-1, 1), Vector2(2, 3)), INK)
+			c.draw_colored_polygon([at + Vector2(-6, 0), at + Vector2(0, -5), at + Vector2(6, 0)], GOLD)
+		else:
+			c.draw_colored_polygon([at + Vector2(-5, -3), at + Vector2(3, -3),
+				at + Vector2(2, 1), at + Vector2(-3, 1)], JADE)
+			c.draw_line(at + Vector2(1, 1), at + Vector2(6, -2), JADE, 1.6, true)
+			c.draw_line(at + Vector2(1, 1), at + Vector2(3, 4), JADE, 1.5, true)
+			c.draw_circle(at + Vector2(-3, 3), 1.8, PAPER, true, -1., true)
+
+
+func _diamond(c: CanvasItem, at: Vector2) -> void:
+	var d := PackedVector2Array([at + Vector2.UP * 5., at + Vector2.RIGHT * 4.,
+		at + Vector2.DOWN * 5., at + Vector2.LEFT * 4., at + Vector2.UP * 5.])
+	c.draw_polyline(d, INK, 3.3, true)
+	c.draw_colored_polygon(d.slice(0, 4), GOLD)
+	c.draw_circle(at, 1.3, INK, true, -1., true)
 
 
 func _local_lines() -> Array[PackedVector2Array]:

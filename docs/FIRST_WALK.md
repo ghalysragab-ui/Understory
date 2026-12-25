@@ -94,8 +94,14 @@ Include an optional [developer panel](screens/developer.png), off by default. Fl
 
 Continue loads the latest valid local save and defaults to keyboard focus when available. Ask before replacing a saved walk. Save the view, location, clock, weather settings, wildlife population, gear, active trails, trophies, cabin layout and credits. Keep a backup for interrupted writes.
 
-Place the [trading desk](trading.md) physically on the right side of the spawn landing. E opens the shop and market only in reach of the counter. Start with a bow, allow equipment upgrades and let players follow fleeing animals on foot. Use the same arcade scoring ring across all 122 species. Count individual weight, coat variant, condition and daily demand. Let players choose between a whole sale, preservation and individual collectibles. The two counters have separate fictional stock rules.
+Place the [trading desk](trading.md) physically on the right side of the spawn landing. F opens the shop and market only in reach of the counter. Start with a bow, allow equipment upgrades and let players follow fleeing animals on foot. Use the same arcade scoring ring across all 122 species. Count individual weight, coat variant, condition and daily demand. Let players choose between a whole sale, preservation and individual collectibles. The two counters have separate fictional stock rules.
 
 Give the cabin beside the desk six trophy spaces and four furnishing spots. Keep the main route clear. The same animal must never be collected twice. Save recovery with the individual and preserve the older release’s local walks.
+
+## 9 · Journal, progress and physical collection
+
+On foot or in flight, a clear look unlocks the animal’s journal page as Seen for zero XP. Only a completed hunt changes the page to Hunted. Award the large bonus once per species. Subsequent hunts have a smaller award, with species and colour rarity affecting both. Keep the portrait, count, XP and level benefits on Continue. O opens the book. The slash key opens the controls.
+
+Start the game bag at 40 kg. Weight and space both matter. Give 10 kg extra for a single dragged animal, with the entire combined load capped at 80 kg. Leave completed animals in the world until collected. Show the hands pulling or pushing. Let the player buy a physical wheelbarrow on the landing, take it to a load and push several bodies back. Keep the bag, the cart, the ground and the desk as separate locations. See the [transport rules](trading.md#bringing-animals-back).
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.
