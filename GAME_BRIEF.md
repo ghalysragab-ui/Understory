@@ -4,6 +4,8 @@
 
 ## The landing collection, field kit and forest movement
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51799287195) of [Web build 0d950d6](https://github.com/ghalysragab-ui/Understory/commit/0d950d6ba673f34fc85ebe2186804b8a9c889430) from [source 7d02c0b](https://github.com/ghalysragab-ui/Understory/commit/7d02c0b833577e981140d19ecac6a3db0172e29d). All 11 files retrieved from the Pages branch matched the tested export. The cloud proxy returned HTTP 403 on two requests to the public site. Browser playback was verified locally only.
+
 [Three save slots](docs/screens/field-slots.jpg) share a title screen. Each walk keeps its own equipment, credits, progress and backup. The previous game loads in the first slot. Use the same browser profile and site to resume. Carry capacity starts at 70 kg and reaches 110 kg at level 31. With a dragged animal the combined allowance is 80 to 120 kg.
 
 The [field kit](docs/trading.md#field-kit) adds eight purchases to the desk. Press **I then K** for the [kit roll](docs/screens/field-roll.jpg). **K** in the forest cycles between owned [night](docs/screens/field-night.jpg) and [thermal](docs/screens/field-thermal.jpg) goggles and normal sight. [Copperwing](docs/screens/field-copperwing.jpg) and [Nightjar](docs/screens/field-nightjar.jpg) are two original fictional equipment designs with distinct silhouettes and artwork.
