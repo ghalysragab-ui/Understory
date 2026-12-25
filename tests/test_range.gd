@@ -102,8 +102,10 @@ func run() -> void:
 				check(
 					a.leader == site.residents[0] and a.party == a.leader.party, "Lost companions on return"
 				)
+	check_surface()
+	check_pursuit()
 	if failures == 0:
-		print("PASS safe random layouts, hearing, streaming, corner landings and return")
+		print("PASS safe random layouts, hearing, cached terrain, extended pursuit range, alarm continuity, corner landings and return")
 	quit(1 if failures else 0)
 
 
@@ -231,3 +233,59 @@ func check_scuff():
 				print("Loose leaf at ", foot)
 				return
 	check(false, "No contact on distant trail")
+
+
+func check_surface():
+	check(world._samples.size() == world.ground.size(), "Samples outlasted a ground tile")
+	var actor := Animal.new()
+	actor.forest = world  # Reference calculation without the cached tile path.
+	for key in world.ground:
+		check(world._samples.has(key), "Missing loaded tile samples")
+		var corner: Vector2 = Vector2(key) * world.TILE
+		for offset in [Vector2.ZERO, Vector2(.36, .07), Vector2(11.51, 8.93), Vector2(23.85, 23.99)]:
+			var p: Vector2 = corner + offset
+			var q := Vector3(p.x, 7., p.y)
+			check(world.surface_point(q) == actor._floor(q), "Cached ground changed at %s" % q)
+	var outside := Vector3(-681.21, 0., 777.74)
+	check(world.surface_point(outside) == actor._floor(outside), "Unloaded ground changed")
+	actor.free()
+
+
+func check_pursuit():
+	var a: Animal
+	for candidate in wild.active:
+		if not candidate.branches and candidate.group.size() == 1:
+			a = candidate
+			break
+	if not a:
+		check(false, "Missing solitary ground animal for alarm test")
+		return
+	var start := a.position
+	var site := wild._homes[a]
+	var identity := a.life
+	var day: int = world.clock.day
+	a._notice(start + Vector3.RIGHT, false, true)
+	var memory := a._memory
+	var threat := a._threat
+	wild._stream(start + Vector3.RIGHT * 76., day)
+	check(a in wild.active and a.visible, "Encounter vanished at 76 metres")
+	wild._stream(start + Vector3.RIGHT * 112., day)
+	check(not a.visible and a in site.residents and a not in wild.active, "Missing dormant buffer")
+	wild._seconds += .6
+	wild._stream(start, day)
+	check(a in wild.active and is_equal_approx(a._memory, memory - .6), "Alarm lost while dormant")
+	wild._stream(start + Vector3.RIGHT * 128., day)
+	check(site.residents.is_empty() and a.is_queued_for_deletion(), "Unbounded retention")
+	wild._seconds += .6
+	wild._stream(start, day)
+	check(site.residents.size() == 1, "Lost resident after return")
+	if site.residents.is_empty():
+		return
+	var back := site.residents[0]
+	check(back.life == identity and back != a, "Wrong individual after unloading")
+	check(back._threat == threat and back.state == Animal.WATCH, "Forgot pursuit across unloading")
+	check(is_equal_approx(back._memory, memory - 1.2), "Changed alarm duration after return")
+	wild._stream(start + Vector3.RIGHT * 112., day)
+	wild._seconds += memory * 2.
+	wild._stream(start, day)
+	check(back.state == Animal.REST and back._memory == 0., "Alarm persisted indefinitely")

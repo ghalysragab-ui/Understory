@@ -53,6 +53,8 @@ class Patch:
 	var food: int
 	var reach2: float
 	var yaw: float
+	var basis := Basis.IDENTITY
+	var aligned := false
 
 	func _init(p: Vector3, item: int, spread: float, angle := 0.):
 		at = p
@@ -159,12 +161,15 @@ func _draw_near(eye: Vector3) -> void:
 		):
 			continue
 		var p := patch.at
-		var normal := Vector3.UP
-		if _world.has_method("height_at"):
-			normal.x = (_world.height_at(p.x - .14, p.z) - _world.height_at(p.x + .14, p.z)) / .28
-			normal.z = (_world.height_at(p.x, p.z - .14) - _world.height_at(p.x, p.z + .14)) / .28
-		var pose := Basis(Quaternion(Vector3.UP, normal.normalized())) * Basis(Vector3.UP, patch.yaw)
-		shown[patch.food].append(Transform3D(pose, p))
+		# A mushroom's surface normal stays fixed for the life of its patch.
+		if not patch.aligned:
+			var normal := Vector3.UP
+			if _world.has_method("height_at"):
+				normal.x = (_world.height_at(p.x - .14, p.z) - _world.height_at(p.x + .14, p.z)) / .28
+				normal.z = (_world.height_at(p.x, p.z - .14) - _world.height_at(p.x, p.z + .14)) / .28
+			patch.basis = Basis(Quaternion(Vector3.UP, normal.normalized())) * Basis(Vector3.UP, patch.yaw)
+			patch.aligned = true
+		shown[patch.food].append(Transform3D(patch.basis, p))
 	for item in shown.size():
 		var batch := _batches[item]
 		var count := shown[item].size()
@@ -178,6 +183,8 @@ func _draw_near(eye: Vector3) -> void:
 # Resolve the triangular terrain used by the collision mesh. Small seeds
 # need more accurate placement than the continuous relief function.
 static func ground(world, p: Vector3) -> Vector3:
+	if world.has_method("surface_point"):
+		return world.surface_point(p)
 	if not world.has_method("height_at"):
 		return p
 	var base := (Vector2(p.x, p.z) * 2.).floor() * .5

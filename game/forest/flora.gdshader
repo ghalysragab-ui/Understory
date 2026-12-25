@@ -14,13 +14,13 @@ void vertex() {
 	// Each petiole and its blade sample exactly the same deformation at the joint.
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 base = MODEL_MATRIX[3].xyz;
-	float height = COLOR.g;
-	float distant = smoothstep(8.0, 27.0, distance(walker, world));
-	float motion = 1.0 - (1.0 - detail) * distant;
-	float flutter = sin((species == 3 || species == 5 ? 6.2 : 3.0) * TIME + world.z*3.7 + world.x*2.6);
-	float air = (species==12 ? 0.15 : 1.) * (0.12 + 0.035 * flutter) * gust(world, TIME) * height * motion;
-	world.xz += gust_direction * air;
-	world.y += 0.29 * flutter * air;
+	if (gust_strength > 0.0) {
+		float motion = detail > 0.5 ? 1.0 : 1.0 - smoothstep(8.0, 27.0, distance(walker, world));
+		float flutter = sin((species == 3 || species == 5 ? 6.2 : 3.0) * TIME + world.z*3.7 + world.x*2.6);
+		float air = (species==12 ? 0.15 : 1.) * (0.12 + 0.035 * flutter) * gust(world, TIME) * COLOR.g * motion;
+		world.xz += gust_direction * air;
+		world.y += 0.29 * flutter * air;
+	}
 	leaf_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	// UV2 is shared by a whole frond, including its stalk. Rotate it as one
 	// piece around its grounded root. No vertex is stretched toward the eye.

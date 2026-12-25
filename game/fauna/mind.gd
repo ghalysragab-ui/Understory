@@ -106,6 +106,10 @@ func observe(a):
 			or other.is_queued_for_deletion()
 		):
 			continue
+		# Beyond the sensory limit, no diet or prey lookup can change the result.
+		var d: float = a.position.distance_squared_to(other.position)
+		if d > 324.:
+			continue
 		var danger: bool = not other.young and Diet.prey(other.kind, a.kind, Diet.small_young(a))
 		if other.kind == H.CHIMP:
 			danger = danger and other.mind.hunt.quarry == a
@@ -114,8 +118,7 @@ func observe(a):
 		var weight := Diet.preference(a.kind, other.kind, Diet.small_young(other)) if not danger else 1.
 		if weight <= 0.:
 			continue
-		var d: float = a.position.distance_squared_to(other.position)
-		if d > 324. or not _attention(a, other._ear()):
+		if not _attention(a, other._ear()):
 			continue
 		if danger:
 			# A crouching cat approaching from behind is hard to spot until

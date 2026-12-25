@@ -14,6 +14,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "game"
 WEB = ROOT / "build" / "web"
+BAKER = ROOT / "tools" / "bake_figures.gd"
 
 
 def template_dir(editor, version):
@@ -130,21 +131,43 @@ def recording_credits():
     return "\n\n".join(p.read_text(encoding="utf-8") for p in paths)
 
 
+def run_editor(editor, project, *args):
+    run = subprocess.run([editor, "--headless", "--path", str(project), *args],
+                         stderr=subprocess.STDOUT, stdout=subprocess.PIPE,
+                         text=True, errors="replace", timeout=600)
+    print(run.stdout)
+    if run.returncode or re.search(r"(?:^|\s)ERROR:", run.stdout):
+        raise RuntimeError("Godot reported errors. Review the export log above.")
+
+
+def stage_game(editor, project):
+    """Build shared joint meshes outside the source checkout and editor cache."""
+    shutil.copytree(GAME, project, ignore=shutil.ignore_patterns(
+        ".godot", "export_credentials.cfg", "__pycache__"))
+    imported = GAME / ".godot" / "imported"
+    if imported.is_dir():
+        shutil.copytree(imported, project / ".godot" / "imported")
+    folder = project / "fauna" / "baked"
+    run_editor(editor, project, "--script", str(BAKER), "--", folder.as_posix())
+    if not any(folder.glob("*.res")):
+        raise RuntimeError("No animal meshes were baked.")
+
+
 def export_web(editor):
     WEB.parent.mkdir(parents=True, exist_ok=True)
     # A clean staging folder prevents stale files from passing the export test.
     with tempfile.TemporaryDirectory(dir=WEB.parent) as tmp:
-        stage = Path(tmp)
-        run = subprocess.run([editor, "--headless", "--path", str(GAME), "--export-release",
-                              "Web", str(stage / "index.html")], stderr=subprocess.STDOUT,
-                             stdout=subprocess.PIPE, text=True, errors="replace", timeout=600)
-        print(run.stdout)
-        if run.returncode or re.search(r"(?:^|\s)ERROR:", run.stdout):
-            raise RuntimeError("Godot reported errors. Review the export log above.")
+        project = Path(tmp) / "game"
+        stage_game(editor, project)
+        stage = Path(tmp) / "web"
+        stage.mkdir()
+        run_editor(editor, project, "--export-release", "Web", str(stage / "index.html"))
         for ext in ("html", "js", "wasm", "pck"):
             path = stage / ("index." + ext)
             if not path.is_file() or not path.stat().st_size:
                 raise RuntimeError(f"Export did not produce a nonempty {path.name}.")
+        run_editor(editor, stage, "--main-pack", str(stage / "index.pck"),
+                   "--script", str(BAKER), "--", "--verify")
         continuous_audio(stage / "index.js")
         (stage / "index.credits.txt").write_text(recording_credits(), encoding="utf-8")
         page = stage / "index.html"

@@ -41,6 +41,18 @@ python3 -m http.server 4182 --bind 127.0.0.1 --directory build/web
 
 Read the logs for script, shader and resource errors. Open the served index.html from a browser on the same host or use the environment's supported preview. A remote loopback address will not open on a different Mac. Keep all export companions together. A source ZIP should have project.godot at its root, include all runtime files and exclude .godot caches, reference art and credentials.
 
+## Check pursuit and pauses during a sprint
+
+Run the retreat, range and navigation tests above. The first uses an open clearing, a runner moving at 6.3 m/s and a quiet period. The second checks the same individual at 76, 112 and 128 m, including the remaining alarm on return. The third compares a single search with a search spread over multiple ticks. Both routes must leave the same pocket safely.
+
+For a repeatable CPU profile run the following on each exported PCK from the repository root.
+
+```sh
+godot --headless --path "$PWD/build/web" --main-pack "$PWD/build/web/index.pck" --fixed-fps 60 --script "$PWD/tests/performance_wildlife.gd"
+```
+
+The test uses seed 61283, ten seconds at the landing and a 30-second sprint along the original trail at midday. It times the wildlife controller at 30 Hz and terrain requests at 60 Hz. The first update is reported separately. Check the mean, the slower 1% of updates and the number of active residents. Compare rendering separately with the performance scene below. The Web export also checks every packaged [joint mesh](appearance.md) against the procedural originals.
+
 ## Review one scene under controlled changes
 
 Save the seed, transform, field of view, resolution, weather, quality and engine version. Use an identical viewpoint for each comparison. Provide the actual images when rendering works. Otherwise mark visual review pending.

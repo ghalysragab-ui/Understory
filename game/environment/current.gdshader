@@ -7,7 +7,9 @@ global uniform vec3 zenith;
 global uniform vec3 current_color;
 uniform sampler2D ink : repeat_enable, filter_linear_mipmap;
 uniform bool backwater = false;
+uniform int ring_count = 0;
 uniform vec3 rings[8];
+uniform vec4 wake_area;
 uniform vec3 stones[16];
 varying vec3 p;
 
@@ -43,7 +45,7 @@ void fragment() {
 
 	// A foot sends a pair of fading waves through the same reflection. The
 	// trailing wave catches less light. Its centre drifts gently downstream.
-	for (int i = 0; i < 8; i++) {
+	for (int i = 0; i < ring_count; i++) {
 		float age = rings[i].z;
 		if (age < 1.7 && age >= 0.0) {
 			vec2 offset = p.xz - rings[i].xy;
@@ -61,7 +63,7 @@ void fragment() {
 
 	// The current parts around stones. A broken bow wave hugs the upstream
 	// side with a darker lee and two narrow glints trailing downstream.
-	if (!backwater) {
+	if (!backwater && p.x >= wake_area.x && p.z >= wake_area.y && p.x <= wake_area.z && p.z <= wake_area.w) {
 		for (int i = 0; i < 16; i++) {
 			vec2 delta = p.xz - stones[i].xy;
 			if (dot(delta,delta) > 2.8 || stones[i].z < 0.01) continue;

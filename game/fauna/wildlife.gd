@@ -22,6 +22,12 @@ var _explored := {}
 var _wandered := {}
 var _awake: Array[Site] = []
 const CELL := 100.
+# Starting new sites and losing existing residents are separate decisions.
+# A close encounter stays live across a clearing, with a dormant buffer
+# beyond. Do not populate a 120 m disc just to retain a single fleeing herd.
+const KEEP := 120.
+const ENCOUNTER := 84.
+var _seconds := 0.
 const Country := preload("res://forest/country.gd")
 var active: Array[Animal] = []
 var guests: Array[Animal] = []
@@ -46,6 +52,8 @@ class Site:
 	var family: Array[Life] = []
 	var snapshots := {}
 	var knowledge: Party.Council
+	var encountered := false
+	var asleep := -1.
 
 
 func setup(world):
@@ -205,6 +213,8 @@ func _settle(site: Site, day: int):
 		animal.queue_free()
 	site.residents.clear()
 	site.day = day
+	site.asleep = -1.
+	site.encountered = site.last_seen == day and site.encountered
 	if not H.occupied(site.kind, site.index, day, population_seed):
 		return
 	if site.family.is_empty():
@@ -243,6 +253,8 @@ func _settle(site: Site, day: int):
 			continue
 		if returning:
 			animal.mind.restore(saved, animal)
+			if saved.has("alarm"):
+				animal.restore_alarm(saved.alarm, _seconds - saved.departed)
 		site.residents.append(animal)
 	# Do not strand a solitary individual from a failed group placement.
 	if Party.SOCIAL.has(site.kind) and site.residents.size() < 2:
@@ -360,9 +372,14 @@ func _stream(eye: Vector3, day: int):
 	active.clear()
 	_companions.clear()
 	for guest in guests:
-		guest.visible = eye.distance_to(guest.position) < 72.
+		guest.visible = eye.distance_squared_to(guest.position) <= ENCOUNTER * ENCOUNTER
 		if guest.visible:
+			if guest.asleep_since >= 0.:
+				guest.resume_after(_seconds - guest.asleep_since)
+				guest.asleep_since = -1.
 			active.append(guest)
+		elif guest.asleep_since < 0.:
+			guest.asleep_since = _seconds
 	# Despawn the whole rig, including shadow and audio references, after
 	# a buffer past the visible range. Never discard a nearby fleeing animal
 	# just because its original patch is behind the player.
@@ -375,8 +392,7 @@ func _stream(eye: Vector3, day: int):
 			distance = INF
 		for animal in site.residents:
 			distance = minf(distance, eye.distance_to(animal.position))
-		var reach := _range(site.kind, eye)
-		if distance > reach + 13.:
+		if distance > KEEP:
 			site.remembered.clear()
 			site.snapshots.clear()
 			site.last_seen = site.day
@@ -384,16 +400,20 @@ func _stream(eye: Vector3, day: int):
 				site.remembered.append(animal._floor(animal.position))
 				var snapshot := animal.mind.save(animal)
 				snapshot.location = site.remembered[-1]
+				snapshot.alarm = animal.save_alarm()
+				snapshot.departed = site.asleep if site.asleep >= 0. else _seconds
 				site.snapshots[animal.life] = snapshot
 				_homes.erase(animal)
 				animal.queue_free()
 			if day == site.day and not site.remembered.is_empty():
-				var saved := site.remembered[0]
-				var cell := Vector2i((Vector2(saved.x, saved.z) / CELL).floor())
-				if not _wandered.has(cell):
-					_wandered[cell] = []
-				if not _wandered[cell].has(site):
-					_wandered[cell].append(site)
+				# A scattered herd can span a cell boundary. Any returning
+				# member can lead the player back to the same group.
+				for saved in site.remembered:
+					var cell := Vector2i((Vector2(saved.x, saved.z) / CELL).floor())
+					if not _wandered.has(cell):
+						_wandered[cell] = []
+					if not _wandered[cell].has(site):
+						_wandered[cell].append(site)
 			site.residents.clear()
 			site.day = -1
 			_awake.remove_at(i)
@@ -406,18 +426,46 @@ func _stream(eye: Vector3, day: int):
 			if _wandered.has(key):
 				_wake_near(_wandered[key], eye, day)
 	for site in _awake:
-		var reach := _range(site.kind, eye)
-		# Wake the whole party at its nearest member. A guide must keep
-		# moving even when one companion has just crossed the fog line.
-		var nearest := INF
+		if site.residents.is_empty():
+			continue
+		# A guide must keep moving even when one companion has just
+		# crossed the fog line. Use live positions, never the home site.
+		if not site.encountered:
+			for animal in site.residents:
+				if (
+					animal.position.distance_squared_to(eye) <= 20. * 20.
+					or animal._memory > 0.
+					or animal.mind.hunt.seen.is_finite()
+				):
+					site.encountered = true
+					break
+		var reach := ENCOUNTER if site.encountered else _range(site.kind, eye)
+		var awake := false
 		for animal in site.residents:
-			nearest = minf(nearest, eye.distance_to(animal.position))
-		for animal in site.residents:
-			animal.visible = eye.distance_to(animal.position) <= reach
+			var d2 := eye.distance_squared_to(animal.position)
+			# The outer edge of the streamed ground isn't circular. Freeze
+			# beyond the last loaded stand to avoid running through its trees.
+			animal.visible = d2 <= reach * reach and (d2 < 64. * 64. or _loaded(animal))
 			if animal.visible:
 				active.append(animal)
-			elif nearest <= reach:
+				awake = true
+		if not awake:
+			if site.asleep < 0.:
+				site.asleep = _seconds
+			continue
+		for animal in site.residents:
+			if site.asleep >= 0.:
+				animal.resume_after(_seconds - site.asleep)
+			if not animal.visible:
 				_companions.append(animal)
+		site.asleep = -1.
+
+
+func _loaded(animal: Animal) -> bool:
+	if not "ground" in forest:
+		return true
+	var cell := Vector2i(floori(animal.position.x / forest.TILE), floori(animal.position.z / forest.TILE))
+	return forest.ground.has(cell)
 
 
 func footfall(at: Vector3, surface: String):
@@ -436,6 +484,7 @@ func _physics_process(delta: float):
 		return
 	var dt := _step
 	_step = 0.0
+	_seconds += dt
 	_feeding_sites(dt)
 	var player = forest.player
 	var pos: Vector3 = player.position
@@ -444,7 +493,7 @@ func _physics_process(delta: float):
 	_resident_check -= dt
 	if _resident_check <= 0. or _last_day != day or pos.distance_squared_to(_last_pos) > 4.0:
 		_stream(pos, day)
-		_resident_check = 3.
+		_resident_check = 1.
 	_scent_time -= dt
 	if player.flying:
 		_trail.clear()
@@ -454,8 +503,8 @@ func _physics_process(delta: float):
 		if _trail.size() > 10:
 			_trail.pop_back()
 	var wind = forest.weather.breeze
+	var gust: Vector2 = wind.strength * wind.direction * dt
 	for i in _trail.size():
-		var gust: Vector2 = wind.strength * wind.direction * dt
 		_trail[i] += Vector4(gust.x, 0, gust.y, -dt * 0.216)
 	# Slow, low movement presents a smaller visual target. Footfalls
 	# still travel independently through the hearing channel above.
@@ -465,6 +514,7 @@ func _physics_process(delta: float):
 	var light: float = forest.sun_level
 	var eye: Vector3 = player.camera.global_position
 	for animal in _companions:
+		animal.nav.advance(animal)
 		animal.accumulated += dt
 		if animal.accumulated >= 0.24:
 			animal.tick(animal.accumulated, Vector3(1000, 1000, 1000), 0., light, _trail)
@@ -475,10 +525,13 @@ func _physics_process(delta: float):
 			continue
 		if animal.staged and forest.inventory.visible:
 			continue
+		animal.nav.incremental = true
+		animal.nav.advance(animal)
 		# Distant residents still move, but need fewer animation updates.
 		animal.accumulated += dt
 		var d2 := animal.position.distance_squared_to(eye)
-		var interval := 0. if d2 < 19. * 19. else (0.10 if d2 < 36. * 36. else 0.18)
+		var urgent := animal.state in [Animal.FLEE, Animal.WATCH] or animal.mind.hunt.rushing
+		var interval := 0. if d2 < 19. * 19. else (0.10 if urgent or d2 < 36. * 36. else 0.18)
 		if animal.accumulated >= interval:
 			animal.tick(
 				animal.accumulated,

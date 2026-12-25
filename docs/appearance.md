@@ -75,3 +75,9 @@ godot --path game --resolution 768x432 --fixed-fps 30 --script ../tests/capture_
 ```
 
 The second command saves `build/shots/growth.jpg`. Each row shows two adults with different traits followed by a juvenile staged at 62% scale, with the same camera and midday light. From the top the rows show chimpanzee, L’Hoest’s monkey, plumed guineafowl, bongo and leopard. The portraits use controlled poses and show a selection of the species. Small differences in foot placement can occur on uneven ground.
+
+## Web mesh preparation
+
+`python3 tools/check_web.py --strict --export` builds the adult and juvenile joint meshes in a temporary copy of the project. Each species and age has its own compressed resource. The game loads that resource on first encounter and reuses its geometry. Colour, proportions, joint movement and gaze remain individual. The source project builds meshes procedurally as before.
+
+The export compares every surface array with the original, then opens the finished PCK in headless Godot and checks all 1,816 joints for packaged geometry and separate coats. In one Linux Godot 4.7.2 run, constructing the first animal of each of the 80 variants took 637 ms in total from source and 207 ms from the PCK. This measures native construction time only. The tradeoff is about 7 MB of extra Web package data.

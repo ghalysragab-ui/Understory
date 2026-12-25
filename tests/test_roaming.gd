@@ -71,7 +71,7 @@ func chase(world, site):
 		check(animal.position.distance_to(tip) < 0.002, "Landed away from wood " + label)
 		outward = from.direction_to(animal.position)
 		farthest = maxf(farthest, animal.home.distance_to(animal.position))
-	check(farthest > 26., "Stayed in first search radius " + label)
+	check(farthest > 62., "Did not leave the first pair of crowns " + label)
 	check(animal._pressure > 0.5, "No pursuit response " + label)
 	var haven := animal.position
 	for i in 1500:

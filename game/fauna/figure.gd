@@ -3,8 +3,10 @@ extends Node3D
 ## Instances of the same species reuse the baked meshes across the forest.
 const Appearance := preload("res://fauna/appearance.gd")
 const COAT := preload("res://fauna/coat.gdshader")
+const BAKED := "res://fauna/baked/"
 var _material: ShaderMaterial
 static var _library := {}
+var _meshes: Array = []
 var _parts: Array[MeshInstance3D] = []
 var _draft := {}
 var _key := ""
@@ -62,11 +64,29 @@ class Piece:
 		return mesh
 
 
+static func baked_path(key: String) -> String:
+	return BAKED + key.replace("/", "_") + ".res"
+
+
 func prepare(id: String):
 	# Horn growth, facial pigment and other age details are baked per cohort.
 	_key = id + "/young" if juvenile else id
+	if not _library.has(_key):
+		# Web exports include the same meshes the source rig would construct.
+		# Pay for just the first encounter of this species at this age.
+		var path := baked_path(_key)
+		if ResourceLoader.exists(path):
+			var bundle := load(path)
+			if bundle and bundle.has_meta("joints"):
+				_library[_key] = bundle.get_meta("joints")
+	_meshes = _library.get(_key, [])
+	_material = ShaderMaterial.new()
+	_material.shader = COAT
+	_material.set_shader_parameter("colouring", traits)
 	build(id)
-	bake()
+	if not _draft.is_empty():
+		bake()
+	_parts.clear()
 	_material.set_shader_parameter("markings", Appearance.stage(self, id))
 
 
@@ -87,9 +107,10 @@ func animate(_time: float, _phase: float, _motion: float, _alert: float, _flight
 func part(parent: Node3D, at: Vector3) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.position = at
+	node.material_override = _material
 	parent.add_child(node)
-	if _library.has(_key):
-		node.mesh = _library[_key][_parts.size()]
+	if not _meshes.is_empty():
+		node.mesh = _meshes[_parts.size()]
 	else:
 		_draft[node] = Piece.new()
 	_parts.append(node)
@@ -163,25 +184,17 @@ func tri(p: MeshInstance3D, a: Vector3, b: Vector3, c: Vector3, color: Color):
 
 
 func bake():
-	if _material == null:
-		_material = ShaderMaterial.new()
-		_material.shader = COAT
-	_material.set_shader_parameter("colouring", traits)
-	var meshes := []
 	var head := get_focus()
 	var wings: Array = get("_fold") if "_fold" in self else []
 	for node in _parts:
-		if _draft.has(node) and not _draft[node].points.is_empty():
+		if not _draft[node].points.is_empty():
 			var region := (
 				1 if node == _parts[0] else 2 if node == head else 3 if node in wings else 0
 			)
 			node.mesh = _draft[node].bake(region)
-		node.material_override = _material
-		meshes.append(node.mesh)
-	if not _key.is_empty():
-		_library[_key] = meshes
+		_meshes.append(node.mesh)
+	_library[_key] = _meshes
 	_draft.clear()
-	_parts.clear()
 
 
 # All joints on one animal share a coat and the same wind transform.

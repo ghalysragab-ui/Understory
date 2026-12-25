@@ -95,7 +95,7 @@ func start(animals: Array, knowledge: Council = null):
 			a.feeding_started.connect(council.feeding.bind(a))
 		a.leader = guide if i > 0 else null
 		# Stagger departures. A family still looks up and moves together.
-		if i > 0:
+		if i > 0 and a.state == a.REST and guide.state == guide.REST:
 			a._wait = guide._wait + i * 0.22 + a._rng.randf_range(0.04, 0.73)
 
 

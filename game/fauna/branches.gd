@@ -49,7 +49,7 @@ func _score(animal, end: Vector3, tree: Boughs.Stem, flee: bool) -> float:
 		var toward := heading.dot(origin.direction_to(threat))
 		if kind != H.SQUIRREL and (gain < 0.45 or toward > 0.52):
 			return -INF
-		score += minf(gain, 11. + 7. * animal._pressure) - 3.2 * toward
+		score += minf(gain, 18. + 5. * animal._pressure) - 3.2 * toward
 		if kind == H.SQUIRREL:
 			score += 2.5 * gain
 			if tree != support:

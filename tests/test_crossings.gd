@@ -45,7 +45,8 @@ func run():
 	field.column(Vector3(21, 0.3, 0), 0.41, 5.)
 	var tree := Field.Timber.new(608)
 	tree.plank(Vector3.ZERO, 0., 1.22, 3.2, 0.32, Field.Timber.ROOT)
-	field.root_collisions(tree, Vector3(-7, 0.3, 0), 0., 1., 1.)
+	# Keep the low root beyond a fleeing mouse's detour from the tall barrier.
+	field.root_collisions(tree, Vector3(-14, 0.3, 0), 0., 1., 1.)
 	await physics_frame
 	await physics_frame
 	var hog := resident(H.HOG, 0., 1.35)
@@ -53,7 +54,7 @@ func run():
 	var small := resident(H.MOUSE, 7., 0.47)
 	var blocked := resident(H.HOG, 14., 1.35)
 	var trunk := resident(H.HOG, 21., 1.35)
-	var buttress := resident(H.HOG, -4.48, 1.6)
+	var buttress := resident(H.HOG, -11.48, 1.6)
 	check(
 		Crossing.find(mouse, Vector3(0, 0.3, 0.17), Vector3.FORWARD, 0.11) == null, "Mouse scaled tall root"
 	)

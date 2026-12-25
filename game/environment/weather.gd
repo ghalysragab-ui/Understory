@@ -14,6 +14,7 @@ const WIND_MODES := [1.0, 0.35, 1.7]
 const Climate = preload("res://environment/climate.gd")
 const GRID := 128
 const CELL := 16.0
+const MAP_AREA := Rect2i(0, 0, GRID, GRID)
 
 var automatic := true
 var month := 1
@@ -59,6 +60,8 @@ var _water := PackedFloat32Array()
 var _drainage := PackedFloat32Array()
 var _water_bytes := PackedByteArray()
 var _damp := false
+var _uniform := true
+var _wet_area := Rect2i()
 var _grid_delta := 0.0
 var _next_strike := 5.5
 var _thunder_delay := -1.0
@@ -232,18 +235,63 @@ func _soak_ground(delta: float) -> void:
 	drying *= 1.0 - 0.65 * sky
 	if not automatic_temp:
 		drying *= pow(2.0, (temperature - 24.0) / 10.0)
+	# The initial map and a completely dried map are uniform. A global
+	# shower can then integrate one cell and fill the same full-resolution
+	# packed buffers. Quantise only the final texture, never the simulation.
+	var localized := cell_radius > 0. and rain_rate > 0. and not post
+	if localized and _uniform:
+		# Even a moving front can put every sample inside its flat core.
+		var farthest := cell_center.abs() + Vector2.ONE * ((GRID - 1) * CELL * .5)
+		localized = farthest.length() / cell_radius > .48
+	var rate := 1. if post else rain_rate
+	if _uniform and not localized:
+		_water.fill(clampf(_water[0] + (rate * .23 - drying) * dt, 0., 1.))
+		_drainage.fill(move_toward(_drainage[0], minf(1., rate * 2.), (.032 if rate < .1 else .27) * dt))
+		_damp = _water[0] > 0. or _drainage[0] > 0.
+		_wet_area = MAP_AREA if _damp else Rect2i()
+		var value := roundi(_water[0] * 255)
+		if value != _water_bytes[0]:
+			_water_bytes.fill(value)
+			wetness_map.update(_water_image())
+		return
+
+	# The moving front and all previously damp cells still evolve offscreen.
+	# Only cells that started dry and cannot be reached are skipped.
+	var center := 0.5 * GRID - 0.5
+	if localized:
+		var origin := cell_center / CELL + Vector2.ONE * center
+		var radius := Vector2.ONE * (cell_radius / CELL)
+		var lo := Vector2i((origin - radius).floor())
+		var hi := Vector2i((origin + radius).ceil()) + Vector2i.ONE
+		var area := MAP_AREA.intersection(Rect2i(lo, hi - lo))
+		if area.has_area():
+			_wet_area = _wet_area.merge(area) if _damp else area
+		elif not _damp:
+			return
+	elif rate > 0.:
+		_wet_area = MAP_AREA
 	_damp = false
-	for j in GRID:
-		for i in GRID:
+	var changed := false
+	for j in range(_wet_area.position.y, _wet_area.end.y):
+		var z := (j - center) * CELL
+		for i in range(_wet_area.position.x, _wet_area.end.x):
 			var k := j * GRID + i
-			var p := (Vector2(i, j) - Vector2.ONE * (0.5 * GRID - 0.5)) * CELL
-			var soak := 1.0 if post else rain_at(p)
-			_water[k] = clampf(_water[k] + (soak * 0.23 - drying) * dt, 0.0, 1.0)
-			var rate := 0.032 if soak < 0.1 else 0.27
-			_drainage[k] = move_toward(_drainage[k], minf(1.0, soak * 2.0), rate * dt)
-			_water_bytes[k] = roundi(_water[k] * 255)
-			_damp = _damp or _water[k] > 0.0 or _drainage[k] > 0.0
-	wetness_map.update(_water_image())
+			var soak := rate
+			if localized:
+				var p := Vector2((i - center) * CELL, z)
+				soak *= Climate.footprint(p.distance_to(cell_center) / cell_radius)
+			if soak == 0. and _water[k] == 0. and _drainage[k] == 0.:
+				continue
+			_water[k] = clampf(_water[k] + (soak * .23 - drying) * dt, 0., 1.)
+			var speed := .032 if soak < .1 else .27
+			_drainage[k] = move_toward(_drainage[k], minf(1., soak * 2.), speed * dt)
+			var value := roundi(_water[k] * 255)
+			changed = changed or _water_bytes[k] != value
+			_water_bytes[k] = value
+			_damp = _damp or _water[k] > 0. or _drainage[k] > 0.
+	_uniform = not _damp
+	if changed:
+		wetness_map.update(_water_image())
 
 
 func _conditions(clock, eye: Vector2, delta: float) -> void:

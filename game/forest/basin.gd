@@ -232,6 +232,7 @@ var water := ShaderMaterial.new()
 var rings := PackedVector3Array()
 var stones := PackedVector3Array()
 var next_ring := 0
+var _ripples := false
 var path_grid := PackedFloat32Array()
 var core_grid := PackedFloat32Array()
 var prior_grid := PackedFloat32Array()
@@ -455,63 +456,130 @@ func patch(arrays: Array, mat: Material) -> MeshInstance3D:
 	return inst
 
 
-# One extra sample outside each edge keeps normals and drainage continuous.
-# Both the visible surface and collision use the same half-metre triangles.
-func terrain_tile(cell: Vector2i) -> MeshInstance3D:
-	var start := cell * TILE
+# Build the identical tile in short batches when it is still beyond the haze.
+# Do not add partial meshes, collisions or trees to the scene.
+const STRIDE := TILE_WIDTH + 2
+const TILE_ROWS := STRIDE + TILE_WIDTH
+var _building: TerrainJob
+var _samples: Dictionary[Vector2i, PackedFloat64Array] = {}
+
+
+class TerrainJob:
+	var cell: Vector2i
+	var row := 0
+	var samples := PackedFloat64Array()
 	var heights := PackedFloat32Array()
-	var stride := TILE_WIDTH + 2
-	heights.resize(stride * stride)
-	for j in stride:
-		for i in stride:
-			heights[j * stride + i] = height_at(start.x + (i - 1) * 0.5, start.y + (j - 1) * 0.5)
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	var v := PackedVector3Array()
+	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
-	var cols_data := PackedColorArray()
+	var colors := PackedColorArray()
 	var habitat := PackedVector2Array()
-	for j in TILE_WIDTH:
+
+	func _init(key: Vector2i):
+		cell = key
+		samples.resize(STRIDE * STRIDE)
+		heights.resize(STRIDE * STRIDE)
+
+
+# Animal feet, shadows and path queries use the same three height samples
+# repeatedly. Retain the unrounded values while their tile is loaded.
+func surface_point(at: Vector3) -> Vector3:
+	var x := floori(at.x * 2.)
+	var z := floori(at.z * 2.)
+	var u := at.x * 2. - x
+	var v := at.z * 2. - z
+	var cell := Vector2i(floori(at.x / TILE), floori(at.z / TILE))
+	if _samples.has(cell):
+		var h := _samples[cell]
+		var k := (z - cell.y * DIVISIONS + 1) * STRIDE + x - cell.x * DIVISIONS + 1
+		at.y = h[k] * (1. - maxf(u, v))
+		at.y += h[k + (1 if u > v else STRIDE)] * absf(u - v)
+		at.y += h[k + STRIDE + 1] * minf(u, v)
+	else:
+		at.y = height_at(x * .5, z * .5) * (1. - maxf(u, v))
+		at.y += height_at((x + int(u > v)) * .5, (z + int(u <= v)) * .5) * absf(u - v)
+		at.y += height_at((x + 1) * .5, (z + 1) * .5) * minf(u, v)
+	return at
+
+
+func _build_rows(job: TerrainJob, rows: int):
+	var start := job.cell * TILE
+	var until := mini(TILE_ROWS, job.row + rows)
+	var heights := job.heights
+	var stride := STRIDE
+	# One extra sample outside each edge keeps normals and drainage continuous.
+	for j in range(job.row, mini(until, stride)):
+		for i in stride:
+			var h := height_at(start.x + (i - 1) * 0.5, start.y + (j - 1) * 0.5)
+			job.samples[j * stride + i] = h
+			heights[j * stride + i] = h
+	for j in range(maxi(0, job.row - stride), until - stride):
 		var z := start.y + j * 0.5
 		for i in TILE_WIDTH:
 			var x := start.x + i * 0.5
 			var k := (j + 1) * stride + i + 1
-			v.append(Vector3(x, heights[k], z))
+			job.vertices.append(Vector3(x, heights[k], z))
 			var path := 1 - smoothstep(0.32, 1.73 + 0.16 * cos(z * 2.34 + x), path_distance(x, z))
 			var exposure := 0.5 + 0.25 * sin(x * 0.85 + z * 1.47) + 0.25 * sin(z * 1.2 - x * 1.4)
 			var laplace := (
 				heights[k - 1] + heights[k + 1] + heights[k - stride] + heights[k + stride] - 4 * heights[k]
 			)
-			cols_data.append(Color(path, float(grove(x, z)), exposure, smoothstep(0.0, 0.11, laplace)))
+			job.colors.append(Color(path, float(grove(x, z)), exposure, smoothstep(0.0, 0.11, laplace)))
 			var p := Vector2(x, z)
 			var grass := 1. - smoothstep(12., 20., country.clearing(p))
 			var silt := 1. - smoothstep(10., 16., country.pool_radius(p))
-			habitat.append(Vector2(grass, silt))
+			job.habitat.append(Vector2(grass, silt))
 			var dx := heights[k - 1] - heights[k + 1]
 			var dz := heights[k - stride] - heights[k + stride]
-			normals.append(Vector3(dx, 1.0, dz).normalized())
-	arrays[Mesh.ARRAY_VERTEX] = v
+			job.normals.append(Vector3(dx, 1.0, dz).normalized())
+	job.row = until
+
+
+func _finish_ground(job: TerrainJob) -> MeshInstance3D:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = job.vertices
 	arrays[Mesh.ARRAY_INDEX] = ground_faces
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = cols_data
-	arrays[Mesh.ARRAY_TEX_UV2] = habitat
+	arrays[Mesh.ARRAY_NORMAL] = job.normals
+	arrays[Mesh.ARRAY_COLOR] = job.colors
+	arrays[Mesh.ARRAY_TEX_UV2] = job.habitat
 	var inst := patch(arrays, ground_mat)
 	inst.create_trimesh_collision()
+	_samples[job.cell] = job.samples
 	return inst
 
 
+func terrain_tile(cell: Vector2i) -> MeshInstance3D:
+	var job := TerrainJob.new(cell)
+	_build_rows(job, TILE_ROWS)
+	return _finish_ground(job)
+
+
 func _load_ground(key: Vector2i):
-	ground[key] = terrain_tile(key)
+	if _building and _building.cell == key:
+		_build_rows(_building, TILE_ROWS)
+		ground[key] = _finish_ground(_building)
+		_building = null
+	else:
+		ground[key] = terrain_tile(key)
 	if key.x < -8 or key.y < -8 or key.x >= 8 or key.y >= 8:
 		_add_stand(key, ground[key])
+
+
+func _advance_ground():
+	if not _building:
+		if _approaching.is_empty():
+			return
+		_building = TerrainJob.new(_approaching.pop_back())
+	_build_rows(_building, 8)
+	if _building.row == TILE_ROWS:
+		_load_ground(_building.cell)
 
 
 func stream_ground(pos: Vector3):
 	var center := Vector2(pos.x, pos.z)
 	var moved := last_ground_center.distance_squared_to(center)
 	if moved < 4.0:
-		if not _approaching.is_empty():
-			_load_ground(_approaching.pop_back())
+		_advance_ground()
 		return
 	_approaching.clear()
 	last_ground_center = center
@@ -530,14 +598,19 @@ func stream_ground(pos: Vector3):
 					_approaching.append(key)
 				else:
 					_load_ground(key)
-	if not _approaching.is_empty():
-		_load_ground(_approaching.pop_back())
+	if _building:
+		if _building.cell in _approaching:
+			_approaching.erase(_building.cell)
+		else:
+			_building = null
+	_advance_ground()
 	for key in ground.keys():
 		var middle := (Vector2(key) + Vector2.ONE * 0.5) * TILE
 		if middle.distance_squared_to(center) > 96 * 96:
 			_remove_stand(key)
 			ground[key].queue_free()
 			ground.erase(key)
+			_samples.erase(key)
 
 
 func _add_stand(_key: Vector2i, _parent: Node3D):
@@ -616,10 +689,24 @@ func make_basin():
 func step_ring(pos: Vector3):
 	rings[next_ring] = Vector3(pos.x, pos.z, 0)
 	next_ring = (next_ring + 1) % rings.size()
+	_ripples = true
 
 
 func flow(delta: float):
+	if not _ripples:
+		return
+	# Only upload the live ripples, in their original accumulation order.
+	# A zero count stops the fragment loop until the next footstep.
+	var active := PackedVector3Array()
 	for i in rings.size():
 		rings[i].z += delta
-	water.set_shader_parameter("rings", rings)
-	pool_mat.set_shader_parameter("rings", rings)
+		if rings[i].z < 1.7:
+			active.append(rings[i])
+	var count := active.size()
+	_ripples = count > 0
+	if _ripples:
+		active.resize(rings.size())
+	for mat: ShaderMaterial in [water, pool_mat]:
+		mat.set_shader_parameter("ring_count", count)
+		if _ripples:
+			mat.set_shader_parameter("rings", active)

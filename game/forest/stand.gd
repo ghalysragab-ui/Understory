@@ -290,6 +290,15 @@ func rocks():
 		[10, 38.4, 0.61]
 	]:
 		rock(p[0], p[1], p[2], true)
+	# Each stone influences only fragments within sqrt(2.8) metres.
+	# Let the river skip the entire wake loop beyond the rock groups.
+	var bounds := Rect2(Vector2(stones[0].x, stones[0].y), Vector2.ZERO)
+	for i in rock_index:
+		bounds = bounds.expand(Vector2(stones[i].x, stones[i].y))
+	bounds = bounds.grow(1.68)
+	water.set_shader_parameter(
+		"wake_area", Vector4(bounds.position.x, bounds.position.y, bounds.end.x, bounds.end.y)
+	)
 	for i in 360:
 		var z := rng.randf_range(-55, 55)
 		var x := river_x(z) + (half_width(z) + rng.randf_range(-0.24, 1.06)) * (1 if i % 2 else -1)

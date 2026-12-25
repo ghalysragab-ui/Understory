@@ -26,6 +26,27 @@ var _low_wood := PackedVector3Array()
 var _wood_origin := Vector3.INF
 var _wood_refresh := -1.
 var expanded := 0
+var incremental := false
+const PER_TICK := 4
+var pending: Search
+
+
+# Only blocked residents allocate a frontier. Keep the same neighbours and
+# visibility checks even if finding a way around takes several physics ticks.
+class Search:
+	var origin: Vector3
+	var forward: Vector3
+	var pitch: float
+	var finish: Vector3
+	var length: float
+	var fleeing: bool
+	var points: Dictionary[Vector2i, Vector3] = {}
+	var costs: Dictionary[Vector2i, float] = {Vector2i.ZERO: 0.}
+	var parent: Dictionary[Vector2i, Vector2i] = {}
+	var closed := {}
+	var open: Array[Vector2i] = [Vector2i.ZERO]
+	var best := Vector2i.ZERO
+	var nearest: float
 
 
 func _init():
@@ -109,6 +130,7 @@ func corridor(a, origin: Vector3, end: Vector3) -> bool:
 
 
 func invalidate():
+	pending = null
 	_route.clear()
 	_retry = -1.
 
@@ -142,25 +164,61 @@ func bypass(a, goal: Vector3, distance: float, fleeing := false) -> Vector3:
 	var gap := aim.length()
 	if gap < 0.06:
 		return Vector3.INF
-	var forward := aim / gap
-	var right := forward.cross(Vector3.UP)
-	var pitch := clampf(2.35 * H.WIDTH[a.kind] * a.size, 0.46, 1.38)
-	var finish: Vector3 = a._floor(origin + forward * minf(gap, 6. * pitch))
 	_goal = key
 	_mode = a.state
 	_expires = a._age + 18.
 	_retry = a._age + 1.4
 	_route.clear()
 	expanded = 0
-	var points: Dictionary[Vector2i, Vector3] = {Vector2i.ZERO: origin}
-	var costs: Dictionary[Vector2i, float] = {Vector2i.ZERO: 0.}
-	var parent: Dictionary[Vector2i, Vector2i] = {}
-	var closed := {}
-	var open: Array[Vector2i] = [Vector2i.ZERO]
+	pending = Search.new()
+	pending.origin = origin
+	pending.forward = aim / gap
+	pending.pitch = clampf(2.35 * H.WIDTH[a.kind] * a.size, 0.46, 1.38)
+	pending.finish = a._floor(origin + pending.forward * minf(gap, 6. * pending.pitch))
+	pending.nearest = origin.distance_to(pending.finish)
+	pending.points[Vector2i.ZERO] = origin
+	pending.length = distance
+	pending.fleeing = fleeing
+	# Hunting follows a briefly visible moving target. A cornered animal
+	# gets twice the usual search budget while trying to find an exit.
+	if not incremental or a.mind.hunt.seen.is_finite():
+		return _expand(a, SEARCH_LIMIT)
+	return _expand(a, PER_TICK * (2 if fleeing else 1))
+
+
+func advance(a):
+	if not pending:
+		return
+	if (
+		a.state != _mode or a.position != pending.origin or a._age > _expires
+		or (a.state == a.FORAGE and a.mind.goal.distance_squared_to(_goal) > 0.36)
+		or (pending.fleeing and a._threat.distance_squared_to(_goal) > 4.)
+	):
+		invalidate()
+		return
+	var next := _expand(a, PER_TICK * (2 if pending.fleeing else 1))
+	if next.is_finite():
+		a._hop = null
+		a._target = next
+		a._last_heading = a.position.direction_to(next)
+
+
+func _expand(a, allowance: int) -> Vector3:
+	var origin := pending.origin
+	var forward := pending.forward
+	var right := forward.cross(Vector3.UP)
+	var pitch := pending.pitch
+	var finish := pending.finish
+	var points := pending.points
+	var costs := pending.costs
+	var parent := pending.parent
+	var open := pending.open
+	var closed := pending.closed
 	var danger := minf(2.2, origin.distance_to(a._threat) * 0.58)
-	var best := Vector2i.ZERO
-	var nearest := origin.distance_to(finish)
+	var limit := expanded + allowance
 	while not open.is_empty() and expanded < SEARCH_LIMIT:
+		if expanded == limit:
+			return Vector3.INF
 		var index := 0
 		var rank := INF
 		for i in open.size():
@@ -175,11 +233,11 @@ func bypass(a, goal: Vector3, distance: float, fleeing := false) -> Vector3:
 		expanded += 1
 		var at := points[current]
 		var remaining := at.distance_to(finish)
-		if remaining < nearest - 0.03:
-			nearest = remaining
-			best = current
+		if remaining < pending.nearest - 0.03:
+			pending.nearest = remaining
+			pending.best = current
 		if remaining < 2.4 * pitch and corridor(a, at, finish):
-			best = current
+			pending.best = current
 			_route.append(finish)
 			break
 		for offset: Vector2i in STEPS:
@@ -190,7 +248,7 @@ func bypass(a, goal: Vector3, distance: float, fleeing := false) -> Vector3:
 			if costs.has(cell) and costs[cell] <= cost:
 				continue
 			var next: Vector3 = a._floor(origin + (forward * cell.y + right * cell.x) * pitch)
-			if fleeing and next.distance_to(a._threat) < danger:
+			if pending.fleeing and next.distance_to(a._threat) < danger:
 				continue
 			if not corridor(a, at, next):
 				continue
@@ -200,6 +258,9 @@ func bypass(a, goal: Vector3, distance: float, fleeing := false) -> Vector3:
 			points[cell] = next
 			costs[cell] = cost
 	# Reconstruct only safe edges, then remove turns visible from here.
+	var best := pending.best
+	var distance := pending.length
+	pending = null
 	while best != Vector2i.ZERO:
 		_route.append(points[best])
 		best = parent[best]
@@ -207,7 +268,7 @@ func bypass(a, goal: Vector3, distance: float, fleeing := false) -> Vector3:
 		if corridor(a, origin, _route[i]):
 			_route.resize(i + 1)
 			break
-	return follow(a, key, distance)
+	return follow(a, _goal, distance)
 
 
 # Perching limbs are geometry shared by tree instances. Visual wood above

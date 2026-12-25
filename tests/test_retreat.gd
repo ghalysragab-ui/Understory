@@ -67,8 +67,14 @@ func run():
 	test_group()
 	test_pursuit()
 	test_cutoff()
+	test_open_ground()
+	test_running_visitor()
+	test_shelter()
+	test_streamed_memory()
 	if failures == 0:
-		print("PASS grounded escape, vegetation cover, memory, alarm renewal, group warning and regrouping")
+		print(
+			"PASS extended escape, pursuit, cover, crouch, alarm persistence, recovery and regrouping"
+		)
 	quit(1 if failures else 0)
 
 
@@ -97,7 +103,8 @@ func test_retreat():
 		check(animal.position.distance_to(threat) > 1.8, "Ran towards remembered threat")
 		if i == 8:
 			check(
-				animal._threat == threat and animal._memory < memory, "Lost contact follows last evidence"
+				animal._threat == threat and animal._memory < memory,
+				"Lost contact follows last evidence"
 			)
 		if animal.state == Animal.SHELTER:
 			check(animal.alarm > 0.99 and animal.speed == 0., "Feeding while hidden")
@@ -117,14 +124,24 @@ func test_retreat():
 	check(
 		(
 			states
-			== [Animal.WATCH, Animal.FLEE, Animal.SHELTER, Animal.RECHECK, Animal.RETURNING, Animal.REST]
+			== [
+				Animal.WATCH,
+				Animal.FLEE,
+				Animal.SHELTER,
+				Animal.RECHECK,
+				Animal.RETURNING,
+				Animal.REST
+			]
 		),
 		"Incomplete alarm sequence %s" % [states]
 	)
 	check(farthest > 4. and turns > 2, "Retreat ended at first obstacle")
 	check(recheck_yaw.y - recheck_yaw.x > 0.6, "No scan before return")
 	check(animal.position.distance_to(animal.home) > 2., "Returned to a disturbed feeding site")
-	check(animal._avoidance(animal.home) > animal._avoidance(animal.position), "Forgot the unsafe area")
+	check(
+		animal._avoidance(animal.home) > animal._avoidance(animal.position),
+		"Forgot the unsafe area"
+	)
 	animal._age += 60.
 	check(animal._avoidance(animal.home) == 0., "Avoided a safe area forever")
 	check(animal._memory <= 0. and animal._threat == Vector3.ZERO, "Stale memory persisted")
@@ -202,5 +219,124 @@ func test_cutoff():
 		animal.tick(DT, FAR, 0., 1., empty)
 		nearest = minf(nearest, animal.position.distance_to(approach))
 	check(
-		nearest > 0.80 and animal.position.distance_to(approach) > 4., "Ran through an approaching threat"
+		nearest > 0.80 and animal.position.distance_to(approach) > 4.,
+		"Ran through an approaching threat"
 	)
+
+
+func test_open_ground():
+	# A single brief disturbance carries the animal beyond one short sprint.
+	for kind in [H.MOUSE, H.RAT, H.GUINEAFOWL, H.HOG, H.DUIKER]:
+		var a := resident(kind, Vector3(-70., 0.3, -80.))
+		a._notice(a.position + Vector3.FORWARD)
+		var old_range: float = H.BURST[kind] * H.ENDURANCE[kind] * a.size * a.temper * 0.82
+		for i in 450:
+			a.tick(DT, FAR, 0., 1., empty)
+			if a.state == Animal.SHELTER:
+				break
+		var distance := a.home.distance_to(a.position)
+		print(H.IDS[kind], " single alarm %.1f m" % distance)
+		check(a.state == Animal.SHELTER, "No shelter for " + H.IDS[kind])
+		check(distance > old_range * 1.70, "Short escape for " + H.IDS[kind])
+		check(a._pressure == 0., "Single alarm treated as a chase")
+		a.free()
+
+
+func test_running_visitor():
+	var a := resident(H.DUIKER, Vector3(-70., 0.3, -80.))
+	a.rotation.y = 0.
+	var runner := a.position + Vector3.FORWARD * 5.
+	var renewed := false
+	var in_cover := false
+	for i in 750:
+		if i % 10 == 0:
+			a.hear(runner, 2.25)
+		a.tick(DT, runner + Vector3.UP * 1.57, 6.3, 1., empty)
+		runner = runner.move_toward(a.position, 6.3 * DT)
+		if a.state == Animal.SHELTER:
+			in_cover = true
+		if in_cover and a.state == Animal.FLEE:
+			renewed = true
+		check(
+			a.state not in [Animal.REST, Animal.FORAGE, Animal.RETURNING],
+			"Forgot a pursuing runner"
+		)
+		check(a._feeding == 0., "Ate while under pursuit")
+	check(renewed and a._pressure > 0.75, "No renewed escape when runner caught up")
+	check(a.position.distance_to(a.home) > 120., "Did not open a sustained lead")
+	var last := a._threat
+	var quiet := 0.
+	for i in 1800:
+		a.tick(DT, FAR, 0., 1., empty)
+		quiet += DT
+		if a.state == Animal.REST:
+			break
+		if a._memory > 0.:
+			check(a._threat == last, "Updated hidden runner without evidence")
+	check(quiet > 2.2 * H.RECOVER[a.kind], "Too quick to trust safety after a chase")
+	check(a.state == Animal.REST and a._memory == 0. and a._pressure == 0., "Permanent panic")
+	print(
+		(
+			"Chased duiker %.1f m from home, rested after %.1f s of quiet"
+			% [a.position.distance_to(a.home), quiet]
+		)
+	)
+	a.free()
+
+
+func test_shelter():
+	# The same tree masks both head and body rays. No evidence crosses
+	# it unless the visitor gets close enough to be heard.
+	var a := resident(H.DUIKER, Vector3(10., 0.3, 13.))
+	var last := Vector3(10., 0.3, 7.)
+	a._notice(last)
+	a.state = Animal.FLEE
+	a._rest()
+	var memory := a._memory
+	var hidden := Vector3(10., 0.3, 9.)
+	for i in 90:
+		a.tick(DT, hidden + Vector3.UP * 1.58, 6.3, 1., empty)
+	a.hear(hidden, 0.22)
+	check(a._threat == last and a._memory < memory - 2.9, "Saw or heard through a shelter")
+	# At nine metres a low, quiet passer-by can slip past a wary animal.
+	a.rotation.y = -PI * 0.5
+	var side := a.position + Vector3.RIGHT * 9.
+	a._sense(side + Vector3.UP * 1.02, 0.75 * 0.32, 1., empty)
+	a.hear(side, 0.22)
+	check(a._threat == last and a.state == Animal.SHELTER, "Crouch gave away the visitor")
+	a._sense(side + Vector3.UP * 1.57, 6.3, 1., empty)
+	check(a.state == Animal.WATCH and a._pressure > 0.4, "Missed reacquired runner")
+	a.free()
+	var close := resident(H.DUIKER, Vector3(-20., 0.3, -10.))
+	close._sense(close.position + Vector3(0., 1.02, -0.6), 0.75 * 0.32, 1., empty)
+	check(close.state == Animal.WATCH, "Crouch grants invisibility at arm's length")
+	close.free()
+
+
+func test_streamed_memory():
+	var a := resident(H.DUIKER, Vector3(-70., 0.3, -80.))
+	a._notice(a.position + Vector3.FORWARD)
+	for i in 72:
+		a.tick(DT, FAR, 0., 1., empty)
+	a._notice(a.position + Vector3.FORWARD * 2., false, true)
+	var data := a.save_alarm()
+	check(data.run > 1. and a._pressure > 0., "No active pursuit in snapshot")
+	var fresh := resident(H.DUIKER, a.position)
+	fresh.restore_alarm(data, 0.7)
+	check(fresh.state == Animal.WATCH and fresh._threat == a._threat, "Forgot danger on reload")
+	check(is_equal_approx(fresh._memory, a._memory - 0.7), "Offscreen time ignored")
+	check(fresh._pressure == a._pressure and fresh._avoidance(a.home) > 0., "Lost threat history")
+	for i in 30:
+		fresh.tick(DT, FAR, 0., 1., empty)
+	check(
+		fresh.state == Animal.FLEE and fresh.position.distance_to(a.position) > 1.,
+		"Stopped after reload"
+	)
+	var safe := resident(H.DUIKER, a.position)
+	safe.restore_alarm(data, data.run + 2.)
+	check(safe.state == Animal.SHELTER and safe._memory > 0., "Restarted old escape")
+	var late := resident(H.DUIKER, a.position)
+	late.restore_alarm(data, data.memory + 1.)
+	check(late.state == Animal.REST and late.save_alarm().is_empty(), "Stale danger after reload")
+	for individual in [a, fresh, safe, late]:
+		individual.free()

@@ -59,7 +59,8 @@ func run():
 	field.box_at(Vector3(15., 1.31, 0), Vector3(1.2, 0.1, 0.06))
 	await physics_frame
 	await physics_frame
-	detour()
+	detour(false)
+	detour(true)
 	clearance()
 	flight()
 	if not failures:
@@ -67,11 +68,15 @@ func run():
 	quit(1 if failures else 0)
 
 
-func detour():
+func detour(incremental: bool):
 	var a := resident(H.PORCUPINE, Vector3(0., 0.3, 1.2))
 	a.home = Vector3(0., 0.3, -1.43)
 	a.state = Animal.RETURNING
+	a.nav.incremental = incremental
 	a._choose(false)
+	if incremental:
+		check(a.nav.pending != null, "Expected a multi-tick search")
+		complete(a)
 	check(a._target.z > a.position.z, "Did not back out of pocket")
 	check(a.nav.expanded > 0 and a.nav.expanded <= a.nav.SEARCH_LIMIT, "Unbounded path search")
 	var outside := false
@@ -80,6 +85,7 @@ func detour():
 		if a.state != Animal.RETURNING:
 			break
 		a._age += 1. / 30.
+		a.nav.advance(a)
 		a._travel(1. / 30.)
 		outside = outside or absf(a.position.x) > 1.23
 		check(not a._blocked(a.position), "Detour clips the barrier")
@@ -144,3 +150,13 @@ func flight():
 	check(okapi._blocked(okapi.position), "Indexed low limb ignored")
 	okapi.free()
 	owl.free()
+
+
+func complete(a: Animal):
+	for tick in 16:
+		if not a.nav.pending:
+			break
+		var before := a.nav.expanded
+		a.nav.advance(a)
+		check(a.nav.expanded - before <= a.nav.PER_TICK, "Search exceeded per-tick budget")
+	check(a.nav.pending == null, "Search did not finish")

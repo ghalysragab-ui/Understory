@@ -32,7 +32,13 @@ There is room for 24 developer placements at once. **Clear** removes only these 
 
 A fresh walk randomises the habitat patches as well as their occupants. No wild resident starts within 12 m of the landing. In the inner forest, each species has up to twelve candidate sites, or nine for bank specialists. Farther out, the game samples 100 m squares as you explore. It remembers each visit without keeping distant models in memory.
 
-Viewing ranges vary from 29 m for the smallest residents to 58 m for large animals. The game prepares models 4 m before that threshold and releases a group once all members are at least 13 m beyond it. These margins allow for a change in direction without rebuilding the same animals on every step. There are separate limits for the developer tools.
+## Following an animal
+
+New wildlife still appears within 29–58 m, depending on the species. A model is prepared up to 4 m before entering view. Getting within 20 m of a party, an alarm or a hunt extends its active range to **84 m** where terrain is loaded. The nearest member can keep a scattered party moving. The game waits until every member is **more than 120 m away** to release the group's models. The old release distance was 42–71 m.
+
+The buffer keeps a distant animal ready without having to draw or simulate it on every frame. Coming back after the group has unloaded can restore the last ground position and the remaining [alarm and pursuit memory](navigation.md#escaping-pursuit) on the same game day. The animal gets time to calm down while you are away. Canopy animals find a suitable limb again. Developer placements stay available until cleared, with an active range of 84 m.
+
+## Footfalls and site occupancy
 
 Sprinting carries a footstep farther. At the same point on the same surface, crouching applies 0.22 times the walking gain and sprinting applies 2.25 times. Rain, wind, obstructions and temperament affect detection. See the [speed comparison](speeds.md) for estimated bursts relative to a player on foot.
 

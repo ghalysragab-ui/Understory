@@ -13,12 +13,16 @@ void vertex(){
 	p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 	n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	variant=fract(dot(MODEL_MATRIX[3].xz,vec2(0.312,0.535)));
-	float effort=1.-(1.-detail)*smoothstep(9.,36.,length(p-walker));
-	float flex=smoothstep(3.8,16.0,VERTEX.y);
-	float movement=gust(p,TIME)*effort;
-	float stem=0.32;
-	float liana=(COLOR.a>0.77 && COLOR.a<0.89) ? sin(UV.x*3.14159)*0.22 : 0.;
-	p.xz+=gust_direction*movement*(stem*flex+liana);
+	// Leave the grounded trunk and buttresses rigid. Only the crown
+	// and suspended vines need a wind sample, including in shadow passes.
+	bool vine = COLOR.a > 0.77 && COLOR.a < 0.89;
+	if (gust_strength > 0.0 && (VERTEX.y > 3.8 || vine)) {
+		float effort = detail > 0.5 ? 1.0 : 1.0 - smoothstep(9.,36.,length(p-walker));
+		float flex = smoothstep(3.8,16.0,VERTEX.y);
+		float movement = gust(p,TIME) * effort;
+		float liana = vine ? sin(UV.x*3.14159)*0.22 : 0.;
+		p.xz += gust_direction * movement * (0.32 * flex + liana);
+	}
 	POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(p,1.);
 }
 void fragment(){

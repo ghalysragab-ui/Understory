@@ -2,6 +2,32 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). GitHub [deployed](https://github.com/ghalysragab-ui/Understory/actions/runs/51719841217) Web revision [`74b6e8c`](https://github.com/ghalysragab-ui/Understory/commit/74b6e8ca3c1dcf19b61418327eee6ee4bcc6449f) from [`98ecab0`](https://github.com/ghalysragab-ui/Understory/commit/98ecab09594af0b56eed7c56c5e1ec5dcf786eff) on `codex/first-walk`. Only the Web export goes to `gh-pages`.
 
+## Following a fleeing animal
+
+A renewed approach can flush an animal from cover and extend its escape. During a [controlled pursuit](docs/navigation.md#controlled-observations), a Peters’ duiker moved 44 m after a single disturbance. Pursued by a runner at 6.3 m/s for 25 seconds, it finished 213.5 m from home. It resumed rest after 35.9 seconds of quiet. Dense forest and turns can shorten those distances.
+
+The [encounter range](docs/WILDLIFE.md#following-an-animal) extends to 84 m on loaded terrain. The wild party stays in memory until the nearest member exceeds 120 m. The range test followed an individual into the dormant band and beyond unloading. Returning promptly restored its alarm. Staying away long enough let it recover.
+
+### Frame timing and quality
+
+The resolution, shadow settings, mesh detail, lighting and weather grid resolution are unchanged. The original and optimized forest shaders produced identical pixels in a fixed 960 × 540 landing view with wildlife and player hidden. The Web export checks all 1,816 joint meshes across 80 variants. It adds about 7 MB to the game data to avoid building those meshes while walking. A native first build of all variants took 770 ms procedurally and 268 ms loading from the exported package.
+
+The terrain builder prepares distant rows in batches. Foot placement and path searches reuse the tile's original height samples. The walk spreads difficult detours across simulation ticks. The wetness map skips dry regions and uniform weather can update by filling the same full-resolution buffers.
+
+The [fixed-route CPU check](docs/VERIFY.md#check-pursuit-and-pauses-during-a-sprint) ran on the previous and current Web data files in native headless Godot 4.7.2. Each row reports a separate measurement from one run on shared cloud hardware. The 99th percentile marks the threshold for the slowest 1% of updates.
+
+| Measurement | Earlier release | This release |
+| --- | ---: | ---: |
+| First wildlife update | 209.64 ms | 109.23 ms |
+| Wildlife at the landing, 99th percentile | 43.32 ms | 14.84 ms |
+| Terrain on the sprint, 99th percentile | 27.95 ms | 10.47 ms |
+| Wildlife on the sprint, 99th percentile | 36.25 ms | 18.32 ms |
+| Wildlife on the sprint, 95th percentile | 7.39 ms | 9.08 ms |
+| Wildlife on the sprint, mean | 2.40 ms | 2.83 ms |
+| Mean active residents on the sprint | 23.0 | 31.7 |
+
+The largest pauses shortened in this test. Tracking more animals also increased ordinary wildlife work during a sprint. Browser frame rate and the feel of movement on a Mac still need review.
+
 ## Hunting, growth and chimpanzee families
 
 Open **I → Enable developer mode → page 8 → Chimpanzee → Family**. Turn flight on and press **I** to watch the troop without disturbing it. The youngster has a pale face and a shorter stride. Use **Grow young +25%** to advance placed youngsters without changing the weather or the wild population.
@@ -13,13 +39,13 @@ Open **I → Enable developer mode → page 8 → Chimpanzee → Family**. Turn 
 - [Six adult hunters](docs/hunting.md) need enough hunger and a clear view of suitable prey. A leopard can stalk a duiker. A genet prefers small rodents and shrews. Chimpanzees only occasionally pursue small prey with a companion. A failed chase costs recovery time. A successful hunter eats at the catch and can be interrupted. The player remains an observer.
 - [Obstacle checks](docs/navigation.md) account for growth, body clearance, low branches, takeoff and wings. A short route search can lead an animal back out of a dead end. Long barriers can still defeat it, and decorative twigs may clip an animation.
 
-### Checks for this update
+### Earlier checks for hunting and growth
 
 Godot 4.7.2 passed the [headless checks](docs/VERIFY.md) for age, individual traits, feeding, social behaviour, navigation, escape, movement, streaming, controls and sound. The forest test observed 60 animals across all 18 social species and recorded six kinds of food. The controller completed both directions of the walk, including recovery, clock and weather checks. In 20 seeded close-range trials there were 14 moving catches and six escapes. These staged encounters test both outcomes. The proportions do not estimate wild hunting success. The [pursuit and meal](docs/hunting.md) and the portraits above are staged native Godot renders.
 
 Chromium 156 on Mesa llvmpipe at 960 × 540 loaded the WebGL 2 export. A browser test enabled sound, changed the weather controls, placed [four adult chimpanzees and one youngster](docs/screens/troop.png), advanced the youngster to 45% maturity, flew, landed, cleared the group, walked, crouched and sprinted. Muting brought the output to zero and unmuting restored it. The exported site and single-file version reported zero console errors. The source ZIP matched the scripts, shaders, audio and scenes, and a fresh import and launch succeeded.
 
-GitHub confirmed the Pages deployment of the exact Web revision above. The retrieved branch matched the tested HTML, PCK, JavaScript, WebAssembly and credits byte for byte. Direct requests to the public address from this cloud environment returned HTTP 403, so the browser check used the local HTTP export. The next review is on Mac hardware, particularly the size and gait of the chimpanzees, group movement through dense growth and frame pacing.
+GitHub confirmed the earlier hunting release. The retrieved branch matched the tested HTML, PCK, JavaScript, WebAssembly and credits byte for byte. Direct requests to the public address from this cloud environment returned HTTP 403, so the browser check used the local HTTP export. The next review is on Mac hardware, particularly the size and gait of the chimpanzees, group movement through dense growth and frame pacing.
 
 ## The 2 km × 2 km basin
 
@@ -31,10 +57,10 @@ The game adds nine ponds and nine glades. Moving between riverbank forest, palms
 
 - The [previous ten mammals](docs/screens/third-wildlife.jpg) remain in the forest. See the [species guide](docs/WILDLIFE.md), [escape speeds and evidence](docs/speeds.md) and [food preferences](docs/diets.md). Speeds are estimates. Eight new species await confirmation in this part of the DRC. The twenty new audio cues are edits of CC0 stand-ins.
 - **Shift** sprints at 6.30 m/s. **C** crouches at 0.75 m/s. Walking is 1.65 m/s. Short bursts let 26 species outpace a sprint at standard size on clear ground. Weather and surface affect the reach of footsteps. Look down to see your [field clothes, boots and working watch](docs/screens/hunter.jpg).
-- Visible range varies from 29 to 58 m. A nearby party can keep moving as its leading members pass out of view. Beyond a 13 m margin, the entire group unloads. Ground positions, hunger and recent meals are remembered for the same day.
+- Starting wildlife ranges vary from 29 to 58 m. Encounters extend beyond those starting ranges. Ground positions, hunger, alarm and recent meals are remembered for the same day.
 - Outer terrain, collisions, branches, understory and loose leaves load in 24 m squares. A separate unload boundary reduces repeated work while turning. The first 12 m around the landing are clear of wildlife on arrival.
 
-### Rendering cost with hunts and growth
+### Earlier rendering cost with hunts and growth
 
 Godot 4.7.2 native Compatibility on Mesa llvmpipe at 960 × 540, seed 61283. After one warm-up, the renderer sampled 16 camera positions on each of three laps. The software driver could not change VSync. Both quality settings missed the target on this machine. This test does not measure a Mac GPU.
 
