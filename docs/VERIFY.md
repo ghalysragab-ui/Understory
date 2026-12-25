@@ -154,6 +154,17 @@ godot --path game --audio-driver Dummy --resolution 1152x648 --fixed-fps 30 --sc
 
 The last command needs a display. It saves staged portraits at the in-game scale with the lens repositioned for each animal. For browser verification, step back from page one to the partial final page, place a family of barbs from the river landing, try Grow and clear the shoal. Visit Amber Gorge and Mbau Cathedral through Places and verify that walking, flight, sound and the local map resume.
 
+## Check animal size at eye level
+
+Run the growth and speed checks, then capture the same family at both sizes with a display attached.
+
+```sh
+godot --headless --path game --fixed-fps 60 --script ../tests/test_life.gd
+godot --path game --resolution 1440x810 --fixed-fps 30 --script ../tests/capture_player_scale.gd
+```
+
+Compare the two PNGs in `build/shots/scale/`. Feet should stay on the trail and contact shadows should grow with the animals. The camera and poses stay fixed. In the browser, enable developer mode, select the chimpanzee on page 8 and choose **Family**. Compare the young chimp with the adults, then try **Grow +25%**.
+
 ## Publish a completed game update
 
 The user wants GitHub Pages updated as part of each finished game update. If the user asks to wait, leave the live release in place.

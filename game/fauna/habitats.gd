@@ -519,6 +519,20 @@ const SITE_CHECK := [BABOON, FRUIT_BAT, BOULENGER, SKINK, SOFTSHELL, PETERS_CLAW
 const BROAD_WATER := [FISH_EAGLE, GOLIATH, PURPLE, SADDLE, WOOLLY, DARTER, MONITOR]
 
 
+# Art direction in the forest. Keep the measured base rigs and species
+# profiles intact, including the smaller animals that already read well.
+const PRESENTATION := {
+	CHIMP: 1.65, BABOON: 1.38, GUEREZA: 1.32, COLOBUS: 1.30,
+	BLUE_MONKEY: 1.25, BRAZZA: 1.25, OWL_FACE: 1.25, MANGABEY: 1.28,
+	LHOEST: 1.23, REDTAIL: 1.20,
+	LEOPARD: 1.22, GOLDEN_CAT: 1.15, HOG: 1.18, GIANT_HOG: 1.12, YELLOW_BACK: 1.14,
+}
+
+
+static func presentation_scale(kind: int) -> float:
+	return PRESENTATION.get(kind, 1.)
+
+
 static func occupied(kind: int, site: int, day: int, population_seed: int) -> bool:
 	if kind in SITE_CHECK:
 		return false

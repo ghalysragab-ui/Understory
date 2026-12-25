@@ -150,7 +150,7 @@ func advance(a, dt: float):
 	var pace: float = H.BURST[a.kind] if a.state == a.FLEE else H.PACE[a.kind]
 	if a.state != a.FLEE:
 		pace *= .62 + .44 * H.activity(a.kind, a.forest.clock.hour)
-	a.speed = move_toward(a.speed, pace * a.size, dt * H.ACCEL[a.kind])
+	a.speed = move_toward(a.speed, pace * a.natural_size, dt * H.ACCEL[a.kind])
 	var length: float = dt * a.speed
 	var steps := maxi(1, ceili(length / .14))
 	for i in steps:

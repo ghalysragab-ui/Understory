@@ -68,12 +68,53 @@ func run():
 		for i in 50:
 			var social: bool = Party.SOCIAL.has(k)
 			check((Party.count(k, rng) > 1) == social, "Inconsistent party draw")
+	for k in H.BIRDS + H.SMALL + H.BATS + [
+		H.RAT, H.CANE_RAT, H.PORCUPINE, H.GIANT_SQUIRREL, H.SUN_SQUIRREL, H.ANOMALURE,
+		H.CHESTNUT, H.ROPE, H.THICKET, H.DORMOUSE, H.BEADED, H.LITTLE, H.STELLA
+	]:
+		check(H.presentation_scale(k) == 1., "Resized a small resident " + H.IDS[k])
+	player_scale()
 	await troop()
 	if failures == 0:
 		print(
-			"PASS growth curves for all species, sex, shared observations, blind spots, safety, mortality and identity across dates"
+			"PASS player scale, travel speed, growth curves for all species, sex, shared observations, blind spots, safety, mortality and identity across dates"
 		)
 	quit(1 if failures else 0)
+
+
+# Measure the same individual through the juvenile-to-adult rig swap.
+# A longer reach and stride must not multiply the species' escape speed.
+func player_scale():
+	var a := Animal.new()
+	forest.add_child(a)
+	a.life = Life.new(771, 0., 0.)
+	if not a.setup(forest, H.CHIMP, AT, 771, 0):
+		check(false, "No space for a chimp in an empty clearing")
+		a.free()
+		return
+	var adult := a.size / a.life.scale_at(H.CHIMP)
+	check(adult >= 1.55 and adult <= 1.72, "Adult chimp scale")
+	var shade: float = a._shade.mesh.size.x / a.size
+	for age in [0., .25, .5, .75, 1.]:
+		a.grow(age - a.maturity)
+		var expected := adult * a.life.scale_at(H.CHIMP)
+		check(is_equal_approx(a.size, expected), "Scale compounded during growth")
+		check(is_equal_approx(a.natural_size, expected / 1.65), "Motion follows art size")
+		check(a.rig.scale.is_equal_approx(a._rest_scale * expected), "Wrong rig scale")
+		check(is_equal_approx(a._shade.mesh.size.x * a._shade.scale.x, shade * expected), "Shadow")
+		check(not a._blocked(a.position), "Stuck after growing")
+		check(is_equal_approx(a.nav._shape.height, .94 * expected), "Shoulder clearance")
+		check(is_equal_approx(a.nav._shape.radius, .255 * expected), "Side clearance")
+	a.state = Animal.FLEE
+	a.rotation.y = 0.
+	a._target = a.position + Vector3.FORWARD * 50.
+	a._wait = 10.
+	a._budget = 50.
+	var top: float = H.BURST[H.CHIMP] * adult / 1.65
+	a.speed = top
+	a._travel(1. / 60.)
+	check(is_equal_approx(a.speed, top), "Large chimp changed sprint speed")
+	a.free()
 
 
 func troop():

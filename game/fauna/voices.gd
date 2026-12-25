@@ -187,7 +187,7 @@ func _cue(caller: Caller, eye: Vector3):
 		caller.next_calm = animal._age + 14.0 * animal.temper
 		_quiet_gap = 2.4
 		slot.stream = calm[k]
-	slot.pitch_scale = clampf((1.0 - 0.023 * companion_count) / animal.size, 0.92, 1.07)
+	slot.pitch_scale = clampf((1.0 - 0.023 * companion_count) / animal.natural_size, 0.92, 1.07)
 
 
 func _follow(voice: Voice, eye: Vector3, delta: float):

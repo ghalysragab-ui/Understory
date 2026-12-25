@@ -55,7 +55,7 @@ func _score(animal, end: Vector3, tree: Boughs.Stem, flee: bool) -> float:
 		# A companion needs room to spread its wings on its own perch.
 		# A nearby point on the guide's limb can otherwise win every draw.
 		for other in animal.group:
-			if end.distance_to(other.position) < maxf(1.12, 3. * H.WIDTH[kind]):
+			if end.distance_to(other.position) < maxf(1.12, 3. * H.WIDTH[kind] * animal.size):
 				return -INF
 		# The population roll locates a stand, never a specific tree.
 		return score + food * 2. - 0.5 * span - 0.6 * absf(above - 4.)
@@ -63,7 +63,7 @@ func _score(animal, end: Vector3, tree: Boughs.Stem, flee: bool) -> float:
 		# A pair can forage in different crowns within call range. A
 		# follower closing a large gap favours the guide's next tree.
 		var gap: float = end.distance_to(animal.leader._target)
-		if gap < 3. * H.WIDTH[kind]:
+		if gap < 3. * H.WIDTH[kind] * animal.size:
 			return -INF
 		score -= (0.31 if flee else 0.89) * maxf(0., gap - animal.party.spacing * 1.36)
 	if tree in recent:
@@ -81,7 +81,7 @@ func _score(animal, end: Vector3, tree: Boughs.Stem, flee: bool) -> float:
 				score += 1.7
 		else:
 			score += 0.48 * clampf(above - 3., 0., 6.) - 0.33 * absf(end.y - origin.y)
-		if animal._occluded(end + Vector3.UP * H.HEIGHT[kind], threat + Vector3.UP * 0.23):
+		if animal._occluded(end + Vector3.UP * H.HEIGHT[kind] * animal.size, threat + Vector3.UP * 0.23):
 			score += 2.4
 	else:
 		var reach := 7. if kind == H.TURACO else (9. if kind == H.OWL else 13.)
@@ -163,7 +163,7 @@ func choose(animal, flee: bool) -> bool:
 			# The first staged bird must be visible from the current view.
 			# Keep trying the remaining real limbs before rejecting a tree.
 			var eye: Vector3 = animal.forest.player.camera.global_position
-			if animal._occluded(eye, pick.end + Vector3.UP * H.HEIGHT[animal.kind] * 0.78):
+			if animal._occluded(eye, pick.end + Vector3.UP * H.HEIGHT[animal.kind] * animal.size * 0.78):
 				continue
 		if animal._blocked(pick.end) or _reserved(animal, pick.end):
 			continue

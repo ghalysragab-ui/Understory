@@ -27,6 +27,8 @@ Watch a troop inspect a fruiting tree, a monitor bask or a shoal turn away from 
 
 [Herds, flocks and troops](docs/parties.md) travel together, leave room to feed and check back for stragglers. A hungry leopard can [stalk, chase and catch a duiker](docs/hunting.md). A quick turn into cover gives the duiker a chance to escape. Look under fruiting trees for fallen figs or palm fruit.
 
+[See the new chimpanzee size from eye level](docs/screens/chimp-scale.jpg). To bring a troop into view, press **I**, enable developer mode and select **Chimpanzee → Family** on page 8. **Grow +25%** advances the youngster.
+
 [Compare adults and young](docs/screens/growth.jpg) and see [how a chimpanzee learns](docs/life.md) from its troop. All 122 species grow and carry stable individual markings. Wild animals remember the paths they followed and [check for obstacles](docs/navigation.md) before the next move.
 
 [See the ten newest species in the forest](docs/screens/fourth-wildlife.jpg) or [compare individuals of the same species](docs/screens/individuals.jpg). Watch a hog tuck its legs to clear a root. A mouse may go around the same obstacle.

@@ -231,10 +231,11 @@ func clear_spawned():
 	animals.clear_remains()
 
 
-func _room(at: Vector3, k: int) -> bool:
+func _room(animal: Animal) -> bool:
+	var radius: float = H.WIDTH[animal.kind] * animal.size
 	for other in world.wildlife.active:
-		var gap: float = H.WIDTH[k] + H.WIDTH[other.kind] + 0.17
-		if at.distance_squared_to(other.position) < gap * gap:
+		var gap: float = radius + H.WIDTH[other.kind] * other.size + 0.17
+		if animal.position.distance_squared_to(other.position) < gap * gap:
 			return false
 	return true
 
@@ -244,7 +245,7 @@ func _room(at: Vector3, k: int) -> bool:
 func _screening(eye: Vector3, animal: Animal) -> float:
 	var at := animal.position
 	var chest: Vector3 = at + Vector3.UP * H.HEIGHT[animal.kind] * animal.size * 0.53
-	var span: Vector3 = eye.direction_to(chest).cross(Vector3.UP) * H.WIDTH[animal.kind]
+	var span: Vector3 = eye.direction_to(chest).cross(Vector3.UP) * H.WIDTH[animal.kind] * animal.size
 	var steps := clampi(ceili(eye.distance_to(chest) / 0.38), 2, 32)
 	var cover := 0.
 	for i in range(1, steps + 1):
@@ -317,8 +318,8 @@ func _place(kind: int, juvenile: bool) -> String:
 		if not animal.setup(world, kind, anchor, _random.randi(), 0):
 			animal.free()
 			continue
-		var point: Vector3 = animal.position + Vector3.UP * H.HEIGHT[kind] * 0.78
-		if not _room(animal.position, kind) or animal._occluded(eye, point):
+		var point: Vector3 = animal.position + Vector3.UP * H.HEIGHT[kind] * animal.size * 0.78
+		if not _room(animal) or animal._occluded(eye, point):
 			animal.free()
 			continue
 		var obscured := _screening(eye, animal)
@@ -378,8 +379,8 @@ func spawn_party(kind: int, include_young := true) -> String:
 			a.young = include_young and i == total - 1
 			if (
 				not a.setup(world, kind, guide.position, _random.randi(), i)
-				or not _room(a.position, kind)
-				or a.position.distance_to(world.player.position) < H.WIDTH[kind] + 0.9
+				or not _room(a)
+				or a.position.distance_to(world.player.position) < H.WIDTH[kind] * a.size + 0.9
 			):
 				a.free()
 				continue

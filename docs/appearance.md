@@ -1,8 +1,28 @@
 # Reading the animals
 
-A chimpanzee walking on its knuckles now stands about **1.12 m to the crown** and **0.94 m to the top of the shoulders**. Look for the steep slope from shoulders to hips, a deep brow, a projecting muzzle, long forearms and curled fingers. The adult's two arm bones total 75 cm on each side, against 56 cm for the two leg bones. At a walk the ape shifts its chest over the supporting side and swings its free hand out around the body. The much smaller L’Hoest’s monkey plants an open palm, wears a pale bib and carries a long balancing tail.
+[Compare the original and enlarged troop](screens/chimp-scale.jpg). The two Godot captures use the same player camera, trail, poses, light and age mix. The player's eye is 1.65 m above the trail. In the forest, the typical adult chimpanzee now stands about **1.85 m to the crown** and **1.55 m to the top of the shoulders** while walking on its knuckles. Look for the steep slope from shoulders to hips, a deep brow, a projecting muzzle, long forearms and curled fingers. On the base model the adult’s two arm bones total 75 cm on each side, against 56 cm for the two leg bones. At a walk the ape shifts its chest over the supporting side and swings its free hand out around the body. The much smaller L’Hoest’s monkey plants an open palm, wears a pale bib and carries a long balancing tail.
 
-The chimpanzee represents a robust adult. [PanTHERIA](https://doi.org/10.1890/08-1494.1) lists 796.09 mm for average adult head and body length. [Nowak's primate table, p. 622](https://raw.githubusercontent.com/AleAliSousa/Evo-Trait-Data/HEAD/Nowak__1999/Primates/Nowak_1999_Primates.csv) gives a range of about 635–940 mm. The rig measures 871 mm in horizontal projection. Crown height in a quadrupedal stance, bone lengths, shoulder breadth and the timing of the gait are modelling choices.
+## Scale in the forest
+
+The [species settings](../game/fauna/habitats.gd) apply these deliberate exaggerations to adult and juvenile bodies in the forest. Unlisted species retain their former sizes, including all rodents, birds, bats, the potto and the elephant.
+
+| Species | Increase in height, width and length |
+| --- | ---: |
+| Chimpanzee | 65% |
+| Baboon | 38% |
+| Mantled guereza and Angola colobus | 32% and 30% |
+| Mangabey | 28% |
+| Blue, De Brazza’s and owl-faced monkeys | 25% |
+| L’Hoest’s and red-tailed monkeys | 23% and 20% |
+| Leopard and African golden cat | 22% and 15% |
+| Red river hog and giant forest hog | 18% and 12% |
+| Yellow-backed duiker | 14% |
+
+An animal needs room for its enlarged body. Its clearance, shadow, reach and stride follow its growth. Its pace, escape speed, jump power and voice still use its underlying build and age.
+
+## Base model measurements
+
+The dimensions of the limbs above describe the original adult model, which measures 1.12 m to the crown and 0.94 m to the shoulders. The chimpanzee represents a robust adult. [PanTHERIA](https://doi.org/10.1890/08-1494.1) lists 796.09 mm for average adult head and body length. [Nowak's primate table, p. 622](https://raw.githubusercontent.com/AleAliSousa/Evo-Trait-Data/HEAD/Nowak__1999/Primates/Nowak_1999_Primates.csv) gives a range of about 635–940 mm. The rig measures 871 mm in horizontal projection. Crown height in a quadrupedal stance, bone lengths, shoulder breadth and the timing of the gait are modelling choices.
 
 ## Individuals and young
 

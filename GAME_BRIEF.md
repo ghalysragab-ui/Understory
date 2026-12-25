@@ -1,6 +1,18 @@
 # First Walk · The Ituri forest
 
-[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). GitHub [reported a successful deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51735555445) of [Web build bf84782](https://github.com/ghalysragab-ui/Understory/commit/bf8478264b7744f00652b796293bf487d43f6c20) from [source 145bc7d](https://github.com/ghalysragab-ui/Understory/commit/145bc7d3cf285b566e3338617c8f82f8fe402941). The retrieved Pages branch matched the tested HTML, PCK, WebAssembly, JavaScript, audio worklets and credits byte for byte. Direct requests to the public site returned HTTP 403 from the cloud environment, including a second network check. Browser testing used the local export.
+[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
+
+## Larger animals at eye level
+
+[Compare the same chimpanzee family from the same spot](docs/screens/chimp-scale.jpg). Both frames use the player’s 1.65 m eye height and 67° field of view. Chimpanzees are now **65% larger** throughout their lives. Nine other primates gained 20–38%. The two cats, two hogs and yellow-backed duiker gained 12–22%. All other animals keep their previous sizes. See [the settings by species](docs/appearance.md). Clearance, reach, contact shadows and strides follow the new bodies. The changes preserve the animals’ speeds and calls.
+
+Try **I → Enable developer mode → page 8 → Chimpanzee → Family**. Close the panel with **I**. Reopen it to try **Grow +25%**. For the next visual review, compare an adult walking beside the youngster on a clear path and in dense foliage.
+
+The clock and 19 headless wildlife and developer checks passed, including all 122 placements, all 39 social groups and a new growth test for scale, shoulder clearance, shadow and sprint speed. Godot 4.7.2 exported 244 Web figures and verified 5,164 joints in the package. The extracted source booted and the packages passed their contents checks. Chromium 156 at 960 × 540 on Mesa llvmpipe loaded the local export, spawned two adult chimpanzees and one youngster, advanced the youngster from 20% to 45%, resumed walking, released and recaptured the pointer and played audio after clicking. No console errors appeared. The software renderer was slow. Mac performance remains unverified.
+
+## Previous forest release
+
+GitHub [reported a successful deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51735555445) of [Web build bf84782](https://github.com/ghalysragab-ui/Understory/commit/bf8478264b7744f00652b796293bf487d43f6c20) from [source 145bc7d](https://github.com/ghalysragab-ui/Understory/commit/145bc7d3cf285b566e3338617c8f82f8fe402941). The retrieved Pages branch matched the tested HTML, PCK, WebAssembly, JavaScript, audio worklets and credits byte for byte. Direct requests to the public site returned HTTP 403 from the cloud environment, including a second network check. Browser testing used the local export.
 
 ## The 6 km × 6 km forest
 

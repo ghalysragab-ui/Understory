@@ -136,7 +136,7 @@ func sight(a, other, invited := false):
 		deadline = a._age + 17.
 	seen = other.position
 	fresh = a._age + 3.4
-	var range_m: float = PROFILE[a.kind].y * a.size
+	var range_m: float = PROFILE[a.kind].y * a.natural_size
 	var distance: float = a.position.distance_to(seen)
 	var launch: bool = (
 		not rushing

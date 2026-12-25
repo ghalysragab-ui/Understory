@@ -51,7 +51,13 @@ var state := REST:
 		state = value
 		state_changed.emit(previous, value)
 var speed := 0.0
+# Use the displayed size for space, reach and stride. Age and individual
+# build alone determine travel speed, stamina and pitch.
+var _presentation := 1.
 var size := 1.0
+var natural_size: float:
+	get:
+		return size / _presentation
 var temper := 1.0
 var alarm := 0.0
 var _age := 0.0
@@ -113,7 +119,8 @@ func setup(world, species: int, anchor: Vector3, individual: int, member: int) -
 	female = life.female
 	maturity = life.progress
 	young = maturity < 1.
-	_adult_size = _rng.randf_range(0.94, 1.04)
+	_presentation = H.presentation_scale(kind)
+	_adult_size = _rng.randf_range(0.94, 1.04) * _presentation
 	size = _adult_size * life.scale_at(kind)
 	temper = _rng.randf_range(0.86, 1.16)
 	_ray.collision_mask = 1
@@ -533,7 +540,7 @@ func _notice(where: Vector3, indirect := false, moving := false):
 		if moving or d < H.SIGHT[kind] * 0.62:
 			var extra := _escape_time() * 0.77
 			_wait = maxf(_wait, extra)
-			_budget = maxf(_budget, _retreat + H.BURST[kind] * extra * 0.81 * size)
+			_budget = maxf(_budget, _retreat + H.BURST[kind] * extra * 0.81 * natural_size)
 		if _arc > 0. or (_hop and _hop.phase >= 0.):
 			return
 		# A pursuer closing from another side can change the next leg of
@@ -847,7 +854,7 @@ func _choose(flee: bool):
 			score += distance * (_food(last) + _rng.randf_range(-0.15, 0.15))
 		if candidate:
 			# Detour when a leap would take most of the animal's reserve.
-			var effort: float = candidate.height / (Crossing.RISE[kind] * size)
+			var effort: float = candidate.height / (Crossing.RISE[kind] * natural_size)
 			score -= effort * travel * (0.19 if flee else 0.43)
 		if score > best:
 			best = score
@@ -966,7 +973,7 @@ func _start_run():
 	_attempts = 0
 	_wait = _resume_run if _resume_run > 0. else _escape_time()
 	_resume_run = 0.
-	_budget = H.BURST[kind] * _wait * 0.83 * size
+	_budget = H.BURST[kind] * _wait * 0.83 * natural_size
 	_memory = _wait + _quiet_time() + H.RECHECK[kind] + 1.2
 
 
@@ -1129,7 +1136,7 @@ func _travel(delta: float):
 		# Open a lead at full speed, then sustain a fast run. A fresh
 		# contact resets this easing without changing acceleration.
 		var duration: float = H.ENDURANCE[kind]
-		var sprint := minf(_age - _last_notice, _retreat / (pace * size))
+		var sprint := minf(_age - _last_notice, _retreat / (pace * natural_size))
 		pace *= 1. - 0.23 * smoothstep(duration, 1.55 * duration, sprint)
 	elif state == RETURNING and _arc <= 0.:
 		pace = H.RETURN_PACE[kind]
@@ -1138,7 +1145,7 @@ func _travel(delta: float):
 			pace *= 1.9
 		elif mind.purpose == Mind.STALK:
 			pace *= mind.pursuit_speed(self)
-	speed = move_toward(speed, pace * size, delta * H.ACCEL[kind])
+	speed = move_toward(speed, pace * natural_size, delta * H.ACCEL[kind])
 	var before := position
 	if _arc > 0.0:
 		var span := maxf(_departure.distance_to(_target), 0.01)
@@ -1204,8 +1211,8 @@ func _travel(delta: float):
 	# Let strides open out with speed. A gallop covers much more ground
 	# per cycle than a foraging walk, even at the same animation cadence.
 	var stride: float = H.STRIDE[kind] * size
-	if speed > H.PACE[kind] * size:
-		var running := smoothstep(H.PACE[kind], H.BURST[kind], speed / size)
+	if speed > H.PACE[kind] * natural_size:
+		var running := smoothstep(H.PACE[kind], H.BURST[kind], speed / natural_size)
 		stride *= lerpf(1., H.EXTENSION[kind], running)
 	_phase += position.distance_to(before) * TAU / stride
 
@@ -1308,7 +1315,7 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 		_shade.visible = _arc <= 0 and position.y > 0.0 and not airborne
 		if speed > 0.0 or _last_yaw != rotation.y:
 			_last_yaw = rotation.y
-			var reach: float = H.WIDTH[kind] * 1.7
+			var reach: float = H.WIDTH[kind] * size * 1.7
 			var front := _floor(position - basis.z * reach)
 			var back := _floor(position + basis.z * reach)
 			var left := _floor(position - basis.x * reach)

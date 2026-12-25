@@ -37,11 +37,11 @@ func point(t: float) -> Vector3:
 # leg power and horizontal speed. Never land in deep water or on a trunk.
 static func find(animal, clear: Vector3, line: Vector3, increment: float):
 	var k: int = animal.kind
-	var cap: float = RISE[k] * animal.size
+	var cap: float = RISE[k] * animal.natural_size
 	if cap <= 0.:
 		return null
 	var radius: float = H.WIDTH[k] * animal.size
-	var speed: float = H.BURST[k] * animal.size
+	var speed: float = H.BURST[k] * animal.natural_size
 	var max_span := speed * sqrt(8. * cap / GRAVITY) * 0.91
 	var margin := maxf(0.028, radius * 1.18)
 	var run: float = minf(margin, clear.distance_to(animal.position))
