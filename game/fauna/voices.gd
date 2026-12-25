@@ -1,0 +1,186 @@
+extends Node3D
+## Residents initiate sounds. The mixer only handles events from nearby
+## animals, including companions that can answer while another is calling.
+const Animal := preload("res://fauna/animal.gd")
+const H := preload("res://fauna/habitats.gd")
+# Metres to silence and alarm trims in dB, in H.IDS order.
+const REACH := [5.8, 6.0, 7.2, 12.0, 15.0, 24.0, 8.5, 23.0, 14.0, 12.0]
+const LEVEL := [-11., -14., -12., -13., -11., -10., -10., -10., -9., -10.]
+var calm: Array[AudioStreamWAV] = []
+var alarms: Array[AudioStreamWAV] = []
+var replies: Dictionary[int, AudioStreamWAV] = {}
+var _pool: Array[Voice] = []
+var _listening := false
+var _events: Array[Caller] = []
+var _quiet_gap := 0.
+
+
+class Caller:
+	var animal: Animal
+	var next_alarm := 0.
+	var next_calm := 0.
+
+
+class Voice:
+	extends AudioStreamPlayer3D
+	var animal: Animal
+	var alarm := false
+	var delay := 0.
+	var started := false
+	var level := 0.
+	var screen := 1.
+	var probe_in := 0.
+
+	func release():
+		stop()
+		animal = null
+		started = false
+
+
+func _ready():
+	for k in H.IDS.size():
+		var folder := "birds" if k in [H.GUINEAFOWL, H.IBIS, H.HORNBILL] else "mammals"
+		var path := "res://fauna/audio/%s/%s" % [folder, H.IDS[k]]
+		calm.append(load(path + ".wav"))
+		alarms.append(load(path + "_alarm.wav"))
+		if k in [H.GUINEAFOWL, H.HOG]:
+			replies[k] = load(path + "_reply.wav")
+	# Three members of a flock plus one other animal. Each voice pans
+	# independently. Range is applied just once, in _gain.
+	for i in 4:
+		var voice := Voice.new()
+		voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		voice.panning_strength = 0.88
+		voice.max_db = -7.
+		add_child(voice)
+		_pool.append(voice)
+
+
+func start():
+	_listening = true
+
+
+func track(animal: Animal):
+	var caller := Caller.new()
+	caller.animal = animal
+	animal.state_changed.connect(_changed.bind(caller))
+
+
+func _changed(previous: int, state: int, caller: Caller):
+	if not _listening:
+		return
+	var animal := caller.animal
+	# Shrews make their escape sound in the leaves as they actually move.
+	# Other residents sound the alarm on noticing danger, before bolting.
+	var alarm := Animal.FLEE if animal.kind == H.SHREW else Animal.WATCH
+	if state == Animal.FORAGE and animal._age >= caller.next_calm:
+		_events.append(caller)
+	elif (
+		(state == alarm or (state == Animal.FLEE and previous != Animal.WATCH))
+		and animal._age >= caller.next_alarm
+	):
+		_events.append(caller)
+
+
+func _gain(animal: Animal, eye: Vector3, alarm: bool) -> float:
+	var reach: float = REACH[animal.kind] * (1.0 if alarm else 0.83)
+	return 1.0 - smoothstep(1.6, reach, animal._ear().distance_to(eye))
+
+
+func _cue(caller: Caller, eye: Vector3):
+	var animal := caller.animal
+	if not is_instance_valid(animal) or not animal.is_visible_in_tree():
+		return
+	var alarm := animal.state in [Animal.WATCH, Animal.FLEE]
+	if not alarm and (animal.state != Animal.FORAGE or _quiet_gap > 0.):
+		return
+	if _gain(animal, eye, alarm) < 0.10:
+		return
+	var slot: Voice
+	var companion_count := 0
+	var soft: Voice
+	for voice in _pool:
+		if not is_instance_valid(voice.animal):
+			slot = voice
+		elif voice.animal == animal:
+			if voice.alarm or not alarm:
+				return
+			soft = voice
+		elif not voice.alarm:
+			if not soft:
+				soft = voice
+		elif voice.animal in animal.group:
+			companion_count += 1
+	# On alarm, cut off this resident's feeding sound even if its personal
+	# quiet interval has just begun. Don't steal another animal's alarm.
+	if alarm and soft and (not slot or soft.animal == animal):
+		slot = soft
+	if not slot:
+		return
+	slot.release()
+	slot.animal = animal
+	slot.alarm = alarm
+	var k := animal.kind
+	slot.level = LEVEL[k] - (1.9 * companion_count if alarm else 5.0)
+	slot.probe_in = 0.
+	slot.delay = 0.
+	if alarm:
+		caller.next_alarm = animal._age + 3.6 * animal.temper
+		slot.stream = replies[k] if companion_count == 1 and replies.has(k) else alarms[k]
+		# Direct footsteps may startle a whole group in the same tick.
+		# A different take and reaction delay keep the answers distinct.
+		if companion_count:
+			slot.delay = (0.61 if k == H.GUINEAFOWL else 0.28) * companion_count / animal.temper
+	else:
+		caller.next_calm = animal._age + 14.0 * animal.temper
+		_quiet_gap = 2.4
+		slot.stream = calm[k]
+	slot.pitch_scale = clampf((1.0 - 0.023 * companion_count) / animal.size, 0.92, 1.07)
+
+
+func _follow(voice: Voice, eye: Vector3, delta: float):
+	var animal := voice.animal
+	if (
+		not is_instance_valid(animal)
+		or not animal.is_visible_in_tree()
+		or (voice.started and not voice.playing)
+	):
+		voice.release()
+		return
+	var gain := _gain(animal, eye, voice.alarm)
+	if gain <= 0.001:
+		voice.release()
+		return
+	voice.delay -= delta
+	if voice.delay > 0.:
+		return
+	voice.global_position = animal._ear()
+	voice.probe_in -= delta
+	if voice.probe_in <= 0.:
+		voice.screen = 0.42 if animal._occluded(voice.global_position, eye) else 1.0
+		voice.probe_in = 0.13
+	var db := voice.level + linear_to_db(gain * voice.screen)
+	if not voice.started:
+		voice.volume_db = db
+		voice.play()
+		voice.started = true
+	else:
+		voice.volume_db = move_toward(voice.volume_db, db, delta * 64.)
+
+
+func mix(eye: Vector3, delta: float):
+	if not _listening:
+		return
+	_quiet_gap = maxf(0., _quiet_gap - delta)
+	var muted := AudioServer.is_bus_mute(0)
+	if not muted:
+		for caller in _events:
+			_cue(caller, eye)
+	_events.clear()
+	for voice in _pool:
+		if voice.animal == null and not voice.started:
+			continue
+		if muted:
+			voice.release()
+		else:
+			_follow(voice, eye, delta)

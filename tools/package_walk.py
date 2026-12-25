@@ -7,6 +7,8 @@ import shutil
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
+from check_web import recording_credits
+
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 WEB = BUILD / "web"
@@ -16,6 +18,8 @@ GAME = ROOT / "game"
 def archive(root, name, paths):
     output = BUILD / name
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as z:
+        if root == GAME:
+            z.writestr("RecordingCredits.txt", recording_credits())
         for path in sorted(paths):
             if path.is_file():
                 z.write(path, path.relative_to(root))
@@ -45,6 +49,8 @@ def offline_html():
         raw = (WEB / key).read_bytes()
         payload = gzip.compress(raw, compresslevel=6, mtime=0)
         files[key] = [mime, base64.b64encode(payload).decode()]
+    credits = base64.b64encode((WEB / "index.credits.txt").read_bytes()).decode()
+    html = html.replace('"index.credits.txt"', '"data:text/plain;charset=utf-8;base64,' + credits + '"')
     for icon in WEB.glob('*.png'):
         data = base64.b64encode(icon.read_bytes()).decode()
         html = html.replace('"' + icon.name + '"', '"data:image/png;base64,' + data + '"')

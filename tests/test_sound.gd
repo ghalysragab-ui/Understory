@@ -50,6 +50,14 @@ func run() -> void:
 	camera.position.x = -3.0
 	await settle()
 	check(mix._river.playing and mix._canopy.playing, "Smooth overlap at the forest edge")
+	# Halfway through the fade the combined power must stay above the
+	# quieter endpoint, even when the gust subsides completely.
+	camera.position.x = -3.3
+	for i in 90:
+		mix.mix(0., 0., 0., 1.0 / 60.)
+		await physics_frame
+	var power := db_to_linear(mix._river.volume_db) ** 2 + db_to_linear(mix._canopy.volume_db) ** 2
+	check(power > 0.067 ** 2, "Dip at edge of river during calm weather")
 	camera.position.x = -20.0
 	await settle()
 	check(not mix._river.playing and mix._canopy.playing, "Only the canopy inland")

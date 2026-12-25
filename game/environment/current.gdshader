@@ -143,5 +143,9 @@ void fragment() {
 	base *= 1.0 - min(0.45,trough);
 	base = mix(base,current_color,clamp(shine + glints,0.0,1.0));
 	ALBEDO = mix(base,haze_color,smoothstep(19.,54.,range*visibility));
-	ALPHA = clamp(0.19 + 0.63*depth + 0.28*grazing + 0.32*glints + shine + trough,0.0,1.0);
+	// The longest sightlines still catch the sky. Open a window onto the
+	// bed when looking into the channel, even at its full metre of depth.
+	float through = smoothstep(0.24, 0.88, UV.y) * (1.0 - smoothstep(0.15, 0.78, grazing));
+	float veil = 0.19 + 0.63*depth + 0.28*grazing - through * (backwater ? 0.12 : 0.237);
+	ALPHA = clamp(veil + (0.32 - 0.19*through)*glints + shine + trough,0.0,1.0);
 }

@@ -53,6 +53,15 @@ void fragment(){
 	base*=1.0-0.15*print_wear*trail;
 	base *= 1.0-0.35*damp;
 	base += haze_color*hollow*damp*(0.33+0.45*t.r);
+	// Let the submerged brushwork read through the current. Ochre silt
+	// gathers in runs between cooler, dark streaks on the channel floor.
+	if (p.y < -0.22 && abs(p.x - 10.0) < 13.0) {
+		float shoal = smoothstep(0.34, 0.68, b.g * 0.7 + t.b * 0.3);
+		vec3 silt = mix(vec3(0.08, 0.18, 0.24), vec3(0.53, 0.36, 0.26), shoal);
+		silt *= 0.58 + 0.74 * smoothstep(0.38, 0.56, streaks);
+		silt += vec3(0.24, 0.29, 0.19) * smoothstep(0.61, 0.67, t.g);
+		base = mix(base, silt, 0.79 * smoothstep(0.32, 0.79, -p.y));
+	}
 	shade=shade_at(p);
 	ALBEDO=paint(base,p,vec3(0,1,0));
 	EMISSION=ALBEDO;

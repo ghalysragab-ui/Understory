@@ -8,6 +8,7 @@ const STEP_GAIN := {
 	"boards": 1.19, "soil": 0.83, "water": 1.18, "sand": 0.64, "litter": 1.14, "wet_litter": 0.79
 }
 var forest
+var voices := preload("res://fauna/voices.gd").new()
 # Each new walk has a different population. R and time presets keep it intact.
 var population_seed: int = randi()
 var sites: Array[Site] = []
@@ -30,6 +31,8 @@ class Site:
 
 func setup(world):
 	forest = world
+	add_child(voices)
+	forest.player.listen.connect(voices.start)
 	for kind in H.IDS.size():
 		for index in H.HOMES[kind].size():
 			var xy: Array = H.HOMES[kind][index]
@@ -139,6 +142,7 @@ func _settle(site: Site, day: int):
 		if not animal.setup(forest, site.kind, site.anchor, site.perches, rng.randi(), member):
 			animal.queue_free()
 			continue
+		voices.track(animal)
 		site.residents.append(animal)
 		if member > 0 and site.residents.size() > 1:
 			animal.leader = site.residents[0]
@@ -207,3 +211,4 @@ func _physics_process(delta: float):
 		if not far or animal.accumulated >= 0.10:
 			animal.tick(animal.accumulated, eye, speed, light, _trail)
 			animal.accumulated = 0.0
+	voices.mix(eye, dt)

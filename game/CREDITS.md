@@ -10,7 +10,7 @@ The ink mask was built with the repository's tools/brush.py using Pillow. The so
 
 ## Sound recordings
 
-All three field recordings are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). These are sound design sources. The game makes no claim about the recordings’ geographic origin.
+The three environmental field recordings are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). These are sound design sources. The game makes no claim about the recordings’ geographic origin.
 
 - [Stream by gluckose](https://freesound.org/people/gluckose/sounds/333987/) supplies the river and the splash in the wading step.
 - [Wind by Félix Blume](https://freesound.org/people/felix.blume/sounds/217506/), edited for Blanket by Porrumentzio, supplies the breeze under the canopy.
@@ -23,3 +23,10 @@ Powered by [Godot Engine](https://godotengine.org/license/) under the MIT licens
 ## Wildlife
 
 All ten species use original procedural geometry, vertex colours and articulated animation. The catalogue supplied the species names, markings, habitat and behaviour cues. Body proportions draw on [PanTHERIA](https://doi.org/10.1890/08-1494.1), [AVONET](https://doi.org/10.1111/ele.13898) and Walker’s Mammals of the World (Nowak, 1999). Some dimensions are estimates. Individual variation, movement and occurrence rates are design choices. There are no imported animal models or wildlife sound loops.
+
+
+### Animal sounds
+
+The sound library has two cues per species and separate answering calls for the hog and guineafowl. Field recordings and foley stand in for most of the species and their behaviour. [Bird credits](https://github.com/ghalysragab-ui/Understory/blob/codex/first-walk/docs/bird-audio.md) and [mammal credits](https://github.com/ghalysragab-ui/Understory/blob/codex/first-walk/docs/mammal-audio.md) list recording authors, source URLs, licenses and edits. [Download the individual edited WAVs](https://github.com/ghalysragab-ui/Understory/tree/codex/first-walk/game/fauna/audio).
+
+The two hadada ibis clips by Frank shirima and two trumpeter hornbill clips by Chris Vynbos, including their edits, carry [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Other animal clips use CC0 material. Playback varies slightly with each animal’s size, position and role in a group.

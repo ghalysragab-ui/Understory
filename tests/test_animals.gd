@@ -69,14 +69,34 @@ func run():
 	check(simulated.size() == 10, "Not all rigs initialised")
 	var moved := {}
 	var flying := {}
+	var concealed := {}
+	var looked := {}
+	var returning := {}
+	var settled := {}
 	var traces: Array[Vector4] = []
-	for frame in 480:
+	for frame in 1800:
 		for animal in simulated:
+			if settled.has(animal.kind):
+				continue
 			var old := animal.position
 			var k := animal.kind
 			animal.tick(1.0 / 30.0, Vector3(400, 2, 405), 0, 1.0, traces)
 			check(animal.transform.is_finite(), "Invalid motion " + H.IDS[k])
 			check(animal.position.distance_to(old) < 0.4, "Position jump " + H.IDS[k])
+			if animal.state == Animal.SHELTER:
+				if concealed.has(k):
+					check(animal.position == concealed[k], "Moved while hiding " + H.IDS[k])
+				concealed[k] = animal.position
+				check(
+					animal.alarm > 0.99 and animal.speed == 0., "Feeding during shelter " + H.IDS[k]
+				)
+			elif animal.state == Animal.RECHECK:
+				looked[k] = true
+			elif animal.state == Animal.RETURNING:
+				returning[k] = true
+			elif animal.state == Animal.REST:
+				check(animal.position.distance_to(animal.home) < 0.7, "Missed home " + H.IDS[k])
+				settled[k] = true
 			if animal._flight > 0.5:
 				flying[k] = true
 			if animal.speed > 0:
@@ -85,10 +105,15 @@ func run():
 				for part in animal.rig.find_children("*", "MeshInstance3D", true, false):
 					check(part.global_transform.is_finite(), "Nonfinite articulation " + H.IDS[k])
 			if frame == 450:
-				check(animal.state not in [Animal.WATCH, Animal.FLEE], "Did not recover " + H.IDS[k])
+				check(
+					animal.state not in [Animal.WATCH, Animal.FLEE], "Did not recover " + H.IDS[k]
+				)
 	for k in H.IDS.size():
 		check(moved.has(k), "No motion " + H.IDS[k])
+		check(concealed.has(k) and looked.has(k), "No vigilant shelter " + H.IDS[k])
+		check(returning.has(k) and settled.has(k), "No cautious return " + H.IDS[k])
 	check(flying.has(H.HORNBILL), "No flight between perches")
+	check(flying.has(H.IBIS), "No ibis flight")
 	forest.wildlife._stream(forest.player.START, 0)
 	var old_group: Array = forest.wildlife.active.duplicate()
 	forest.wildlife._stream(forest.player.START, 1)
@@ -98,6 +123,6 @@ func run():
 	await physics_frame
 	if not failures:
 		print(
-			"PASS 10 catalogue IDs, distinct rates, shared meshes, step reactions, locomotion, recovery, branch anchors and calendar streaming"
+			"PASS 10 catalogue IDs, distinct rates, shared meshes, step reactions, refuge, recheck, homeward travel, branch anchors and calendar streaming"
 		)
 	quit(1 if failures else 0)

@@ -130,10 +130,13 @@ func mix(wind: float, rain: float, drips: float, delta: float) -> void:
 	if _camera.global_position.distance_squared_to(_last_eye) > 0.01:
 		_place_sources(_camera.global_position)
 	var shower := smoothstep(0.0, 0.22, rain)
-	var dry := 1.0 - shower
-	_fade(_river, dry * _river_weight * _water_gain, delta)
-	_fade(_canopy, dry * (1.0 - _river_weight) * (0.031 + 0.042 * wind), delta)
-	_fade(_shower, shower * (0.074 + 0.099 * rain), delta)
+	# Equal-power fades avoid a dip halfway across a bank or shower front.
+	# Retain the quiet canopy in a lull and give strong gusts less headroom.
+	var dry := sqrt(1.0 - shower)
+	var air := 0.067 + 0.023 * minf(wind, 2.0)
+	_fade(_river, dry * sqrt(_river_weight) * _water_gain, delta)
+	_fade(_canopy, dry * sqrt(1.0 - _river_weight) * air, delta)
+	_fade(_shower, sqrt(shower) * (0.074 + 0.099 * rain), delta)
 	_fade(_drips, (1.0 - smoothstep(0.0, 0.06, rain)) * drips * 0.084, delta)
 
 

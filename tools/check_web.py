@@ -103,6 +103,33 @@ def check_project():
     return issues + ["Create a Web platform preset with the exact name Web."]
 
 
+def continuous_audio(launcher):
+    """Let Web Audio wrap continuous beds without waiting for a rendered frame.
+
+    Godot 4.7.2's sample driver recreates a source in the JS 'ended' callback.
+    A busy main thread leaves a gap between copies. All our forward loops span
+    whole WAVs. Apply the flag both on first play and on resume. Leave the
+    installed templates, one-shots and other playback modes untouched.
+    """
+    for settings in GAME.rglob("*.wav.import"):
+        params = section(settings.read_text(), "params")
+        if params.get("edit/loop_mode") == "2" and (
+            params.get("edit/loop_begin") != "0" or params.get("edit/loop_end") != "-1"
+        ):
+            raise RuntimeError(f"Check partial Web audio loop in {settings.name}.")
+    source = launcher.read_text(encoding="utf-8")
+    binding = "this._source.buffer=this.getSample().getAudioBuffer();"
+    if source.count(binding) != 2:
+        raise RuntimeError("Check Web Audio loop handling in the new Godot template.")
+    loop = 'if(this.getSample().loopMode==="forward"){this._source.loop=true;}'
+    launcher.write_text(source.replace(binding, binding + loop), encoding="utf-8")
+
+
+def recording_credits():
+    paths = [GAME / "CREDITS.md", ROOT / "docs/bird-audio.md", ROOT / "docs/mammal-audio.md"]
+    return "\n\n".join(p.read_text(encoding="utf-8") for p in paths)
+
+
 def export_web(editor):
     WEB.parent.mkdir(parents=True, exist_ok=True)
     # A clean staging folder prevents stale files from passing the export test.
@@ -118,6 +145,12 @@ def export_web(editor):
             path = stage / ("index." + ext)
             if not path.is_file() or not path.stat().st_size:
                 raise RuntimeError(f"Export did not produce a nonempty {path.name}.")
+        continuous_audio(stage / "index.js")
+        (stage / "index.credits.txt").write_text(recording_credits(), encoding="utf-8")
+        page = stage / "index.html"
+        credits = '<link rel="license" href="index.credits.txt" title="Recording credits">'
+        page.write_text(page.read_text(encoding="utf-8").replace(
+            "</head>", credits + "\n\t</head>"), encoding="utf-8")
         shutil.copytree(stage, WEB, dirs_exist_ok=True)
     print("Web export created in build/web. Browser rendering and audio remain untested.")
     print("Preview from repo root: python3 -m http.server 8080 --bind 127.0.0.1 --directory build/web")

@@ -27,6 +27,13 @@ const ACCEL := [14.0, 16.2, 12.6, 19.0, 8.4, 9.6, 5.1, 11.4, 11.6, 7.8]
 const TURN := [19.0, 18.5, 13.0, 20.0, 10.0, 7.0, 6.8, 8.0, 8.7, 5.2]
 const ENDURANCE := [1.12, 1.32, 1.6, 1.4, 2.2, 2.8, 1.9, 3.2, 2.3, 2.1]
 const RECOVER := [4.0, 5.5, 6.5, 3.8, 7.0, 9.0, 5.0, 8.5, 10.0, 7.5]
+# Fraction of the burst needed before an individual trusts a hiding place,
+# seconds spent scanning after a quiet spell, and cautious pace in m/s.
+# Small mammals dive for nearby cover. Duikers put more ground behind them.
+const ESCAPE := [0.43, 0.46, 0.55, 0.35, 0.61, 0.70, 0.48, 0.75, 0.78, 0.67]
+const RECHECK := [0.87, 1.24, 1.5, 1.16, 1.8, 2.3, 1.96, 2.5, 2.76, 2.33]
+const RETURN_PACE := [0.19, 0.23, 0.28, 0.35, 0.37, 0.29, 0.21, 0.43, 0.41, 0.38]
+const WARN_RANGE := [0., 0., 0., 0., 7.4, 0., 0., 0., 0., 5.6]
 # Sight, step hearing and downwind scent reach, latency in seconds.
 const SIGHT := [1.18, 1.95, 2.65, 4.50, 5.80, 6.2, 2.05, 8.1, 7.35, 4.30]
 const HEAR := [3.1, 3.85, 4.6, 4.9, 5.7, 6.9, 4.05, 7.8, 8.6, 6.5]

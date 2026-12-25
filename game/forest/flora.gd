@@ -44,6 +44,28 @@ var _cooldown := 0.0
 func _bin(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / PROXIMITY_CELL), floori(p.z / PROXIMITY_CELL))
 
+# A low rosette can conceal a rodent but leaves a taller animal exposed.
+func cover_at(p: Vector3, head_height: float) -> float:
+	var cell := _bin(p)
+	var density := 0.
+	for z in range(-1, 2):
+		for x in range(-1, 2):
+			var bin_id := cell + Vector2i(x, z)
+			if not _bins.has(bin_id):
+				continue
+			for index in _bins[bin_id]:
+				var pose: Transform3D = _poses[index]
+				var form: int = _instances[index].z
+				var reach: float = WIDTH[form] * pose.basis.x.length()
+				if pose.origin.distance_squared_to(p) > reach * reach:
+					continue
+				var crown: float = pose.origin.y + HEIGHT[form] * pose.basis.y.length()
+				if crown > head_height:
+					density += 0.56 if form != SEDGE else 0.24
+					if density >= 0.8:
+						return 0.88
+	return density
+
 
 func _probe(p: Vector3, radius: float) -> void:
 	_samples[_kind].append(Vector4(p.x, p.y, p.z, radius))
