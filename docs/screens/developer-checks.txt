@@ -1,0 +1,62 @@
+UNDERSTORY  |  c6fefc7  |  Godot 4.7.2 stable, Compatibility
+
+Movement on the ground
+----------------------
+Using the walking controller at 60 physics ticks per second, the character walked across 14 and 29 cm steps. The 29 cm step also passed at brisk speed. The 42 cm edge blocked walking and passed with a jump. The low ceiling and trunk blocked the player. Crouching passed the 16 cm step and stopped at the 29 cm step.
+
+The 20 cm radius stone reproduced a stall under the original convex collision shape. Its collision now follows the rendered triangles. The walker crossed this stone and a 31 cm radius rock from 16 angles each, at normal and brisk pace. All 64 crossings passed. A boulder stopped the player.
+
+The off-trail test approached 47 low, curved roots near the landing. The player crossed 46. One approach near x −36.32, z 24.80 was too narrow. The walker could back out. No test left the player trapped. This is a sample of the forest.
+
+Wildlife
+--------
+A controlled escape at 60 Hz gave a peak rise of 32.3 cm for a hog jumping a 24 cm obstacle. Jackson’s mouse went around the same obstacle, then jumped a 3.8 cm twig with a 6.5 cm peak. A hog also crossed a tapered buttress. Low ceilings and tall trunks ruled out jumps. Movement and appearance here are game tuning.
+
+The individual variation check compared two different sets of traits on each of the 20 models. Their meshes stayed shared, their tint values differed and their transforms remained finite. The same individual seed reproduced the same traits. The three close-ups in individuals.jpg are staged in Godot. The root movie uses a test clearing and a real escape trajectory at one-third playback speed.
+
+Developer mode
+--------------
+The inventory starts with tools disabled. The input test checked all 20 species choices, mouse and keyboard controls, travel between panels, clock and temperature, flight, placement and cleanup. Separate checks placed each of the 20 species in the camera view from the landing. Clearing these animals kept the natural residents. The test filled 24 slots, rejected a 25th placement, flew away and returned, then freed the group. It also landed above a blocked trunk by finding a free spot nearby.
+
+Manual edits use the existing calendar, including month lengths and leap years. The environment test covered time changes while held, seasonal forecasts, automatic and manual temperature, cooler mist and evaporation. No live weather service is involved.
+
+Packaging
+---------
+The exported project was unzipped, imported in a clean directory and started for 120 frames. The 228 project files in the source archive matched game/. The archive also includes recording credits. The embedded engine, pack and two audio worklets in the single HTML matched the regular export byte for byte after decompression.
+
+Browser playback
+----------------
+Chromium 156.0.8078.79 on Linux, WebGL 2.0 via ANGLE and Mesa llvmpipe software rendering, 960 × 540. Both exported builds ran over local HTTP. The standard export made eight requests. The single HTML made one. Both completed with zero logged console errors. These runs cover local HTTP playback. A direct file launch on Mac, hardware frame rates and subjective sound quality still need review.
+
+Clicked for mouse capture, opened the inventory with I and used the developer button. Switched to page 2, changed to February, 11:45 and 33.5 °C, and spawned a red river hog. The original placement could hide the animal in broad leaves. The revised search considers plant cover. Both final screenshots showed the hog clearly. Enabled flight, closed the panel, rose over the ford, landed, disabled the tools and walked. Pointer capture was released in the menus and resumed on returning to play. The output meter recorded silence on startup and mute, and a nonzero signal after unmuting.
+
+Route and regression checks
+---------------------------
+PASS gated flight, ascent, descent, safe landing, no footsteps, calendar, temperature, 20 spawns and cleanup
+PASS automatic step, jump threshold, crouch and ceiling, stones, trunk and curved buttress
+PASS body-sized leaps, height limits, low ceiling, trunk, curled root, safe landing and unique stable coats
+PASS inventory, key isolation, drag, keyboard, cancellation and minimap
+PASS developer controls, sliders, 20 species, keyboard focus, flight and cleanup
+PASS calendar edits, held forecasts, natural temperatures, mist and evaporation
+PASS off-trail movement on planted tree roots
+PASS 20 catalogue IDs, distinct rates, shared meshes, step reactions, refuge, recheck, recovery, free branch selection and calendar streaming
+PASS grounded escape, vegetation cover, memory, alarm renewal, group warning and regrouping
+PASS 20 calm/alarm pairs, spatial tracking, range, obstruction, two group answers, mute and unloading
+PASS repeated pursuit, continuous landings on real wood, exploration beyond the starting stand, feeding and vigilance
+PASS 20 species, rooted plants, settled litter, wet soil, river depths, tree crops and perches
+PASS foot locking, visible hands and feet, six gaits, jump, stop and reset
+PASS physical brush, sound gating, rooted motion and recovery
+PASS 19759 leaves, sole contact, lift and persistent settlement
+PASS ambience, edge crossfade, brush gating, short footsteps and weather
+PASS wind, fronts, lulls and day/night bias. Mean speeds (0.396819, 1.366541, 0.212758)
+PASS climate, calendar, held gusts, local rain, soil retention and overrides
+PASS walking the new branch and both fords in both directions
+PASS controller, both directions, recovery, clock and weather
+
+Split root reached landing, 37.43 m in 22.42 s
+Forward reached landing, 212.44 m in 128.62 s
+Reverse reached landing, 212.57 m in 128.63 s
+Outer forward reached landing, 730.39 m in 442.23 s
+Outer reverse reached landing, 730.65 m in 442.35 s
+Frontier traversed 1448.00 m, highest footing 16.39 m
+Frontier traversed 1447.87 m, highest footing 16.39 m

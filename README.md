@@ -11,7 +11,7 @@ Begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and 
 
 Twenty [forest residents](docs/WILDLIFE.md) now forage, rest and react to the walker. A shrew may be common and still disappear before you reach it. Approach slowly with C to hear foraging sounds. A startled guineafowl can call out to its flock. Watch how a pursued bird chooses its next branch. Animals can leave familiar areas when you approach and settle somewhere else. Where they eat depends on [nearby vegetation, water and soil](docs/diets.md). Each walk randomises the initial population.
 
-[See the ten additional species in the forest](docs/screens/second-wildlife.jpg).
+[See the ten additional species in the forest](docs/screens/second-wildlife.jpg) or [compare individuals of the same species](docs/screens/individuals.jpg). Watch a hog tuck its legs to clear a root. A mouse may go around the same obstacle.
 
 ## Play First Walk
 
@@ -23,6 +23,14 @@ godot --path game
 ```
 
 Click for sound and mouse look, then follow the trail with WASD. Shift moves faster, C crouches, Space jumps and R returns to the landing. Look down to see your hands and feet. Brush past a fern or step into the litter to see the leaves move. I opens your inventory. Drag the trail map or use the arrow keys and Enter to move it. N hides the minimap, B toggles the camera dip and Y advances to the next month. See [the handoff](GAME_BRIEF.md) for all controls, measured performance and Web packaging.
+
+Low roots and rocks are automatic steps. Approach taller ones upright and use Space before the edge. Follow the taper away from a trunk to find a lower crossing.
+
+## Developer mode
+
+Press **I** and click **Enable developer mode**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 20 animals and click **Spawn**. Press **I** to return to the forest. **F** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
+
+[View the controls](docs/screens/developer.png). **Disable** lands you, restores automatic temperature and clears all the animals you placed. The clock keeps your selection. Press **T** to restart the day cycle if you left it on hold.
 
 ## Where to look
 

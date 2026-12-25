@@ -1,6 +1,29 @@
 # First Walk · The Ituri forest
 
-**Playable revision `3f21d13` on `codex/first-walk`.** This build adds a second group of ten species, changes how all twenty feed and escape, and introduces an inventory. GitHub Pages remains at `ca5da29`. This revision still needs review and a merge into `main`.
+**Playable revision `c6fefc7` on `codex/first-walk`.** This revision adds automatic steps, size-dependent animal jumps, more expressive movement, individual variations and developer tools. GitHub Pages remains on the earlier inventory build at `764a361`. The source branch is separate from `main`.
+
+## Try developer mode
+
+Open **I → Enable developer mode**. Pick an animal on any of four pages, click **Spawn** and press **I** to see it. The camera faces the new arrival. Placement searches for a gap between plants and solid obstacles. If the view is too crowded, move a few steps and try again. The panel pauses animals you placed while the rest of the forest keeps running.
+
+- Press **F** to fly or land. Aim with the mouse and use WASD, Space to rise, C to descend and Shift to fly faster. The player makes no footsteps or scent trail in flight. Landing searches for stable ground with standing room and falls back to the starting platform if there is no room nearby.
+- Choose a month within the current year for the Ituri forecast. December to February is drier, March to May has the first rains, June and July have a lull, and August to November brings the second rains. A wet month can still have dry hours. Set time in 15-minute increments and press **Resume** to restart the 30-minute day.
+- Set temperature between 14 and 38 °C in half-degree increments. Cold air increases mist and slows drying. **Use auto** restores the game's shaded air estimate based on the month, sunlight, cloud and rain. These temperatures are illustrative.
+- **Clear** removes the animals you placed, up to 24 at once. **Disable** also lands you and restores automatic temperature. Your chosen month, hour and clock setting remain. Restarting resets the walk.
+
+![Developer tools in the inventory, captured in Godot](docs/screens/developer.png)
+
+[See a red river hog placed from the landing](docs/screens/spawned-hog.png) · [Fly over the ford](docs/screens/flight.png)
+
+## Crossing the forest floor
+
+Walk across the tapered end of a root. The standing limit for an automatic step is 35 cm, falling to 22 cm when crouched. The camera eases through the rise. Jump with Space at a higher edge, or follow the root towards its tip. Root and stone collisions follow the rendered facets. Trunks and high rock faces still block movement.
+
+Ground animals check the crest, overhead space and landing area. In a controlled escape a red river hog cleared a 24 cm obstacle. Jackson’s mouse took a detour there and jumped a 3.8 cm twig. Jointed limbs fold in flight and flex on impact. Colour, ear, crest, tail and gait differences vary by species and individual.
+
+[Compare three pairs in the forest](docs/screens/individuals.jpg) · [Movement and developer checks](docs/screens/developer-checks.txt)
+
+The automated walker crossed all 64 stone approaches and 46 of 47 sampled low-root approaches. It could back out of the remaining narrow gap. These samples cover part of the map. Small details can still intersect limbs, and foliage can hide a newly placed animal. The next step is a Mac playthrough to review off-trail movement, animal poses and the developer panel. Hardware performance and subjective sound balance remain unverified.
 
 ## Animals beyond their starting areas
 
@@ -16,7 +39,7 @@ Press **I** to open or close the pack. It holds the existing trail map and eleve
 
 ![Trail map selected in the inventory, captured in Godot](docs/screens/inventory.png)
 
-## Verification of this build
+## Earlier inventory and animal checks
 
 Godot 4.7.2 passed the animal, diet, retreat, sound and inventory checks. Seven successive disturbances at each of nine starting positions produced 63 checked flights. Every bird landed on a branch, with no immediate return to the previous tree. All nine travelled beyond the initial search radius and settled after the disturbance. The controlled test also verified that a heron stopped fishing on dry ground. The [test and browser notes](docs/screens/inventory-checks.txt) distinguish staged checks from natural encounters.
 
@@ -59,6 +82,8 @@ Open `game/project.godot` with Godot 4.7.2 stable and press F5. On the command l
 | Click, mouse, Esc | Enable sound and mouse look, turn, release the pointer. Click again to resume. |
 | WASD, Shift, C, Space | Walk, move briskly, crouch, jump. R returns to the landing. |
 | I | Open or close the inventory. Drag the map or use arrows and Enter. |
+| Enable developer mode or F2 in the inventory | Open tools for flight, time, temperature, month and animals. Use Tab, arrows and Enter or the mouse. |
+| F in developer mode | Toggle flight. Aim and use WASD, Space to rise, C to descend and Shift to accelerate. |
 | N, B, M | Toggle the map, the small footstep dip and mute respectively. |
 | 1, 2, 3, 4 | Blend to dawn, midday, dusk or night over three seconds, then hold. T pauses or resumes the day cycle. |
 | Y | Go to the first day of the next month at the same hour and restore seasonal weather. |
@@ -123,4 +148,4 @@ Run `python3 tools/check_web.py --strict --export` with matching standard Web te
 - `build/UNDERSTORY-Web.zip` contains the Web export for HTTP hosting. Keep the extracted contents together.
 - `build/UNDERSTORY-Source.zip` has the Godot project at its root.
 
-Generated builds and video stay outside Git. Review the new residents, their movement after repeated approaches, their calm and alarm sounds and the inventory on the target device before releasing to Pages.
+Generated builds and video stay outside Git. Review the steps, jumps, appearance and developer controls on the target device. Publishing to GitHub Pages is a separate action.

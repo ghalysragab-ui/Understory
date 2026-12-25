@@ -8,6 +8,18 @@ All twenty species are free to explore beyond their starting habitats. Watch for
 
 These are close-ups of the game models in Godot. The camera moves closer for the smaller species. The frame sizes do not represent relative body size.
 
+## Movement and appearance
+
+![Pairs of red river hogs, great blue turacos and striped grass mice rendered in Godot](screens/individuals.jpg)
+
+Each pair shares a camera and lighting setup. These are staged poses from the game. A separate seed controls each individual's colouring and small features such as crest, ears and tail, so appearance changes leave habitat rolls alone. Watch the feet, folded wings and head as animals move from feeding to alertness.
+
+Ground animals check the height of a root, space overhead and room to land. They may take a detour, especially when a leap would use most of their reach. Shorter legs can clear small sticks. Hooves tuck under the body on bigger jumps. The species limits are tuned for this forest. Perching birds still fly between limbs and the squirrel leaps between branches.
+
+To compare animals, open **I → Enable developer mode**. Choose a species on one of four pages, click **Spawn**, then close with **I**. Flight lets you watch without causing a disturbance. New arrivals pause while the pack is open. They use the regular behaviours when you return. The tool looks for clear ground or a suitable branch and turns the camera towards the animal. Try a different view if placement fails. Bank species may be placed on dry ground for inspection.
+
+There is room for 24 developer placements at once. **Clear** removes only these animals. Natural site rates are unchanged.
+
 ## What the rates mean
 
 Each species has twelve suitable home sites. A fresh walk gives each site an independent chance to be occupied. The rates below describe the **chance that one suitable site is occupied for a game day**. A site may be empty, have no safe space, or have a resident hidden in the undergrowth. Hogs and guineafowl can form small groups at one occupied site.

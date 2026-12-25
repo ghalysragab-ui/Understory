@@ -72,6 +72,8 @@ WASD move, mouse look, Shift brisk pace, C crouch, Space small grounded jump, R 
 
 Looking down reveals a plain black human body with hands, legs and moving feet. Plant the feet on the terrain and use each sole to move only the leaves under it. Preserve their size and let them settle back on the ground. Nearby soft plants bend under contact and spring back.
 
+Use the visible curved root shape for collision. Step up when grounded and the body fits, up to 35 cm standing or 22 cm crouched. Smooth the eye through the step. Taller roots require a jump or a route around their lower ends. Keep trunks, high rocks and low ceilings solid.
+
 ## 6 · Twenty forest residents
 
 The [two wildlife groups](WILDLIFE.md) are part of the walk. Keep the original ten occurrence rates. Each additional resident has a different, slightly lower rate. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
@@ -80,8 +82,12 @@ Nearby residents have distinct calm and alarm sounds. Tie sounds to actual activ
 
 Use habitat to guide the first placement and later movement. Animals may cross into other areas, including when pursued. Birds choose a point on nearby wood for each flight. Avoid immediate reversals and forced returns. Base feeding on species-specific opportunities in the landscape. See [food preferences](diets.md).
 
+Check the space above each obstacle and beyond it. Ground animals should weigh a detour against a jump based on their size, speed, species and urgency. Keep the feet clear during the leap and flex the limbs on landing. Give each individual subtle, stable differences in colour, features and movement while keeping the species recognisable.
+
 ## 7 · Inventory
 
 I opens a 12-slot inventory with the existing trail map. Support dragging and keyboard navigation, a map preview and the minimap toggle. Keep the world running while blocking movement and camera input. Store slot positions for this walk only. Leave the economy, missions and save system for later.
+
+Include an optional [developer panel](screens/developer.png), off by default. Flight bypasses solid obstacles without footsteps. Find room to stand when landing. Let the player change the month and seasonal forecast, hold or resume the shared clock, vary air temperature and place any of the twenty animals nearby. Clearing them must leave natural residents alone.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

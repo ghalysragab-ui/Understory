@@ -30,7 +30,7 @@ See [Godot export templates](https://docs.godotengine.org/en/stable/tutorials/ex
 godot --headless --path game --import
 godot --headless --path game --quit-after 120
 godot --headless --path game --fixed-fps 60 --script ../tests/test_walk.gd
-for check in animals roaming diet retreat voices inventory frontier body brush litter sound breeze climate
+for check in steps offtrail crossings animals roaming diet retreat voices inventory developer dev_panel environment_edits frontier body brush litter sound breeze climate
 do
   godot --headless --path game --fixed-fps 60 --script "../tests/test_${check}.gd" || exit 1
 done
@@ -77,6 +77,14 @@ godot --path game --write-movie "$PWD/build/steps.avi" --fixed-fps 30 --script .
 
 The movie uses a fixed frame rate. Measure interactive frame times separately.
 
+## Stepping and developer controls
+
+The steps test includes low and tall ledges, a crouched approach, a ceiling, a trunk and a curved buttress. Approach both test stones at 16 different angles at normal and brisk speed. The off-trail test samples real low roots near the landing, checks eye movement and attempts to back away if blocked. The crossings test compares a hog and a mouse on the same obstacle, checks a smaller twig, a curved root, overhead clearance and stable variations across the twenty rigs.
+
+The developer test spawns all twenty species, fills the 24 available places, flies away and returns, then checks cleanup and landing near a trunk. The panel test drives inventory input and checks the four wildlife pages. The environment test covers calendar edits, temperature, mist and evaporation.
+
+In the browser click for mouse look. Open I, click Enable developer mode, select a different month, drag the sliders and spawn a red river hog on page 2. Verify its visibility on returning to the forest. Use F, Space, C and Shift to fly and land. Check that disabling tools clears placed animals, restores the normal temperature and leaves ordinary movement working. Press T to resume a held clock.
+
 ## Animal checks
 
 The headless animal check uses a fixed population seed. It verifies twenty distinct catalogue IDs and occupancy rates, mesh reuse, activity periods, flight, reactions to nearby steps, locomotion, recovery and continuity across midnight. The retreat check covers plant height, blocked routes, pursuit, threat memory and group warnings. The voices check covers distinct calm and alarm samples, attenuation, overlap and mute. The roaming test triggers seven consecutive escapes per bird at three starting areas for each canopy species. Check that the bird lands on real wood, avoids an immediate reversal, leaves its starting stand and settles away from the disturbance. The diet check covers all twenty species, including litter, real plant forms, tree types, moisture and water depth. Keep encounter difficulty outside these checks.
@@ -98,8 +106,14 @@ Use a display for portraits. The test scene disables normal animal placement and
 godot --path game --audio-driver Dummy --resolution 960x540 --script ../tests/capture_animals.gd
 godot --path game --audio-driver Dummy --resolution 1440x810 --script ../tests/capture_animals.gd -- --new
 godot --path game --audio-driver Dummy --fixed-fps 30 --script ../tests/test_inventory.gd -- --capture
+godot --path game --audio-driver Dummy --fixed-fps 30 --script ../tests/test_dev_panel.gd -- --capture
+godot --path game --audio-driver Dummy --resolution 1920x1080 --fixed-fps 30 --script ../tests/capture_variation.gd
+godot --path game --audio-driver Dummy --resolution 896x504 --fixed-fps 60 --script ../tests/capture_crossing.gd -- "$PWD/build/crossing"
+ffmpeg -framerate 20 -i build/crossing/%03d.png -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart build/UNDERSTORY-Root.mp4
 godot --path game --audio-driver Dummy --fixed-fps 20 --write-movie "$PWD/build/wildlife.avi" --script ../tests/capture_animals.gd -- --showcase
 ```
+
+The crossing clip shows a staged escape over a real root in a small test scene. The controller runs at 60 physics steps per second. Playing the frames at 20 fps slows the jump down to one-third speed.
 
 ## Completion report
 
