@@ -1,6 +1,6 @@
 # First Walk · The Ituri forest
 
-**Playable revision `c6fefc7` on `codex/first-walk`.** This revision adds automatic steps, size-dependent animal jumps, more expressive movement, individual variations and developer tools. GitHub Pages remains on the earlier inventory build at `764a361`. The source branch is separate from `main`.
+**Playable revision `c6fefc7` on `codex/first-walk`.** This revision adds automatic steps, size-dependent animal jumps, more expressive movement, individual variations and developer tools. [Play UNDERSTORY](https://ghalysragab-ui.github.io/Understory/). GitHub [deployed this build](https://github.com/ghalysragab-ui/Understory/actions/runs/51708432295) from `gh-pages` commit `40d4c8a`. The source branch is separate from `main`.
 
 ## Try developer mode
 
@@ -148,4 +148,4 @@ Run `python3 tools/check_web.py --strict --export` with matching standard Web te
 - `build/UNDERSTORY-Web.zip` contains the Web export for HTTP hosting. Keep the extracted contents together.
 - `build/UNDERSTORY-Source.zip` has the Godot project at its root.
 
-Generated builds and video stay outside Git. Review the steps, jumps, appearance and developer controls on the target device. Publishing to GitHub Pages is a separate action.
+Generated builds and video stay outside Git. Review the steps, jumps, appearance and developer controls on the target device. Publish each completed game update using the [Pages release steps](docs/VERIFY.md#publish-a-completed-game-update).

@@ -39,7 +39,7 @@ python3 tools/package_walk.py
 python3 -m http.server 4182 --bind 127.0.0.1 --directory build/web
 ```
 
-Read the logs for script, shader and resource errors. Open the served index.html from a browser on the same host or use the environment's supported preview. A remote loopback address will not open on a different Mac. Keep all export companions together. Do not publish to a public website automatically. A source ZIP should have project.godot at its root, include all runtime files and exclude .godot caches, reference art and credentials.
+Read the logs for script, shader and resource errors. Open the served index.html from a browser on the same host or use the environment's supported preview. A remote loopback address will not open on a different Mac. Keep all export companions together. A source ZIP should have project.godot at its root, include all runtime files and exclude .godot caches, reference art and credentials.
 
 ## Review one scene under controlled changes
 
@@ -114,6 +114,15 @@ godot --path game --audio-driver Dummy --fixed-fps 20 --write-movie "$PWD/build/
 ```
 
 The crossing clip shows a staged escape over a real root in a small test scene. The controller runs at 60 physics steps per second. Playing the frames at 20 fps slows the jump down to one-third speed.
+
+## Publish a completed game update
+
+The user wants GitHub Pages updated as part of each finished game update. If the user asks to wait, leave the live release in place.
+
+1. Run the relevant tests, export with `python3 tools/check_web.py --strict --export`, package with `python3 tools/package_walk.py` and check the Web build in a browser. Keep the previous live build if a release check fails.
+2. Push the tested source to `codex/first-walk`. Fetch the latest `gh-pages` and use a separate Git worktree based on that commit. Copy the verified Web ZIP contents to its root. Preserve the empty `.nojekyll` and any site configuration. Keep source, credentials, archives and local logs out of the site.
+3. Check the diff, commit with the tested source revision in the message and push to `gh-pages` without forcing. A documentation-only change needs no redeployment.
+4. Verify that GitHub's Pages deployment succeeded for that exact commit. Check the live game when the network permits. Share [Play UNDERSTORY](https://ghalysragab-ui.github.io/Understory/) and report any deployment or verification issue.
 
 ## Completion report
 

@@ -14,3 +14,7 @@ Build the Ituri forest walk in Godot 4 and GDScript. The user's latest request t
 Use local original or licensed content and record asset sources. Keep materials readable in motion. Prefer a few well-made assets over adding untested systems. Reuse the existing clock and Web preset. Keep rendering, weather and sound running when the clock is held. No second world timer. Check web readiness early and follow the matching template setup in docs/VERIFY.md if needed. Continue with the source build and available tests if a web dependency is missing.
 
 Run the relevant checks in docs/VERIFY.md. Distinguish inspection, headless tests, rendered review and playtesting. Report a missing test accurately. Package the source and provide a web build when available. Preserve changes through the configured Git workflow. Never force-push or discard the user's edits.
+
+## Publishing game updates
+
+After each completed UNDERSTORY game update, publish the tested Web build to GitHub Pages unless the user asks to hold it. This is the user's standing request. Keep source on `codex/first-walk` and publish only the Web export to `gh-pages`. Follow [the release steps](docs/VERIFY.md#publish-a-completed-game-update), verify deployment and include the [play link](https://ghalysragab-ui.github.io/Understory/) in the reply. A documentation edit or work in progress does not need a release.
