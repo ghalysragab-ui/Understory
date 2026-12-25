@@ -46,28 +46,51 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	for i in 2:
-		check(player.camera.is_position_in_frustum(player.body.joints[i]), "Foot visible looking down")
-		check(player.camera.is_position_in_frustum(player.body.joints[i + 4]), "Hand visible looking down")
+		check(
+			player.camera.is_position_in_frustum(player.body.joints[i]), "Foot visible looking down"
+		)
+		check(
+			player.camera.is_position_in_frustum(player.body.joints[i + 4]),
+			"Hand visible looking down"
+		)
 	for keys in [
 		{KEY_W: true},
 		{KEY_W: true, KEY_SHIFT: true},
 		{KEY_S: true},
 		{KEY_C: true, KEY_W: true},
+		{KEY_C: true, KEY_W: true, KEY_SHIFT: true},
 		{KEY_D: true},
 		{KEY_A: true, KEY_W: true}
 	]:
 		var high := 0.0
 		player.keys = keys
+		var sprint: bool = keys.has(KEY_SHIFT) and not keys.has(KEY_C)
+		var expected_gain := 0.22 if keys.has(KEY_C) else (2.25 if sprint else 1.0)
+		var speed := 0.75 if keys.has(KEY_C) else (6.3 if sprint else 1.65)
+		var airborne := false
 		var start := steps
 		planted = -1
 		for frame in 120:
 			await physics_frame
 			if planted == -1:
 				continue
-			check(player.body.joints[planted] == anchor, "Planted foot slid")
+			check(is_equal_approx(player.noise_gain(), expected_gain), "Noise matches gait")
+			check(
+				is_equal_approx(Vector2(player.velocity.x, player.velocity.z).length(), speed),
+				"Speed matches gait"
+			)
+			if sprint and player.body._phase > 0.56:
+				if (
+					player.body.joints[planted].y > 0.03
+					and player.body.joints[1 - planted].y > 0.03
+				):
+					airborne = true
+			else:
+				check(player.body.joints[planted] == anchor, "Planted foot slid")
 			high = maxf(high, player.body.joints[1 - planted].y)
 		check(steps - start >= 3 and steps - start <= 10, "Step cadence")
-		check(high > 0.05 and high < 0.18, "Swinging foot lifted")
+		check(airborne == sprint, "Only running has a flight phase")
+		check(high > 0.05 and high < (0.36 if sprint else 0.18), "Swinging foot lifted")
 		player.clear_keys()
 		var end := steps
 		for frame in 28:
@@ -85,5 +108,5 @@ func run() -> void:
 	for i in 2:
 		check(player.body.joints[i].distance_to(player.START) < 0.18, "Reset body with player")
 	if not failed:
-		print("PASS foot locking, visible hands and feet, six gaits, jump, stop and reset")
+		print("PASS foot locking, visible hands and feet, seven gaits, jump, stop and reset")
 	quit(1 if failed else 0)

@@ -34,6 +34,21 @@ func register(id: int, pose: Transform3D, prototype):
 	_cells[key].append(tree)
 
 
+func merge_patch(other):
+	for key in other._cells:
+		if not _cells.has(key):
+			_cells[key] = []
+		_cells[key].append_array(other._cells[key])
+
+
+func remove_patch(other):
+	for key in other._cells:
+		for tree in other._cells[key]:
+			_cells[key].erase(tree)
+		if _cells[key].is_empty():
+			_cells.erase(key)
+
+
 func nearby(p: Vector3, radius: float) -> Array[Stem]:
 	var trees: Array[Stem] = []
 	var extent := Vector3(radius, 0, radius)

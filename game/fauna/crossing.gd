@@ -4,28 +4,12 @@ extends RefCounted
 const H := preload("res://fauna/habitats.gd")
 const GRAVITY := 9.81
 # Maximum vertical rise of the feet in metres, in catalogue order. Perching
-# species use their existing branch flights and leaps. Scale by the individual.
+# species use their own branch flights and leaps. Elephant and giant pangolin
+# stay grounded. Scale all other heights by the individual.
 const RISE := [
-	0.059,
-	0.105,
-	0.18,
-	0.,
-	0.38,
-	0.44,
-	0.20,
-	0.,
-	0.69,
-	0.51,
-	0.092,
-	0.084,
-	0.,
-	0.39,
-	0.43,
-	0.74,
-	0.,
-	0.54,
-	0.81,
-	0.76
+	0.059, 0.105, 0.18, 0., 0.38, 0.44, 0.20, 0., 0.69, 0.51,
+	0.092, 0.084, 0., 0.39, 0.43, 0.74, 0., 0.54, 0.81, 0.76,
+	0.53, 0.43, 0.72, 0.41, 0.44, 0.52, 0.32, 0.86, 0., 0.
 ]
 var start: Vector3
 var end: Vector3

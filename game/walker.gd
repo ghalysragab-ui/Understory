@@ -8,6 +8,10 @@ const STEP_UP := 0.35
 const CROUCH_STEP := 0.22
 const WALKABLE := 0.643
 const STEP_DURATION := 0.22
+const WALK := 1.65
+const SPRINT := 6.3
+const STEALTH := 0.75
+const FLIGHT_EDGE := 1000.0
 const START := Vector3(0, 0.55, 31)
 var camera := Camera3D.new()
 var hull := CollisionShape3D.new()
@@ -18,6 +22,7 @@ var body := preload("res://player_body.gd").new()
 var step_motion := true
 var _impact := 0.0
 var _settle := 0.0
+var _low_ceiling := false
 var _step_base := INF
 var _eye_lag := 0.
 var _sweep := KinematicCollision3D.new()
@@ -53,6 +58,7 @@ func recover():
 	body.reset()
 	velocity = Vector3.ZERO
 	_step_base = INF
+	_low_ceiling = false
 	_eye_lag = 0.
 	clear_keys()
 
@@ -184,6 +190,7 @@ func set_flight(on: bool):
 	flying = on
 	clear_keys()
 	_step_base = INF
+	_low_ceiling = false
 	_eye_lag = 0.
 	velocity = Vector3.ZERO
 	set_height(EYE)
@@ -208,7 +215,7 @@ func _land():
 	for i in 100:
 		var offset := Vector2.from_angle(i * 2.39996) * (sqrt(i) * 0.62)
 		var p := position + Vector3(offset.x, 0, offset.y)
-		if maxf(absf(p.x), absf(p.z)) > 195.:
+		if maxf(absf(p.x), absf(p.z)) > FLIGHT_EDGE:
 			continue
 		p.y = forest.height_at(p.x, p.z)
 		ray.from = p + Vector3.UP * 0.78
@@ -234,10 +241,17 @@ func _fly(delta: float):
 	motion.y += int(keys.has(KEY_SPACE)) - int(keys.has(KEY_C))
 	velocity = motion.normalized() * (24. if keys.has(KEY_SHIFT) else 7.)
 	position += velocity * delta
-	position.x = clampf(position.x, -195., 195.)
-	position.z = clampf(position.z, -195., 195.)
+	position.x = clampf(position.x, -FLIGHT_EDGE, FLIGHT_EDGE)
+	position.z = clampf(position.z, -FLIGHT_EDGE, FLIGHT_EDGE)
 	position.y = clampf(position.y, maxf(0., get_parent().height_at(position.x, position.z)), 58.)
 	pending_jump = false
+
+
+# A low ceiling can keep the body crouched even after releasing C.
+func noise_gain() -> float:
+	if keys.has(KEY_C) or _low_ceiling:
+		return 0.22
+	return 2.25 if keys.has(KEY_SHIFT) else 1.0
 
 
 func _physics_process(delta):
@@ -245,14 +259,15 @@ func _physics_process(delta):
 		_fly(delta)
 		return
 	var eye := camera.position.y
-	var crouch := keys.has(KEY_C)
-	if not crouch and eye < EYE:
-		crouch = test_move(global_transform, Vector3.UP * (EYE - eye))
+	_low_ceiling = (
+		not keys.has(KEY_C) and eye < EYE and test_move(global_transform, Vector3.UP * (EYE - eye))
+	)
+	var crouch := keys.has(KEY_C) or _low_ceiling
 	set_height(move_toward(eye, LOW if crouch else EYE, 3.4 * delta))
 	var dir := Vector3(
 		int(keys.has(KEY_D)) - int(keys.has(KEY_A)), 0, int(keys.has(KEY_S)) - int(keys.has(KEY_W))
 	)
-	var speed := 0.85 if crouch else (4.2 if keys.has(KEY_SHIFT) else 1.65)
+	var speed := STEALTH if crouch else (SPRINT if keys.has(KEY_SHIFT) else WALK)
 	var v := basis * dir.normalized() * speed
 	velocity.x = v.x
 	velocity.z = v.z
@@ -274,10 +289,10 @@ func _physics_process(delta):
 	# Lean the viewpoint forward within the capsule to see past the chest.
 	var low := inverse_lerp(EYE, LOW, camera.position.y)
 	camera.position.z = -(0.267 + low * 0.008) * smoothstep(0.35, 1.35, -camera.rotation.x)
-	var contact := body.advance(delta, position - before, is_on_floor(), low, speed > 2)
+	var contact := body.advance(delta, position - before, is_on_floor(), low, speed == SPRINT)
 	if contact >= 0:
 		if step_motion:
-			_impact = 0.005 if crouch else (0.016 if speed > 2 else 0.011)
+			_impact = 0.0035 if crouch else (0.017 if speed == SPRINT else 0.011)
 			_settle = STEP_DURATION
 		step.emit(body.joints[contact])
 	camera.v_offset = 0.

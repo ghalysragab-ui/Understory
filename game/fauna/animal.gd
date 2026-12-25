@@ -109,7 +109,8 @@ func setup(world, species: int, anchor: Vector3, individual: int, member: int) -
 		for attempt in 28:
 			if spot.is_finite() or (not staged and kind in [H.WATER_RAT, H.HERON]):
 				break
-			var length := (member * 0.96 + _rng.randf_range(0.10, 0.54)) + 0.15 * attempt
+			var offset := member * maxf(0.96, H.WIDTH[kind] * 5.)
+			var length := offset + _rng.randf_range(0.10, 0.54) + 0.15 * attempt
 			var radial := Vector2.from_angle(_rng.randf_range(0, TAU)) * length
 			var candidate := _floor(anchor + Vector3(radial.x, 0, radial.y))
 			if _acceptable(candidate) and not _blocked(candidate):
@@ -151,6 +152,14 @@ static func model(species: int, variation := Vector3.ZERO) -> Node3D:
 		actor = RiverSmall.new()
 	elif species in H.BIRDS:
 		actor = Canopy.new()
+	elif species in [H.BLUE_DUIKER, H.CHEVROTAIN, H.SITATUNGA, H.GIANT_HOG]:
+		actor = preload("res://fauna/marsh_mammals.gd").new()
+	elif species in [H.CIVET, H.GENET, H.MONGOOSE, H.GOLDEN_CAT]:
+		actor = preload("res://fauna/carnivores.gd").new()
+	elif species == H.PANGOLIN:
+		actor = preload("res://fauna/pangolin.gd").new()
+	elif species == H.ELEPHANT:
+		actor = preload("res://fauna/elephant.gd").new()
 	else:
 		actor = Herbivores.new()
 	actor.traits = variation
@@ -208,7 +217,7 @@ func _waterline(anchor: Vector3) -> Vector3:
 
 
 func _acceptable(p: Vector3) -> bool:
-	if maxf(absf(p.x), absf(p.z)) > 195.0:
+	if maxf(absf(p.x), absf(p.z)) > 1000.0:
 		return false
 	if absf(p.x) < 2.42 and absf(p.z - 31.25) < 3.48:
 		return false
@@ -221,6 +230,14 @@ func _acceptable(p: Vector3) -> bool:
 			return p.y > -0.009
 		H.BUFFALO:
 			return p.y > -0.16
+		H.CHEVROTAIN:
+			return p.y > -0.095
+		H.MONGOOSE:
+			return p.y > -0.065
+		H.SITATUNGA:
+			return p.y > -0.37
+		H.ELEPHANT:
+			return p.y > -0.45
 	return p.y > 0.022
 
 
@@ -428,8 +445,14 @@ func _suitability(p: Vector3, direction: Vector3) -> float:
 			reach = 1.32 * size
 		H.BONGO, H.BUFFALO:
 			reach = 1.01 * size
-		H.YELLOW_BACK, H.DUIKER, H.HOG:
+		H.ELEPHANT:
+			reach = 2.53 * size
+		H.SITATUNGA:
+			reach = 0.83 * size
+		H.YELLOW_BACK, H.DUIKER, H.HOG, H.GIANT_HOG, H.PANGOLIN:
 			reach *= 1.26
+		H.BLUE_DUIKER, H.CHEVROTAIN, H.CIVET, H.GENET, H.MONGOOSE, H.GOLDEN_CAT:
+			reach *= 1.52
 	if kind in [H.HERON, H.WATER_RAT]:
 		reach *= 0.27
 	return Diet.food_at(forest, kind, _floor(p + direction * reach))
@@ -441,21 +464,35 @@ func _food(p: Vector3) -> float:
 	var score := _habitat_bias(p, radius) + direction.dot(_last_heading) * 0.25
 	score += _suitability(p, direction) * (1.45 + 2.35 * _hunger)
 	score -= 4. * _avoidance(p)
-	if kind in [H.WATER_RAT, H.HERON]:
+	if kind in H.BANK and forest.has_method("river_x") and forest.has_method("half_width"):
 		var shore: float = absf(absf(p.x - forest.river_x(p.z)) - forest.half_width(p.z))
 		var current: float = absf(
 			absf(position.x - forest.river_x(position.z)) - forest.half_width(position.z)
 		)
-		score += clampf((current - shore) * 2., -0.8, 0.8)
+		var pull := 2. if kind in [H.WATER_RAT, H.HERON] else 0.55
+		score += clampf((current - shore) * pull, -0.8, 0.8)
 	# Avoid searching the same patch just after taking a mouthful.
 	for previous in _bites:
 		score -= 0.68 * (1. - smoothstep(0., H.PACE[kind] * 2.4, p.distance_to(previous)))
-	if kind in H.SMALL or kind in [H.OKAPI, H.DUIKER, H.BONGO, H.PEAFOWL]:
+	if kind in H.SMALL or kind in [
+		H.OKAPI, H.DUIKER, H.BONGO, H.PEAFOWL, H.BLUE_DUIKER, H.CIVET, H.GENET, H.GOLDEN_CAT
+	]:
 		score += forest.flora.cover_at(p, p.y + minf(0.94, H.HEIGHT[kind] * size)) * 0.52
 	if leader:
-		var ideal := 0.88 if kind == H.GUINEAFOWL else 1.42
+		var ideal := _spacing()
 		score -= 0.83 * absf(leader.position.distance_to(p) - ideal)
 	return score
+
+
+func _spacing() -> float:
+	match kind:
+		H.GUINEAFOWL:
+			return 0.88
+		H.GIANT_HOG:
+			return 2.1
+		H.ELEPHANT:
+			return 4.3
+	return 1.42
 
 
 # Score a fan of short, physically traversable paths. Favour lateral moves
@@ -464,7 +501,7 @@ func _choose(flee: bool):
 	var destination := home
 	if state == RETURNING and not _wayback.is_empty():
 		destination = _wayback[-1]
-	elif leader and position.distance_to(leader.position) > 1.65:
+	elif leader and position.distance_to(leader.position) > _spacing() + 0.23:
 		destination = leader.position
 	var dir := position - _threat if flee else destination - position
 	dir.y = 0
@@ -475,7 +512,7 @@ func _choose(flee: bool):
 		distance = minf(dir.length(), H.RETURN_PACE[kind] * _rng.randf_range(2.8, 4.6))
 	else:
 		distance = H.PACE[kind] * _wait
-		if not leader or dir.length() < 1.65:
+		if not leader or dir.length() < _spacing() + 0.23:
 			var yaw := _rng.randf_range(-PI, PI)
 			if not _last_heading.is_zero_approx() and _rng.randf() < 0.62:
 				yaw = _heading(_last_heading) + _rng.randf_range(-0.72, 0.72)
@@ -532,14 +569,25 @@ func _choose(flee: bool):
 			# Break line of sight with a lateral turn on a sustained chase.
 			if _pressure > 0. and _retreat > H.WIDTH[kind] * 3.:
 				score += _pressure * travel * (0.53 * absf(sin(turn)) + 0.75 * cover)
-			if kind == H.PORCUPINE or kind == H.MOUSE:
-				score += cover * travel * 0.39
-			if kind == H.OKAPI or kind == H.BONGO:
-				score -= smoothstep(0.21, 0.52, absf(last.y - position.y) / travel) * travel * 0.36
+			match kind:
+				H.PORCUPINE, H.MOUSE, H.BLUE_DUIKER, H.CIVET, H.GENET, H.PANGOLIN:
+					score += cover * travel * 0.39
+				H.OKAPI, H.BONGO, H.ELEPHANT, H.GIANT_HOG:
+					var slope := absf(last.y - position.y) / travel
+					score -= smoothstep(0.21, 0.52, slope) * travel * 0.36
+				H.CHEVROTAIN, H.SITATUNGA, H.MONGOOSE:
+					# Seek the water's edge without entering swimming depth.
+					if forest.has_method("river_x") and forest.has_method("half_width"):
+						var bank: float = absf(last.x - forest.river_x(last.z)) - forest.half_width(last.z)
+						score += (1. - smoothstep(0.35, 2.6, absf(bank))) * travel * 0.48
+				H.GOLDEN_CAT:
+					score += (cover + absf(sin(turn)) * _pressure) * travel * 0.26
 			if forest.path_distance(last.x, last.z) < 1.36:
 				score -= travel * 0.15
 			if leader and leader.state in [FLEE, SHELTER]:
-				score += (0.21 * (position.distance_to(leader._target) - last.distance_to(leader._target)))
+				# Keep followers within call range, leaving a body-length gap.
+				var offset := absf(last.distance_to(leader._target) - _spacing())
+				score -= 0.63 * offset
 		elif state == RETURNING:
 			score = position.distance_to(destination) - last.distance_to(destination)
 		else:
@@ -688,8 +736,10 @@ func _rest():
 		_wait = _rng.randf_range(1.65, 5.6) * (0.69 + 0.84 * _supply)
 		if kind in H.CANOPY:
 			_wait *= 4.2 if kind == H.OWL else (1.65 if kind == H.TURACO else 2.9)
-		elif kind in [H.HERON, H.OKAPI, H.BUFFALO]:
+		elif kind in [H.HERON, H.OKAPI, H.BUFFALO, H.PANGOLIN, H.ELEPHANT]:
 			_wait *= 1.5
+		elif kind in [H.GOLDEN_CAT, H.GENET]:
+			_wait *= 1.9 if _supply > 0.37 else 0.84
 
 
 func _return_leg():
@@ -774,8 +824,19 @@ func _travel(delta: float):
 	var before := position
 	if _arc > 0.0:
 		var span := maxf(_departure.distance_to(_target), 0.01)
-		_arc = minf(1.0, _arc + delta * speed / span)
-		position = _swoop(_departure, _target, _arc)
+		# The checked flight is curved. Match distance along that curve
+		# to the speed budget, including ascent and the dive to the perch.
+		var start := 0. if position == _departure else _arc
+		var step := delta * speed
+		_arc = minf(1., start + step / span)
+		var next := _swoop(_departure, _target, _arc)
+		for i in 2:
+			var moved := before.distance_to(next)
+			if (moved <= step and _arc >= 1.) or absf(moved - step) < 0.00001:
+				break
+			_arc = minf(1., start + (_arc - start) * step / maxf(0.00001, moved))
+			next = _swoop(_departure, _target, _arc)
+		position = next
 		_flight = smoothstep(0.0, 0.12, _arc) * (1.0 - smoothstep(0.88, 1.0, _arc))
 		if _arc >= 1.0:
 			_arc = 0
@@ -810,9 +871,13 @@ func _travel(delta: float):
 			_retreat += position.distance_to(before)
 			if _wait <= 0.0 or _retreat >= _budget:
 				_rest()
-	_phase += (
-		position.distance_to(before) * TAU / (H.STRIDE[kind] * size * (1.6 if state == FLEE else 1.0))
-	)
+	# Let strides open out with speed. A gallop covers much more ground
+	# per cycle than a foraging walk, even at the same animation cadence.
+	var stride: float = H.STRIDE[kind] * size
+	if speed > H.PACE[kind] * size:
+		var running := smoothstep(H.PACE[kind], H.BURST[kind], speed / size)
+		stride *= lerpf(1., H.EXTENSION[kind], running)
+	_phase += position.distance_to(before) * TAU / stride
 
 
 func _look_back(delta: float, wide: bool):

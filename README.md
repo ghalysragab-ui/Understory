@@ -3,17 +3,21 @@
 
 **[Play UNDERSTORY in your browser](https://ghalysragab-ui.github.io/Understory/)**
 
-Begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and follow the copper leaves to Mbau Hall. Keep right for the 212 m walk, or turn left at the ginger flowers for the flooded grove. The outermost trail adds 1.45 km through a mineral clearing, granite summit, broadleaf thicket, ravine and raffia swamp.
+Begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and follow the copper leaves to Mbau Hall. Keep right for the 212 m walk, or turn left at the ginger flowers for the flooded grove. The 1.45 km circuit takes you through a mineral clearing, granite summit, broadleaf thicket, ravine and raffia swamp.
 
-![Rendered dusk on the landing](docs/screens/wildlife-landing.jpg)
+The walk now covers **2 km × 2 km**, with about **13 km of additional trails**. To find the nearest pond, turn around on the landing. At the south end, take the west fork towards the palms. Press **I** for a map of the whole forest.
+
+![Water lilies, a grassy clearing and forest trails in Godot](docs/screens/regions.jpg)
+
+![Rendered dusk on the landing](docs/screens/basin-landing.jpg)
 
 *WebGL 2 capture of the Godot 4.7.2 build. The [river painting](docs/art/River.png) guided the composition.*
 
 ## Wildlife
 
-Twenty [forest residents](docs/WILDLIFE.md) now forage, rest and react to the walker. A shrew may be common and still disappear before you reach it. Approach slowly with C to hear foraging sounds. A startled guineafowl can call out to its flock. Watch how a pursued bird chooses its next branch. Animals can leave familiar areas when you approach and settle somewhere else. Where they eat depends on [nearby vegetation, water and soil](docs/diets.md). Each walk randomises the initial population.
+Thirty [forest residents](docs/WILDLIFE.md) now forage, rest and react to the walker. A shrew may be common and still disappear before you reach it. Approach slowly with C to hear foraging sounds. A startled guineafowl can call out to its flock. Watch how a pursued bird chooses its next branch. Animals can leave familiar areas when you approach and settle somewhere else. Where they eat depends on [nearby vegetation, water and soil](docs/diets.md). Each walk randomises the initial population.
 
-[See the ten additional species in the forest](docs/screens/second-wildlife.jpg) or [compare individuals of the same species](docs/screens/individuals.jpg). Watch a hog tuck its legs to clear a root. A mouse may go around the same obstacle.
+[See the ten additional species in the forest](docs/screens/third-wildlife.jpg) or [compare individuals of the same species](docs/screens/individuals.jpg). Watch a hog tuck its legs to clear a root. A mouse may go around the same obstacle.
 
 ## Play First Walk
 
@@ -24,13 +28,13 @@ godot --headless --path game --import
 godot --path game
 ```
 
-Click for sound and mouse look, then follow the trail with WASD. Shift moves faster, C crouches, Space jumps and R returns to the landing. Look down to see your hands and feet. Brush past a fern or step into the litter to see the leaves move. I opens your inventory. Drag the trail map or use the arrow keys and Enter to move it. N hides the minimap, B toggles the camera dip and Y advances to the next month. See [the handoff](GAME_BRIEF.md) for all controls, measured performance and Web packaging.
+Click for sound and mouse look, then follow the trail with WASD. Hold Shift to sprint or C to sneak, Space jumps and R returns to the landing. Look down to see your [field gear and wristwatch](docs/screens/hunter.jpg). Brush past a fern or step into the litter to see the leaves move. I opens your inventory. Drag the trail map or use the arrow keys and Enter to move it. N hides the minimap, B toggles the camera dip and Y advances to the next month. See [the handoff](GAME_BRIEF.md) for all controls, measured performance and Web packaging.
 
 Low roots and rocks are automatic steps. Approach taller ones upright and use Space before the edge. Follow the taper away from a trunk to find a lower crossing.
 
 ## Developer mode
 
-Press **I** and click **Enable developer mode**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 20 animals and click **Spawn**. Press **I** to return to the forest. **F** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
+Press **I** and click **Enable developer mode**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 30 animals and click **Spawn**. Press **I** to return to the forest. **F** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
 
 [View the controls](docs/screens/developer.png). **Disable** lands you, restores automatic temperature and clears all the animals you placed. The clock keeps your selection. Press **T** to restart the day cycle if you left it on hold.
 

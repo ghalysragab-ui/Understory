@@ -76,7 +76,7 @@ func choose(animal, flee: bool) -> bool:
 						continue
 				elif span < 3.4 or span > 25. or absf(end.y - origin.y) > 0.7 * span:
 					continue
-			if maxf(absf(end.x), absf(end.z)) > 195.:
+			if maxf(absf(end.x), absf(end.z)) > 1000.:
 				continue
 			var score := _score(animal, end, tree, flee)
 			if not is_finite(score):

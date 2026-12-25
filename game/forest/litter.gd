@@ -8,6 +8,7 @@ const CELL := 10
 var _tiles := {}
 var _grid := {}
 var _rng := RandomNumberGenerator.new()
+var patches := {}
 var _world
 var mat: ShaderMaterial
 
@@ -69,6 +70,10 @@ func _rest(id: int) -> void:
 # after it lands. Five nearby blades are enough to indicate a thick drift.
 func density_at(p: Vector2) -> float:
 	var density := 0.
+	for part in _neighbours(p):
+		density += part.density_at(p)
+		if density >= 1.:
+			return 1.
 	for z in range(floori(p.y - 0.8), floori(p.y + 0.8) + 1):
 		for x in range(floori(p.x - 0.8), floori(p.x + 0.8) + 1):
 			var cell := Vector2i(x, z)
@@ -111,6 +116,9 @@ func footfall(at: Vector3, direction: Vector3, facing := Vector3.ZERO, wetness :
 	var forward := step / speed
 	var shoe := forward if facing.is_zero_approx() else Vector2(facing.x, facing.z).normalized()
 	var center := Vector2(at.x, at.z)
+	for part in _neighbours(center):
+		if part.footfall(at, direction, facing, wetness):
+			return true
 	var count := 0
 	var touched := false
 	for z in range(floori(center.y - REACH), floori(center.y + REACH) + 1):
@@ -177,6 +185,9 @@ func _scuff(id: int, forward: Vector2, offset: Vector2, speed: float, wetness: f
 
 
 func advance(delta: float) -> void:
+	for key in patches:
+		if not patches[key]._airborne.is_empty():
+			patches[key].advance(delta)
 	for i in range(_airborne.size() - 1, -1, -1):
 		var flight := _airborne[i]
 		var id := flight.id
@@ -255,6 +266,7 @@ func setup(world) -> void:
 	_trail_litter(course, false)
 	_trail_litter(world.extension, true)
 	_trail_litter(world.frontier, true)
+	_trail_litter(world.expeditions[0], true)
 	# The deck leaves use the same sole contact as the trail leaves.
 	_deck_start = _centers.size()
 	for i in 46:
@@ -264,6 +276,45 @@ func setup(world) -> void:
 		var tint := Color("78323f").lerp(Color("c47126"), _rng.randf())
 		_husk(_tile(p), p, Vector2.from_angle(_rand(0, TAU)), tint, false, false)
 	mat = world.material(preload("res://forest/litter.gdshader"))
+	_finish()
+
+
+func _neighbours(p: Vector2) -> Array:
+	var result := []
+	if patches.is_empty():
+		return result
+	var start := Vector2i(((p - Vector2.ONE * 2.) / _world.TILE).floor())
+	var end := Vector2i(((p + Vector2.ONE * 2.) / _world.TILE).floor())
+	for j in range(start.y, end.y + 1):
+		for i in range(start.x, end.x + 1):
+			var key := Vector2i(i, j)
+			if patches.has(key):
+				result.append(patches[key])
+	return result
+
+
+# Distant trails get their own loose leaves when their terrain loads.
+# A blade remains owned by its original tile while it tumbles across a seam.
+func scatter(world, key: Vector2i, shared: ShaderMaterial):
+	_world = world
+	mat = shared
+	_rng.seed = 75577 + key.x * 31513 + key.y * 61363
+	var origin: Vector2 = Vector2(key) * world.TILE
+	for i in 105:
+		var p: Vector2 = origin + Vector2(_rng.randf(), _rng.randf()) * world.TILE
+		if maxf(absf(p.x), absf(p.y)) < 198.:
+			continue
+		var d: float = world.path_distance(p.x, p.y)
+		if d > 2.12 and i > 6:
+			continue
+		if not _land(p) or world.country.clearing(p) < 14.:
+			continue
+		_drift(p, i % 4 == 0, _rng.randi_range(3, 7))
+	_deck_start = _centers.size()
+	_finish()
+
+
+func _finish():
 	for brush in _tiles.values():
 		var batch := MeshInstance3D.new()
 		var mesh: ArrayMesh = _meshes[brush]

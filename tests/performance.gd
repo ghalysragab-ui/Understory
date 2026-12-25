@@ -27,6 +27,7 @@ func run() -> void:
 		quit(1)
 		return
 	forest = load("res://walk.tscn").instantiate()
+	forest.wildlife.population_seed = 61283  # Match the populations across both quality settings.
 	root.add_child(forest)
 	forest.clock.select_preset(3)  # Compare every lap at the same light.
 	if not "route" in forest or forest.route.size() < 3:

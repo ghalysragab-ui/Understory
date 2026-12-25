@@ -22,6 +22,7 @@ func check(ok: bool, msg: String):
 
 func run():
 	var world = load("res://walk.tscn").instantiate()
+	world.wildlife.population_seed = 61283
 	root.add_child(world)
 	world.wildlife.set_physics_process(false)
 	world.player.set_physics_process(false)

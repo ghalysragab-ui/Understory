@@ -3,6 +3,7 @@ extends RefCounted
 ## The diet and landscape proxies, including their limits, are in docs/diets.md.
 const H := preload("res://fauna/habitats.gd")
 const Timber := preload("res://forest/trees.gd")
+const Canopy := preload("res://forest/river_trees.gd")
 
 
 # Ripening is patchy beneath a crown. Adjacent branches and the ground below
@@ -49,10 +50,16 @@ static func food_at(world, kind: int, p: Vector3) -> float:
 		var inside := smoothstep(-0.5, 0.5, signf(p.x - center) * bend)
 		var quiet := 0.6 * inside + 0.4 * smoothstep(4.5, 6., world.half_width(p.z))
 		return water * depth * (0.68 + 0.32 * quiet)
-	if p.y < 0. and kind != H.BUFFALO and kind != H.IBIS:
-		return 0.
-	if p.y < -0.16 or (kind == H.IBIS and p.y < -0.04):
-		return 0.
+	if p.y < 0.:
+		match kind:
+			H.BUFFALO, H.SITATUNGA:
+				if p.y < -0.16:
+					return 0.
+			H.IBIS, H.MONGOOSE:
+				if p.y < -0.04:
+					return 0.
+			_:
+				return 0.
 
 	var growth := Vector4.ZERO
 	if "flora" in world and world.flora != null:
@@ -68,6 +75,11 @@ static func food_at(world, kind: int, p: Vector3) -> float:
 		return 0.77 * maxf(low, 0.85 * browse) + 0.15 * minf(low, browse) + 0.08 * grass
 
 	var damp := maxf(_wetness(world, q), 1. - smoothstep(0.06, 0.76, p.y))
+	if kind == H.GIANT_HOG:
+		return 0.52 * grass + 0.27 * low + 0.21 * browse
+	if kind == H.SITATUNGA:
+		var sedge := maxf(grass, low)
+		return (0.79 * sedge + 0.21 * browse) * (0.57 + 0.43 * damp)
 	if kind == H.IBIS or kind == H.GRASS_MOUSE or kind == H.BUFFALO:
 		var gap: bool = world.has_method("gap") and world.gap(p.x, p.z)
 		if not gap and world.has_method("pioneer_gap"):
@@ -90,12 +102,21 @@ static func food_at(world, kind: int, p: Vector3) -> float:
 	var shade := maxf(float(grove), maxf(browse, 0.66 * low))
 	var humus := 0.61 * litter + 0.22 * shade + 0.17 * roots
 	var invertebrates := 0.71 * maxf(humus, 0.52 * low) + 0.29 * damp
-	if kind == H.SHREW:
-		return invertebrates
+	match kind:
+		H.SHREW:
+			return invertebrates
+		H.PANGOLIN:
+			# Roots and decaying litter stand in for insect colonies.
+			return 0.46 * roots + 0.38 * humus + 0.16 * invertebrates
+		H.MONGOOSE:
+			var shore := 1. - smoothstep(0.12, 1.55, absf(_bank(world, q)))
+			return 0.55 * shore * damp + 0.45 * invertebrates
 	# Use the same planted stems as the perching system. A gap alone is
 	# insufficient evidence of a fruiting crown, especially on open rock.
 	var pods := float(grove)
 	var pioneer := 0.
+	var figs := 0.
+	var palm := 0.
 	if "boughs" in world and world.boughs != null:
 		for tree in world.boughs.nearby(p, 4.5):
 			var d2 := p.distance_squared_to(tree.pose.origin)
@@ -103,15 +124,36 @@ static func food_at(world, kind: int, p: Vector3) -> float:
 			match tree.kind:
 				Timber.MUSANGA:
 					pioneer = maxf(pioneer, fall)
+				Canopy.FIG:
+					figs = maxf(figs, fall)
+				Canopy.OIL:
+					# The palm drops smaller, tighter bunches of fruit and nuts.
+					palm = maxf(palm, 1. - smoothstep(0.81, 7.84, d2))
 				Timber.MBAU, Timber.JULBERNARDIA, Timber.CYNOMETRA:
 					pods = maxf(pods, fall)
+	var crop := _crop(world, q)
 	var seeds := 0.41 * litter + 0.24 * pods + 0.35 * maxf(grass, low)
-	var fruit := (
-		(0.40 + 0.60 * _crop(world, q)) * (0.43 * litter + 0.57 * maxf(0.78 * shade, pioneer))
-	)
+	seeds = maxf(seeds, palm * (0.33 + 0.36 * crop))
+	var fruit := (0.40 + 0.60 * crop) * (0.43 * litter + 0.57 * maxf(0.78 * shade, pioneer))
+	fruit = maxf(fruit, maxf(figs, palm * 0.86) * (0.56 + 0.44 * crop))
+	# Hunting opportunities use shelter and food that attract small prey.
+	# The scores do not depend on which other residents have streamed in.
+	var prey := 0.49 * seeds + 0.28 * fruit + 0.23 * invertebrates
 	match kind:
+		H.BLUE_DUIKER:
+			return 0.70 * fruit + 0.22 * low + 0.08 * invertebrates
+		H.CHEVROTAIN:
+			return fruit * (0.75 + 0.25 * damp)
+		H.CIVET:
+			return 0.35 * fruit + 0.24 * invertebrates + 0.26 * prey + 0.15 * low
+		H.GENET:
+			return 0.51 * prey + 0.32 * shade + 0.17 * invertebrates
+		H.GOLDEN_CAT:
+			return 0.68 * prey + 0.32 * maxf(shade, grass)
+		H.ELEPHANT:
+			return 0.44 * browse + 0.22 * low + 0.18 * grass + 0.16 * fruit
 		H.MOUSE:
-			return 0.49 * seeds + 0.28 * fruit + 0.23 * invertebrates
+			return prey
 		H.RAT:
 			return 0.36 * invertebrates + 0.33 * fruit + 0.18 * seeds + 0.13 * roots
 		H.GUINEAFOWL:
@@ -143,6 +185,12 @@ static func canopy_food(world, kind: int, position: Vector3, tree_kind: int) -> 
 		Timber.MUSANGA:
 			fruit = 1.
 			seeds = 0.29
+		Canopy.FIG:
+			fruit = 1.
+			seeds = 0.43
+		Canopy.OIL:
+			fruit = 0.88
+			seeds = 0.93
 		Timber.MBAU, Timber.JULBERNARDIA, Timber.CYNOMETRA:
 			fruit = 0.39
 			seeds = 1. if tree_kind == Timber.MBAU else 0.88

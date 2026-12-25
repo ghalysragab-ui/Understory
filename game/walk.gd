@@ -5,7 +5,8 @@ var player = preload("res://walker.gd").new()
 var palette = preload("res://environment/palette.gd").new()
 var weather = preload("res://environment/weather.gd").new()
 var wildlife := preload("res://fauna/wildlife.gd").new()
-var litter = preload("res://forest/litter.gd").new()
+const Litter = preload("res://forest/litter.gd")
+var litter := Litter.new()
 var sun_level := 0.0
 var last_surface := ""
 var stats := Label.new()
@@ -49,6 +50,19 @@ func _ready():
 	add_child(inventory)
 	inventory.setup(player, minimap)
 	_process(0)
+
+
+func _add_stand(key: Vector2i, parent: Node3D):
+	super._add_stand(key, parent)
+	var layer := Litter.new()
+	parent.add_child(layer)
+	layer.scatter(self, key, litter.mat)
+	litter.patches[key] = layer
+
+
+func _remove_stand(key: Vector2i):
+	super._remove_stand(key)
+	litter.patches.erase(key)
 
 
 func _step(at: Vector3):

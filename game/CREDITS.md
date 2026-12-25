@@ -1,12 +1,14 @@
 # UNDERSTORY · First Walk
 
-Open project.godot with Godot 4.7.2 stable and press F5. Click for mouse look and sound. Use WASD, Shift for brisk walking, C to crouch, Space to jump and R to return. Esc releases the pointer. I opens or closes the inventory. Move the trail map by dragging or with the arrow keys and Enter. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep and M for mute.
+Open project.godot with Godot 4.7.2 stable and press F5. Click for mouse look and sound. Use WASD, Shift to sprint, C to crouch, Space to jump and R to return. Esc releases the pointer. I opens or closes the inventory. Move the trail map by dragging or with the arrow keys and Enter. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep and M for mute.
 
 With inventory open, click Enable developer mode or use F2. Adjust the month, hour and temperature or choose a species and spawn it. Close with I. Use F to fly or land, WASD to move, Shift for speed, Space to rise and C to descend. Disabling developer mode lands you and clears the animals you spawned.
 
-All runtime geometry, materials and shaders are original to this project, including the black articulated walker, map, wind strokes and water reflections. The trees, ferns, broad leaves, roots, seeds, fallen leaves, stone shapes, lantern and boards are built in GDScript. The supplied River, Habitats and Plants illustrations guided the design. They are not included in the runtime.
+All runtime geometry, materials and shaders are original to this project, including the articulated walker in forest field gear, map, wind strokes and water reflections. The trees, ferns, broad leaves, roots, seeds, fallen leaves, stone shapes, lantern and boards are built in GDScript. The supplied River, Habitats and Plants illustrations guided the design. They are not included in the runtime.
 
 The expanded walk adds original models inspired by raffia palm (*Raphia laurentii*), papyrus (*Cyperus papyrus*) and African spiral ginger (*Costus afer*). Their distribution and growth forms are an artistic interpretation of Congo Basin habitats. The cascade, mist, backwater, ridge, footstep motion and individual leaf animation also use locally authored geometry and code.
+
+The 2 km × 2 km landscape adds oil palms, strangler figs, copper-coloured new growth, umbrella crowns, coffee, blue-fruited Pollia, strap ferns, Ensete, plume grass and flowering water lilies. The layout of the forest and the ponds is fictional.
 
 The ink mask was built with the repository's tools/brush.py using Pillow. The source includes the finished mask and sounds. No network service or Python installation is needed to play.
 
@@ -24,7 +26,7 @@ Powered by [Godot Engine](https://godotengine.org/license/) under the MIT licens
 
 ## Wildlife
 
-All twenty species use original procedural geometry, vertex colours and articulated animation. The catalogue supplied the species names, markings, habitat and behaviour cues. Body proportions draw on [PanTHERIA](https://doi.org/10.1890/08-1494.1), [AVONET](https://doi.org/10.1111/ele.13898) and Walker’s Mammals of the World (Nowak, 1999). Some dimensions are estimates. Individual variation, movement and occurrence rates are design choices. There are no imported animal models or wildlife sound loops.
+All thirty species use original procedural geometry, vertex colours and articulated animation. The catalogue supplied the species names, markings, habitat and behaviour cues. Body proportions draw on [PanTHERIA](https://doi.org/10.1890/08-1494.1), [AVONET](https://doi.org/10.1111/ele.13898) and Walker’s Mammals of the World (Nowak, 1999). Some dimensions are estimates. Individual variation, movement and occurrence rates are design choices. There are no imported animal models or wildlife sound loops.
 
 
 ### Animal sounds

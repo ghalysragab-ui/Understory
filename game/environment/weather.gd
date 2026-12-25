@@ -12,8 +12,8 @@ const PRESETS := {
 const WIND_MODES := [1.0, 0.35, 1.7]
 
 const Climate = preload("res://environment/climate.gd")
-const GRID := 52
-const CELL := 8.0
+const GRID := 128
+const CELL := 16.0
 
 var automatic := true
 var month := 1
@@ -214,7 +214,7 @@ func _background() -> Vector4:
 
 
 func _soak_ground(delta: float) -> void:
-	# Sample the full 400 m basin at 4 Hz, even where mesh tiles are unloaded.
+	# Sample the full 2 km basin at 4 Hz, even where mesh tiles are unloaded.
 	# UV = world.xz / (GRID * CELL) + 0.5. Keep floats to resolve slow drying.
 	var post := not automatic and preset == 0 and _elapsed <= 6.0
 	if not _damp and rain_rate == 0.0 and not post:

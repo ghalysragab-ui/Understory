@@ -23,7 +23,17 @@ var names := [
 	"Pel’s fishing owl",
 	"Forest buffalo",
 	"Bongo",
-	"Okapi"
+	"Okapi",
+	"Blue duiker",
+	"Water chevrotain",
+	"Sitatunga",
+	"Giant forest hog",
+	"African civet",
+	"Servaline genet",
+	"Marsh mongoose",
+	"African golden cat",
+	"Giant pangolin",
+	"Forest elephant"
 ]
 var enabled := false
 var world

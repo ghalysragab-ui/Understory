@@ -1,6 +1,6 @@
 # First Walk • the playable brief
 
-Make the forest worth exploring before adding anything else. Build in game/ with Godot 4, GDScript, Compatibility and metric scale. The first demo is a continuous **120 × 120 m** core. The first stage of [the expansion plan](../future/ROADMAP.md) extended the forest to 250 × 250 m. The current walk covers roughly 400 × 400 m. Keep the original walk intact. Build the core in the following order. A missing browser tool must not stop work on the playable source.
+Make the forest worth exploring before adding anything else. Build in game/ with Godot 4, GDScript, Compatibility and metric scale. The first demo is a continuous **120 × 120 m** core. The first stage of [the expansion plan](../future/ROADMAP.md) extended the forest to 250 × 250 m. The current walk covers **2 km × 2 km**. Stream terrain, understory and wildlife around the player. Include open glades, ponds and distinct forest communities. Keep the original walk intact. Build the core in the following order. A missing browser tool must not stop work on the playable source.
 
 ## 1 · Open on the bend
 
@@ -68,17 +68,17 @@ Use the calendar to set seasonal tendencies and the movement of weather across t
 
 ## 5 · Controls and limits
 
-WASD move, mouse look, Shift brisk pace, C crouch, Space small grounded jump, R recover to landing. Eye heights 1.65 m and 1.05 m. Speeds 1.65, 4.2 and 0.85 m/s for walk, brisk and crouch. Normalise diagonals and check head clearance. Add a slight vertical dip on foot contact. B toggles it off or on. Keep the horizon level. First click captures the pointer and enables sound, Esc releases, click resumes. Clear input on focus loss. Use browser-safe keys H for optional statistics, G for wind intensity, Q for quality and M for mute. Show a compact north-up map with a heading marker, date and time in the upper right. N toggles it. Keep statistics hidden by default.
+WASD move, mouse look, hold Shift to sprint, C crouch, Space small grounded jump, R recover to landing. Eye heights 1.65 m and 1.05 m. Speeds 1.65, 6.30 and 0.75 m/s for walk, sprint and crouch. Normalise diagonals and check head clearance. Add a slight vertical dip on foot contact. B toggles it off or on. Keep the horizon level. First click captures the pointer and enables sound, Esc releases, click resumes. Clear input on focus loss. Use browser-safe keys H for optional statistics, G for wind intensity, Q for quality and M for mute. Show a compact north-up map with a heading marker, date and time in the upper right. N toggles it. Keep statistics hidden by default.
 
-Looking down reveals a plain black human body with hands, legs and moving feet. Plant the feet on the terrain and use each sole to move only the leaves under it. Preserve their size and let them settle back on the ground. Nearby soft plants bend under contact and spring back.
+Looking down reveals a hunter in field clothes with a wristwatch, moving hands, trouser legs and boots. Plant the feet on the terrain and use each sole to move only the leaves under it. Preserve their size and let them settle back on the ground. Nearby soft plants bend under contact and spring back.
 
 Use the visible curved root shape for collision. Step up when grounded and the body fits, up to 35 cm standing or 22 cm crouched. Smooth the eye through the step. Taller roots require a jump or a route around their lower ends. Keep trunks, high rocks and low ceilings solid.
 
-## 6 · Twenty forest residents
+## 6 · Thirty forest residents
 
-The [two wildlife groups](WILDLIFE.md) are part of the walk. Keep the original ten occurrence rates. Each additional resident has a different, slightly lower rate. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
+The [three wildlife groups](WILDLIFE.md) are part of the walk. Keep the original ten occurrence rates. Each additional resident has a different, slightly lower rate. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
 
-Nearby residents have distinct calm and alarm sounds. Tie sounds to actual activity and position. Let startled companions answer each other at different times, including natural overlaps. Animals remember disturbances, seek safe cover and scan before moving back to feed.
+Roll starting habitats on a fresh launch. Keep the landing clear and retain only nearby wild models. Crouching softens footfalls and sprinting makes them carry. Nearby residents have distinct calm and alarm sounds. Tie sounds to actual activity and position. Let startled companions answer each other at different times, including natural overlaps. Animals remember disturbances, seek safe cover and scan before moving back to feed.
 
 Use habitat to guide the first placement and later movement. Animals may cross into other areas, including when pursued. Birds choose a point on nearby wood for each flight. Avoid immediate reversals and forced returns. Base feeding on species-specific opportunities in the landscape. See [food preferences](diets.md).
 
@@ -88,6 +88,6 @@ Check the space above each obstacle and beyond it. Ground animals should weigh a
 
 I opens a 12-slot inventory with the existing trail map. Support dragging and keyboard navigation, a map preview and the minimap toggle. Keep the world running while blocking movement and camera input. Store slot positions for this walk only. Leave the economy, missions and save system for later.
 
-Include an optional [developer panel](screens/developer.png), off by default. Flight bypasses solid obstacles without footsteps. Find room to stand when landing. Let the player change the month and seasonal forecast, hold or resume the shared clock, vary air temperature and place any of the twenty animals nearby. Clearing them must leave natural residents alone.
+Include an optional [developer panel](screens/developer.png), off by default. Flight bypasses solid obstacles without footsteps. Find room to stand when landing. Let the player change the month and seasonal forecast, hold or resume the shared clock, vary air temperature and place any of the thirty animals nearby. Clearing them must leave natural residents alone.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

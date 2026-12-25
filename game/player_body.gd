@@ -1,6 +1,6 @@
 extends Node3D
-## The two sole centres are world-space anchors. Only the swinging foot
-## travels during a stride. The same pose drives the meshes and the forest.
+## World-space sole anchors remain planted until toe-off. A sprint includes
+## a short airborne phase. The same pose drives the meshes and the forest.
 const Meshes := preload("res://player_mesh.gd")
 const ANKLE := Vector3(0, 0.084, 0.059)
 const STANCE := 0.123
@@ -16,6 +16,11 @@ var _start: Vector3
 var _walking := false
 var _first := true
 var _air := false
+var _run := 0.0
+var _breath := 0.0
+var _clock
+var _hour_hand: MeshInstance3D
+var _minute_hand: MeshInstance3D
 var _ray := PhysicsRayQueryParameters3D.new()
 
 
@@ -26,10 +31,18 @@ func _ready() -> void:
 	_head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	for i in 2:
 		for part in ["thigh", "shin", "foot", "arm", "forearm", "hand"]:
-			_parts[i][part] = meshes.attach(self, part)
-		var thumb := meshes.attach(_parts[i].hand, "thumb")
-		thumb.position = Vector3(-_side(i) * 0.018, -0.039, -0.034)
-		thumb.rotation.x = 0.09
+			_parts[i][part] = meshes.attach(self, part, _side(i))
+	# Keep the watch face and its two pivots in the same forearm space.
+	var dial := Node3D.new()
+	_parts[0].forearm.add_child(dial)
+	dial.scale.y = 1. / Meshes.ARM_LENGTH
+	dial.position = (Meshes.WATCH_CENTER + Vector3.FORWARD * 0.012) * dial.scale
+	_hour_hand = meshes.attach(dial, "hour")
+	_minute_hand = meshes.attach(dial, "minute")
+	_minute_hand.position.z = -0.001
+	var world := get_parent().get_parent()
+	if world and "clock" in world:
+		_clock = world.clock
 	_ray.collision_mask = 1
 	joints.resize(8)
 
@@ -40,6 +53,7 @@ func reset() -> void:
 	_walking = false
 	_air = false
 	_phase = 0.0
+	_run = 0.0
 	for i in 2:
 		joints[i] = _rest(i)
 		_tilt[i] = 0.0
@@ -69,6 +83,10 @@ func advance(delta: float, travel: Vector3, grounded: bool, crouch: float, brisk
 		reset()
 	var contact := -1
 	travel.y = 0
+	_breath = fmod(_breath + delta * (2.08 + 1.7 * _run), TAU)
+	_run = move_toward(
+		_run, 1.0 if brisk and travel.length_squared() > 0.0005 else 0.0, delta * 8.0
+	)
 	# Turn the hips into a diagonal or side step while the view keeps its
 	# bearing. Backpedalling uses the same gait in reverse.
 	var local: Vector3 = get_parent().global_basis.inverse() * travel
@@ -97,7 +115,10 @@ func advance(delta: float, travel: Vector3, grounded: bool, crouch: float, brisk
 	else:
 		var dir := travel.normalized()
 		var lateral := dir.dot(get_parent().global_basis.x)
-		var stride := lerpf(0.96 if brisk else 0.69, 0.46, crouch)
+		var stride := lerpf(1.39 if brisk else 0.69, 0.43, crouch)
+		# At speed a shorter ground-contact time puts the heel down under
+		# the body, then lifts the trailing foot before the next impact.
+		var stance := 0.56 if brisk else 1.0
 		if not _walking:
 			if absf(lateral) > 0.6:
 				_moving = 1 if lateral > 0 else 0
@@ -107,11 +128,17 @@ func advance(delta: float, travel: Vector3, grounded: bool, crouch: float, brisk
 			_walking = true
 		_phase += travel.length() / (stride * (0.5 if _first else 1.0))
 		var t := minf(_phase, 1.0)
-		var reach := 0.5 + (1.0 - t) * (0.5 if _first else 1.0)
+		var reach := stance * 0.5 + (1.0 - t) * (0.5 if _first else 1.0)
 		var goal := _ground(_rest(_moving) + dir * stride * reach)
 		var lift := sin(PI * t)
 		joints[_moving] = _start.lerp(goal, smoothstep(0.0, 1.0, t))
-		joints[_moving].y += lift * (0.16 if brisk else 0.101) * (1.0 - 0.38 * crouch)
+		joints[_moving].y += lift * (0.13 if brisk else 0.101) * (1.0 - 0.38 * crouch)
+		if brisk and t > stance:
+			var other := 1 - _moving
+			var push := smoothstep(stance, 1.0, t)
+			var target := _rest(other) - dir * 0.43 + Vector3.UP * 0.208
+			joints[other] = joints[other].lerp(target, push)
+			_tilt[other] = -0.69 * push
 		# A high toe clears a root partway through the stride even if the
 		# intended heel strike lies on the lower ground on its far side.
 		var mid := joints[_moving]
@@ -121,7 +148,7 @@ func advance(delta: float, travel: Vector3, grounded: bool, crouch: float, brisk
 			joints[_moving].y = maxf(joints[_moving].y, ledge.y + 0.06 * lift)
 		if t >= 1.:
 			joints[_moving] = goal
-		_tilt[_moving] = -0.31 * sin(TAU * t) * lift
+		_tilt[_moving] = -0.31 * sin(TAU * t) * lift - _run * 0.69 * (1. - smoothstep(0., 0.69, t))
 		if _phase >= 1.0:
 			contact = _moving
 			_moving = 1 - _moving
@@ -149,10 +176,15 @@ func _span(mesh: Node3D, low: Vector3, high: Vector3) -> void:
 
 
 func _pose(crouch: float) -> void:
+	var hour: float = _clock.hour if _clock else 10.15
+	_hour_hand.rotation.z = hour * TAU / 12.
+	_minute_hand.rotation.z = fmod(hour, 1.) * TAU
 	var feet := [to_local(joints[0]), to_local(joints[1])]
 	var split := clampf((feet[0].z - feet[1].z) * 0.5, -0.43, 0.43)
-	var pelvis := Vector3(0, 0.936 - 0.498 * crouch - 0.36 * split * split, 0.014 + 0.167 * crouch)
-	var spine := Basis(Vector3.RIGHT, -0.54 * crouch) * Basis(Vector3.UP, -0.31 * split)
+	var dip := 0.36 * split * split + 0.046 * _run * sin(PI * _phase)
+	var pelvis := Vector3(-0.016 * split, 0.936 - 0.498 * crouch - dip, 0.014 + 0.167 * crouch)
+	var lean := -0.54 * crouch - 0.19 * _run + 0.006 * sin(_breath)
+	var spine := Basis(Vector3.RIGHT, lean) * Basis(Vector3.UP, -0.31 * split)
 	_torso.transform = Transform3D(spine, pelvis)
 	_head.position = pelvis + spine * Vector3(0, 0.684, -0.035)
 	joints[6] = to_global(pelvis)
@@ -171,11 +203,24 @@ func _pose(crouch: float) -> void:
 
 		var shoulder := pelvis + spine * Vector3(s * 0.206, 0.493, 0)
 		var swing := s * split
-		var wrist := shoulder + Vector3(s * (0.068 + 0.063 * crouch), -0.547, swing * 0.70 - 0.127)
-		wrist.y += 0.16 * crouch + swing * swing * 0.86 - swing * 0.135
-		wrist.z -= 0.19 * crouch
+		var breathe := 0.007 * sin(_breath + s * 0.6)
+		# In a sprint the elbows stay bent and the hands pump toward the
+		# sternum. Crouching opens the arms to brush the plants aside.
+		var pump := _run * clampf(-swing * 2.55, -1., 1.)
+		var wrist := (
+			shoulder
+			+ Vector3(
+				s * (0.07 + 0.091 * crouch - 0.087 * maxf(0., pump)),
+				-0.526 + 0.22 * crouch + 0.19 * _run + pump * 0.146,
+				-0.167 + swing * (0.69 - 0.28 * crouch) - 0.204 * crouch + breathe
+			)
+		)
+		wrist.y += (swing * swing * 0.78 - swing * 0.105) * (1. - _run * 0.72)
 		var elbow := _bend(shoulder, wrist, Vector3(s * 0.32, 0, 1), 0.308)
 		_span(parts.arm, elbow, shoulder)
 		_span(parts.forearm, wrist, elbow)
-		parts.hand.transform = Transform3D(Basis(Vector3.RIGHT, 0.07 - 0.48 * swing), wrist)
-		joints[4 + i] = to_global(wrist + parts.hand.basis * Vector3.DOWN * 0.085)
+		var tilt := 0.48 - 0.72 * swing + 0.69 * crouch + 0.87 * _run + 0.27 * pump
+		var hand := Basis(Vector3.RIGHT, tilt) * Basis(Vector3.DOWN, s * (0.05 + 0.38 * crouch))
+		hand = hand * Basis(Vector3.BACK, -s * 0.11)
+		parts.hand.transform = Transform3D(hand, wrist)
+		joints[4 + i] = to_global(wrist + hand * Vector3.DOWN * 0.085)

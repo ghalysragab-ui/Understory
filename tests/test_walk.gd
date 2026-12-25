@@ -33,6 +33,12 @@ func run() -> void:
 	check(not forest.minimap.visible, "Hide map")
 	tap(KEY_N)
 	check(forest.minimap.visible, "Restore map")
+	var atlas = forest.minimap
+	check(atlas._trails.size() == 3 + forest.expeditions.size(), "Atlas includes all routes")
+	check(atlas._shores.size() == forest.country.POOLS.size(), "All pond waterlines traced")
+	for p in [Vector2(-1000, -1000), Vector2(1000, 1000)]:
+		check(Rect2(12, 12, 164, 164).has_point(atlas._overview(p)), "Whole map fits overview")
+	check(player.body._clock == forest.clock, "Watch uses the forest clock")
 	if not "route" in forest or forest.route.size() < 3:
 		push_error("No walkable route to verify")
 		quit(1)
@@ -123,8 +129,8 @@ func test_controller() -> void:
 	for trial in [
 		["Walk", {KEY_W: true}, 10, 1.65],
 		["Diagonal", {KEY_W: true, KEY_A: true}, 1, 1.65],
-		["Brisk", {KEY_D: true, KEY_SHIFT: true}, 1, 4.2],
-		["Crouch", {KEY_W: true, KEY_C: true}, 1, 0.85],
+		["Sprint", {KEY_D: true, KEY_SHIFT: true}, 1, 6.3],
+		["Crouch", {KEY_W: true, KEY_C: true}, 1, 0.75],
 	]:
 		var start: Vector3 = player.position
 		player.keys = trial[1]

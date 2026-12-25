@@ -19,6 +19,9 @@ void fragment(){
 	base = mix(base,vec3(0.13,0.19,0.245), 1.0-smoothstep(-0.21,0.3,p.y));
 	vec3 ochre = mix(vec3(0.259,0.191,0.332),vec3(0.57,0.29,0.26),COLOR.r*COLOR.r);
 	float fleck = smoothstep(0.7,0.75,streaks);
+	// Pale littoral sand and the green/gold mat beneath the open glades.
+	base = mix(base, mix(vec3(0.15,0.21,0.097),vec3(0.54,0.46,0.14),b.g),UV2.x);
+	base = mix(base, mix(vec3(0.14,0.22,0.22),vec3(0.67,0.44,0.24),smoothstep(-0.5,0.21,p.y)),UV2.y);
 	base = mix(base,ochre,trail);
 	base += (0.40*streaks+0.13*b.g-0.27)*vec3(0.82,0.62,0.5);
 	base += (fleck*0.4+smoothstep(0.65,0.7,b.g*0.7+t.b*0.3)*0.18)*vec3(1.0,0.52,0.05)*(0.35+0.65*trail);
@@ -41,7 +44,7 @@ void fragment(){
 		base += wall * vec3(0.40,0.14,0.008)*(0.57+0.54*t.g+0.2*sin(p.y*8.+b.r));
 	}
 	base *= 0.88+COLOR.b*0.31;
-	float soak = texture(rain_trace,p.xz/416.0+0.5).r;
+	float soak = texture(rain_trace,p.xz/2048.0+0.5).r;
 	float damp = soak*(1.0-0.55*daylight*COLOR.b*(1.0-soak));
 	base *= 1.0 - 0.075*season_moisture;
 	// Slope curvature collects water first. Paired shallow impressions

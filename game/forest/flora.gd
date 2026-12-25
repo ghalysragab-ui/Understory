@@ -1,18 +1,34 @@
 extends Node3D
 ## One bent, ribbed mesh per growth habit. Variation is deterministic and local.
 ## The plants deliberately have no physics bodies.
-enum { ROSETTE, PADDLE, PURPLE, FERN, SEEDLING, SEDGE, PALM, GINGER, TUSSOCK }
+enum {
+	ROSETTE,
+	PADDLE,
+	PURPLE,
+	FERN,
+	SEEDLING,
+	SEDGE,
+	PALM,
+	GINGER,
+	TUSSOCK,
+	PLUME,
+	COFFEE,
+	ASPLENIUM,
+	LILY,
+	POLLIA,
+	ENSETE
+}
 const CELL := 12.0
-const HEIGHT := [0.55, 1.9, 1.35, 1.1, 0.26, 1.35, 2.45, 1.1, 0.59]
-const REACH := [29.0, 42.0, 33.0, 31.0, 23.0, 29.0, 43.0, 28.0, 28.0]
+const HEIGHT := [0.55, 1.9, 1.35, 1.1, 0.26, 1.35, 2.45, 1.1, 0.59, 1.41, 1.65, 0.74, 0.18, 0.88, 3.2]
+const REACH := [29.0, 42.0, 33.0, 31.0, 23.0, 29.0, 43.0, 28.0, 28.0, 42., 32., 24., 36., 22., 48.]
 const INK := preload("res://forest/flora.gdshader")
 const UP := Vector3.UP
 
 # Touch samples share the leaf generators' local space. Only a handful of
 # nearby instances are tested, and only bent plants send data to the GPU.
 const PROXIMITY_CELL := 5.0
-const WIDTH := [0.92, 1.48, 1.12, 1.32, 0.19, 0.78, 2.15, 0.73, 0.55]
-const FLEX := [0.36, 0.19, 0.22, 0.27, 0.48, 0.23, 0.13, 0.24, 0.41]
+const WIDTH := [0.92, 1.48, 1.12, 1.32, 0.19, 0.78, 2.15, 0.73, 0.55, 0.74, 1.26, 0.67, 0.48, 0.52, 2.28]
+const FLEX := [0.36, 0.19, 0.22, 0.27, 0.48, 0.23, 0.13, 0.24, 0.41, 0.54, 0.20, 0.42, 0.12, 0.35, 0.11]
 # Segments from feet to knees, knees to hips, hands to chest and torso.
 const JOINT_END := [2, 3, 6, 6, 7, 7, 7]
 const THICKNESS := [0.107, 0.107, 0.125, 0.125, 0.086, 0.086, 0.218]
@@ -48,7 +64,28 @@ func _bin(p: Vector3) -> Vector2i:
 # Ground shoots, raised broad leaves, grass/sedges and fleshy root clumps.
 # Use the strongest accessible plant in each layer so densely planted
 # scenery does not automatically offer the best food to every species.
+func _near(p: Vector3) -> Array:
+	var result := []
+	if not patches.is_empty():
+		var offset := Vector2(p.x, p.z)
+		var a := Vector2i(((offset - Vector2.ONE * 4.) / 24.).floor())
+		var b := Vector2i(((offset + Vector2.ONE * 4.) / 24.).floor())
+		for z in range(a.y, b.y + 1):
+			for x in range(a.x, b.x + 1):
+				var key := Vector2i(x, z)
+				if patches.has(key):
+					result.append(patches[key])
+	return result
+
+
 func forage_at(p: Vector3) -> Vector4:
+	var amount := _local_forage(p)
+	for plants in _near(p):
+		amount = amount.max(plants._local_forage(p))
+	return amount
+
+
+func _local_forage(p: Vector3) -> Vector4:
 	var food := Vector4.ZERO
 	var low := _bin(p - Vector3(2.4, 0, 2.4))
 	var high := _bin(p + Vector3(2.4, 0, 2.4))
@@ -68,9 +105,9 @@ func forage_at(p: Vector3) -> Vector4:
 				if strength <= 0.:
 					continue
 				match form:
-					TUSSOCK, SEDGE:
+					TUSSOCK, SEDGE, PLUME:
 						food.z = maxf(food.z, strength * (1. if form == TUSSOCK else 0.75))
-					SEEDLING, ROSETTE, FERN:
+					SEEDLING, ROSETTE, FERN, ASPLENIUM, POLLIA, LILY:
 						food.x = maxf(food.x, strength * (0.66 if form == FERN else 1.))
 					_:
 						var top: float = pose.origin.y - p.y + HEIGHT[form] * pose.basis.y.length()
@@ -86,6 +123,13 @@ func forage_at(p: Vector3) -> Vector4:
 
 # A low rosette can conceal a rodent but leaves a taller animal exposed.
 func cover_at(p: Vector3, head_height: float) -> float:
+	var amount := _local_cover(p, head_height)
+	for plants in _near(p):
+		amount += plants._local_cover(p, head_height)
+	return minf(0.88, amount)
+
+
+func _local_cover(p: Vector3, head_height: float) -> float:
 	var cell := _bin(p)
 	var density := 0.
 	for z in range(-1, 2):
@@ -157,6 +201,28 @@ func _contact(pose: Transform3D, kind: int, body: PackedVector3Array, bounds: AA
 # joints = left/right foot, left/right knee, left/right hand, pelvis, chest.
 # Return a rustle on impact or after substantial movement through a clump.
 func interact(delta: float, joints: PackedVector3Array) -> bool:
+	var sound := _touch(delta, joints)
+	for key: Vector2i in patches:
+		var plants = patches[key]
+		if (
+			plants._bends.is_empty()
+			and (
+				joints.is_empty()
+				or (
+					(
+						(Vector2(joints[6].x, joints[6].z) - (Vector2(key) + Vector2.ONE * 0.5) * 24.)
+						. length_squared()
+					)
+					> 484.
+				)
+			)
+		):
+			continue
+		sound = plants._touch(delta, joints) or sound
+	return sound
+
+
+func _touch(delta: float, joints: PackedVector3Array) -> bool:
 	var targets: Dictionary[int, Vector4] = {}
 	if joints.size() == 8:
 		# Cull samples outside the entire pose before testing the seven capsules.
@@ -212,19 +278,30 @@ func plant(kind: int, pos: Vector3, scale_factor: float, yaw: float) -> void:
 	_cells[key].append(Transform3D(basis, pos))
 
 
-func finish() -> void:
-	var meshes := []
-	for kind in HEIGHT.size():
-		meshes.append(_make_plant(kind))
+var meshes := []
+var patches := {}
+
+
+func finish(library = null) -> void:
+	if library:
+		meshes = library.meshes
+		_samples = library._samples
+	else:
+		for kind in HEIGHT.size():
+			meshes.append(_make_plant(kind))
 	for cell in _cells:
 		var batch := MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
+		# Keep the interaction vector separate from vertex pigments in
+		# Compatibility, including when the bend is zero.
+		batch.use_colors = true
 		batch.use_custom_data = true
 		batch.mesh = meshes[cell.y]
 		batch.instance_count = _cells[cell].size()
 		for i in batch.instance_count:
 			var pose: Transform3D = _cells[cell][i]
 			batch.set_instance_transform(i, pose)
+			batch.set_instance_color(i, Color.WHITE)
 			batch.set_instance_custom_data(i, Color(0, 0, 0, 0))
 			var bin_id := _bin(pose.origin)
 			if not _bins.has(bin_id):
@@ -300,6 +377,16 @@ func _make_plant(kind: int) -> ArrayMesh:
 			_costus()
 		TUSSOCK:
 			_tussock()
+		PLUME:
+			_grass()
+		COFFEE, POLLIA:
+			_fruit_shrub(kind == POLLIA)
+		ASPLENIUM:
+			_nest()
+		LILY:
+			_lily()
+		ENSETE:
+			_banana()
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = _points
@@ -563,7 +650,13 @@ func _costus() -> void:
 			var edge := d.cross(fold) * 0.072
 			var lip := 0.107 - 0.018 * cos(angle)
 			_strap(
-				bud, mouth + fold * 0.065, mouth + d * 0.025 + fold * lip, edge, float(j % 2), 1.0, j % 2 == 0
+				bud,
+				mouth + fold * 0.065,
+				mouth + d * 0.025 + fold * lip,
+				edge,
+				float(j % 2),
+				1.0,
+				j % 2 == 0
 			)
 
 
@@ -585,3 +678,194 @@ func _tussock() -> void:
 		var tip := UP * (0.47 + 0.08 * i) + d * 0.15
 		_stalk(-UP * 0.08, tip, 0.008, false)
 		_strap(tip, tip + UP * 0.05, tip + UP * 0.12 + d * 0.03, d.cross(UP) * 0.026, 0.95, 0.23, false)
+
+
+# Arching grass with airy seed panicles above two heights of folded blade.
+func _grass():
+	for i in 22:
+		var d := Vector3.RIGHT.rotated(UP, i * 2.4)
+		var a := 0.5 + 0.5 * sin(7.3 * i)
+		_root = Vector2(d.x, d.z) * 0.17
+		var base := d * 0.17 - UP * 0.085
+		var joint := base + d * (0.08 + 0.11 * a) + UP * (0.84 - 0.34 * a)
+		var end := joint + d * (0.12 + 0.34 * a) + UP * (0.42 - 0.59 * a)
+		_strap(base, joint, end, d.cross(UP) * 0.037, a, 0., i % 2 == 0)
+		_probe(base.lerp(joint, 0.5), 0.044)
+		_probe(joint, 0.057)
+		if i % 6 != 0:
+			continue
+		var tip := base + d * 0.27 + UP * (1.43 - 0.32 * a)
+		_stalk(base, tip, 0.008)
+		for j in 7:
+			var q := tip - UP * j * 0.038
+			var ray := d.rotated(UP, j * 2.4)
+			_strap(
+				q,
+				q + ray * 0.035 + UP * 0.05,
+				q + ray * 0.061 + UP * 0.14,
+				ray.cross(UP) * 0.018,
+				0.93,
+				0.22,
+				j % 2 == 0
+			)
+
+
+# A faceted drupe with a highlight on its shoulder. Keep a simpler silhouette
+# for the middle LOD and drop individual fruit in distant stands.
+func _fruit(p: Vector3, r: float, hue: float):
+	var start := _points.size()
+	for dir in [UP, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN]:
+		_vertex(p + dir * r, dir, 0., 0.56 + 0.43 * dir.y, hue, 0.64)
+	for j in 4:
+		var a := start + 1 + j
+		var b := start + 1 + (j + 1) % 4
+		_indices.append_array([start, b, a, a, b, start + 5])
+		_coarse.append_array([start, b, a])
+
+
+# Opposite pairs of corrugated coffee leaves and red fruit at the nodes.
+# Pollia has clasping leaves and a single upright spray of cobalt berries.
+func _fruit_shrub(blue: bool):
+	var n := 3 if blue else 5
+	for j in n:
+		var d := Vector3.RIGHT.rotated(UP, j * 2.4)
+		var foot := d * 0.1 - UP * 0.075
+		_root = Vector2(foot.x, foot.z)
+		var crown := d * (0.08 + j * 0.085) + UP * ((0.71 if blue else 1.42) - 0.127 * j)
+		var elbow := foot.lerp(crown, 0.4) + d * 0.13
+		_stalk(foot, elbow, 0.021)
+		_stalk(elbow, crown, 0.015)
+		for i in 4:
+			var node := elbow.lerp(crown, i / 3.)
+			var out := d.rotated(UP, (i % 2) * 1.55)
+			if blue:
+				_blade(node, out.rotated(UP, i * 1.35), 0.43, -0.14 + 0.052 * i, 0.131, 0.076, i + j)
+			else:
+				for k in [-1., 1.]:
+					var side: Vector3 = out * k
+					var branch := node + side * (0.39 - i * 0.077) + UP * 0.078
+					_stalk(node, branch, 0.008, false)
+					for leaf in 3:
+						var f := side.rotated(UP, (leaf - 1) * 0.97)
+						_blade(branch, f, 0.247, 0.035 - 0.07 * leaf, 0.077, 0.073, leaf + i + j)
+					for f in 3:
+						_fruit(
+							(
+								node
+								+ side * (0.043 + 0.059 * f)
+								+ out.cross(UP) * 0.022
+								+ UP * (f - 1) * 0.017
+							),
+							0.038,
+							0.6
+						)
+		if blue:
+			_stalk(crown, crown + UP * 0.19, 0.009, false)
+			for i in 18:
+				var ray := d.rotated(UP, i * 2.4)
+				_fruit(crown + UP * i * 0.011 + ray * (0.06 - 0.002 * i), 0.033, 0.45 + 0.39 * sin(i * 3.9))
+
+
+# Wavy strap fern, with the youngest upright leaves tucked into the rosette.
+func _nest():
+	for i in 15:
+		var dir := Vector3.RIGHT.rotated(UP, i * 2.4)
+		_root = Vector2(dir.x, dir.z) * 0.052
+		var age := i / 15.
+		var roll := dir.cross(UP)
+		var a := _points.size()
+		for j in 9:
+			var u := j / 8.
+			var center := (
+				dir * (0.052 + u * u * (0.65 - 0.56 * age))
+				+ UP * (u * (0.47 + 0.43 * age) + 0.14 * sin(u * PI) - 0.08)
+			)
+			var width := 0.113 * pow(sin(PI * u) * 0.97 + 0.01, 0.52)
+			var axis := roll.rotated(dir, 0.36 * sin(i * 2.17 + u * 12.0))
+			var normal := (UP * (u + 0.1) - dir).normalized()
+			for k in [-1., 0., 1.]:
+				_vertex(center + width * (axis * k + normal * absf(k) * 0.32), normal, k, u, age)
+			if j > 0:
+				_strip(a + j * 3 - 3, a + j * 3, _indices)
+			if j > 0 and j % 2 == 0:
+				_strip(a + j * 3 - 6, a + j * 3, _coarse)
+				_probe(center, 0.082)
+		_strip(a, a + 12, _distant)
+		_strip(a + 12, a + 24, _distant)
+
+
+# Floating pads with a radial notch, a whorl of pointed petals and stamens.
+func _lily():
+	_probe(Vector3.ZERO, 0.14)
+	for j in 3:
+		var d := Vector3.RIGHT.rotated(UP, j * 2.4)
+		var base := d * 0.24 + UP * (0.006 * j)
+		_probe(base, 0.095)
+		var a := _points.size()
+		_vertex(base, UP, 0., 0., 0.4)
+		for i in 15:
+			var t := 0.28 + i * 0.407
+			var v := d.rotated(UP, t)
+			var point := base + v * (0.187 + 0.012 * cos(t * 5.)) + UP * (0.012 + 0.006 * sin(i * 4.1))
+			_vertex(point, UP, sin(t) * 0.94, 0.49 - 0.47 * cos(t), 0.28 + 0.22 * j)
+			if i:
+				_indices.append_array([a, a + i, a + i + 1])
+				if i % 2 == 0:
+					_coarse.append_array([a, a + i - 1, a + i + 1])
+					_distant.append_array([a, a + i - 1, a + i + 1])
+	for i in 22:
+		var v := Vector3.RIGHT.rotated(UP, i * 2.4)
+		var t := i / 22.
+		var tip := v * (0.177 - 0.118 * t) + UP * (0.065 + t * 0.091)
+		_strap(Vector3.ZERO, tip * 0.54 - UP * 0.018, tip, v.cross(UP) * 0.04, t, 0.96, i % 2 == 0)
+	for i in 9:
+		var v := Vector3.RIGHT.rotated(UP, i * 2.4)
+		_strap(
+			UP * 0.04,
+			UP * 0.084 + v * 0.024,
+			UP * 0.145 + v * 0.032,
+			v.cross(UP) * 0.017,
+			0.94,
+			0.24,
+			false
+		)
+
+
+# Ensete with a sheathed pseudostem and torn blades. Serrations split
+# vertically off each side of the midrib instead of mirroring a whole leaf.
+func _banana():
+	for i in 8:
+		var d := Vector3.RIGHT.rotated(UP, i * 2.4)
+		var side := d.cross(UP)
+		var base := d * 0.09 - UP * 0.13
+		_root = Vector2(base.x, base.z)
+		var top := d * 0.31 + UP * (1.25 + 0.083 * i)
+		_stalk(base, top, 0.088)
+		var raised := i / 7.
+		var last := top
+		for j in 11:
+			var t := (j + 1) / 11.
+			var mid := (
+				top
+				+ d * (1.76 - 0.86 * raised) * t
+				+ UP * (0.74 * sin(PI * t) + t * (-0.57 + 1.83 * raised))
+			)
+			_stalk(last, mid, 0.019, true)
+			for k in [-1., 1.]:
+				var span: float = 0.42 * pow(sin((t - 0.05) * PI), 0.51) * (0.91 + 0.09 * sin(i + j * k))
+				var wing: Vector3 = (
+					k * side * span - UP * span * (0.42 + 0.31 * sin(j * 3. + k)) + d * span * 0.47
+				)
+				var end: Vector3 = mid + wing
+				_strap(
+					last,
+					last.lerp(mid, 0.5) + wing * 0.63,
+					end,
+					(mid - last) * 0.64,
+					0.36 + 0.52 * raised,
+					0.,
+					true
+				)
+				if j % 2 == 0:
+					_probe(mid + wing * 0.6, 0.105)
+			last = mid

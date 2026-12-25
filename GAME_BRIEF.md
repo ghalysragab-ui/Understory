@@ -1,10 +1,31 @@
 # First Walk · The Ituri forest
 
-**Playable revision `c6fefc7` on `codex/first-walk`.** This revision adds automatic steps, size-dependent animal jumps, more expressive movement, individual variations and developer tools. [Play UNDERSTORY](https://ghalysragab-ui.github.io/Understory/). GitHub [deployed this build](https://github.com/ghalysragab-ui/Understory/actions/runs/51708432295) from `gh-pages` commit `40d4c8a`. The source branch is separate from `main`.
+[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). Source lives on `codex/first-walk`. Only the Web export goes to `gh-pages`.
+
+## The 2 km × 2 km basin
+
+Turn around at the landing, walk south to the end of the deck and take the west fork towards the palms. A 139 m trail curves around a lily pond. For a longer walk, head through the flooded grove towards the mineral clearing, then follow a new branch out to the western ponds. The inventory map shows the entire network. The top-right map follows you at a local scale.
+
+![Lily pond, open glades, fruiting understory, fig forest and palms in Godot](docs/screens/regions.jpg)
+
+The game adds nine ponds and nine glades. Moving between riverbank forest, palms, fig groves, copper-tipped crowns, mbau, grass and ridge woodland changes the mix of trees, shrubs, ferns and grasses. The paths and terrain stay fixed. Each fresh game chooses new wildlife sites and rolls their occupancy. **R** returns you to the landing in the same game.
+
+- The [ten new mammals](docs/screens/third-wildlife.jpg) bring the total to thirty. See the [species guide](docs/WILDLIFE.md), [escape speeds and evidence](docs/speeds.md) and [food preferences](docs/diets.md). Speeds are estimates. Eight new species await confirmation in this part of the DRC. The twenty new audio cues are edits of CC0 stand-ins.
+- **Shift** sprints at 6.30 m/s. **C** crouches at 0.75 m/s. Walking is 1.65 m/s. Short bursts let nineteen species outpace a sprint at standard size on clear ground. Weather and surface affect the reach of footsteps. Look down to see your [field clothes, boots and working watch](docs/screens/hunter.jpg).
+- Wild sites activate within 38 m for small species and 62 m for others. Once the entire group leaves the 46 m or 71 m buffer, the game releases its models. It remembers ground positions on the same day. Developer placements have a separate cap and stay available until cleared.
+- Outer terrain, collisions, branches, understory and loose leaves load in 24 m squares. A separate unload boundary reduces repeated work while turning. The first 12 m around the landing are clear of wildlife on arrival.
+
+## Verification for this expansion
+
+The new network adds 12,998.69 m in plan. **52,339** samples along the trail centrelines found a maximum grade of 40.6°. A controller test covered 1,471.56 m on the pond loop, the entrance to every outer branch and both distant fords. The first eastern exit stalled at a ravine wall. Moving the junction north to higher ground resolved the stall. The tests sample the long branches and leave some ground for a full human walkthrough.
+
+The range test used population seed 61283. It counted 15 visible residents at the start, reached all four corners and found 17 residents near the northeastern pond. Distant rigs were released. Positions of ground animals were preserved on return. A Peters’ duiker heard one of three test steps at a crouch, two while walking and all three while sprinting. A separate test exercised all thirty developer placements and their cleanup.
+
+Chromium 156 rendered the local Web export at 960 × 540 using WebGL 2 and Mesa llvmpipe. The smoke test opened the inventory, changed month, time and temperature, [placed a forest elephant](docs/screens/elephant.jpg), flew, landed, disabled developer mode, walked, crouched and sprinted. The sound meter showed silence before interaction and while muted, with sound again after unmuting. The Web export and the separately served single-file launch logged zero console errors. The packaged source passed a fresh import and 120-frame launch. Mac hardware and Safari remain untested.
 
 ## Try developer mode
 
-Open **I → Enable developer mode**. Pick an animal on any of four pages, click **Spawn** and press **I** to see it. The camera faces the new arrival. Placement searches for a gap between plants and solid obstacles. If the view is too crowded, move a few steps and try again. The panel pauses animals you placed while the rest of the forest keeps running.
+Open **I → Enable developer mode**. Pick an animal on any of six pages, click **Spawn** and press **I** to see it. The camera faces the new arrival. Placement searches for a gap between plants and solid obstacles. If the view is too crowded, move a few steps and try again. The panel pauses animals you placed while the rest of the forest keeps running.
 
 - Press **F** to fly or land. Aim with the mouse and use WASD, Space to rise, C to descend and Shift to fly faster. The player makes no footsteps or scent trail in flight. Landing searches for stable ground with standing room and falls back to the starting platform if there is no room nearby.
 - Choose a month within the current year for the Ituri forecast. December to February is drier, March to May has the first rains, June and July have a lull, and August to November brings the second rains. A wet month can still have dry hours. Set time in 15-minute increments and press **Resume** to restart the 30-minute day.
@@ -23,11 +44,11 @@ Ground animals check the crest, overhead space and landing area. In a controlled
 
 [Compare three pairs in the forest](docs/screens/individuals.jpg) · [Movement and developer checks](docs/screens/developer-checks.txt)
 
-The automated walker crossed all 64 stone approaches and 46 of 47 sampled low-root approaches. It could back out of the remaining narrow gap. These samples cover part of the map. Small details can still intersect limbs, and foliage can hide a newly placed animal. The next step is a Mac playthrough to review off-trail movement, animal poses and the developer panel. Hardware performance and subjective sound balance remain unverified.
+The automated walker crossed all 64 stone approaches and 51 of 52 sampled low-root approaches. It could back out of the remaining narrow gap. These samples cover part of the map. Small details can still intersect limbs, and foliage can hide a newly placed animal. The next step is a Mac playthrough to review off-trail movement, animal poses and the developer panel. Hardware performance and subjective sound balance remain unverified.
 
 ## Animals beyond their starting areas
 
-[See the new models](docs/screens/second-wildlife.jpg) or [compare all twenty residents](docs/WILDLIFE.md). The original ten site rates are unchanged. The second group ranges from 44% for the striped grass mouse to 26% for the okapi. These are game settings for daily occupancy of a suitable starting site. Each animal can leave that area.
+[See the new models](docs/screens/second-wildlife.jpg) or [compare all thirty residents](docs/WILDLIFE.md). The original ten site rates are unchanged. The second group ranges from 44% for the striped grass mouse to 26% for the okapi. These are game settings for daily occupancy of a suitable starting site. Each animal can leave that area.
 
 Watch a hornbill choose a way out when approached. On each flight the bird samples positions along real, tapered limbs near its current location. It avoids the previous tree, checks the flight path and can continue into another stand. Perched bodies share the wind movement of the wood beneath them. A ground animal can change direction to reach cover, remain at a refuge or work back towards familiar ground as danger fades.
 
@@ -47,11 +68,11 @@ The short and ridge routes passed in both directions during development. The out
 
 ## Hearing the forest
 
-After clicking, approach a feeding animal slowly. Listen for the change when it detects you. Each of the twenty species has a quiet activity sound and a separate alarm or escape sound. Guineafowl and hogs can give an overlapping reply from a companion. A maximum of four animal sounds play together. Distance, solid cover and the caller’s movement affect the mix. Hiding and scanning generate no feeding sounds.
+After clicking, approach a feeding animal slowly. Listen for the change when it detects you. Each of the thirty species has a quiet activity sound and a separate alarm or escape sound. Guineafowl and hogs can give an overlapping reply from a companion. A maximum of four animal sounds play together. Distance, solid cover and the caller’s movement affect the mix. Hiding and scanning generate no feeding sounds.
 
 Animals remember the direction of a disturbance. They can change course if intercepted, use vegetation suited to their size and wait in cover before checking for danger. A new disturbance can send them back into hiding. They use short local routes and can stay in place when blocked. The original ten site rates are unchanged.
 
-The [bird](docs/bird-audio.md) and [mammal](docs/mammal-audio.md) recording credits cover 42 short WAV files. The hadada ibis and great blue turaco are confirmed species matches. Other sounds use substitutes and foley. The meanings of the calls are interpretations for the game.
+The [bird](docs/bird-audio.md) and [mammal](docs/mammal-audio.md) recording credits cover 62 short WAV files. The hadada ibis and great blue turaco are confirmed species matches. Other sounds use substitutes and foley. The meanings of the calls are interpretations for the game.
 
 In the previous release, the [browser audio checks](docs/screens/calls-browser.txt) found a 268 ms pause between river buffers in the previous build under load. In the revised Web export and single HTML, Web Audio kept one continuous river source through two loop boundaries and a deliberate audio suspend and resume. Both builds passed capture, movement, mute and unmute in Chromium 156 on Linux over local HTTP with zero console errors. Ambient fades maintain power through the transition between river and canopy. Footstep levels are unchanged.
 
@@ -80,7 +101,7 @@ Open `game/project.godot` with Godot 4.7.2 stable and press F5. On the command l
 | Controls | Effect |
 |---|---|
 | Click, mouse, Esc | Enable sound and mouse look, turn, release the pointer. Click again to resume. |
-| WASD, Shift, C, Space | Walk, move briskly, crouch, jump. R returns to the landing. |
+| WASD, Shift, C, Space | Walk, sprint, crouch, jump. R returns to the landing. |
 | I | Open or close the inventory. Drag the map or use arrows and Enter. |
 | Enable developer mode or F2 in the inventory | Open tools for flight, time, temperature, month and animals. Use Tab, arrows and Enter or the mouse. |
 | F in developer mode | Toggle flight. Aim and use WASD, Space to rise, C to descend and Shift to accelerate. |
@@ -95,13 +116,13 @@ The [daylight cycle](docs/screens/daylight.jpg) runs from 18:15 on 1 January, Ye
 
 ## Where to walk
 
-The 120 × 120 m core and the first 250 × 250 m expansion now sit inside roughly **400 × 400 m** of forest. Irregular slopes, trees and rocks limit the precise walkable area. Terrain extends to ±216 m in 24 m tiles that load with their collision.
+The 120 × 120 m core, ridge loop and 400 m forest all sit inside the larger landscape. The map extends 1 km from the centre in each direction. Slopes, trees and rocks affect which routes can be walked.
 
 Start on the [timber landing](docs/screens/arrival.jpg). Walk under the arch and follow copper leaves into Mbau Hall.
 
 - **River loop** · Keep right for a 212 m walk through mixed forest and the windthrow gap. Look for the lantern on the return across the ford.
 - **Flooded grove and ridge** · Turn left by the pink ginger. Walk past two root islands, the cascade, the upstream ford, the ridge and finally umbrella trees before the southern ford. The extension is 677 m in plan. The full walk from the landing takes about 7 minutes 22 seconds at normal pace.
-- **Outermost trail** · Follow the western branch at the flooded grove. The new 1.45 km trail joins the grove at two points. From the northern fork it runs through a muddy mineral clearing, over a granite summit, through a dense broadleaf tunnel, down a vine-hung ravine and into a raffia swamp. Look for two more river crossings along the way.
+- **Mineral clearing circuit** · Follow the western branch at the flooded grove. The new 1.45 km trail joins the grove at two points. From the northern fork it runs through a muddy mineral clearing, over a granite summit, through a dense broadleaf tunnel, down a vine-hung ravine and into a raffia swamp. Look for two more river crossings along the way.
 
 ![Clearing, outcrop, broadleaf tunnel, ravine, raffia swamp and a step in Mbau Hall](docs/screens/forest.jpg)
 
@@ -109,7 +130,7 @@ The [field notes](docs/FIELD_NOTES.md) describe the Congo Basin influences and r
 
 ## Physical contact and sound
 
-Look down to see the plain black body. The visible sole landing on the floor determines which surface sounds, where ripples start and which fallen leaves move. Up to four blades under the foot can tip and slide a short way, settling on the local terrain. Damp leaves move less. The planted foot stays in place during a stride. The camera dips up to 11 mm at a walk, 5 mm crouched or 16 mm moving briskly. B switches off camera motion independently.
+Look down to see the articulated walker in field gear. The visible sole landing on the floor determines which surface sounds, where ripples start and which fallen leaves move. Up to four blades under the foot can tip and slide a short way, settling on the local terrain. Damp leaves move less. The planted foot stays in place during a stride. The camera dips up to 11 mm at a walk, 5 mm crouched or 16 mm moving briskly. B switches off camera motion independently.
 
 Hands, torso and legs press nearby foliage aside. Flexible growth springs back around a fixed base. Moving through a plant can trigger a rustle at most once every 1.6 seconds. The canopy, river, waterfall and pools fade with location. Footsteps respond to boards, soil, sand, dry litter, wet litter and water. Three [CC0 recordings](game/CREDITS.md) supply wind, stream and leaf sounds.
 

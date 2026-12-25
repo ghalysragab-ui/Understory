@@ -30,7 +30,7 @@ See [Godot export templates](https://docs.godotengine.org/en/stable/tutorials/ex
 godot --headless --path game --import
 godot --headless --path game --quit-after 120
 godot --headless --path game --fixed-fps 60 --script ../tests/test_walk.gd
-for check in steps offtrail crossings animals roaming diet retreat voices inventory developer dev_panel environment_edits frontier body brush litter sound breeze climate
+for check in steps offtrail crossings animals speeds range trails expeditions roaming diet retreat voices inventory developer dev_panel environment_edits frontier body brush litter sound breeze climate
 do
   godot --headless --path game --fixed-fps 60 --script "../tests/test_${check}.gd" || exit 1
 done
@@ -60,15 +60,20 @@ Compare Low and High at the same pose. Retain the silhouettes, paths and palette
 
 ## Expanded walk
 
+The trails test checks junctions and samples grade every 25 cm or less. The expeditions test checks every new trail segment against the path field. It walks the pond route, the start of each long branch and both remote fords with the real controller. The range test compares layout seeds, checks the empty landing buffer, tests the three footstep gains against a live listener and visits all four corners and a distant pond. It checks that old residents leave memory and the outer stands unload. The speeds test measures all thirty escape profiles on clear ground. See [the field notes](speeds.md) for assumptions.
+
 At the fork in Mbau Hall take the path with the ginger flowers. Walk the outer loop in both directions and verify both new fords, the wetland, the cascade view and the ridge. Return to the landing with R after walking beyond the original boundary. Try walking through a drift and turning back. Only the contacted leaves should move. Crouch, walk and run with the camera movement enabled, then compare with B. Check the level of both the main footfall and the occasional step rustle.
 
-Go west from the flooded grove to reach the outermost route. Check the muddy clearing, granite summit, broadleaf thicket, ravine, raffia swamp and both crossings in either direction. Look down and check that the foot landing in view agrees with the ripple, leaf movement and sound. Walk through a bush and wait for the fronds to settle. Stop and listen for stray footsteps or repeated brush sounds. Compare sand, dry and wet leaves, soil, water and timber.
+Go west from the flooded grove to reach the 1.45 km circuit. Check the muddy clearing, granite summit, broadleaf thicket, ravine, raffia swamp and both crossings in either direction. Look down and check that the foot landing in view agrees with the ripple, leaf movement and sound. Walk through a bush and wait for the fronds to settle. Stop and listen for stray footsteps or repeated brush sounds. Compare sand, dry and wet leaves, soil, water and timber.
 
 Check the minimap marker against movement and rotation. Use N to hide and restore it. Start on 1 January, Year 1. Try Y three times to reach April, T to hold the sun, J for a nearby shower and V to restore seasonal weather. Test the standard export and the single HTML separately. Check for silence before clicking and while muted, then check that sound returns.
 
 For repeatable views and an audio/video sample, run from the repository root with a display.
 
 ```sh
+godot --path game --audio-driver Dummy --resolution 1152x648 --fixed-fps 30 --script ../tests/capture_world.gd
+godot --path game --audio-driver Dummy --fixed-fps 60 --script ../tests/capture_hunter.gd
+godot --path game --audio-driver Dummy --resolution 1024x576 --fixed-fps 30 --script ../tests/capture_third.gd
 godot --path game --script ../tests/capture.gd
 godot --path game --script ../tests/capture.gd -- --expansion
 godot --path game --script ../tests/capture.gd -- --frontier
@@ -79,15 +84,15 @@ The movie uses a fixed frame rate. Measure interactive frame times separately.
 
 ## Stepping and developer controls
 
-The steps test includes low and tall ledges, a crouched approach, a ceiling, a trunk and a curved buttress. Approach both test stones at 16 different angles at normal and brisk speed. The off-trail test samples real low roots near the landing, checks eye movement and attempts to back away if blocked. The crossings test compares a hog and a mouse on the same obstacle, checks a smaller twig, a curved root, overhead clearance and stable variations across the twenty rigs.
+The steps test includes low and tall ledges, a crouched approach, a ceiling, a trunk and a curved buttress. Approach both test stones at 16 different angles at walking and sprinting speeds. The off-trail test samples real low roots near the landing, checks eye movement and attempts to back away if blocked. The crossings test compares a hog and a mouse on the same obstacle, checks a smaller twig, a curved root, overhead clearance and stable variations across the thirty rigs.
 
-The developer test spawns all twenty species, fills the 24 available places, flies away and returns, then checks cleanup and landing near a trunk. The panel test drives inventory input and checks the four wildlife pages. The environment test covers calendar edits, temperature, mist and evaporation.
+The developer test spawns all thirty species, fills the 24 available places, flies away and returns, then checks cleanup and landing near a trunk. The panel test drives inventory input and checks the six wildlife pages. The environment test covers calendar edits, temperature, mist and evaporation.
 
 In the browser click for mouse look. Open I, click Enable developer mode, select a different month, drag the sliders and spawn a red river hog on page 2. Verify its visibility on returning to the forest. Use F, Space, C and Shift to fly and land. Check that disabling tools clears placed animals, restores the normal temperature and leaves ordinary movement working. Press T to resume a held clock.
 
 ## Animal checks
 
-The headless animal check uses a fixed population seed. It verifies twenty distinct catalogue IDs and occupancy rates, mesh reuse, activity periods, flight, reactions to nearby steps, locomotion, recovery and continuity across midnight. The retreat check covers plant height, blocked routes, pursuit, threat memory and group warnings. The voices check covers distinct calm and alarm samples, attenuation, overlap and mute. The roaming test triggers seven consecutive escapes per bird at three starting areas for each canopy species. Check that the bird lands on real wood, avoids an immediate reversal, leaves its starting stand and settles away from the disturbance. The diet check covers all twenty species, including litter, real plant forms, tree types, moisture and water depth. Keep encounter difficulty outside these checks.
+The headless animal check uses a fixed population seed. It verifies thirty distinct catalogue IDs and occupancy rates, mesh reuse, activity periods, flight, reactions to nearby steps, locomotion, recovery and continuity across midnight. The retreat check covers plant height, blocked routes, pursuit, threat memory and group warnings. The voices check covers distinct calm and alarm samples, attenuation, overlap and mute. The roaming test triggers seven consecutive escapes per bird at three starting areas for each canopy species. Check that the bird lands on real wood, avoids an immediate reversal, leaves its starting stand and settles away from the disturbance. The diet check covers all thirty species, including litter, real plant forms, tree types, moisture and water depth. Keep encounter difficulty outside these checks.
 
 Open the inventory with I. Check that walking stops, the mouse is free and the map matches the player position. Move the map by dragging or using Enter, arrows and Enter again. Check N, the minimap button and right-click cancellation. Reopen with I to check the changed slot. Esc should leave the cursor free. Test both the served Web build and a direct file launch of the single HTML.
 

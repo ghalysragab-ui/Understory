@@ -15,12 +15,12 @@ func button(id: int, offset := Vector2.ZERO) -> void:
 
 func run() -> void:
 	var world = load("res://walk.tscn").instantiate()
+	world.wildlife.population_seed = 5481
 	root.add_child(world)
 	menu = world.inventory
 	panel = menu.tools
 	var dev = world.developer
 	dev._random.seed = 5481
-	world.wildlife.population_seed = 5481
 	for i in 3:
 		await physics_frame
 	tap(KEY_I)
@@ -57,14 +57,14 @@ func run() -> void:
 	for i in 4:
 		button(panel.MONTH, Vector2(145, 0))
 	check(dev.month == 4 and panel._season() == "First rains", "Month and season change")
-	for page in 4:
+	for page in 6:
 		for row in 5:
 			button(panel.SPECIES, Vector2(0, (row - 2) * panel.ROW))
 			check(panel.kind == page * 5 + row, "Species selection")
 		button(panel.PAGE, Vector2(54, 0))
 	check(panel.kind == 4, "Last page wraps to first")
 	button(panel.PAGE, Vector2(-54, 0))
-	check(panel.kind == 19, "Okapi selected")
+	check(panel.kind == 29, "Elephant selected")
 	if "--capture" in OS.get_cmdline_user_args():
 		if DisplayServer.get_name() == "headless":
 			check(false, "Capture needs a rendering display")
@@ -79,7 +79,7 @@ func run() -> void:
 			)
 	button(panel.SPAWN)
 	check(not panel.status.is_empty(), "Spawn feedback")
-	check(dev.count == 1 and world.wildlife.guests[0].kind == 19, "Selected animal spawned")
+	check(dev.count == 1 and world.wildlife.guests[0].kind == 29, "Selected animal spawned")
 	button(panel.CLEAR)
 	check(dev.count == 0, "Cleared staged animals")
 	button(panel.AUTO)
@@ -112,5 +112,5 @@ func run() -> void:
 	tap(KEY_ESCAPE)
 	check(not menu.visible and world.player.is_processing_input(), "Back to ordinary play")
 	if failures == 0:
-		print("PASS developer controls, sliders, 20 species, keyboard focus, flight and cleanup")
+		print("PASS developer controls, sliders, 30 species, keyboard focus, flight and cleanup")
 	quit(0 if failures == 0 else 1)

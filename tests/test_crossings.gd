@@ -103,6 +103,13 @@ func sprint(a: Animal, label: String, should_leap: bool):
 		elif frames > 0:
 			landed = true
 			break
+		elif not should_leap:
+			# A faster mouse may round the whole barrier before settling.
+			# Check every step past its face, including the first one.
+			if a.position.z <= 0.12:
+				check(absf(a.position.x) > 2.5, "Cut through the barrier " + label)
+			if a.state == Animal.SHELTER:
+				break
 		elif a.state == Animal.SHELTER:
 			break
 	print(label, " peak ", highest, " air frames ", frames, " position ", a.position)
@@ -111,7 +118,7 @@ func sprint(a: Animal, label: String, should_leap: bool):
 		check(landed and a.position.z < 0. and absf(a.position.y - 0.3) < 0.002, "Unsafe landing " + label)
 		check(compressed and a.rig.compression > 0., "Missing anticipation or impact " + label)
 	else:
-		check(a.position.z > 0. and absf(a.position.x) > 0.1, "No detour " + label)
+		check(absf(a.position.x) > 0.1, "No detour " + label)
 
 
 func test_traits():

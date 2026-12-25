@@ -87,7 +87,7 @@ func _place_sources(eye: Vector3) -> void:
 	var pool: Vector2 = _world.MARSH
 	var point := Vector2(eye.x, eye.z)
 	var flood := 1.0 - smoothstep(5.0, 14.0, _world.marsh_distance(point.x, point.y))
-	for pond in [_world.BAI, _world.FEN]:
+	for pond in [_world.BAI, _world.FEN] + preload("res://forest/country.gd").POOLS:
 		var influence := 1.0 - smoothstep(4.0, 18.0, point.distance_to(pond))
 		if influence > flood:
 			flood = influence

@@ -9,6 +9,7 @@ varying vec3 world;
 varying vec3 leaf_normal;
 varying float green;
 
+
 void vertex() {
 	// Each petiole and its blade sample exactly the same deformation at the joint.
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -17,7 +18,7 @@ void vertex() {
 	float distant = smoothstep(8.0, 27.0, distance(walker, world));
 	float motion = 1.0 - (1.0 - detail) * distant;
 	float flutter = sin((species == 3 || species == 5 ? 6.2 : 3.0) * TIME + world.z*3.7 + world.x*2.6);
-	float air = (0.12 + 0.035 * flutter) * gust(world, TIME) * height * motion;
+	float air = (species==12 ? 0.15 : 1.) * (0.12 + 0.035 * flutter) * gust(world, TIME) * height * motion;
 	world.xz += gust_direction * air;
 	world.y += 0.29 * flutter * air;
 	leaf_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
@@ -58,6 +59,21 @@ void fragment() {
 	vec3 ink = vec3(0.016,0.033,0.118);
 	vec3 gold = vec3(0.83,0.81,0.29);
 	vec3 c = mix(teal, acid, lit);
+	if(species==9) {
+		c = mix(vec3(0.13,0.26,0.09),vec3(0.91,0.69,0.21), green*0.62+sun*0.32);
+		age = 0.60 + 0.49*COLOR.g;
+	} else if (species==10) {
+		c = mix(vec3(0.013,0.106,0.146),vec3(0.03,0.43,0.23),sun);
+	} else if (species==11) {
+		c = mix(vec3(0.078,0.31,0.15),vec3(0.69,0.92,0.16), green*sun);
+	} else if (species==12) {
+		c = mix(vec3(0.012,0.23,0.17),vec3(0.23,0.53,0.21),green);
+		age=1.0;
+	} else if (species==13) {
+		c = mix(vec3(0.017,0.14,0.24),vec3(0.11,0.51,0.44),green);
+	} else if (species==14) {
+		c = mix(vec3(0.012,0.32,0.27),vec3(0.69,0.87,0.075),sun*green);
+	}
 	if (species == 3) {
 		c = mix(c,acid,0.22*COLOR.g);
 	}
@@ -66,8 +82,12 @@ void fragment() {
 	}
 	// Blue vertex channel selects the papyrus rays, ginger bracts or petals.
 	if (COLOR.b > 0.1) {
-		if (COLOR.b < 0.4) {
-			c = mix(c, gold, 0.21 + 0.54*UV.y);
+		if (species==13) {
+			c = mix(vec3(0.13,0.06,0.56),vec3(0.21,0.87,1.),UV.y*UV.y);
+		} else if(species==12 && COLOR.b>0.80){
+			c = mix(vec3(0.91,0.87,1.),vec3(0.53,0.23,0.99),smoothstep(0.35,0.92,UV.y));
+		} else if (COLOR.b < 0.4) {
+			c = species==12 ? vec3(1.,0.69,0.12) : mix(c, gold, 0.21 + 0.54*UV.y);
 		} else if (COLOR.b < 0.8) {
 			c = mix(vec3(0.35,0.06,0.12),vec3(0.93,0.22,0.14),UV.y*0.59+0.41*green);
 		} else {
@@ -77,6 +97,7 @@ void fragment() {
 		c *= 0.70 + 0.36*sun;
 	} else if (UV.y < 0.0) {
 		c = mix(vec3(0.08,0.18,0.10),gold,sun*0.87);
+		if(species==14) c=mix(vec3(0.38,0.09,0.14),vec3(0.83,0.61,0.15),sun);
 	} else {
 		float x = abs(UV.x);
 		float t = UV.y;
@@ -91,7 +112,7 @@ void fragment() {
 		float edge = smoothstep(0.87,0.953,x);
 		c += vec3(0.016,0.45,0.49)*edge*step(0.48, n.y+green*0.5)*mix(1.0,0.3,lit);
 		float wax = smoothstep(0.972, 0.988,dot(normalize(INV_VIEW_MATRIX[2].xyz + solar), n));
-		c += smoothstep(0.34*shade,1.0,texture(rain_trace,world.xz/416.0+0.5).r) * wax * vec3(0.32,0.66,0.66) * step(0.24,fract(ribs));
+		c += smoothstep(0.34*shade,1.0,texture(rain_trace,world.xz/2048.0+0.5).r) * wax * vec3(0.32,0.66,0.66) * step(0.24,fract(ribs));
 		c = mix(c,ink,smoothstep(0.946,0.98,x));
 	}
 	// Evergreen foliage stays green. New growth is cooler in the wet months.

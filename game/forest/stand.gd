@@ -1,6 +1,7 @@
 extends "res://forest/basin.gd"
 
 const Timber = preload("res://forest/trees.gd")
+const Canopy = preload("res://forest/river_trees.gd")
 const Feature = preload("res://forest/landmarks.gd")
 const Flora = preload("res://forest/flora.gd")
 var wood := material(preload("res://forest/wood.gdshader"))
@@ -47,10 +48,9 @@ func assemble():
 		stand.multimesh = batch
 		stand.material_override = wood
 		stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-		stand.visibility_range_end = 61 if key.y < 6 else 32
+		stand.visibility_range_end = 61 if key.y != 6 else 32
 		add_child(stand)
 	cells.clear()
-	prototypes.clear()
 
 
 func root_collisions(asset, point: Vector3, yaw: float, scale_x: float, sy: float):
@@ -133,10 +133,35 @@ func put_tree(id: int, x: float, z: float, s: float, sy: float, yaw: float):
 		var gap := path_distance(x, z)
 		if gap < 1.7 + s * 4.7 and gap + 0.01 < prior_distance(x, z):
 			return
+	var p := Vector2(x, z)
+	var pool := country.pool_radius(p)
+	var meadow := country.clearing(p)
+	if pool < 16. or meadow < 13.:
+		return
+	if (
+		maxf(absf(x), absf(z)) < 201.
+		and (pool < 35. or meadow < 31. or z > 36. or x > 30. or (x < -10. and z < -19.))
+	):
+		# Replant the existing stands in patches. Keep the landing's
+		# silhouette and do not enlarge buttresses along the old walks.
+		if pool < 26. and yaw < 4.:
+			id = Canopy.OIL
+		elif meadow < 25. and yaw < 3.:
+			id = Canopy.FORK
+		elif z > 36. and yaw < 2.4 and path_distance(x, z) > 4.8:
+			id = Canopy.FIG
+		elif x > 30. and yaw < 3.:
+			id = Canopy.FLUSH
+		elif x < -10. and z < -19. and yaw < 2.8:
+			id = Canopy.FLUSH
+	if x < 0 and z > 34. and z < 85. and x > -69. and path_distance(x, z) < 1.4 + s * 3.7:
+		return
 	instance(id, pos, yaw, Vector3(s, sy, s))
-	if maxf(absf(x), absf(z)) < 202:
+	if maxf(absf(x), absf(z)) < 1024:
 		var tree = trunks[id]
-		boughs.register(id, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(s, sy, s)), pos), tree)
+		boughs.register(
+			id, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(s, sy, s)), pos), tree
+		)
 		column(pos, tree.radius * s * 1.13, 5.6)
 		root_collisions(tree, pos, yaw, s, sy)
 
@@ -145,6 +170,14 @@ func populate_core():
 	for k in 6:
 		var tree := Timber.new(SEED + 77 * k)
 		tree.tree(k)
+		trunks.append(tree)
+		prototypes.append(tree.mesh())
+	# Slot 6 is the rock prototype, kept in sync with the instance table.
+	trunks.append(null)
+	prototypes.append(null)
+	for id in range(Canopy.OIL, Canopy.FORK + 1):
+		var tree := Canopy.new(SEED + id * 77)
+		tree.grow(id)
 		trunks.append(tree)
 		prototypes.append(tree.mesh())
 	landmark_trees()
@@ -214,6 +247,8 @@ func rock(x: float, z: float, r: float, wet := false):
 		pos.y = maxf(-r * 0.36, pos.y)
 	var h := r * rng.randf_range(0.54, 1.06)
 	var angle := rng.randf() * TAU
+	if not wet and (country.pool_radius(Vector2(x, z)) < 16. or country.clearing(Vector2(x, z)) < 12.):
+		return
 	if not wet and path_distance(x, z) < r + 1.05:
 		return
 	instance(6, pos, angle, Vector3(r, h, r * 0.89))
@@ -235,7 +270,7 @@ func rocks():
 	geometry.dome(Vector3.ZERO, Vector3.ONE, Color(0.221, 0.202, 0.338, 0.5), 8, 0.2)
 	for index in geometry.idx:
 		rock_faces.append(geometry.v[index])
-	prototypes.append(geometry.mesh())
+	prototypes[6] = geometry.mesh()
 	for p in [
 		[2.1, 27.2, 0.64],
 		[1.5, 25.6, 0.56],
@@ -271,6 +306,34 @@ func sprout(kind: int, x: float, z: float, s: float):
 	var yaw := rng.randf() * TAU
 	if x < -82.0 and not prior_grid.is_empty() and path_distance(x, z) < minf(1.3, prior_distance(x, z)):
 		return
+	var p := Vector2(x, z)
+	if country.pool_radius(p) < 16. or country.clearing(p) < 13.:
+		return
+	if (
+		kind in [Flora.ROSETTE, Flora.PADDLE, Flora.PURPLE, Flora.FERN, Flora.SEEDLING]
+		and p.distance_to(Vector2(0, 31)) > 5.
+	):
+		var bank := absf(river_x(z) - x) - half_width(z)
+		var area := country.biome(p, bank)
+		var distance := path_distance(x, z)
+		if distance < 1.19:
+			return
+		if area == Country.GALLERY and yaw < 3.6:
+			kind = Flora.PLUME if bank < 2. else Flora.POLLIA
+		elif area == Country.GRASS:
+			kind = Flora.PLUME if yaw < 5.3 else Flora.TUSSOCK
+		elif area == Country.PALM and yaw < 3.6:
+			kind = Flora.PALM if distance > 2.4 and yaw < 0.7 else Flora.POLLIA
+		elif area == Country.MBAU and yaw < 2.1:
+			kind = Flora.ASPLENIUM if yaw < 1.35 else Flora.POLLIA
+		elif area == Country.FIG and yaw < 3.:
+			kind = Flora.COFFEE if distance > 1.85 and yaw < 0.9 else Flora.ASPLENIUM
+		elif area == Country.RIDGE and yaw < 3.:
+			kind = Flora.PLUME if yaw < 1.8 else Flora.TUSSOCK
+		elif area == Country.COPPER and yaw < 3.8:
+			kind = Flora.POLLIA if yaw < 2.9 else Flora.COFFEE
+		if kind >= Flora.PLUME:
+			s = minf(s, 1.15 if distance > 2. else 0.82)
 	flora.plant(kind, floor_point(x, z) - Vector3.UP * 0.033, s, yaw)
 
 
@@ -331,3 +394,42 @@ func understory():
 func canopy_window(x: float, z: float) -> bool:
 	var west := RIDGE.x - x
 	return west > -3.0 and west < 32.0 and absf(z - RIDGE.y + 0.28 * west) < 4.8 + west * 0.34
+
+
+# Dense sweeps of seed heads are broken by exposed paths. In the pools
+# place pads at water level, with papyrus growing from the submerged bed.
+func opening(p: Vector2):
+	var pool := country.pool_radius(p)
+	var gap := country.clearing(p)
+	var yaw := rng.randf() * TAU
+	var pos := floor_point(p.x, p.y)
+	if pool < 10.8 and pos.y < -0.038:
+		if pool > 6. and sin(p.x * 0.57 - p.y * 0.8) > 0.17:
+			flora.plant(Flora.LILY, Vector3(p.x, 0.033, p.y), rng.randf_range(0.72, 1.38), yaw)
+		elif pool > 9.1 and cos(p.y * 0.92 + p.x * 0.53) > 0.42:
+			flora.plant(Flora.SEDGE, pos, rng.randf_range(0.64, 1.27), yaw)
+		return
+	var d := path_distance(p.x, p.y)
+	if d < 1.33 or pos.y < 0.:
+		return
+	var kind := Flora.PLUME
+	var size := rng.randf_range(0.74, 1.36)
+	if pool < 17.:
+		if yaw < 1.3:
+			kind = Flora.GINGER
+		elif pool < 12.:
+			kind = Flora.SEDGE
+		elif yaw < 2.1 and d > 2.6:
+			kind = Flora.PALM
+		else:
+			kind = Flora.TUSSOCK
+	elif gap < 18.:
+		if cos(0.53 * p.x + 0.41 * p.y) > 0.53 or d < 2.:
+			kind = Flora.TUSSOCK
+		if gap > 12. and yaw < 0.45:
+			kind = Flora.GINGER
+		if kind == Flora.PLUME:
+			size *= 0.85
+	else:
+		return
+	flora.plant(kind, pos - Vector3.UP * 0.03, size, yaw)

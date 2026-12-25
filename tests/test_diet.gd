@@ -5,6 +5,7 @@ const H := preload("res://fauna/habitats.gd")
 const Diet := preload("res://fauna/diet.gd")
 const Flora := preload("res://forest/flora.gd")
 const Timber := preload("res://forest/trees.gd")
+const Canopy := preload("res://forest/river_trees.gd")
 const Litter := preload("res://forest/litter.gd")
 const EMPTY := Vector3(-11., 1., -17.)
 const SHOOTS := Vector3(-5.02, 1., 1.)
@@ -82,14 +83,16 @@ func run():
 		world.litter._centers.append(Vector2(DRIFT.x, DRIFT.z) + Vector2.from_angle(i) * 0.09)
 		world.litter._rest(i)
 	test_plants()
+	test_forest_mammals()
 	test_banks()
 	test_branches()
 	test_litter()
 	test_crop_fall()
+	test_fig_and_palm()
 	test_mock()
 	if failures == 0:
 		print(
-			"PASS 20 species, rooted plants, settled litter, wet soil, river depths, tree crops and perches"
+			"PASS 30 species, rooted plants, settled litter, wet soil, river depths, tree crops and perches"
 		)
 	quit(1 if failures else 0)
 
@@ -115,6 +118,18 @@ func test_plants():
 			score(k, EMPTY + Vector3.BACK * 25.) > score(k, EMPTY),
 			"Local moisture ignored by %s" % H.IDS[k]
 		)
+
+
+func test_forest_mammals():
+	check(score(H.ELEPHANT, BROAD) > score(H.ELEPHANT, EMPTY), "Elephant ignores raised browse")
+	check(score(H.GIANT_HOG, GRASS) > score(H.GIANT_HOG, ROOT), "Giant hog ignores grazing")
+	check(score(H.SITATUNGA, GRASS) > score(H.SITATUNGA, EMPTY), "Sitatunga ignores sedges")
+	check(score(H.SITATUNGA, SHORE) == 0., "Sitatunga eats bare mud")
+	check(score(H.MONGOOSE, SHORE) > score(H.MONGOOSE, GRASS), "Mongoose ignores wet bank")
+	check(score(H.MONGOOSE, POOL + Vector3.DOWN) == 0., "Mongoose feeds underwater")
+	check(score(H.PANGOLIN, ROOT) > score(H.PANGOLIN, GRASS), "Pangolin ignores root colonies")
+	for k in [H.GENET, H.GOLDEN_CAT, H.CIVET]:
+		check(score(k, DRIFT) > score(k, EMPTY), "Missing prey proxy " + H.IDS[k])
 
 
 func test_banks():
@@ -163,13 +178,34 @@ func test_crop_fall():
 	var pod_patch := EMPTY + Vector3.RIGHT * 9.
 	var before_fruit := score(H.DUIKER, EMPTY)
 	var before_seeds := score(H.MOUSE, pod_patch)
+	var before_blue := score(H.BLUE_DUIKER, EMPTY)
+	var before_chevrotain := score(H.CHEVROTAIN, EMPTY)
 	for kind in [Timber.MUSANGA, Timber.MBAU]:
 		var prototype := Timber.new(511)
 		prototype.tree(kind)
 		var center := EMPTY if kind == Timber.MUSANGA else pod_patch
 		world.boughs.register(kind, Transform3D(Basis.IDENTITY, center), prototype)
 	check(score(H.DUIKER, EMPTY) > before_fruit, "Missing fruit under pioneer crown")
+	check(score(H.BLUE_DUIKER, EMPTY) > before_blue, "Blue duiker ignores fallen fruit")
+	check(score(H.CHEVROTAIN, EMPTY) > before_chevrotain, "Chevrotain ignores fallen fruit")
 	check(score(H.MOUSE, pod_patch) > before_seeds, "Missing pod fall below mbau")
+
+
+func test_fig_and_palm():
+	for kind in [Canopy.FIG, Canopy.OIL]:
+		var point := Vector3(float(kind) * 11., 1., 5.)
+		var before := score(H.BLUE_DUIKER, point)
+		var prototype := Canopy.new(512)
+		prototype.grow(kind)
+		world.boughs.register(kind, Transform3D(Basis.IDENTITY, point), prototype)
+		check(score(H.BLUE_DUIKER, point) > before + 0.28, "No food below fruiting crown")
+		for bird in [H.HORNBILL, H.TURACO]:
+			check(
+				branch(bird, point, kind) > branch(bird, point, Timber.SAPLING),
+				"Fruiting tree overlooked by " + H.IDS[bird]
+			)
+		if kind == Canopy.OIL:
+			check(score(H.MOUSE, point) > score(H.MOUSE, point + Vector3.LEFT * 3.), "No palm nuts")
 
 
 func test_mock():

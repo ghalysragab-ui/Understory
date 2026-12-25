@@ -5,34 +5,20 @@ const Animal := preload("res://fauna/animal.gd")
 const H := preload("res://fauna/habitats.gd")
 # Metres to silence and alarm trims in dB, in H.IDS order.
 const REACH := [
-	5.8, 6.0, 7.2, 12.0, 15.0, 24.0, 8.5, 23.0, 14.0, 12.0, 6., 6.3, 22., 16., 17., 14., 23., 18., 17., 16.
+	5.8, 6.0, 7.2, 12.0, 15.0, 24.0, 8.5, 23.0, 14.0, 12.0,
+	6., 6.3, 22., 16., 17., 14., 23., 18., 17., 16.,
+	13., 11., 17., 16., 10., 9., 11., 16., 9., 26.
 ]
 const LEVEL := [
-	-11.,
-	-14.,
-	-12.,
-	-13.,
-	-11.,
-	-10.,
-	-10.,
-	-10.,
-	-9.,
-	-10.,
-	-11.,
-	-10.,
-	-12.,
-	-11.,
-	-11.,
-	-10.,
-	-10.,
-	-9.,
-	-10.,
-	-10.
+	-11., -14., -12., -13., -11., -10., -10., -10., -9., -10.,
+	-11., -10., -12., -11., -11., -10., -10., -9., -10., -10.,
+	-11., -10., -10., -10., -11., -12., -11., -10., -12., -9.
 ]
 # These clips depict a bite, nibble or water contact. Save them for
 # the matching behaviour, even when the animal is searching for food.
 const FEEDING := [
-	H.MOUSE, H.SQUIRREL, H.PORCUPINE, H.DUIKER, H.GRASS_MOUSE, H.WATER_RAT, H.YELLOW_BACK, H.BONGO, H.OKAPI
+	H.MOUSE, H.SQUIRREL, H.PORCUPINE, H.DUIKER, H.GRASS_MOUSE, H.WATER_RAT, H.YELLOW_BACK, H.BONGO, H.OKAPI,
+	H.BLUE_DUIKER, H.CHEVROTAIN, H.SITATUNGA, H.CIVET, H.MONGOOSE, H.PANGOLIN, H.ELEPHANT
 ]
 var calm: Array[AudioStreamWAV] = []
 var alarms: Array[AudioStreamWAV] = []

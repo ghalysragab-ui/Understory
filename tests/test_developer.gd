@@ -23,11 +23,11 @@ func frames(n: int):
 
 func run():
 	var world = load("res://walk.tscn").instantiate()
+	world.wildlife.population_seed = 61283
 	root.add_child(world)
 	var player = world.player
 	var dev = world.developer
 	dev._random.seed = 110729
-	world.wildlife.population_seed = 61283
 	await frames(30)
 	player.step.connect(func(_pos): steps += 1)
 	world._command(KEY_F)
@@ -121,6 +121,6 @@ func run():
 	)
 	if not failures:
 		print(
-			"PASS gated flight, ascent, descent, safe landing, no footsteps, calendar, temperature, 20 spawns and cleanup"
+			"PASS gated flight, ascent, descent, safe landing, no footsteps, calendar, temperature, 30 spawns and cleanup"
 		)
 	quit(1 if failures else 0)

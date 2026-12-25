@@ -226,6 +226,7 @@ var ground := {}
 var ground_mat := material(preload("res://forest/terrain.gdshader"))
 var pool_mat := material(preload("res://environment/current.gdshader"))
 var last_ground_center := Vector2.INF
+var _approaching: Array[Vector2i] = []
 var fall_bank := river_x(Cascade.FALL_Z) + half_width(Cascade.FALL_Z)
 var water := ShaderMaterial.new()
 var rings := PackedVector3Array()
@@ -234,7 +235,19 @@ var next_ring := 0
 var path_grid := PackedFloat32Array()
 var core_grid := PackedFloat32Array()
 var prior_grid := PackedFloat32Array()
+const Country = preload("res://forest/country.gd")
+var country: Country:
+	get:
+		if not country:
+			country = Country.new()
+		return country
+var expeditions: Array[PackedVector2Array]:
+	get:
+		return country.paths
+# The dense path texture covers the original basin only. Beyond it, look
+# up the nearest trail segment in a sparse, world-space grid.
 const EXTENT := 216
+const HORIZON := 1056
 const SIDE := 4 * EXTENT + 1
 const TILE := 24
 const DIVISIONS := TILE * 2
@@ -269,6 +282,7 @@ func height_at(x: float, z: float) -> float:
 	var exit := minf(absf(z + 22.5), absf(z - 36.5))
 	exit = minf(exit, minf(absf(z + 101.0), absf(z - 87.0)))
 	exit = minf(exit, minf(absf(z + 167.0), absf(z - 165.0)))
+	exit = minf(exit, minf(absf(z + 881.), absf(z - 876.)))
 	var bed := lerpf(0.155, 1.04, smoothstep(1.5, 6, exit))
 	var shore := clampf(bank * 0.37, -bed, rise)
 	var y := lerpf(shore, rise, smoothstep(0.3, 6, bank))
@@ -295,7 +309,20 @@ func height_at(x: float, z: float) -> float:
 	var edge := maxf(absf(x), absf(z)) + wave
 	if edge > 101.0:
 		y = outer_relief(x, z, y, wave)
-	return y + smoothstep(194.5, 200.0, edge) * (2.3 + wave) + smoothstep(198, 200, edge) * 4.1
+	if edge > 186.:
+		var hills := sin(x * 0.013 + 0.54 * cos(z * 0.019)) + 0.77 * sin(z * 0.026 - x * 0.009)
+		var relief := 1.9 + 1.3 * cos(0.038 * z + 0.018 * x) + 12. * smoothstep(-0.5, 1.7, hills)
+		y += relief * smoothstep(186., 260., edge) * smoothstep(3., 63., bank)
+	if edge > 202. or (x < -10 and x > -63 and z > 32 and z < 76):
+		var radius := country.pool_radius(Vector2(x, z))
+		if radius < 47.:
+			var before_pool := y
+			var rim := 0.05 + 0.61 * smoothstep(10., 16., radius) + 0.09 * wave
+			var basin := lerpf(-0.82, rim, smoothstep(5., 11., radius))
+			y = lerpf(basin, maxf(0.09, y), smoothstep(15., 46., radius))
+			if edge < 180.:
+				y = lerpf(y, before_pool, smoothstep(15., 20., radius))
+	return y + smoothstep(1000., 1007., edge) * (3.7 + wave) + smoothstep(1005., 1008., edge) * 6.4
 
 
 # Landscape relief in the new belt. The hot inner terrain path skips these
@@ -328,6 +355,8 @@ func outer_relief(x: float, z: float, y: float, wave: float) -> float:
 
 
 func path_distance(x: float, z: float, original := false) -> float:
+	if not original and maxf(absf(x), absf(z)) > 196.:
+		return country.trail(Vector2(x, z))
 	var i := clampi(roundi((x + EXTENT) * 2), 0, SIDE - 1)
 	var j := clampi(roundi((z + EXTENT) * 2), 0, SIDE - 1)
 	return core_grid[j * SIDE + i] if original else path_grid[j * SIDE + i]
@@ -351,12 +380,16 @@ func surface_at(pos: Vector3) -> String:
 	var point := Vector2(pos.x, pos.z)
 	var flooded := absf(pos.x - river_x(pos.z)) < 7.5 or point.distance_to(MARSH) < 20
 	flooded = flooded or point.distance_to(BAI) < 27 or point.distance_to(FEN) < 27
+	flooded = flooded or country.pool_radius(point) < 14.
 	if flooded and pos.y < 0.025 and height_at(pos.x, pos.z) < 0:
 		return "water"
 	if absf(pos.x) < 2.25 and absf(pos.z - 31.25) < 3.25:
 		return "boards"
 	# An exposed silt and sand shelf follows the river and the low fords.
-	if absf(pos.x - river_x(pos.z)) - half_width(pos.z) < 1.25 and pos.y < 0.48:
+	if (
+		(absf(pos.x - river_x(pos.z)) - half_width(pos.z) < 1.25 or country.pool_radius(point) < 13.)
+		and pos.y < 0.48
+	):
 		return "sand"
 	return "soil"
 
@@ -437,6 +470,7 @@ func terrain_tile(cell: Vector2i) -> MeshInstance3D:
 	var v := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var cols_data := PackedColorArray()
+	var habitat := PackedVector2Array()
 	for j in TILE_WIDTH:
 		var z := start.y + j * 0.5
 		for i in TILE_WIDTH:
@@ -449,6 +483,10 @@ func terrain_tile(cell: Vector2i) -> MeshInstance3D:
 				heights[k - 1] + heights[k + 1] + heights[k - stride] + heights[k + stride] - 4 * heights[k]
 			)
 			cols_data.append(Color(path, float(grove(x, z)), exposure, smoothstep(0.0, 0.11, laplace)))
+			var p := Vector2(x, z)
+			var grass := 1. - smoothstep(12., 20., country.clearing(p))
+			var silt := 1. - smoothstep(10., 16., country.pool_radius(p))
+			habitat.append(Vector2(grass, silt))
 			var dx := heights[k - 1] - heights[k + 1]
 			var dz := heights[k - stride] - heights[k + stride]
 			normals.append(Vector3(dx, 1.0, dz).normalized())
@@ -456,31 +494,58 @@ func terrain_tile(cell: Vector2i) -> MeshInstance3D:
 	arrays[Mesh.ARRAY_INDEX] = ground_faces
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = cols_data
+	arrays[Mesh.ARRAY_TEX_UV2] = habitat
 	var inst := patch(arrays, ground_mat)
 	inst.create_trimesh_collision()
 	return inst
 
 
+func _load_ground(key: Vector2i):
+	ground[key] = terrain_tile(key)
+	if key.x < -8 or key.y < -8 or key.x >= 8 or key.y >= 8:
+		_add_stand(key, ground[key])
+
+
 func stream_ground(pos: Vector3):
 	var center := Vector2(pos.x, pos.z)
-	if last_ground_center.distance_squared_to(center) < 4.0:
+	var moved := last_ground_center.distance_squared_to(center)
+	if moved < 4.0:
+		if not _approaching.is_empty():
+			_load_ground(_approaching.pop_back())
 		return
+	_approaching.clear()
 	last_ground_center = center
 	# Load beyond the visible haze, with a separate unload margin to avoid
 	# rebuilding tiles every time the player turns around near a boundary.
 	var origin := Vector2i((center / TILE).floor())
-	var limit := EXTENT / TILE
+	var limit := HORIZON / TILE
 	for j in range(maxi(-limit, origin.y - 4), mini(limit, origin.y + 5)):
 		for i in range(maxi(-limit, origin.x - 4), mini(limit, origin.x + 5)):
 			var key := Vector2i(i, j)
 			var middle := (Vector2(key) + Vector2.ONE * 0.5) * TILE
 			if not ground.has(key) and middle.distance_squared_to(center) < 83 * 83:
-				ground[key] = terrain_tile(key)
+				# Spread work over successive frames during a walk. At startup,
+				# after a teleport or near the player, finish before physics.
+				if moved < 100. and middle.distance_squared_to(center) > 73. * 73.:
+					_approaching.append(key)
+				else:
+					_load_ground(key)
+	if not _approaching.is_empty():
+		_load_ground(_approaching.pop_back())
 	for key in ground.keys():
 		var middle := (Vector2(key) + Vector2.ONE * 0.5) * TILE
 		if middle.distance_squared_to(center) > 96 * 96:
+			_remove_stand(key)
 			ground[key].queue_free()
 			ground.erase(key)
+
+
+func _add_stand(_key: Vector2i, _parent: Node3D):
+	pass
+
+
+func _remove_stand(_key: Vector2i):
+	pass
 
 
 func water_tile(z0: float, width: int, rows: int, pool_x := INF):
@@ -512,12 +577,30 @@ func make_basin():
 	bake_path(extension)
 	prior_grid = path_grid.duplicate()
 	bake_path(frontier)
+	for path in expeditions:
+		var section := PackedVector2Array()
+		for point in path:
+			if maxf(absf(point.x), absf(point.y)) > 207.:
+				break
+			section.append(point)
+		if section.size() > 1:
+			bake_path(section)
+	# Sample the transition band too, including the first segment whose
+	# far endpoint is outside the dense inner grid.
+	for j in range(-392, 393):
+		for i in range(-392, 393):
+			if maxi(absi(i), absi(j)) < 340:
+				continue
+			var idx := (j + EXTENT * 2) * SIDE + i + EXTENT * 2
+			path_grid[idx] = minf(path_grid[idx], country.trail(Vector2(i, j) * 0.5))
 	ground_faces = grid_faces(TILE_WIDTH, TILE_WIDTH)
 	water = material(preload("res://environment/current.gdshader"))
-	for z in range(-EXTENT, EXTENT, TILE):
+	for z in range(-HORIZON, HORIZON, TILE):
 		water_tile(z, 31, TILE_WIDTH)
 	pool_mat.set_shader_parameter("backwater", true)
 	water_tile(MARSH.y - 16, 81, 65, MARSH.x)
+	for center in Country.POOLS:
+		water_tile(center.y - 14, 73, 57, center.x)
 	for center in [BAI, FEN]:
 		water_tile(center.y - 20, 97, 81, center.x)
 	rings.resize(8)

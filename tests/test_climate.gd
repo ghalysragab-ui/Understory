@@ -132,8 +132,8 @@ func check_years() -> void:
 				mm += climate.mm_per_hour(GAUGE, phase) * climate.duration / SAMPLES
 				if clock.year == 1 and i % 3 == 0:
 					var count := 0
-					for x in range(-180, 181, 60):
-						for z in range(-180, 181, 60):
+					for x in range(-960, 961, 320):
+						for z in range(-960, 961, 320):
 							if climate.mm_per_hour(Vector2(x, z), phase) > 0.1:
 								count += 1
 					coverage[count] = true

@@ -10,7 +10,7 @@ const MONTHLY_MM := [62, 84, 151, 186, 159, 144, 140, 184, 172, 174, 141, 90]
 # at one site and a system touching any part of the forest are distinct.
 const WET_DAYS := [8.8, 9.5, 13.5, 16.5, 16.2, 9.3, 9.1, 11.2, 14.9, 16.7, 14.7, 10.9]
 const WIND_10M := [1.1, 1.2, 1.3, 1.1, 1.1, 1.1, 1.0, 1.1, 1.1, 1.1, 1.1, 1.0]
-const MARGIN := 283.0  # Half the diagonal of the walkable forest in metres.
+const MARGIN := 1415.0  # Half the diagonal of the walkable forest in metres.
 # A trace near the rim can contribute less than 0.1 mm in a whole pass.
 const WET_RADIUS := 0.948
 # Integral of the circular rain profile over a unit square centred on the
@@ -72,11 +72,14 @@ func plan(clock) -> void:
 	var start := _rng.randf()
 	var size := clampf(exp(_rng.randfn(log(3100.0), 0.90)), 425.0, 24000.0)
 	var half_track := size + MARGIN
-	if chance >= frequency * half_track / (size * WET_RADIUS):
+	# A narrow cell can miss most of the larger map even on a rainy day.
+	# Cap the lateral offset before the implied daily probability exceeds one.
+	var across := minf(half_track, size * WET_RADIUS / frequency)
+	if chance >= frequency * across / (size * WET_RADIUS):
 		return
 	radius = size
 	_heading = Vector2.from_angle(_rng.randf_range(-PI, PI))
-	_midpoint = _heading.orthogonal() * _rng.randf_range(-half_track, half_track)
+	_midpoint = _heading.orthogonal() * _rng.randf_range(-across, across)
 	_phase = _rng.randf_range(0.0, TAU)
 	# Storm motion aloft is faster than the wind under the canopy. Larger
 	# systems persist longer. The moving core can pulse several times.

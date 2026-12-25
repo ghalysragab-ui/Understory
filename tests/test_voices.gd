@@ -100,7 +100,7 @@ func run():
 		voices.mix(EYE, DT)
 		check(active().is_empty(), "Repeated startle spam")
 		a.free()
-	check(sounds.size() == 40, "Separate sound pair per species")
+	check(sounds.size() == H.IDS.size() * 2, "Separate sound pair per species")
 	for k in [H.GUINEAFOWL, H.HOG]:
 		var a := source(k, -0.61)
 		var b := source(k, 0.63)
@@ -157,6 +157,6 @@ func run():
 		OS.delay_msec(15)
 	if failures == 0:
 		print(
-			"PASS 20 calm/alarm pairs, spatial tracking, range, obstruction, two group answers, mute and unloading"
+			"PASS 30 calm/alarm pairs, spatial tracking, range, obstruction, two group answers, mute and unloading"
 		)
 	quit(1 if failures else 0)

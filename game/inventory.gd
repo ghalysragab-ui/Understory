@@ -352,20 +352,20 @@ func _preview() -> void:
 	# Reuse the terrain texture and projected paths. No new viewport or terrain bake.
 	var at := Vector2(516, 151)
 	draw_set_transform(_origin + at * _zoom, 0, Vector2.ONE * _zoom)
-	draw_texture(_map._map, Vector2.ZERO)
-	for line in _map._trails:
-		draw_polyline(line, INK, 4, true)
-		draw_polyline(line, Color("f2c485"), 1.85, true)
+	_map.draw_atlas(self, false)
 	draw_polyline(_map._frame(2.5), BRASS, 1.15, true)
 	_text(Vector2(14, 21), "N", 12, PAPER)
-	var player: Vector2 = _map._marker.position
-	draw_set_transform(_origin + (at + player) * _zoom, _map._marker.rotation, Vector2.ONE * _zoom)
+	var p: Vector3 = _player.position
+	var player: Vector2 = _map._overview(Vector2(p.x, p.z))
+	draw_set_transform(
+		_origin + (at + player) * _zoom, -_player.rotation.y, Vector2.ONE * _zoom * 0.62
+	)
 	draw_circle(Vector2.ZERO, 11, INK, true, -1, true)
 	var point := PackedVector2Array(
 		[Vector2(0, -10), Vector2(7, 7), Vector2(0, 4), Vector2(-7, 7), Vector2(0, -10)]
 	)
 	draw_colored_polygon(point, Color("ff7043"))
-	draw_polyline(point, PAPER, 1.8, true)
+	draw_polyline(point, PAPER, 2.2, true)
 	draw_set_transform(_origin, 0, Vector2.ONE * _zoom)
 
 

@@ -15,6 +15,7 @@ func populate():
 	ford_reeds()
 	prior_grid.clear()
 	frontier_forest()
+	nearby_clearings()
 	assemble()
 	flora.finish()
 	core_grid.clear()
@@ -191,3 +192,51 @@ func ford_reeds():
 			var x: float = river_x(z) + mark.x * (half_width(z) + depth)
 			if prior_distance(x, z) > (2.7 if palm else 1.38):
 				sprout(Flora.PALM if palm else Flora.SEDGE, x, z, rng.randf_range(0.61, 1.21))
+
+
+var outlying := {}
+const WildPatch = preload("res://forest/wild_patch.gd")
+
+
+func _add_stand(key: Vector2i, parent: Node3D):
+	if prototypes.is_empty():
+		return
+	var patch := WildPatch.new()
+	parent.add_child(patch)
+	patch.grow(self, key)
+	flora.patches[key] = patch.flora
+	boughs.merge_patch(patch.boughs)
+	outlying[key] = patch
+
+
+func _remove_stand(key: Vector2i):
+	if outlying.has(key):
+		boughs.remove_patch(outlying[key].boughs)
+		flora.patches.erase(key)
+		outlying.erase(key)
+
+
+func nearby_clearings():
+	rng.seed = SEED + 909
+	for center: Vector2 in [Country.POOLS[0], Country.GAPS[0]]:
+		for i in 1250:
+			opening(center + Vector2(rng.randf_range(-21, 21), rng.randf_range(-17, 17)))
+		for i in 31:
+			var direction := Vector2.from_angle(i * 2.4)
+			var q := center + direction * Vector2(1.22, 1.) * rng.randf_range(15.8, 20.1)
+			if path_distance(q.x, q.y) > 2.48:
+				sprout(Flora.ENSETE if i % 3 == 0 else Flora.COFFEE, q.x, q.y, rng.randf_range(0.97, 1.37))
+	# A few close colonies and fruiting branches give the trail a different
+	# understory even before reaching the first major fork.
+	for p in [
+		Vector2(-6.4, 18.), Vector2(-11.5, 5.), Vector2(-20., -18.), Vector2(18., 29.), Vector2(3.5, 12.)
+	]:
+		for i in 20:
+			var q: Vector2 = p + Vector2.from_angle(i * 2.4) * rng.randf_range(0.5, 3.6)
+			if height_at(q.x, q.y) > 0.1 and path_distance(q.x, q.y) > 1.86:
+				sprout(
+					[Flora.POLLIA, Flora.COFFEE, Flora.ASPLENIUM, Flora.GINGER][i % 4],
+					q.x,
+					q.y,
+					rng.randf_range(0.9, 1.27)
+				)
