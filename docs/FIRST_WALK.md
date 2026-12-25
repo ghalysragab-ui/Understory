@@ -1,6 +1,6 @@
 # First Walk • the playable brief
 
-Make the forest worth exploring before adding anything else. Build in game/ with Godot 4, GDScript, Compatibility and metric scale. The first demo is a continuous **120 × 120 m** core. After visual review, the first stage of [the expansion plan](../future/ROADMAP.md) extends the same forest to 250 × 250 m. Keep the original walk intact. Build the core in the following order. A missing browser tool must not stop work on the playable source.
+Make the forest worth exploring before adding anything else. Build in game/ with Godot 4, GDScript, Compatibility and metric scale. The first demo is a continuous **120 × 120 m** core. The first stage of [the expansion plan](../future/ROADMAP.md) extended the forest to 250 × 250 m. The current walk covers roughly 400 × 400 m. Keep the original walk intact. Build the core in the following order. A missing browser tool must not stop work on the playable source.
 
 ## 1 · Open on the bend
 
@@ -34,9 +34,11 @@ Use seeded clumps around authored landmarks. Keep low relief, carve the channel 
 
 Put mbau dominance in one stand. Distinguish stilt roots in the opening, broad paddle leaves on separate stems, curled purple undersides and finely divided fern fronds. Keep growth patchy according to shade, recent disturbance, slope and moisture. Vary height, lean, branch sockets, scars and crown gaps. Concentrate geometry within reach. Group distant instances by small terrain cells so a visible leaf does not keep the whole forest drawn.
 
+Continue west from Mbau Hall past the ginger flowers toward the flooded grove, cascade and ridge. Branch west again at the grove for a mineral clearing, granite outcrop, dense broadleaf tunnel, vine-hung ravine and open raffia swamp. Keep the swamp distinct from the first grove and leave views of the canopy from the high ground. Follow the [field notes](FIELD_NOTES.md).
+
 ## 3 · Direct the light
 
-Instantiate [forest_clock.gd](../game/environment/forest_clock.gd) once. Call advance(delta) with real seconds each frame. Read hour as decimal hours and lighting_interval() for the two neighbouring key times and blend weight. Use select_preset(1–4) on a fresh press and toggle_cycle() on T. Start held at **18:15**. Presets blend for three seconds and hold. T toggles a **30-minute** real-time day. Keep water, wind, rain and sound running when time is held.
+Instantiate [forest_clock.gd](../game/environment/forest_clock.gd) once. Call advance(delta) with real seconds each frame. Read hour as decimal hours and lighting_interval() for the two neighbouring key times and blend weight. Use select_preset(1–4) on a fresh press and toggle_cycle() on T. Initialise the clock at **18:15** on 1 January, Year 1. The walk starts the **30-minute** day cycle immediately. Advance the calendar at midnight, including leap years. Presets blend for three seconds and hold. T pauses or resumes the cycle. Y advances to the first day of the next month and restores seasonal weather. Keep water, wind, rain and sound running when time is held.
 
 | Key | Light and atmosphere |
 |---|---|
@@ -55,17 +57,19 @@ Animate sun direction, shadow length, sky, ambient fill, haze, water and lamp in
 
 ## 4 · Make the weather move through the same space
 
-Drive sky cover, rain, wind, wetness and visibility from one weather controller independent of the clock. Use deterministic presets for repeatable review. Blend conditions gradually. Do not replace a scene or reset the player. First finish a full clear → shower → drip sequence, then complete these variations.
+Use the calendar to set seasonal tendencies and the movement of weather across the map. Let wind, sound, ripples and falling drops animate independently of a held clock. V toggles automatic weather. J demonstrates a passing shower near the player. Use deterministic presets for repeatable review. Blend conditions gradually. Do not replace a scene or reset the player. First finish a full clear → shower → drip sequence, then complete these variations.
 
 - 5 clear, 6 overcast, 7 light rain, 8 heavy rain, 9 storm, 0 post-rain mist. Interpolate partly cloudy light between clear and overcast. Combine morning mist with dawn and local low ground.
-- Use one low-frequency travelling gust field for crowns, branches, tips, lianas and water. Offset phase by position. Hold roots still. Bend nearby soft leaves aside and let them recover smoothly. A fern moves faster than a broad leaf. Long vines stay attached.
+- Use one low-frequency travelling gust field for crowns, branches, tips, lianas and water. Vary strength and heading with lulls between gusts. Draw a few tapered white streaks during gusts. Offset phase by position. Hold roots still. Bend nearby soft leaves aside and let them recover smoothly. A fern moves faster than a broad leaf. Long vines stay attached.
 - Start with canopy rustle, then leaf movement and sparse drops. Put splashes on surfaces. Keep rain out of solid cover. Give the storm stronger gusts and delayed thunder. Leave lightning off by default and provide an opt-in key L with restrained flashes.
 - Store wetness separately. Water gathers in depressions and shallow prints. Bark and soil darken, waxy leaves get a narrow broken highlight, and the canopy keeps dripping after rain stops. Dry sunlit patches first.
 - Animate broken horizontal turquoise strokes over a darker river. Keep the shallows translucent, split the pattern around stones, add contact rings at actual footfalls and preserve current direction in changing wind.
-- Use spatial river and drip loops, nearby rustle and footsteps on boards, soil, litter and water. Blend these during the walk. Check actual browser audio playback. Use original or licensed assets and document their source.
+- Keep the sound quiet when standing still. Crossfade river, canopy and showers with proximity and conditions. Trigger rustles on plant contact and match each footstep to boards, soil, sand, dry leaves, wet leaves or water. Check actual browser audio playback. Use original or licensed assets and document their source.
 
 ## 5 · Controls and limits
 
-WASD move, mouse look, Shift brisk pace, C crouch, Space small grounded jump, R recover to landing. Eye heights 1.65 m and 1.05 m. Speeds 1.65, 4.2 and 0.85 m/s for walk, brisk and crouch. Normalise diagonals and check head clearance. After visual review, add a slight vertical dip on foot contact. B toggles it off or on. Keep the horizon level. First click captures the pointer and enables sound, Esc releases, click resumes. Clear input on focus loss. Use browser-safe keys H for optional statistics, G for wind intensity, Q for quality and M for mute. Keep overlays off by default.
+WASD move, mouse look, Shift brisk pace, C crouch, Space small grounded jump, R recover to landing. Eye heights 1.65 m and 1.05 m. Speeds 1.65, 4.2 and 0.85 m/s for walk, brisk and crouch. Normalise diagonals and check head clearance. Add a slight vertical dip on foot contact. B toggles it off or on. Keep the horizon level. First click captures the pointer and enables sound, Esc releases, click resumes. Clear input on focus loss. Use browser-safe keys H for optional statistics, G for wind intensity, Q for quality and M for mute. Show a compact north-up map with a heading marker, date and time in the upper right. N toggles it. Keep statistics hidden by default.
 
-The first walk contains no creatures, animal calls, visible hands, carried equipment, economy, missions, saves, permanent HUD or menu. The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.
+Looking down reveals a plain black human body with hands, legs and moving feet. Plant the feet on the terrain and use each sole to move only the leaves under it. Preserve their size and let them settle back on the ground. Nearby soft plants bend under contact and spring back.
+
+The first walk contains no wildlife, animal calls, carried equipment, economy, missions, saves or menu. The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

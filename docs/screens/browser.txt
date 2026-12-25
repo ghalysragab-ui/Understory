@@ -1,18 +1,44 @@
+WebGL 2, 960 × 540. Audio measurements from passive Web Audio analysers at the output.
+Multi-file Web export over loopback HTTP
 browser 156.0.8078.79
 log log Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 log log OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
 log log Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support.
 log log Route plan: 211.62 m
 log log Route plan: 677.33 m
+log log Route plan: 1434.01 m
 renderer ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL 4.5)
-start {"frames":24,"lock":false,"changes":[],"audio":[{"state":"running","now":43.92054421768707,"peak":0},{"state":"running","now":43.92054421768707,"peak":0}]}
-click {"frames":26,"lock":true,"changes":[],"audio":[{"state":"running","now":46.37024943310658,"peak":0.250664085149765},{"state":"running","now":46.39056689342404,"peak":0}]}
-look {"frames":41,"lock":true,"changes":[true],"audio":[{"state":"running","now":60.011972789115646,"peak":0.1997818648815155},{"state":"running","now":60.011972789115646,"peak":0}]}
-walk {"frames":54,"lock":true,"changes":[true],"audio":[{"state":"running","now":72.57396825396826,"peak":0.24000975489616394},{"state":"running","now":72.58267573696145,"peak":0}]}
-esc {"frames":59,"lock":false,"changes":[true,false],"audio":[{"state":"running","now":77.75201814058957,"peak":0.2573913037776947},{"state":"running","now":77.75201814058957,"peak":0}]}
-recapture {"frames":65,"lock":true,"changes":[true,false],"audio":[{"state":"running","now":83.94013605442177,"peak":0.14835990965366364},{"state":"running","now":83.95174603174603,"peak":0}]}
-recover {"frames":68,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":87.83238095238096,"peak":0.19079488515853882},{"state":"running","now":87.83238095238096,"peak":0}]}
-stats {"frames":74,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":95.90131519274377,"peak":0.15028205513954163},{"state":"running","now":95.90131519274377,"peak":0}]}
-mute {"frames":80,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":101.65115646258504,"peak":0},{"state":"running","now":101.6540589569161,"peak":0}]}
-unmute {"frames":83,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":104.0108843537415,"peak":0.1580982655286789},{"state":"running","now":104.0108843537415,"peak":0}]}
+start {"frames":28,"lock":false,"changes":[],"audio":[{"state":"running","now":30.992834467120183,"peak":0},{"state":"running","now":31.001541950113378,"peak":0}]}
+click {"frames":31,"lock":true,"changes":[true],"audio":[{"state":"running","now":34.23201814058957,"peak":0.012415359728038311},{"state":"running","now":34.23201814058957,"peak":0}]}
+look {"frames":55,"lock":true,"changes":[true],"audio":[{"state":"running","now":40.010884353741496,"peak":0.055736690759658813},{"state":"running","now":40.010884353741496,"peak":0}]}
+stride {"frames":82,"lock":true,"changes":[true],"audio":[{"state":"running","now":46.16126984126984,"peak":0.05192091315984726},{"state":"running","now":46.16126984126984,"peak":0}]}
+walk {"frames":91,"lock":true,"changes":[true],"audio":[{"state":"running","now":48.18140589569161,"peak":0.06749275326728821},{"state":"running","now":48.18140589569161,"peak":0}]}
+esc {"frames":98,"lock":false,"changes":[true,false],"audio":[{"state":"running","now":49.76036281179138,"peak":0.056329868733882904},{"state":"running","now":49.76036281179138,"peak":0}]}
+recapture {"frames":105,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":51.1912925170068,"peak":0.03969874233007431},{"state":"running","now":51.1912925170068,"peak":0}]}
+recover {"frames":109,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":53.41170068027211,"peak":0.04576177895069122},{"state":"running","now":53.41170068027211,"peak":0}]}
+nomap {"frames":119,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":58.04117913832199,"peak":0.046944066882133484},{"state":"running","now":58.04117913832199,"peak":0}]}
+april {"frames":137,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":65.65151927437641,"peak":0.04771590232849121},{"state":"running","now":65.65151927437641,"peak":0}]}
+rain {"frames":160,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":77.82167800453514,"peak":0.07158804684877396},{"state":"running","now":77.82167800453514,"peak":0}]}
+stats {"frames":170,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":82.40181405895692,"peak":0.04666405916213989},{"state":"running","now":82.40181405895692,"peak":0}]}
+mute {"frames":175,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":85.09242630385488,"peak":0},{"state":"running","now":85.09242630385488,"peak":0}]}
+unmute {"frames":181,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":87.80045351473923,"peak":0.047602854669094086},{"state":"running","now":87.80045351473923,"peak":0}]}
+console errors 0
+
+Standalone HTML, served as the only file over loopback HTTP. Local file navigation was blocked by the managed browser.
+browser 156.0.8078.79
+log log Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+log log OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+log log Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support.
+log log Route plan: 211.62 m
+log log Route plan: 677.33 m
+log log Route plan: 1434.01 m
+renderer ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL 4.5)
+start {"frames":41,"lock":false,"changes":[],"audio":[{"state":"running","now":22.230204081632653,"peak":0},{"state":"running","now":22.230204081632653,"peak":0}]}
+click {"frames":44,"lock":true,"changes":[true],"audio":[{"state":"running","now":24.851156462585035,"peak":0.013618936762213707},{"state":"running","now":24.851156462585035,"peak":0}]}
+look {"frames":68,"lock":true,"changes":[true],"audio":[{"state":"running","now":30.130793650793652,"peak":0.05689442902803421},{"state":"running","now":30.130793650793652,"peak":0}]}
+stride {"frames":104,"lock":true,"changes":[true],"audio":[{"state":"running","now":36.33052154195011,"peak":0.04404006153345108},{"state":"running","now":36.33052154195011,"peak":0}]}
+walk {"frames":113,"lock":true,"changes":[true],"audio":[{"state":"running","now":38.6118820861678,"peak":0.04103133827447891},{"state":"running","now":38.6118820861678,"peak":0}]}
+esc {"frames":119,"lock":false,"changes":[true,false],"audio":[{"state":"running","now":40.121179138322,"peak":0.05291996896266937},{"state":"running","now":40.121179138322,"peak":0}]}
+recapture {"frames":127,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":41.80172335600907,"peak":0.03969871997833252},{"state":"running","now":41.810430839002265,"peak":0}]}
+recover {"frames":131,"lock":true,"changes":[true,false,true],"audio":[{"state":"running","now":43.311020408163266,"peak":0.05326297879219055},{"state":"running","now":43.311020408163266,"peak":0}]}
 console errors 0

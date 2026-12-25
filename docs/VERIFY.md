@@ -10,9 +10,9 @@ python3 tools/check_web.py
 godot --headless --script tests/test_clock.gd
 ```
 
-The first check validates the active brief, links, four times, reference integrity and folder boundaries. The second reports the editor, standard templates and project status. Its default mode permits preparatory work. Missing game/project.godot is expected on first checkout. The clock test needs no project. The separate deferred catalogue check is `python3 tools/check_wildlife.py`.
+The first check validates the active brief, links, four times, reference integrity and folder boundaries. The second reports the editor, standard templates and project status. Use strict mode to require the game and matching templates. The clock test needs no project. The separate deferred catalogue check is `python3 tools/check_wildlife.py`.
 
-Use the installed Godot 4 build with Web support (4.3 or newer). Use GDScript, gl_compatibility and the committed single-threaded Web preset. For the official Godot 4.8 stable standard editor, if templates are missing and the environment allows downloads, run this once in the cloud environment setup. Prefer an existing package via `--archive /path/to/file.tpz` if available.
+Use Godot 4.7.2 stable to reproduce this build. Use GDScript, gl_compatibility and the committed single-threaded Web preset. For the official Godot 4.8 stable standard editor, if templates are missing and the environment allows downloads, run this once in the cloud environment setup. Prefer an existing package via `--archive /path/to/file.tpz` if available.
 
 ```sh
 python3 tools/install_web_templates.py --download
@@ -21,7 +21,7 @@ python3 tools/check_web.py
 
 This downloads the [official template package](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable) (1.35 GB temporary space plus extraction overhead), checks its full SHA-512 against the release manifest and installs only the two single-thread Web templates into the editor data directory. It skips existing files. Cache them in the published environment when possible. Do not commit the templates. With any other editor version use its matching official templates. If setup is restricted, give the precise missing dependency and continue with source tests.
 
- See [Godot export templates](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html) and [web requirements](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html).
+See [Godot export templates](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html) and [web requirements](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html).
 
 ## Once the main scene exists
 
@@ -29,8 +29,12 @@ This downloads the [official template package](https://github.com/godotengine/go
 godot --headless --path game --import
 godot --headless --path game --quit-after 120
 godot --headless --path game --fixed-fps 60 --script ../tests/test_walk.gd
-godot --headless --path game --script ../tests/test_litter.gd
+for check in frontier body brush litter sound breeze climate
+do
+  godot --headless --path game --fixed-fps 60 --script "../tests/test_${check}.gd" || exit 1
+done
 python3 tools/check_web.py --strict --export
+python3 tools/package_walk.py
 python3 -m http.server 4182 --bind 127.0.0.1 --directory build/web
 ```
 
@@ -57,10 +61,16 @@ Compare Low and High at the same pose. Retain the silhouettes, paths and palette
 
 At the fork in Mbau Hall take the path with the ginger flowers. Walk the outer loop in both directions and verify both new fords, the wetland, the cascade view and the ridge. Return to the landing with R after walking beyond the original boundary. Try walking through a drift and turning back. Only the contacted leaves should move. Crouch, walk and run with the camera movement enabled, then compare with B. Check the level of both the main footfall and the occasional step rustle.
 
+Go west from the flooded grove to reach the outermost route. Check the muddy clearing, granite summit, broadleaf thicket, ravine, raffia swamp and both crossings in either direction. Look down and check that the foot landing in view agrees with the ripple, leaf movement and sound. Walk through a bush and wait for the fronds to settle. Stop and listen for stray footsteps or repeated brush sounds. Compare sand, dry and wet leaves, soil, water and timber.
+
+Check the minimap marker against movement and rotation. Use N to hide and restore it. Start on 1 January, Year 1. Try Y three times to reach April, T to hold the sun, J for a nearby shower and V to restore seasonal weather. Test the standard export and the single HTML separately. Check for silence before clicking and while muted, then check that sound returns.
+
 For repeatable views and an audio/video sample, run from the repository root with a display.
 
 ```sh
+godot --path game --script ../tests/capture.gd
 godot --path game --script ../tests/capture.gd -- --expansion
+godot --path game --script ../tests/capture.gd -- --frontier
 godot --path game --write-movie "$PWD/build/steps.avi" --fixed-fps 30 --script ../tests/footfalls.gd
 ```
 
