@@ -9,7 +9,9 @@ Begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and 
 
 ## Wildlife
 
-Ten [forest residents](docs/WILDLIFE.md) now forage, rest and react to the walker. A shrew may be common and still disappear before you reach it. Approach slowly with C to hear foraging sounds. A startled guineafowl can call out to its flock. Watch for the group to take cover, look around and return. The new walk randomises which habitats are occupied.
+Twenty [forest residents](docs/WILDLIFE.md) now forage, rest and react to the walker. A shrew may be common and still disappear before you reach it. Approach slowly with C to hear foraging sounds. A startled guineafowl can call out to its flock. Watch how a pursued bird chooses its next branch. Animals can leave familiar areas when you approach and settle somewhere else. Where they eat depends on [nearby vegetation, water and soil](docs/diets.md). Each walk randomises the initial population.
+
+[See the ten additional species in the forest](docs/screens/second-wildlife.jpg).
 
 ## Play First Walk
 
@@ -20,7 +22,7 @@ godot --headless --path game --import
 godot --path game
 ```
 
-Click for sound and mouse look, then follow the trail with WASD. Shift moves faster, C crouches, Space jumps and R returns to the landing. Look down to see your hands and feet. Brush past a fern or step into the litter to see the leaves move. N hides the map, B toggles the camera dip and Y advances to the next month. See [the handoff](GAME_BRIEF.md) for all controls, measured performance and Web packaging.
+Click for sound and mouse look, then follow the trail with WASD. Shift moves faster, C crouches, Space jumps and R returns to the landing. Look down to see your hands and feet. Brush past a fern or step into the litter to see the leaves move. I opens your inventory. Drag the trail map or use the arrow keys and Enter to move it. N hides the minimap, B toggles the camera dip and Y advances to the next month. See [the handoff](GAME_BRIEF.md) for all controls, measured performance and Web packaging.
 
 ## Where to look
 

@@ -1,8 +1,10 @@
 # Wildlife in First Walk
 
-The first ten species are free to move. Watch for a shrew nosing through leaves, a hornbill gliding over the trail or a pair of hogs rooting near wet ground. Crouch with **C** to soften your steps. The animals stay unmarked on the map.
+All twenty species are free to explore beyond their starting habitats. Watch for a shrew nosing through leaves, a hornbill gliding over the trail or a pair of hogs rooting near wet ground. Crouch with **C** to soften your steps. The animals stay unmarked on the map.
 
 ![Ten animal portraits rendered in the Ituri forest](screens/wildlife.jpg)
+
+![The second ten animal portraits rendered in the Ituri forest](screens/second-wildlife.jpg)
 
 These are close-ups of the game models in Godot. The camera moves closer for the smaller species. The frame sizes do not represent relative body size.
 
@@ -22,16 +24,28 @@ Each species has twelve suitable home sites. A fresh walk gives each site an ind
 | Black-and-white-casqued hornbill | 56% | Daylight | Travels between perches with alternating wingbeats and glides |
 | Peters’ duiker | 51% | Daylight | Browses in mixed forest, raises its head, then bounds away |
 | Red river hog | 46% | Dusk and night | Roots near wet ground and moves with a companion |
+| Typical striped grass mouse | 44% | Daylight | Works the edge of tussocks and listens between short runs |
+| Gosling’s water rat | 42% | Night | Sifts the wet sand lip with its whiskers and forepaws |
+| Great blue turaco | 40% | Daylight | Seeks fruit and tender foliage, crossing canopy gaps in short flapping flights |
+| Congo peafowl | 38% | Twilight | Pecks in shaded litter and spreads its tail between bouts |
+| White-crested tiger heron | 36% | Day and night | Stands in the shallows, strikes at the surface and can escape across the river |
+| Yellow-backed duiker | 34% | Twilight | Searches under fruiting crowns for fallen food and low leaves |
+| Pel’s fishing owl | 32% | Night | Watches water from lower branches, turns its head and flies in shallow arcs |
+| African forest buffalo | 30% | Day and night | Grazes damp grassy edges and can wade into shallow water |
+| Bongo | 28% | Twilight | Browses mixed understory and favours gentler slopes when escaping |
+| Okapi | 26% | Daylight | Reaches for higher broad leaves among dense cover |
 
-The [catalogue](../future/wildlife/Understory-Wildlife.json) contains appearance, behaviour and occurrence evidence, but no rarity labels. We sampled within animal groups to include different body sizes and habitats. Seven records have local literature and three birds have province checklist records. We assigned distinct game rates to this first common set. They do not measure wild population abundance, conservation status or a player's likelihood of spotting an individual.
+The [catalogue](../future/wildlife/Understory-Wildlife.json) contains appearance, behaviour and occurrence evidence, but no rarity labels. The selected IDs have local literature or province checklist entries. The first ten rates are unchanged and the next ten are lower. They do not measure wild population abundance, conservation status or a player's likelihood of spotting an individual.
 
 ## How the forest responds
 
 - The game rolls once per site from the walk seed, date and site ID. Turning, walking away, returning to the landing or changing the lighting does not trigger a new roll. On a new day, nearby animals stay in place until the player leaves the area.
-- A site fixes the general habitat. Each individual has a stable size and temperament there. Daylight, time of day and rain influence activity. Animals can remain at rest outside their more active hours.
+- A site gives a starting area. Each individual has a stable size and temperament. Familiar habitat influences choices, but a threat can drive a resident well beyond it. Daylight, time of day and rain influence activity. Animals can remain at rest outside their more active hours.
 - Solid scenery can interrupt sight and attenuate footsteps. Disturbance depends on the surface, speed and background weather. Wind carries a short-lived scent trace for some mammals. Animals use a remembered direction when startled.
-- Small mammals react quickly. Larger mammals pause and orient before moving off. A frightened resident chooses a route based on distance from the threat, obstacles and cover tall enough to hide it. New evidence of a pursuer can change that route. Ibis can arc across water to a clear landing.
-- A resident pauses in shelter and watches the last known direction of danger. After a quiet interval it looks around and returns in short stages, pausing to scan along the way. If you approach again it can retreat a second time. A blocked animal may hold its ground. Groups can warn one another, separate, then regroup.
+- Small mammals react quickly. Larger mammals pause and orient before moving off. A frightened resident chooses a route based on distance from the threat, obstacles and cover tall enough to hide it. New evidence of a pursuer can change that route. Ibis and herons can arc across water to a clear landing.
+- A hornbill, turaco or fishing owl samples new points along branches of nearby trees at each departure. It weighs food, flight distance, recent trees and danger. Flight checks cover the chest and spreading wings. A squirrel can run along wood or leap a short gap. None has a fixed list of landing positions.
+- [Food preferences](diets.md) depend on the actual plants, crowns, litter, soil and shoreline. A hungry animal gives more weight to food. It remembers recent meals and avoids searching the same spot immediately. A poor patch can prompt exploration without a feeding animation.
+- A resident pauses in shelter and watches the last known direction of danger. After a quiet interval it may backtrack in short stages, pausing to scan. If the route still seems dangerous it can settle at the refuge. Canopy birds resume from their new tree. If you approach again it can retreat a second time. A blocked animal may hold its ground. Groups can warn one another, separate, then regroup.
 - These are observation models. There are no prompts, objectives, hunting or rewards. The source catalogue and its permissions are unchanged.
 
 See the [small mammal](small.md), [large mammal and porcupine](ungulates.md) and [bird](birds.md) notes for measurements, provisional dimensions and animation references. [Habitats and rates](../game/fauna/habitats.gd) are separate from [movement and sensing](../game/fauna/animal.gd).
@@ -53,5 +67,15 @@ Click once to enable sound. Listen for movement or a contact call as a resident 
 | Hornbill | Nasal call | Faster, rasping series |
 | Duiker | Cropping vegetation | Warning snort |
 | Red river hog | Snuffling | Grunt and short reply |
+| Grass mouse | Grass rustle and bite | Two chirps |
+| Water rat | Small splash | Squeak and wet scramble |
+| Great blue turaco | Opening trill | Rolling phrase |
+| Congo peafowl | One short note | Two rising cries |
+| Tiger heron | Low grunt | Double rasp |
+| Yellow-backed duiker | Grazing | Two warning blows |
+| Fishing owl | One hoot | Two high hoots |
+| Forest buffalo | Snuffle | Bellow |
+| Bongo | Leaf pull and breath | Low bark |
+| Okapi | Twig and leaves | Forceful breath |
 
-The hadada ibis recording matches the exact species. The other cues use related or substitute recordings and foley. Calm and alarm describe the game’s use of the clips. The original recordings do not establish the animal’s emotional state. See the [bird](bird-audio.md) and [mammal](mammal-audio.md) recording credits for licenses, edits and sources.
+The hadada ibis and great blue turaco recordings match the exact species. The other cues use related or substitute recordings and foley. Calm and alarm describe the game’s use of the clips. The original recordings do not establish the animal’s emotional state. See the [bird](bird-audio.md) and [mammal](mammal-audio.md) recording credits for licenses, edits and sources.

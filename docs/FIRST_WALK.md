@@ -72,10 +72,16 @@ WASD move, mouse look, Shift brisk pace, C crouch, Space small grounded jump, R 
 
 Looking down reveals a plain black human body with hands, legs and moving feet. Plant the feet on the terrain and use each sole to move only the leaves under it. Preserve their size and let them settle back on the ground. Nearby soft plants bend under contact and spring back.
 
-## 6 · Add the first ten forest residents
+## 6 · Twenty forest residents
 
-The [first wildlife group](WILDLIFE.md) is part of the walk. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
+The [two wildlife groups](WILDLIFE.md) are part of the walk. Keep the original ten occurrence rates. Each additional resident has a different, slightly lower rate. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
 
 Nearby residents have distinct calm and alarm sounds. Tie sounds to actual activity and position. Let startled companions answer each other at different times, including natural overlaps. Animals remember disturbances, seek safe cover and scan before moving back to feed.
 
-The first walk contains no carried equipment, economy, missions, saves or menu. The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.
+Use habitat to guide the first placement and later movement. Animals may cross into other areas, including when pursued. Birds choose a point on nearby wood for each flight. Avoid immediate reversals and forced returns. Base feeding on species-specific opportunities in the landscape. See [food preferences](diets.md).
+
+## 7 · Inventory
+
+I opens a 12-slot inventory with the existing trail map. Support dragging and keyboard navigation, a map preview and the minimap toggle. Keep the world running while blocking movement and camera input. Store slot positions for this walk only. Leave the economy, missions and save system for later.
+
+The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

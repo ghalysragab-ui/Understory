@@ -1,16 +1,36 @@
 # First Walk · The Ituri forest
 
-**Wildlife sounds and behaviour revision `313932a` on `codex/first-walk`.** The GitHub Pages deployment and `main` remain on earlier versions. The latest Web export is ready for review on Mac.
+**Playable revision `3f21d13` on `codex/first-walk`.** This build adds a second group of ten species, changes how all twenty feed and escape, and introduces an inventory. GitHub Pages remains at `ca5da29`. This revision still needs review and a merge into `main`.
+
+## Animals beyond their starting areas
+
+[See the new models](docs/screens/second-wildlife.jpg) or [compare all twenty residents](docs/WILDLIFE.md). The original ten site rates are unchanged. The second group ranges from 44% for the striped grass mouse to 26% for the okapi. These are game settings for daily occupancy of a suitable starting site. Each animal can leave that area.
+
+Watch a hornbill choose a way out when approached. On each flight the bird samples positions along real, tapered limbs near its current location. It avoids the previous tree, checks the flight path and can continue into another stand. Perched bodies share the wind movement of the wood beneath them. A ground animal can change direction to reach cover, remain at a refuge or work back towards familiar ground as danger fades.
+
+[Food preferences](docs/diets.md) use vegetation height, plant form, tree species, litter, moisture and water depth. Hunger, previous meals and remembered danger influence the next move. Food abundance and aquatic prey are estimates. The simulation does not track individual fish, insects or fruit. Eating motions and the accompanying bite sounds depend on a suitable feeding location.
+
+## Inventory
+
+Press **I** to open or close the pack. It holds the existing trail map and eleven empty slots. Drag it, click a source and destination or use arrows and Enter twice. Right-click cancels a move. N and the map button control the minimap. Esc closes with the pointer free. The forest clock continues, and item positions last for the current walk.
+
+![Trail map selected in the inventory, captured in Godot](docs/screens/inventory.png)
+
+## Verification of this build
+
+Godot 4.7.2 passed the animal, diet, retreat, sound and inventory checks. Seven successive disturbances at each of nine starting positions produced 63 checked flights. Every bird landed on a branch, with no immediate return to the previous tree. All nine travelled beyond the initial search radius and settled after the disturbance. The controlled test also verified that a heron stopped fishing on dry ground. The [test and browser notes](docs/screens/inventory-checks.txt) distinguish staged checks from natural encounters.
+
+The short and ridge routes passed in both directions during development. The outermost branch and fords passed both ways with the terrain and player controller. The clock, body, brush, litter, ambience, wind and climate tests passed. The exported source archive started in a clean directory. A Mac playthrough, target-device performance and subjective review of the calls remain open. The portraits show the actual Godot rigs in staged close-ups. Small pieces of vegetation may intersect a body, and a blocked animal may wait in place.
 
 ## Hearing the forest
 
-After clicking, approach a feeding animal slowly. Listen for the change when it detects you. Each of the ten species has a quiet activity sound and a separate alarm or escape sound. Guineafowl and hogs can give an overlapping reply from a companion. A maximum of four animal sounds play together. Distance, solid cover and the caller’s movement affect the mix. Hiding and scanning generate no feeding sounds.
+After clicking, approach a feeding animal slowly. Listen for the change when it detects you. Each of the twenty species has a quiet activity sound and a separate alarm or escape sound. Guineafowl and hogs can give an overlapping reply from a companion. A maximum of four animal sounds play together. Distance, solid cover and the caller’s movement affect the mix. Hiding and scanning generate no feeding sounds.
 
-Animals remember the direction of a disturbance. They can change course if intercepted, use vegetation suited to their size and wait in cover before checking for danger. A new disturbance can send them back into hiding. They use short local routes and can stay in place when blocked. The ten site rates are unchanged.
+Animals remember the direction of a disturbance. They can change course if intercepted, use vegetation suited to their size and wait in cover before checking for danger. A new disturbance can send them back into hiding. They use short local routes and can stay in place when blocked. The original ten site rates are unchanged.
 
-The [bird](docs/bird-audio.md) and [mammal](docs/mammal-audio.md) recording credits cover 22 short WAV files. The hadada ibis is the one confirmed species match. Other sounds use substitutes and foley. The meanings of the calls are interpretations for the game.
+The [bird](docs/bird-audio.md) and [mammal](docs/mammal-audio.md) recording credits cover 42 short WAV files. The hadada ibis and great blue turaco are confirmed species matches. Other sounds use substitutes and foley. The meanings of the calls are interpretations for the game.
 
-The [browser audio checks](docs/screens/calls-browser.txt) found a 268 ms pause between river buffers in the previous build under load. In the revised Web export and single HTML, Web Audio kept one continuous river source through two loop boundaries and a deliberate audio suspend and resume. Both builds passed capture, movement, mute and unmute in Chromium 156 on Linux over local HTTP with zero console errors. Ambient fades maintain power through the transition between river and canopy. Footstep levels are unchanged.
+In the previous release, the [browser audio checks](docs/screens/calls-browser.txt) found a 268 ms pause between river buffers in the previous build under load. In the revised Web export and single HTML, Web Audio kept one continuous river source through two loop boundaries and a deliberate audio suspend and resume. Both builds passed capture, movement, mute and unmute in Chromium 156 on Linux over local HTTP with zero console errors. Ambient fades maintain power through the transition between river and canopy. Footstep levels are unchanged.
 
 The Godot 4.7.2 import, headless launch, behavioural checks, sound tests, movement, vegetation, weather and route checks passed during this revision. The sound checks include muted startup, source positions, distance, obstruction, overlapping answers and cleanup. The source archive imported and started from a clean unpack. The [verification guide](docs/VERIFY.md) includes a short staged recording of the two groups. Browser tests used software rendering. Mac playback, sound balance on the target speakers and direct opening from disk need review.
 
@@ -20,9 +40,9 @@ The riverbed stays faintly visible at standing depth when looking down. The surf
 
 ![Godot captures of the river before and after the change](docs/screens/clearer-water.jpg)
 
-## First wildlife group
+## First wildlife group · earlier release
 
-[See all ten species and their in-game rates](docs/WILDLIFE.md). A new walk randomises occupancy across 120 candidate sites. Shrews can be frequent yet flee very quickly. Each species has a distinct response to footsteps, a normal pace, an escape speed and a recovery period. The existing weather and calendar influence activity. The controls are unchanged.
+[See the original species and their rates](docs/WILDLIFE.md). The first group uses 120 candidate sites. Shrews can be frequent yet flee very quickly. Each species has a distinct response to footsteps, a normal pace, an escape speed and a recovery period. The existing weather and calendar influence activity. The controls are unchanged.
 
 ![Wildlife in the browser build](docs/screens/wildlife-landing.jpg)
 
@@ -38,6 +58,7 @@ Open `game/project.godot` with Godot 4.7.2 stable and press F5. On the command l
 |---|---|
 | Click, mouse, Esc | Enable sound and mouse look, turn, release the pointer. Click again to resume. |
 | WASD, Shift, C, Space | Walk, move briskly, crouch, jump. R returns to the landing. |
+| I | Open or close the inventory. Drag the map or use arrows and Enter. |
 | N, B, M | Toggle the map, the small footstep dip and mute respectively. |
 | 1, 2, 3, 4 | Blend to dawn, midday, dusk or night over three seconds, then hold. T pauses or resumes the day cycle. |
 | Y | Go to the first day of the next month at the same hour and restore seasonal weather. |
@@ -102,4 +123,4 @@ Run `python3 tools/check_web.py --strict --export` with matching standard Web te
 - `build/UNDERSTORY-Web.zip` contains the Web export for HTTP hosting. Keep the extracted contents together.
 - `build/UNDERSTORY-Source.zip` has the Godot project at its root.
 
-Generated builds and video stay outside Git. The next step is to review the calm and alarm sounds, group response and river visibility on the target device.
+Generated builds and video stay outside Git. Review the new residents, their movement after repeated approaches, their calm and alarm sounds and the inventory on the target device before releasing to Pages.

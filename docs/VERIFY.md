@@ -30,7 +30,7 @@ See [Godot export templates](https://docs.godotengine.org/en/stable/tutorials/ex
 godot --headless --path game --import
 godot --headless --path game --quit-after 120
 godot --headless --path game --fixed-fps 60 --script ../tests/test_walk.gd
-for check in animals retreat voices frontier body brush litter sound breeze climate
+for check in animals roaming diet retreat voices inventory frontier body brush litter sound breeze climate
 do
   godot --headless --path game --fixed-fps 60 --script "../tests/test_${check}.gd" || exit 1
 done
@@ -79,7 +79,9 @@ The movie uses a fixed frame rate. Measure interactive frame times separately.
 
 ## Animal checks
 
-The headless animal check uses a fixed population seed. It verifies ten distinct catalogue IDs and occupancy rates, mesh reuse, activity periods, branch anchors, reactions to nearby steps, locomotion, recovery and continuity across midnight. The retreat check covers plant height, blocked routes, pursuit, threat memory and group warnings. The voices check covers distinct calm and alarm samples, attenuation, overlap and mute. Keep encounter difficulty outside these checks.
+The headless animal check uses a fixed population seed. It verifies twenty distinct catalogue IDs and occupancy rates, mesh reuse, activity periods, flight, reactions to nearby steps, locomotion, recovery and continuity across midnight. The retreat check covers plant height, blocked routes, pursuit, threat memory and group warnings. The voices check covers distinct calm and alarm samples, attenuation, overlap and mute. The roaming test triggers seven consecutive escapes per bird at three starting areas for each canopy species. Check that the bird lands on real wood, avoids an immediate reversal, leaves its starting stand and settles away from the disturbance. The diet check covers all twenty species, including litter, real plant forms, tree types, moisture and water depth. Keep encounter difficulty outside these checks.
+
+Open the inventory with I. Check that walking stops, the mouse is free and the map matches the player position. Move the map by dragging or using Enter, arrows and Enter again. Check N, the minimap button and right-click cancellation. Reopen with I to check the changed slot. Esc should leave the cursor free. Test both the served Web build and a direct file launch of the single HTML.
 
 Run the following checks with a display. The movie places two groups on the trail, starts a foraging bout and triggers one heard disturbance per group. Their responses and spatial audio come from the game. The water captures use the same camera poses on each run.
 
@@ -94,6 +96,8 @@ Use a display for portraits. The test scene disables normal animal placement and
 
 ```sh
 godot --path game --audio-driver Dummy --resolution 960x540 --script ../tests/capture_animals.gd
+godot --path game --audio-driver Dummy --resolution 1440x810 --script ../tests/capture_animals.gd -- --new
+godot --path game --audio-driver Dummy --fixed-fps 30 --script ../tests/test_inventory.gd -- --capture
 godot --path game --audio-driver Dummy --fixed-fps 20 --write-movie "$PWD/build/wildlife.avi" --script ../tests/capture_animals.gd -- --showcase
 ```
 
