@@ -1,6 +1,6 @@
 # First Walk · The Ituri forest
 
-[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). Source lives on `codex/first-walk`. Only the Web export goes to `gh-pages`.
+[Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/). GitHub [deployed](https://github.com/ghalysragab-ui/Understory/actions/runs/51712594073) Web revision [`1e5733b`](https://github.com/ghalysragab-ui/Understory/commit/1e5733b33f1cae1586b94ce918f3633844e405c4) from [`0c940cd`](https://github.com/ghalysragab-ui/Understory/commit/0c940cd6195f3e926aef3473d5a505bdbf526aae) on `codex/first-walk`. Only the Web export goes to `gh-pages`.
 
 ## The 2 km × 2 km basin
 
@@ -21,7 +21,18 @@ The new network adds 12,998.69 m in plan. **52,339** samples along the trail cen
 
 The range test used population seed 61283. It counted 15 visible residents at the start, reached all four corners and found 17 residents near the northeastern pond. Distant rigs were released. Positions of ground animals were preserved on return. A Peters’ duiker heard one of three test steps at a crouch, two while walking and all three while sprinting. A separate test exercised all thirty developer placements and their cleanup.
 
-Chromium 156 rendered the local Web export at 960 × 540 using WebGL 2 and Mesa llvmpipe. The smoke test opened the inventory, changed month, time and temperature, [placed a forest elephant](docs/screens/elephant.jpg), flew, landed, disabled developer mode, walked, crouched and sprinted. The sound meter showed silence before interaction and while muted, with sound again after unmuting. The Web export and the separately served single-file launch logged zero console errors. The packaged source passed a fresh import and 120-frame launch. Mac hardware and Safari remain untested.
+Chromium 156 rendered the local Web export at 960 × 540 using WebGL 2 and Mesa llvmpipe. The smoke test opened the inventory, changed month, time and temperature, [placed a forest elephant](docs/screens/elephant.jpg), flew, landed, disabled developer mode, walked, crouched and sprinted. The sound meter showed silence before interaction and while muted, with sound again after unmuting. The Web export and the separately served single-file launch logged zero console errors. The packaged source passed a fresh import and 120-frame launch. Mac hardware and Safari remain untested. GitHub reported a successful Pages deployment and the published branch contains the tested data file. The cloud network returned HTTP 403 on a direct request to the public URL, so the browser checks used the identical local export.
+
+All 25 Godot checks passed, including the three older trails in both directions. The 100-year simulated gauge averaged 149.64 wet days and 1,679.92 mm per year. The [verification guide](docs/VERIFY.md) includes the commands to rerun the checks.
+
+### Performance on the cloud computer
+
+These measurements use Godot 4.7.2, native Compatibility, Mesa llvmpipe software rendering at 960 × 540 and population seed 61283. Each quality setting has one warm-up lap and three measured laps at 16 camera positions each. The headless route check shared the CPU for part of the High test. The driver could not change VSync. Neither run met the frame-rate target. The new release still needs a hardware test on Mac, particularly when crossing terrain boundaries.
+
+| Quality | Median FPS | 95th percentile frame | Median draws | Godot static / render memory on measured laps |
+|---|---:|---:|---:|---:|
+| High | 1.79 | 917.68 ms | 613.5 | 360.01–360.02 / 40.97 MiB |
+| Low | 2.48 | 645.00 ms | 557.5 | 359.95 / 42.74 MiB |
 
 ## Try developer mode
 
