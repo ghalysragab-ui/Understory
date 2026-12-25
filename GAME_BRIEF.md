@@ -4,6 +4,8 @@
 
 ## Wildlife movement, trails and decomposition
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51794296702) of [Web build c96e7c6](https://github.com/ghalysragab-ui/Understory/commit/c96e7c61f42a6936a90118ed4a781421a236664f) from [source a75da61](https://github.com/ghalysragab-ui/Understory/commit/a75da61a79682811793e7f6d94a822dd9a9984ca). All 11 files retrieved from the Pages branch matched the tested export. The cloud proxy returned HTTP 403 twice for the public URL, so live playback remains unverified.
+
 [Red-tailed monkey](docs/screens/fall-canopy.webp) · [Black-and-white-casqued hornbill](docs/screens/fall-hornbill.webp) · [Red river hog](docs/screens/fall-hog.webp)
 
 These are staged sequences rendered in Godot. A fall starts from the current joint positions, including branch motion and flight. Wings lift and fold, legs buckle and an animal rolls onto its side. Gravity and forward motion carry the body to the ground, where it settles on the slope. The marker and pickup become available together after landing. Predators also leave a moving body during their short feeding sequence. The animation uses scripted joints and a landing sample. It can pass through foliage along the way. Saving during the motion restores the settled pose at its landing point.
@@ -12,7 +14,7 @@ A bleeding animal stays active outside the usual viewing range. Follow [falling 
 
 Both bows now show a [gloved hand](docs/screens/held-gear.jpg) that moves with the grip and sleeve. With E active, hold Shift for 40% speed. The level 1 reserve is three real seconds, increasing to 7.5 at level 31. The 6 km × 6 km map and 1.45 km main circuit are unchanged.
 
-**Verification.** Godot 4.7.2 passed all 244 age and species transitions, including inclined landings and the restored pose. The field check exercised a 4.55 m drop from a live branch, contact, expiry and a saved active trail. The range test took a living resident out to 165 m. Headless checks covered hunting, controls, progression, hauling, trade and storage. Native captures covered ground falls, both flying and perched poses, the first-person hand, weathering and [market discounts](docs/screens/decay-market.jpg). The source ZIP imported and booted in a clean directory. Chromium 156 ran the exported Web build locally with an earlier save, focus, the game bag and a new save with no console errors. No Safari or Mac session was available.
+**Verification.** All 25 game suites passed on Godot 4.7.2. They covered 244 age and species transitions, including inclined landings and the restored pose. The field check exercised a 4.55 m drop from a live branch, contact, expiry and a saved active trail. The range test took a living resident out to 165 m. Headless checks covered hunting, controls, progression, hauling, trade and storage. Native captures covered ground falls, both flying and perched poses, the first-person hand, weathering and [market discounts](docs/screens/decay-market.jpg). The source ZIP imported and booted in a clean directory. Chromium 156 ran the exported Web build locally with an earlier save, focus, the game bag and a new save with no console errors. No Safari or Mac session was available.
 
 **Next.** Review the timing of falls and the visibility of the red marks in the forest. The source branch is `codex/first-walk`. No merge into `main` is part of this release.
 
