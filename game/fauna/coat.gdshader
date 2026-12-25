@@ -6,6 +6,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 // Coat family, contrast, juvenile mix and a phase unique to the individual.
 uniform vec4 markings = vec4(0.0);
 uniform float pattern_shift = 0.;
+uniform float joint_scale = 1.;
 uniform vec4 morph = vec4(0.0);
 uniform vec3 colouring = vec3(0.0);
 uniform vec4 support = vec4(0.0);
@@ -110,7 +111,7 @@ void vertex(){
 			VERTEX.z+=pattern_shift*bend;
 		}
 	}
-	joint = VERTEX;
+	joint = VERTEX * joint_scale;
 	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (support.w > 0.0) {
 		float effort = 1.0 - (1.0 - detail) * smoothstep(9.0, 36.0, length(support.xyz - walker));
@@ -133,41 +134,74 @@ void vertex(){
 	n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
-// Marks use coordinates baked into the moving joint. Piglet stripes,
-// covert tips, rosettes and face patches stay on the animal as it turns.
-float moon_pattern(vec2 uv, float region, vec3 pigment) {
+// Two bands of colour give each narrow mark a luminous heart and a
+// much softer outer wash. Both are attached to the moving joint.
+float quill(float line, float width, float aa) {
+	float d = abs(line);
+	float core = 1. - smoothstep(width*.36,width + aa,d);
+	float fringe = 1. - smoothstep(width*.69, width*3.9 + aa,d);
+	return (.74*core + .26*fringe) * width / (width + .47 * aa);
+}
+
+float moon_pattern(vec2 uv, vec2 tag, vec3 pigment, vec2 footprint, float nap) {
 	float family = moon_mark.w;
 	float tone = dot(pigment, vec3(.36,.45,.19));
 	float u = uv.x;
 	float h = uv.y;
 	float phase = markings.w;
 	float crest = sin(6.*u + phase)*.029;
+	float aa = max(footprint.x,footprint.y);
+	float x = abs(tag.x - .5);
 	float amount = 0.;
-	if (region > 1.5 && region < 2.5) {
-		float cheek = smoothstep(.09,.36,tone)*(1.-smoothstep(.65,.87,tone));
-		return cheek * (family == 5. ? .88 : .40);
+	if (tag.y < 2.5 && tag.y > 1.5) {
+		// Twin sweeps follow the temple. The blaze breaks into short
+		// flecks at the temple and fades before it reaches the muzzle.
+		float sweep = h - .78 + .97*x*x + .16*(u-.34) + .029*cos(11.*u);
+		float temple = smoothstep(.09,.35,u)*(1.-smoothstep(.65,.94,u));
+		float dash = .62 + .38*cos(92.*x - 12.*u);
+		float side = smoothstep(.14,.36,x);
+		amount = .76*quill(sweep,.018,aa);
+		amount += .76*quill(sweep+.078,.014,aa)*side*dash;
+		return temple*amount * (.41 + .38*nap);
 	}
 	if (family == 1.) {
-		// Three uneven warm brown flank bars on the red river hog.
-		float end = smoothstep(.09,.33,u)*(1.-smoothstep(.71,.96,u));
+		// Tapered, ember-coloured stripes on the red river hog.
+		float end = smoothstep(.04,.36,u)*(1.-smoothstep(.68,.99,u));
 		float stripe = (h - .57 - crest + .31*(u-.5)*(u-.5)) * 9.25;
 		stripe += .044*sin(18.*u + 8.*h + phase) + .028*sin(27.*u - 13.*h);
 		float taper = smoothstep(.29,.52,h)*(1.-smoothstep(.61,.84,h));
-		amount = (1.-smoothstep(.046,.244,abs(fract(stripe)-.5))) * end * taper;
-		amount *= .79 + .21*sin(u*14. + h*17. + phase);
-		amount += smoothstep(.52,.75,tone)*.32;
+		amount = quill(fract(stripe)-.5,.115,aa*9.) * end * taper;
+		amount *= .72 + .28*sin(u*14. + h*17. + phase);
 	} else if (family == 2.) {
-		amount = (1.-smoothstep(.084,.22,tone)) * (.68+.23*sin(u*25.+phase));
+		// Ink only the broken loops of existing leopard rosettes.
+		float rosette = 1. - smoothstep(.132,.24,tone);
+		float flare = .5 + .5*sin(11.*h + phase + u*23.);
+		amount = rosette * (.29+.69*flare) * smoothstep(.11,.47,h);
 	} else if (family == 3.) {
-		float tip = sin(49.*u + 14.*h + phase);
-		amount = .51*smoothstep(.4,.71,tone) + .53*smoothstep(.82,.99,tip)*smoothstep(.27,.7,h);
+		// Pearl tips and fans in the folded wings.
+		float lip = h*5. + .26*sin(8.*u + phase) + .36*sin(31.*u + 8.*h);
+		float quills = quill(fract(lip)-.5,.071,aa*6.);
+		float flecks = smoothstep(.48,.81,tone);
+		amount = .78*flecks + quills * (.21 + .43*smoothstep(.4,.83,h));
 	} else if (family == 4.) {
-		float spot = sin(29.*u+phase)*cos(21.*h-5.*u);
-		amount = smoothstep(.58,.9,spot)*smoothstep(.19,.51,h);
+		// Nested rings in the lacquer on aquatic skins.
+		vec2 scale = vec2(u*8. + .61*sin(9.*h + phase), h*4. + .46*cos(7.*u));
+		float d = length(fract(scale)-.5);
+		amount = (.64*quill(d-.223,.057,aa*6.) + .51*quill(d,.074,aa*6.))*smoothstep(.12,.49,h);
+	} else if (family == 5.) {
+		// Twin sweeps of long, bright locks over a heavy shoulder ruff.
+		float arc = h - .89 + .38*u + .076*sin(7.*u+phase);
+		float bib = .74*quill(arc,.039,aa) + .43*quill(arc+.11,.021,aa);
+		amount = bib * nap * (.45+.55*smoothstep(.09,.35,x));
 	} else if (family == 6.) {
-		amount = smoothstep(.38,.76,tone);
+		// Bongo bars and okapi bands already follow the torso's taper.
+		amount = smoothstep(.53,.78,tone) * (.54+.27*sin(h*7.+phase+u*6.));
+		amount *= smoothstep(.11,.38,h);
 	} else {
-		amount = .66*(1.-smoothstep(.013,.06,abs(h-.61-crest)));
+		float ridge = h - .57 - crest - .08*sin(4.*u+phase);
+		float dash = smoothstep(.38,.96,cos(59.*u+phase));
+		amount = (.67*quill(ridge,.021,aa) + dash*.72*quill(ridge+.074,.027,aa)) *
+			smoothstep(.05,.37,u) * (1.-smoothstep(.69,.98,u));
 	}
 	return amount;
 }
@@ -196,7 +230,9 @@ void fragment() {
 	float value = .48 + .65 * smoothstep(-.79,.92,facing);
 	float range_to_eye = journal_portrait ? 1. : length(walker-p);
 	vec3 pigment=COLOR.rgb;
-	if (UV2.y > 0.5) {
+	bool ocular = UV2.y > 3.5;
+	vec2 uv_width = fwidth(UV);
+	if (UV2.y > 0.5 && !ocular) {
 		pigment = mix(pigment, pelt(pigment, UV, UV2, range_to_eye), COLOR.a);
 	}
 
@@ -213,10 +249,27 @@ void fragment() {
 	vec2 nap = vec2(grain * 196. + .64*sin(turn*21.+q.x*9.), turn*23. + q.x*11.);
 	vec2 footprint = fwidth(nap);
 	float comb = 0.;
-	if (hair && proximity > 0.) {
+	if (hair && proximity > 0. && !ocular) {
 		comb = fibres(nap,footprint) + .67 * fibres(nap*.58+vec2(7.23,4.71), footprint*.58);
 		comb *= COLOR.a;
 		pigment += ink * proximity * comb * (pigment * .50 + (family == 7. ? .105 : .036));
+	}
+	// Fine rows overlap down the wing. The barb runs diagonally from a
+	// short shaft, narrowing to a bright tip. Scale seams catch less light.
+	if (proximity > 0. && (UV2.y == 1. || UV2.y == 3.) && (plumage || moon_mark.w == 4.)) {
+		vec2 panel = UV * (plumage ? vec2(10., 5.) : vec2(18., 10.));
+		panel.y += .79*UV.x + .17*sin(UV.x*6. + markings.w);
+		panel.x += .5 * mod(floor(panel.y), 2.);
+		vec2 leaf = fract(panel) - .5;
+		float span = max(uv_width.x,uv_width.y)*(plumage ? 10. : 18.);
+		float arc = leaf.y + .24 - 1.31*leaf.x*leaf.x;
+		float fleck = quill(arc,.035,span) - .64*quill(arc+.095,.051,span);
+		if (plumage) {
+			float shaft = quill(leaf.x,.034,span);
+			float vane = sin(43.*leaf.y - 48.*abs(leaf.x));
+			fleck += (.39*shaft + .23*vane*(1.-smoothstep(.04,.16,span)))*smoothstep(.0,.19,arc);
+		}
+		pigment += vec3(.085,.134,.17)*ink*proximity*fleck;
 	}
 	if (weathering > 0.) {
 		// Muted umber, with the individual's painted markings still visible.
@@ -237,7 +290,19 @@ void fragment() {
 	float sheen = .043 + .31*rim + .13*smoothstep(.87,.99,cos(3.*flow))*(.29+.71*grazing);
 	sheen *= (.55+.45*proximity) * (1.-weathering) * ink * (plumage ? 1.49 : 1.);
 	sheen *= (.72 + .28 * COLOR.a) * (1. + .52 * comb);
-	c += prism * sheen;
+	// Split the reflected canopy into cool shadow and a thin honey
+	// edge. Hair breaks the gold band at the shoulders and cheeks.
+	float facing_up = smoothstep(-.12,.78,normal.y);
+	float broken = clamp(.68 + .32*sin(wave*3.) + .56*comb, .12, 1.);
+	float light_rim = mix(.25, 1., facing_up) * smoothstep(.39,.91,grazing);
+	float warmth = (.26 + .70*facing_up) * smoothstep(.31,.84,daylight);
+	c += prism * sheen * 1.24;
+	c += mix(vec3(.03,.39,.64),vec3(1.,.54,.11),warmth) * light_rim * broken * .58 * ink;
+	c += vec3(.14,.09,.043) * max(0.,comb) * facing_up * ink;
+	if (family == 7.) {
+		// A cool sky reflection picks out the planes of dark ape faces.
+		c += vec3(.074,.083,.115) * (1.-COLOR.a) * facing_up * ink;
+	}
 	c += vec3(.016,.054,.089)*smoothstep(.18,.96,normal.y);
 	vec3 highlight = normalize(eye + vec3(.48,.86,-.16));
 	float spec = pow(max(.0,dot(highlight,normal)),hair ? 14. : 38.);
@@ -261,6 +326,27 @@ void fragment() {
 		ALBEDO += vec3(.12,.076,.03)*top;
 		shade = 0.;
 	}
+	// Lamp power follows the existing clock. Daytime rain cannot switch
+	// on an animal's markings. They recede naturally in the mist.
+	float night = (1. - smoothstep(.49,.86,sky_tint.r)) * smoothstep(.77,1.1,lantern);
+	float strength = night * (1. - smoothstep(6.,21.,range_to_eye*visibility));
+	// The iris, pupil and glint occupy separate painted regions in a
+	// single mesh. Keep the pupil readable even when the iris catches light.
+	if (ocular && weathering <= 0.) {
+		float glow = moon_mark.w > .5 ? strength : 0.;
+		vec3 under = ALBEDO;
+		vec3 iris = mix(COLOR.rgb,vec3(1.,.57,.115),.42);
+		if (UV2.y < 4.5) {
+			ALBEDO = iris*(.83 + .79*glow) + vec3(.29,.17,.06)*smoothstep(-.4,.61,-normal.y);
+			ALBEDO += glow*vec3(.18,.13,.045);
+		} else if (UV2.y < 5.5) {
+			ALBEDO = vec3(.019,.02,.055) + vec3(.22,.42,.55)*smoothstep(.42,.91,normal.y);
+			ALBEDO += vec3(.35,.67,.81)*pow(max(.0,dot(highlight,normal)),48.);
+		} else {
+			ALBEDO = vec3(1.,.996,.887);
+		}
+		ALBEDO = mix(under, ALBEDO, 1.-smoothstep(6.,19.,range_to_eye*visibility));
+	}
 	if (moon_mark.w > .5 && !journal_portrait && !display_lamp) {
 		if (field_vision > 1.5) {
 			// Reserve a warm band for the field viewer. Normal depth testing
@@ -268,15 +354,23 @@ void fragment() {
 			float heat = clamp(.53*value + .31*edge + .28*pigment.r - .19, 0., 1.);
 			ALBEDO = vec3(1., mix(.37,.80,heat), .02);
 			shade = 0.;
-		} else if (UV2.y > .5) {
-			// Lamp power follows the clock. Heavy daytime rain alone
-			// cannot trigger the nocturnal markings.
-			float night = (1. - smoothstep(.49,.83,sky_tint.r)) * smoothstep(.7,1.1,lantern);
-			float fade = 1. - smoothstep(4.,17.,length(walker-p)*visibility);
-			if (night * fade > 0.) {
-				float signal = moon_pattern(UV, UV2.y, pigment);
-				ALBEDO += (moon_mark.rgb + prism * .086) * signal * night * fade * (.62 + .38*edge);
+		} else if (strength > 0. && !ocular) {
+			vec3 tint = moon_mark.rgb;
+			float shift = .5 + .5*sin(wave*1.56 + 1.8*grazing);
+			vec3 hue_shift = mix(tint, tint.brg, .39*shift*shift);
+			float mask = 0.;
+			if (UV2.y > .5) {
+				mask = moon_pattern(UV, UV2, pigment, uv_width, COLOR.a);
 			}
+			if (family == 7.) {
+				// Sparse brilliant tips woven into the ape's natural hair.
+				float tufts = smoothstep(.22,.72,comb);
+				mask += (.48*tufts + .16*rim) * smoothstep(-.5,.68,normal.y);
+			}
+			mask *= .92 + .42*comb;
+			vec3 hot = mix(hue_shift, vec3(1.,.94,.78),.30*smoothstep(.62,1.,mask));
+			vec3 aura = (.17*hue_shift + .22*prism) * rim * ink;
+			ALBEDO += (aura + hot * mask) * strength;
 		}
 	}
 	EMISSION = ALBEDO;

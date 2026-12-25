@@ -351,14 +351,14 @@ func _lhoest():
 
 func _forward_eye(s: float, p: Vector3, r: float):
 	ell(_face, p, Vector3(1.13, 1., .79) * r, INK)
-	ell(
+	eye_layer(Eye.IRIS,
 		_face,
 		p + Vector3.FORWARD * r * .359,
 		Vector3(.84, .79, .58) * r,
 		Color("c4803e") if _ape else Color("e6782d")
 	)
-	ell(_face, p + Vector3.FORWARD * r * .76, Vector3(.59, .61, .34) * r, BLACK)
-	ell(
+	eye_layer(Eye.PUPIL, _face, p + Vector3.FORWARD * r * .76, Vector3(.59, .61, .34) * r, BLACK)
+	eye_layer(Eye.GLINT,
 		_face,
 		p + Vector3(-s * .111, .274, -1.06) * r,
 		Vector3.ONE * .192 * r,

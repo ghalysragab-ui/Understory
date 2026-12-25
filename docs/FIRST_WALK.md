@@ -128,4 +128,10 @@ Let patches of violet and turquoise follow the light across foliage, bark, mist 
 
 Use the physical desk for supplies. Let players buy and use medicine, see protection on their bodies, wear pieces independently and briefly guard against a defensive rush. Keep these purchases with the selected walk. Existing walks should load without losing their equipment or health.
 
+## 14 · Forest detail and night markings
+
+Preserve the Ituri palette and drawn silhouettes. Smooth the fine edges in High, curve the nearby leaf blades and keep the dense detailing at close range. Carry warm and cool reflections along the river. Anchor the small lights and fluted caps to the forest. Let recognisable animal markings pick up different colours in moonlight. Keep the pupils dark and nearby foliage opaque.
+
+After a successful defence, let the startled animal step back where there is room. Keep its feet on the ground, respect the trees and let the normal retreat behaviour take over. Show the change of direction with a short spray of loose leaves.
+
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

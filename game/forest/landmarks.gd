@@ -41,6 +41,12 @@ func split():
 	]:
 		plank(Vector3.ZERO, values[0], values[1], values[2], values[3], ROOT)
 
+	# Small pockets of rainwater collect in the split root.
+	epiphyte(Vector3(-3.65, 2.44, .33), 1.75, 1.14)
+	epiphyte(Vector3(-.62, 2.53, .46), 1.46, .91)
+	epiphyte(Vector3(.71, 3.70, .31), .91, 1.07)
+	epiphyte(Vector3(.11, 1.34, -.53), -1.4, .83)
+
 
 func windthrow():
 	# Uprooted fan and matching shattered stem, in local coordinates.

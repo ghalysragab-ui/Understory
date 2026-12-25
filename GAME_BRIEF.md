@@ -2,7 +2,23 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
-## Iridescent light, animal coats and survival supplies
+## Ituri after dark
+
+The 6 km × 6 km walk and its 1.45 km core circuit retain the existing layout and clock. [Dusk at the landing](docs/screens/opal-landing.jpg) shows a new brass and enamel lantern, layered mist, river reflections and ferns growing in the split trunk. [Broad leaves](docs/screens/opal-leaves.jpg) have curled edges and branching veins. A middle level of detail keeps the finer curves local. [Night](docs/screens/opal-night.jpg) brings firefly glints and small fluted mushrooms with luminous gills. They live in seeded patches in the terrain. The nearer river has [curved bands of reflected light](docs/screens/opal-shore.jpg) and the [falls](docs/screens/opal-falls.jpg) catch a cooler light.
+
+Press **3** for dusk, **4** for night or **T** to resume the day. **Q** switches between full resolution with 4× 3D multisampling and a lighter mode. The HUD stays separate. All 123 species use the revised lighting and eye treatment. Look for [a blue sheen on the gorilla’s fur](docs/screens/opal-gorilla.jpg), [opal leopard rosettes](docs/screens/opal-leopard.jpg) and [different patterns on the hog, guineafowl and bongo](docs/screens/opal-nightlife.jpg). The fictional markings follow the underlying coats. They fade in daylight and at distance. [Matched views](docs/screens/opal-comparison.jpg) place the previous build on the left.
+
+**Slice Back** is a non-damaging defensive response. The charging resident recoils, steps back within the available space, alerts its group and flees. A fan of loose leaves follows the movement. This branch contains no new offensive or stealth hunting move. The controls remain in **/** and the supply pouch is in **I** then **V**.
+
+### Evidence and next review
+
+Godot 4.7.2 headless tests covered grid stability, quality switching, climate, water, movement, foliage, stepping, animal appearance, eye masks for both ages, family behaviour, trophies, defence, health, supplies and help. All 2,443 foliage contact samples matched the previous build. Native captures use staged poses and lighting. The [silent encounter](docs/screens/opal-encounter.mp4) stages a single gorilla in the main scene at night with the player stationary. The health tests compare 100 HP after a successful defence with 58 HP after unguarded contact. A separate test placed a wall behind the animal. The new surfaces, geometry and effects are original. No temporary assets remain.
+
+The export verified 5,208 joints in 246 models. All 824 tracked game files matched the source archive, which imported and started in an empty folder. All 11 browser files matched the Web archive. The game data package grew from 30,169,280 to 30,582,664 bytes.
+
+Local Chromium 156 with software WebGL 2 resumed a previous walk in slot 3 at 960 × 540. The test opened Supplies, switched to the lighter setting and back, selected night, checked the defensive pose and [saved at the landing](docs/screens/opal-web.jpg). The first two walks remained byte-identical. Two initial asset requests were cancelled on navigation. Both files loaded from the local server and the test completed with zero console errors. The comparison viewer loaded all 16 native frames and its divider worked by keyboard. Mac performance, Safari and audio playback remain untested. Next review is the look and motion of the forest on the target Mac.
+
+## Earlier release · Iridescent light, animal coats and survival supplies
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51810591772) of [Pages build 159671c](https://github.com/ghalysragab-ui/Understory/commit/159671cb7a1870ad0431bd34447d9f9e5dbef48b) from [game revision 8ad8bd3](https://github.com/ghalysragab-ui/Understory/commit/8ad8bd3b94b35f87d4f6bc5bc800fefc39137de1) on `codex/first-walk`. All 11 files retrieved from `gh-pages` match the tested Web archive. The cloud proxy returned HTTP 403 on two public URL checks, so playback was verified on a local server only. The game changes remain on the source branch for review. `main` is unchanged.
 

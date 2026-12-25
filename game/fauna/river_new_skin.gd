@@ -66,8 +66,8 @@ func eye(p: MeshInstance3D, at: Vector3, r: float, iris: Color, pupil := Vector2
 	var sign_x := signf(at.x)
 	ell(p, at, Vector3(.67, 1.12, 1.12) * r, DARK, Vector3.ZERO, 11, 8)
 	var c := at + Vector3(.39 * sign_x, 0, -.073) * r
-	ell(p, c, Vector3(.42, .95, .95) * r, iris, Vector3.ZERO, 12, 8)
-	ell(
+	eye_layer(Eye.IRIS, p, c, Vector3(.42, .95, .95) * r, iris, Vector3.ZERO, 12, 8)
+	eye_layer(Eye.PUPIL,
 		p,
 		c + Vector3(.32 * sign_x, .03, -.085) * r,
 		Vector3(.17, pupil.y, pupil.x) * r,
@@ -76,7 +76,7 @@ func eye(p: MeshInstance3D, at: Vector3, r: float, iris: Color, pupil := Vector2
 		10,
 		6
 	)
-	ell(
+	eye_layer(Eye.GLINT,
 		p,
 		c + Vector3(.49 * sign_x, .34, -.39) * r,
 		Vector3.ONE * r * .164,

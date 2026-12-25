@@ -42,6 +42,9 @@ func _ready():
 
 func quality(h: bool):
 	high = h
+	# Smooth foliage and silhouettes at native resolution. Leave the map,
+	# menus and lettering out of the multisample pass.
+	get_viewport().msaa_3d = Viewport.MSAA_4X if h else Viewport.MSAA_DISABLED
 	get_viewport().scaling_3d_scale = 1.0 if h else 0.67
 	get_viewport().mesh_lod_threshold = 1.0 if h else 1.8
 	sun.directional_shadow_max_distance = 32 if h else 16

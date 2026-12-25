@@ -200,8 +200,8 @@ func _eye(side: float) -> void:
 			_bib
 		)
 	ell(_face, at, Vector3(0.66, 1.13, 1.2) * size, _back, tilt)
-	ell(_face, at + gaze * (size * 0.38), Vector3(0.68, 0.98, 1.06) * size, INK, tilt)
-	ell(
+	eye_layer(Eye.PUPIL, _face, at + gaze * (size * 0.38), Vector3(0.68, 0.98, 1.06) * size, INK, tilt)
+	eye_layer(Eye.GLINT,
 		_face,
 		at + (gaze * 1.04 + Vector3(-side * 0.1, 0.29, -0.24)) * size,
 		Vector3.ONE * size * 0.27,
@@ -269,6 +269,8 @@ func _paw(paw: MeshInstance3D, side: float, rear: bool):
 
 
 func _proportions():
+	# Keep painted highlights in body lengths on hundredth-scale rigs.
+	_material.set_shader_parameter("joint_scale", .0022)
 	# Only pivot transforms vary. Every individual shares its species meshes.
 	for ear in _ears:
 		ear.scale = Vector3(1.0 + 0.055 * traits.x, 1.0 + 0.13 * traits.x, 1.0)

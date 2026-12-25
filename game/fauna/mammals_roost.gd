@@ -175,9 +175,9 @@ func _portrait():
 		var eye := Vector3((.089 if hammer else .109) * s, .044, -.104)
 		var radius := .029 if hammer else .049 if _kind == ROUS else .041
 		var axis := Vector3(s * .6, .12, -.84)
-		ell(_face, eye, Vector3.ONE * radius * 1.17, GOLD)
-		ell(_face, eye + axis * .006, Vector3.ONE * radius * 1.08, INK)
-		ell(
+		eye_layer(Eye.IRIS, _face, eye, Vector3.ONE * radius * 1.17, GOLD)
+		eye_layer(Eye.PUPIL, _face, eye + axis * .006, Vector3.ONE * radius * 1.08, INK)
+		eye_layer(Eye.GLINT,
 			_face,
 			eye + axis * radius + Vector3.UP * .01,
 			Vector3.ONE * radius * .235,

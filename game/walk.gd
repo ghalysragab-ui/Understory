@@ -7,6 +7,7 @@ var weather = preload("res://environment/weather.gd").new()
 var wildlife := preload("res://fauna/wildlife.gd").new()
 const Litter = preload("res://forest/litter.gd")
 var litter := Litter.new()
+var forest_lights := preload("res://forest/glade_lights.gd").new()
 var sun_level := 0.0
 var last_surface := ""
 var stats := Label.new()
@@ -24,6 +25,8 @@ func _ready():
 	var landing = preload("res://forest/landing.gd").new()
 	add_child(landing)
 	landing.setup(self)
+	add_child(forest_lights)
+	forest_lights.setup(self)
 	add_child(player)
 	add_child(palette)
 	add_child(weather)
@@ -119,6 +122,7 @@ func _command(key: int):
 
 func _physics_process(_delta):
 	stream_ground(player.position)
+	forest_lights.update_patches(player.position)
 
 
 func _process(delta):

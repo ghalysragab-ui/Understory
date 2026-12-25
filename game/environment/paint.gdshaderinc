@@ -70,7 +70,20 @@ vec3 paint(vec3 c, vec3 p, vec3 n) {
 	base+=vec3(0.97,0.55,0.15)*gaplight*daylight*(0.086+0.6*c.r+0.36*c.g);
 	base*=1.-0.18*pool(p,vec3(-26.,2.,6.),13.5);
 	base += vec3(1.0,0.41,0.036)*lights*(0.38+1.4*c.r+0.30*c.g);
-	return mix(base,canopy_light(aerial),aerial);
+	// Thin layers of humid air catch light most strongly toward the
+	// source. The low river mist picks up blue-green scatter after dark.
+	vec3 air = canopy_light(aerial);
+	vec3 sight = (p-walker)/max(.01,d);
+	float forward = smoothstep(.52,.987,dot(sight,solar));
+	float night = smoothstep(1.02,1.19,lantern);
+	float low = 1.-smoothstep(.69,5.2,p.y);
+	float near_water = low*smoothstep(4.,21.,d);
+	float sunset = (1.-smoothstep(.24,.55,solar.y))*bright;
+	air += vec3(.151,.101,.041) * forward * sunset;
+	air += mix(vec3(.062,.096,.071),vec3(.0,.138,.12),night)*near_water;
+	float veil = (.036 + .17*night + .041*forward)*near_water;
+	aerial += (1.-aerial)*veil;
+	return mix(base,air,aerial);
 }
 
 // Keep a painted fill in shade. Direct light uses the actual sun shadow map.

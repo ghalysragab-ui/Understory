@@ -222,7 +222,7 @@ func _activate(action: String, id := -1) -> void:
 				if book.supplies.equipped(id):
 					confirmation = "Wearing"
 				elif id == Supplies.BRIAR:
-					confirmation = "Guard ready"
+					confirmation = "Slice Back ready"
 				notice("%s   ·   %s   ·   I then V for supplies" % [confirmation, Supplies.NAMES[id]])
 			elif book.credits < Supplies.COST[id]:
 				notice("You need %d more credits" % (Supplies.COST[id] - book.credits))
@@ -364,7 +364,7 @@ func _field_kit(list: Array) -> void:
 
 func _survival() -> void:
 	var supplies: Supplies = book.supplies
-	var uses := ["[   Bandage", "]   First aid", "Arms", "Torso", "Tab   Guard"]
+	var uses := ["[   Bandage", "]   First aid", "Arms", "Torso", "Tab   Slice Back"]
 	for id in Supplies.ALL:
 		var count: int = supplies.count[id]
 		var limit: int = Supplies.LIMIT[id]
@@ -604,7 +604,7 @@ func _supply_status(base: Vector2, w: float) -> void:
 	_panel(Rect2(p, Vector2(w, 31)), Color("061c2deb"), Color("476b70"), 5)
 	var gear := "I  ·  V"
 	if belt.count[Supplies.BRIAR]:
-		gear = "Tab  Guard"
+		gear = "Slice Back"
 		if belt.guarding:
 			gear = "Guarding"
 		elif belt.cooldown > 0.:

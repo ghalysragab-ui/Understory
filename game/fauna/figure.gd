@@ -4,6 +4,9 @@ extends Node3D
 const Appearance := preload("res://fauna/appearance.gd")
 const COAT := preload("res://fauna/coat.gdshader")
 const BAKED := "res://fauna/baked/"
+# Eye layers occupy separate UV2 regions of the existing face surface.
+# The coat shader can light an iris while preserving a dark pupil.
+enum Eye { IRIS = 4, PUPIL, GLINT }
 var _material: ShaderMaterial
 static var _library := {}
 var _meshes: Array = []
@@ -29,6 +32,7 @@ class Piece:
 	var normals := PackedVector3Array()
 	var pigment := PackedColorArray()
 	var indices := PackedInt32Array()
+	var eye_ranges: Array[Vector3i] = []
 
 	func vertex(v: Vector3, n: Vector3, c: Color):
 		points.append(v)
@@ -45,7 +49,7 @@ class Piece:
 		var data := []
 		data.resize(Mesh.ARRAY_MAX)
 		data[Mesh.ARRAY_VERTEX] = points
-		if region > 0:
+		if region > 0 or not eye_ranges.is_empty():
 			# Coordinates in the resting joint, shared by all instances. Stripes
 			# follow the skin through turns, branch sway and grooming.
 			var box := AABB(points[0], Vector3.ZERO)
@@ -58,6 +62,9 @@ class Piece:
 				var q: Vector3 = (v - box.position) / span
 				uv.append(Vector2(q.z, q.y))
 				side.append(Vector2(q.x, float(region)))
+			for mark in eye_ranges:
+				for i in range(mark.x, mark.y):
+					side[i].y = float(mark.z)
 			data[Mesh.ARRAY_TEX_UV] = uv
 			data[Mesh.ARRAY_TEX_UV2] = side
 		data[Mesh.ARRAY_NORMAL] = normals
@@ -119,6 +126,18 @@ func part(parent: Node3D, at: Vector3) -> MeshInstance3D:
 		_draft[node] = Piece.new()
 	_parts.append(node)
 	return node
+
+
+func eye_layer(
+	layer: int, p: MeshInstance3D, center: Vector3, radii: Vector3, color: Color,
+	rotation := Vector3.ZERO, sides := 12, rings := 8
+):
+	if not _draft.has(p):
+		return
+	var piece: Piece = _draft[p]
+	var first := piece.points.size()
+	ell(p, center, radii, color, rotation, sides, rings)
+	piece.eye_ranges.append(Vector3i(first, piece.points.size(), layer))
 
 
 func ell(

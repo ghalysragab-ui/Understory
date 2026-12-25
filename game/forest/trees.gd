@@ -30,11 +30,11 @@ func canopy(pos: Vector3, r: float, light: float, far: bool):
 				leaf(
 					tuft,
 					j * 2.4 + (k - 1.5) * 0.8,
-					width * rand(1.0, 1.6),
-					width * 0.29,
-					-width * 0.78,
+					width * rand(.93, 1.49),
+					width * .30,
+					-width * .64,
 					pigment,
-					2
+					4
 				)
 
 
@@ -142,3 +142,38 @@ func tree(kind: int):
 		for edge: Vector3 in [bend + out * 0.64 + UP * 0.53, spur + side * 0.48 + UP * 0.25]:
 			for i in 3:
 				leaf(edge, i * 2.09, 0.34, 0.082, 0.1, Color(0.12, 0.34, 0.19, 0.2))
+
+	# Small bird's-nest ferns occupy sheltered forks. Their geometry
+	# belongs to the trunk batch and drops away with the coarse tree LOD.
+	if kind == CYNOMETRA:
+		epiphyte(trunk[1].lerp(trunk[2], .24) + radial(a) * r * .69, a, .79)
+	elif kind == MBAU:
+		epiphyte(trunk[1].lerp(trunk[2], .17) - radial(a) * r * .69, a + PI, .62)
+
+
+func epiphyte(base: Vector3, angle: float, size: float) -> void:
+	# Older fronds fall over the lip of the nest while young ones
+	# remain curled upright. All blades start inside the supporting limb.
+	for i in 13:
+		var age := i / 12.
+		var azimuth := angle + 1.31 * sin(i * 2.4)
+		var dir := radial(azimuth)
+		var reach := (.32 + .65 * age + .057 * cos(i * 4.2)) * size
+		var rise := (.76 - 1.27 * age + .1 * sin(i * 3.5)) * size
+		var arch := (.21 + .26 * age) * size
+		var pigment := Color(.47, .78, .092, .24).lerp(Color(.025, .33, .21, .24), sqrt(age))
+		var side := dir.cross(UP)
+		for j in 9:
+			var t := j / 8.
+			var wave := .19 * sin(i + t * 13.)
+			var axis := side.rotated(dir, .53 * sin(i * 7.4 + 3. * t) + wave)
+			var d := dir * reach + UP * (rise + arch * 4. * (1. - 2. * t))
+			var normal := axis.cross(d).normalized()
+			var p := base + dir * reach * t + UP * (rise * t + arch * 4. * t * (1. - t))
+			var width := size * .089 * sqrt(maxf(.001, sin(t * PI))) * (1. + wave)
+			for k in 3:
+				var x := k - 1.
+				var edge := axis * x - normal * absf(x) * .27
+				add(p + edge * width, (normal + axis * x * .43).normalized(), x, t, pigment)
+				if j and k:
+					bridge(v.size() - 1, 3)

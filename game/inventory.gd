@@ -621,7 +621,7 @@ func _draw_supplies() -> void:
 		_text(Vector2(105, y + 34), Supplies.NAMES[id], 18, PAPER if owned else MUTED)
 		_text(Vector2(268, y + 33), Supplies.DESCRIPTION[id], 16, MUTED)
 		var tag := "Ready"
-		var label := "Guard"
+		var label := "Slice Back"
 		if id in [Supplies.BANDAGE, Supplies.AID]:
 			tag = "%d / %d" % [belt.count[id], Supplies.LIMIT[id]]
 			label = "Use   [" if id == Supplies.BANDAGE else "Use   ]"

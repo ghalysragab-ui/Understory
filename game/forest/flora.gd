@@ -46,6 +46,7 @@ var _normals := PackedVector3Array()
 var _uv := PackedVector2Array()
 var _pigment := PackedColorArray()
 var _indices := PackedInt32Array()
+var _medium := PackedInt32Array()
 var _coarse := PackedInt32Array()
 var _distant := PackedInt32Array()
 var _samples: Array[PackedVector4Array] = []
@@ -368,6 +369,7 @@ func _make_plant(kind: int) -> ArrayMesh:
 	_uv.clear()
 	_pigment.clear()
 	_indices.clear()
+	_medium.clear()
 	_coarse.clear()
 	_distant.clear()
 	match kind:
@@ -437,6 +439,8 @@ func _make_plant(kind: int) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	# Halve the section count, then keep only the blade silhouettes in the haze.
 	var lods := {0.007: _coarse, 0.021: _distant}
+	if not _medium.is_empty():
+		lods[.0036] = _medium
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], lods)
 	var ink := ShaderMaterial.new()
 	ink.shader = INK
@@ -454,9 +458,10 @@ func _vertex(p: Vector3, normal: Vector3, u: float, v: float, hue: float, pigmen
 	_pigment.append(Color(hue, clampf(p.y / HEIGHT[_kind], 0.0, 1.0), pigment))
 
 
-# Leaves are three points per cross-section with an arched spine and rolled margins.
-func _strip(a: int, b: int, list: PackedInt32Array) -> void:
-	list.append_array([a, b, a + 1, b, b + 1, a + 1, a + 1, b + 1, a + 2, b + 1, b + 2, a + 2])
+# Shared three-point strip, reused on either side of a five-point blade.
+func _strip(a: int, b: int, list: PackedInt32Array, step := 1) -> void:
+	list.append_array([a, b, a + step, b, b + step, a + step,
+		a + step, b + step, a + 2 * step, b + step, b + 2 * step, a + 2 * step])
 
 
 func _stalk(base: Vector3, end: Vector3, radius: float, keep := true) -> void:
@@ -474,6 +479,8 @@ func _stalk(base: Vector3, end: Vector3, radius: float, keep := true) -> void:
 		var c := a + 2 * j
 		var face := PackedInt32Array([c, c + 1, b, b, c + 1, b + 1])
 		_indices.append_array(face)
+		if _kind in [PADDLE, PURPLE]:
+			_medium.append_array(face)
 		_coarse.append_array(face)
 		if keep and j < 2:
 			_distant.append_array(face)
@@ -485,8 +492,13 @@ func _blade(
 	var side := f.cross(UP)
 	var hue := 0.5 + 0.49 * sin(index * 4.6 + _kind)
 	var roll := (hue - 0.5) * (2.5 if _kind == PURPLE else 1.0)
-	var steps := 8 if _kind == PADDLE else 6
-	var start := _points.size() + 1
+	# The big paddle leaves have a raised shoulder between the midrib
+	# and draping edge. Retain the three original samples in the next LOD.
+	var large := _kind in [PADDLE, PURPLE, ROSETTE]
+	var stride := 5 if large else 3
+	var spacing := 2 if large else 1
+	var steps := (8 if _kind == PADDLE else 6) * spacing
+	var start := _points.size() + spacing
 	for j in steps + 1:
 		var t := float(j) / steps
 		var center := base + f * length * t + UP * (rise * t + 4.0 * arch * t * (1.0 - t))
@@ -494,23 +506,36 @@ func _blade(
 		var axis := side.rotated(tangent, roll * t)
 		var n := axis.cross(tangent)
 		var w := width * pow(maxf(0.0001, sin(PI * t)), 0.52 if _kind == PADDLE else 0.8)
-		if j > 0:
+		if j > 0 and j % spacing == 0:
 			_probe(center, minf(w, 0.084))
 			if w > 0.15:
 				_probe(center + axis * w * 0.78, 0.05)
 				_probe(center - axis * w * 0.78, 0.05)
 		var a := _points.size()
-		for k in [-1.0, 0.0, 1.0]:
-			var fold := 0.26 if _kind != PURPLE else 0.51
-			var wing: Vector3 = axis * k - n * absf(k) * fold
-			_vertex(center + wing * w, (n + axis * k * fold).normalized(), k, t, hue)
+		var fold := 0.51 if _kind == PURPLE else 0.26
+		for column in stride:
+			var k := float(column) / spacing - 1.0
+			var slope := fold * k
+			var drop := absf(k) * fold
+			if large:
+				# The rims ripple independently and turn back at the point.
+				var curl := .056 * sin(24. * t + k * 2.3 + index) + .12 * t * t
+				drop = k * k * (fold + curl) - .057 * absf(k)
+				slope = 2. * k * (fold + curl)
+			var wing := axis * k - n * drop
+			_vertex(center + wing * w, (n + axis * slope).normalized(), k, t, hue)
 		if j > 0:
-			_strip(a - 3, a, _indices)
-			if j % 2 == 0:
-				_strip(a - 6, a, _coarse)
-	var mid := start + 3 * (steps >> 1)
-	var tip := start + 3 * steps
-	_distant.append_array([start, mid - 1, mid, start, mid, mid + 1, tip, mid + 1, mid, tip, mid, mid - 1])
+			_strip(a - stride, a, _indices)
+			if large:
+				_strip(a - stride + 2, a + 2, _indices)
+				if j % 2 == 0:
+					_strip(a - 2 * stride, a, _medium, spacing)
+			if j % (spacing * 2) == 0:
+				_strip(a - 2 * spacing * stride, a, _coarse, spacing)
+	var mid := start + stride * (steps >> 1)
+	var tip := start + stride * steps
+	_distant.append_array([start, mid - spacing, mid, start, mid, mid + spacing,
+		tip, mid + spacing, mid, tip, mid, mid - spacing])
 
 
 # A segmented rachis with swept pinnae, each individually curved and tapered.

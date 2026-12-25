@@ -59,7 +59,7 @@ func _eye(side: float, at: Vector3, r: float) -> void:
 	var y := Vector3.UP * r
 	var f := Vector3.FORWARD * r
 	ell(_face, at, Vector3(0.65, 1.12, 1.43) * r, INK, Vector3(-0.19, 0, 0), 8, 5)
-	ell(
+	eye_layer(Eye.IRIS,
 		_face,
 		at + 0.38 * x + 0.05 * f,
 		Vector3(0.55, 0.87, 0.98) * r,
@@ -68,8 +68,8 @@ func _eye(side: float, at: Vector3, r: float) -> void:
 		8,
 		5
 	)
-	ell(_face, at + 0.62 * x + 0.18 * f, Vector3(0.43, 0.72, 0.80) * r, BLACK, Vector3.ZERO, 8, 5)
-	ell(
+	eye_layer(Eye.PUPIL, _face, at + 0.62 * x + 0.18 * f, Vector3(0.43, 0.72, 0.80) * r, BLACK, Vector3.ZERO, 8, 5)
+	eye_layer(Eye.GLINT,
 		_face,
 		at + 0.98 * x + 0.33 * y + 0.27 * f,
 		Vector3.ONE * 0.245 * r,

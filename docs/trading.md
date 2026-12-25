@@ -84,11 +84,11 @@ Choose [Survival at the desk](screens/prism-supplies.jpg) to fill a separate pou
 | First aid kit | 24 | 3 | Restores up to 60 HP | `]` |
 | Hide bracers | 35 | 1 | Reduces contact damage by 15% | Worn on purchase |
 | Padded vest | 85 | 1 | Reduces contact damage by 25% | Worn on purchase |
-| Briar knife | 55 | 1 | Guards against one charge | Tab or right-click |
+| Briar knife | 55 | 1 | Slice Back turns away one charge | Tab or right-click |
 
 [Medicine](screens/prism-medicine.jpg) stops at 100 HP. At full health you keep the item. You can wear the [vest and bracers](screens/prism-vest.jpg) together for 40% protection. Removing one in Supplies keeps it in the pouch. The strip over the health bar shows both medicine counts, the protection you have on and the guard timer.
 
-The [Briar guard](screens/prism-encounter.mp4) lasts up to 2.4 seconds and recharges seven seconds after activation. It blocks one contact without injuring wildlife. The hands return to the previous item automatically. Put down a load before using medicine or guarding. Opening a menu ends the guard, and reloading a walk keeps any remaining recharge time. Inside the shop, Tab still changes sections.
+[Slice Back](screens/opal-encounter.mp4) lasts up to 2.4 seconds and recharges seven seconds after activation. One contact is enough to startle the charging animal. It backs up as far as the terrain allows, then runs to cover. The animal stays unharmed and the other residents are free to move away. The hands return to the previous item automatically. Put down a load before using medicine or guarding. Opening a menu ends the guard, and reloading a walk keeps any remaining recharge time. Inside the shop, Tab still changes sections.
 
 ## Field kit
 

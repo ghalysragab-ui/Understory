@@ -3,12 +3,13 @@ extends Node
 ## instantiate walk.tscn directly never read or overwrite the player's save.
 const Trade := preload("res://trade.gd")
 const Supplies := Trade.Supplies
-const GUARD_HINT := "   ·   Tab to guard"
+const GUARD_HINT := "   ·   Tab  Slice Back"
 const Desk := preload("res://forest/trading_desk.gd")
 var saves := preload("res://save_store.gd").new()
 var ledger := Trade.new()
 var supply_art := preload("res://supply_art.gd").new()
 var _using_supply := false
+var _leaves: Node3D
 var haul := preload("res://hauling.gd").new()
 var instruments := preload("res://ui/instruments.gd").new()
 var controls := preload("res://ui/controls.gd").new()
@@ -172,7 +173,13 @@ func _contact(kind: int, damage: int) -> void:
 	var belt = ledger.supplies
 	if belt.guarding and supply_art.busy() and damage > 0:
 		belt.guarding = false
-		hp.message = "Blocked   ·   " + world.wildlife.H.NAMES[kind]
+		var response = world.wildlife.defence
+		if response.turn_away(kind):
+			if not _leaves:
+				_leaves = preload("res://forest/leaf_burst.gd").new()
+				world.add_child(_leaves)
+			_leaves.scatter(response.subject, world.player)
+		hp.message = "Slice Back   ·   " + world.wildlife.H.NAMES[kind]
 		hp.remaining = 2.
 		hp.last_hit = 0
 		panel.queue_redraw()

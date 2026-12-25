@@ -13,6 +13,15 @@ void fragment(){
 	uv.x += 0.17*sin(p.z*1.39+0.5*p.x);
 	vec3 t = texture(ink,uv/vec2(2.7,3.8)).rgb;
 	vec3 b = texture(ink,p.zx*0.13).rgb;
+	// Cross the long clay brush strokes with fine, irregular flecks of
+	// gravel. The mip chain integrates these at grazing angles.
+	if (detail > .5) {
+		vec2 mineral_uv = mat2(vec2(.61,.79),vec2(-.79,.61))*p.xz;
+		vec3 grain = texture(ink,mineral_uv*.86).rgb;
+		float near_soil = 1.-smoothstep(4.,18.,distance(p,walker));
+		t = mix(t,grain,.31*near_soil);
+		t.g += near_soil*.15*smoothstep(.71,.91,grain.r*.43+grain.b*.57);
+	}
 	float streaks = t.r*0.25+t.b*0.25+t.g*0.5;
 	float trail = smoothstep(0.06,0.72,COLOR.r+(t.g-0.5)*0.5);
 	vec3 base = mix(vec3(0.085,0.077,0.184),vec3(0.213,0.123,0.196),COLOR.g);

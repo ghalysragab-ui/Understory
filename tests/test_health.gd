@@ -128,15 +128,18 @@ func encounter(with_guard := false) -> void:
 				await shot("guard", "survival")
 			else:
 				await capture("warning")
-		if with_guard and not hit and player.health.message.begins_with("Blocked"):
+		if with_guard and not hit and player.health.message.begins_with("Slice Back"):
 			hit = true
 			panel._process(.12)
+			check(wild.defence.phase == Defence.RECOIL and session._leaves.visible, "Deflection startles the charging animal")
 			await shot("blocked", "survival")
 		if not with_guard and not hit and player.health.points < 100:
 			hit = true
 			print("Contact at tick ", frame, ", HP ", player.health.points)
 			await capture("contact")
 	check(hit and wild.defence.phase == Defence.IDLE, "Resident broke off after contact")
+	if with_guard:
+		check(not a.dead and a.state == Animal.FLEE and a._encounter_left > 9., "Resident retreats unharmed")
 	wild.active.erase(a)
 	a.free()
 

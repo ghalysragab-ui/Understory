@@ -119,20 +119,30 @@ static func stage(rig, id: String) -> Vector4:
 	return Vector4(family, intensity, float(juvenile), seed)
 
 
-# Species groups follow the actual silhouette markings. The last component
-# selects the mask in coat.gdshader. Only the living rig requests a swatch.
+# The living actor alone requests these inks. The fourth component picks
+# the pigment mask on the moving animal. Related species share a mask but
+# can tip their feathers, fur or scales in different colours.
 static func moonlight(kind: int) -> Vector4:
 	const H := preload("res://fauna/habitats.gd")
-	if kind in [H.HOG, H.GIANT_HOG]:
-		return Vector4(.172, .073, .031, 1.)
-	if kind in [H.LEOPARD, H.CIVET, H.GENET, H.GIANT_GENET, H.LINSANG]:
-		return Vector4(.104, .121, .159, 2.)
+	match kind:
+		H.HOG: return Vector4(.99, .37, .07, 1.)
+		H.GIANT_HOG: return Vector4(1., .18, .31, 1.)
+		H.LEOPARD: return Vector4(.19, .94, .89, 2.)
+		H.GENET, H.GIANT_GENET: return Vector4(.61, .43, 1., 2.)
+		H.CIVET, H.LINSANG: return Vector4(.98, .58, .19, 2.)
+		H.HORNBILL, H.BLACK_CASQUE: return Vector4(.99, .51, .16, 3.)
+		H.PEAFOWL, H.TURACO: return Vector4(.17, 1., .51, 3.)
+		H.GORILLA: return Vector4(.36, .55, 1., 5.)
+		H.CHIMP: return Vector4(.12, .97, .79, 5.)
+		H.BONGO: return Vector4(1., .53, .16, 6.)
+		H.OKAPI: return Vector4(.94, .31, .73, 6.)
+		H.SITATUNGA, H.YELLOW_BACK, H.CHEVROTAIN: return Vector4(1., .75, .31, 6.)
+	# A reproducible shade within each smaller palette. No population RNG.
+	var t := float(H.IDS[kind].hash() % 127) / 126.
 	if kind in H.BIRDS:
-		return Vector4(.055, .154, .17, 3.)
+		return Vector4(.05, .91, .94, 3.).lerp(Vector4(.51, .38, 1., 3.), t)
 	if kind in H.REPTILES or kind in H.FROGS or kind in H.FISH:
-		return Vector4(.062, .165, .131, 4.)
+		return Vector4(.74, 1., .13, 4.).lerp(Vector4(.11, .81, 1., 4.), t)
 	if kind in H.PRIMATES:
-		return Vector4(.133, .112, .117, 5.)
-	if kind in [H.BONGO, H.SITATUNGA, H.OKAPI, H.YELLOW_BACK, H.CHEVROTAIN]:
-		return Vector4(.188, .13, .098, 6.)
-	return Vector4(.126, .09, .085, 7.)
+		return Vector4(.99, .26, .47, 5.).lerp(Vector4(.47, .34, 1., 5.), t)
+	return Vector4(.96, .62, .19, 7.).lerp(Vector4(.91, .23, .56, 7.), t)

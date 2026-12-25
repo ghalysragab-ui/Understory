@@ -88,7 +88,11 @@ func _eye(s: float, at: Vector3, r: float, iris: Color) -> void:
 		var c := at + Vector3(s * layer * 0.22 * r, 0, 0)
 		if layer == 3:
 			c += Vector3(0, 0.32, -0.22) * r
-		ell(_head, c, Vector3(0.35 * radius, radius, radius), col, Vector3.ZERO, 9, 5)
+		var size := Vector3(0.35 * radius, radius, radius)
+		if layer == 0:
+			ell(_head, c, size, col, Vector3.ZERO, 9, 5)
+		else:
+			eye_layer(Eye.IRIS + layer - 1, _head, c, size, col)
 
 
 func _hornbill(c: Vector3) -> void:

@@ -2,7 +2,7 @@ extends RefCounted
 ## One short defensive response at a time. Hunting and food selection never
 ## receive a player reference. A charge uses one bearing taken after warning.
 const H := preload("res://fauna/habitats.gd")
-enum { IDLE, DISPLAY, RUSH, RECOVER }
+enum { IDLE, DISPLAY, RUSH, RECOVER, RECOIL }
 # Personal space, contact distance, chance of a stand and health points.
 # Ape contact includes the extended knuckle and the player capsule.
 # The two apes also defend nearby youngsters.
@@ -158,6 +158,43 @@ func _impact(a, pos: Vector3) -> bool:
 	return true
 
 
+# Successful defence startles only the resident that made contact. The
+# contact signal is synchronous, so this cannot select a passing neighbour.
+func turn_away(kind: int) -> bool:
+	if phase != RECOVER or elapsed != 0. or not is_instance_valid(subject) or subject.kind != kind:
+		return false
+	phase = RECOIL
+	var a = subject
+	a.react_to_encounter(a.forest.player.position, 11.)
+	a.stand_after = maxf(a.stand_after, a._age + 32.)
+	_remaining = clampf(.70 * _reach, .44, 1.36)
+	return true
+
+
+func _recoil(a, dt: float) -> void:
+	# Retrace the last few steps with a quick weight shift. Check each
+	# short stride against the floor, roots and the rest of the family.
+	var t := elapsed / RECOVERY
+	var prev := (elapsed - dt) / RECOVERY
+	var travel := _remaining * (smoothstep(.03,.84,t) - smoothstep(.03,.84,prev))
+	var distance := 0.
+	while travel > .0001:
+		var stride := minf(.09, travel)
+		var step: Vector3 = a._floor(a.position - _direction * stride)
+		if not a._step_clear(step, a.position, stride):
+			_remaining = 0.
+			break
+		a.position = step
+		distance += stride
+		travel -= stride
+	a._phase -= distance * TAU / (H.STRIDE[a.kind] * a.size)
+	a.speed = distance / maxf(dt,.0001)
+	_effort = 1. - smoothstep(0., .39, t)
+	a._compression = .5 * sin(PI * clampf(t,0.,1.))
+	if t >= 1.:
+		cancel()
+
+
 func _rush(a, dt: float, pos: Vector3):
 	if _impact(a, pos):
 		return
@@ -191,6 +228,9 @@ func move(a, dt: float):
 
 func _advance(a, dt: float):
 	elapsed += dt
+	if phase == RECOIL:
+		_recoil(a, dt)
+		return
 	if phase == RECOVER:
 		if elapsed >= RECOVERY:
 			cancel()

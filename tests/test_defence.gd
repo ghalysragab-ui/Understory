@@ -107,6 +107,7 @@ func run():
 	interrupted()
 	other_predators()
 	await barrier()
+	await recoil()
 	reset()
 	if not failures:
 		print("PASS ape warnings, family defence, retreat, contact, cooldown, cover, flight and occasional predator stands")
@@ -269,3 +270,41 @@ func barrier():
 		check(calls.size() == (0 if high else 1), "Line of sight around cover")
 		check(hits.is_empty() and a.position.z > ORIGIN.z + .58, "Contact through cover")
 		wall.free()
+
+func recoil():
+	for solid in [false, true]:
+		reset()
+		var a := resident(H.GORILLA)
+		check(not wild.defence.turn_away(a.kind), "No response to a quiet observer")
+		a.react_to_encounter(ORIGIN, 4.)
+		for frame in 67:
+			advance(1)
+			if hits:
+				break
+		var start := a.position
+		check(not wild.defence.turn_away(H.CHIMP), "Other residents are unaffected")
+		check(wild.defence.turn_away(a.kind), "Startled by successful defence")
+		check(not wild.defence.turn_away(a.kind), "Only once per contact")
+		var wall := StaticBody3D.new()
+		if solid:
+			var shape := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(4., 3., .16)
+			shape.shape = box
+			wall.add_child(shape)
+			wall.position = start + Vector3(0., 1., .74)
+			glade.add_child(wall)
+			await physics_frame
+			await physics_frame
+		var previous := start
+		for frame in 14:
+			advance(1)
+			check(a.position.distance_to(previous) < .21, "No jump in position")
+			check(is_equal_approx(a.position.y, ORIGIN.y), "Kept on the forest floor")
+			previous = a.position
+		var travel := a.position.z - start.z
+		check(travel < .68 if solid else travel > .9, "Respect the space behind the animal")
+		wall.free()
+		advance(12)
+		check(a.state == Animal.FLEE and not a.dead and a._encounter_left > 9., "Startled resident escapes")
+		check(hits.size() == 1, "One encounter")

@@ -191,9 +191,9 @@ func _fishing_owl():
 	for s in [-1.0, 1.0]:
 		var eye := Vector3(s * 0.049, 0.008, -0.096)
 		ell(_head, eye + Vector3(0, -0.007, 0.033), Vector3(0.063, 0.072, 0.043), Color("e2a163"))
-		ell(_head, eye, Vector3(0.029, 0.031, 0.012), Color("653731"))
-		ell(_head, eye + Vector3(0, 0, -0.01), Vector3(0.023, 0.024, 0.012), Color("110e20"))
-		ell(_head, eye + Vector3(-0.006, 0.009, -0.021), Vector3(0.005, 0.005, 0.002), IVORY)
+		eye_layer(Eye.IRIS, _head, eye, Vector3(0.029, 0.031, 0.012), Color("653731"))
+		eye_layer(Eye.PUPIL, _head, eye + Vector3(0, 0, -0.01), Vector3(0.023, 0.024, 0.012), Color("110e20"))
+		eye_layer(Eye.GLINT, _head, eye + Vector3(-0.006, 0.009, -0.021), Vector3(0.005, 0.005, 0.002), IVORY)
 		tube(
 			_head,
 			[

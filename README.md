@@ -5,15 +5,19 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
-### A brighter Ituri
+### Ituri after dark
 
-![Grauer’s gorilla family on the forest floor](docs/screens/prism-family.jpg)
+![A leopard with turquoise rosettes in the moonlit forest](docs/screens/opal-leopard.jpg)
 
-Watch the colour shift along the leaves at [sunset](docs/screens/prism-dusk.jpg) or follow the turquoise water to the [cascade](docs/screens/prism-cascade.jpg). Gorillas and chimpanzees have layered fur. [Compare the coats and feather colours](docs/screens/prism-comparison.jpg) with the previous release on the left and the new one on the right.
+Walk along the [river at sunset](docs/screens/opal-shore.jpg), then press **4** to see [the same forest after dark](docs/screens/opal-night.jpg). Look for small lights in the shallows and luminous caps at damp root bases. Try **3** for dusk or **T** to resume the daily cycle. **Q** switches between a lighter setting and High with 4× anti-aliasing.
+
+The [night portraits](docs/screens/opal-nightlife.jpg) show silver-blue gorilla fur, pearl spots on the guineafowl and copper bars on the red river hog. [Compare the two releases](docs/screens/opal-comparison.jpg) at the same viewing angles. The earlier version is on the left.
+
+### Survival at the landing
 
 At the trading desk, press **F** and choose [Survival](docs/trading.md#survival). The starting 100 credits can buy a bandage, hide bracers and the Briar knife. Open **I** then **V** for [Supplies](docs/screens/prism-pack.jpg). You can use medicine, put on protection or take it off. Wearing the bracers and vest together reduces contact damage by 40%.
 
-On foot, **[** uses a bandage and **]** uses a first aid kit. **Tab** or **right-click** activates the Briar guard. It can [block one charge](docs/screens/prism-encounter.mp4) without hurting the animal.
+On foot, **[** uses a bandage and **]** uses a first aid kit. **Slice Back** is a defensive reaction. A startled animal [backs away through a spray of leaves](docs/screens/opal-encounter.mp4), then flees unharmed.
 
 ### When wildlife stands its ground
 

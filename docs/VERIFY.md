@@ -252,6 +252,18 @@ Inspect `build/shots/survival/` for the desk, pouch, health display and contact 
 
 Check that the export verifies both ages of all 123 species and all 5,208 joints. In a browser, start in a spare slot and spend 100 credits on a bandage, bracers and Briar. Save, restart the browser and use Continue. Open **I** then **V**, check the counts and remove the bracers. Confirm that the other slots are unchanged. Review the desk at 960 × 540 and check the forest near dusk for legible paths and water.
 
+## Check forest detail and Slice Back
+
+```sh
+for test in glade_lights coats brush litter steps surface_light defence health supplies controls; do
+  godot --headless --path game --fixed-fps 60 --script "../tests/test_${test}.gd" || exit 1
+done
+```
+
+Compare the same view at dusk and at night. Check that the caps return at the same locations after leaving and coming back. From one side of the river, look at the lantern frame, the large leaf tips, and the outline of the canopy against the sky. Press **Q** twice. Verify that High restores 4× 3D multisampling, the HUD stays crisp, and the canvas is readable at 960 × 540.
+
+The defence checks cover a clear retreat and one with a wall behind the animal. In the staged encounter, expect the animal to step away continuously and flee. The player remains at 100 HP and the animal remains alive. Review the [recorded encounter](screens/opal-encounter.mp4) at normal speed and check that the leaves stay in the scene.
+
 ## Publish a completed game update
 
 The user wants GitHub Pages updated as part of each finished game update. If the user asks to wait, leave the live release in place.

@@ -2,6 +2,7 @@ extends SceneTree
 ## Exercise the authored surface, its fur and the shared in-game meshes.
 const Primate := preload("res://fauna/primates.gd")
 const Animal := preload("res://fauna/animal.gd")
+const Appearance := preload("res://fauna/appearance.gd")
 const H := preload("res://fauna/habitats.gd")
 var failures := 0
 
@@ -15,10 +16,11 @@ func check(ok: bool, message: String):
 func _initialize():
 	test_surface()
 	for juvenile in [false, true]:
+		test_eyes(juvenile)
 		test_ape(H.GORILLA, juvenile)
 		test_ape(H.CHIMP, juvenile)
 	if failures == 0:
-		print("PASS tapered normals, deterministic locks, bare skin, shared ape meshes and mantle")
+		print("PASS tapered normals, deterministic locks, bare skin, shared ape meshes, mantle and 246 eye masks")
 	quit(1 if failures else 0)
 
 
@@ -71,3 +73,28 @@ func test_ape(kind: int, juvenile: bool):
 			check(patch.visible, "Missing silverback markings")
 	actor.free()
 	twin.free()
+
+
+# Catch accidentally illuminated pupils and missing highlights, including on
+# the independently moving eyes of the chameleons and the owls' flat faces.
+func test_eyes(juvenile: bool):
+	for kind in H.IDS.size():
+		var id: String = H.IDS[kind]
+		var rig := Animal.model(kind, Vector3.ZERO, juvenile)
+		var seen := 0
+		for part in rig.find_children("*", "MeshInstance3D", true, false):
+			var mesh: ArrayMesh = part.mesh
+			if not mesh or not (mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2):
+				continue
+			var tags = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+			for tag in tags:
+				if tag.y > 3.5:
+					seen |= 1 << roundi(tag.y)
+		check(seen & (1 << Primate.Eye.PUPIL) != 0, "Pupil missing on " + id)
+		check(seen & (1 << Primate.Eye.GLINT) != 0, "Eye glint missing on " + id)
+		if kind in [H.GORILLA, H.CHIMP, H.LEOPARD, H.HOG, H.OWL, H.HORNBILL, H.PYTHON]:
+			check(seen & (1 << Primate.Eye.IRIS) != 0, "Iris missing on " + id)
+		var swatch := Appearance.moonlight(kind)
+		var peak := maxf(swatch.x, maxf(swatch.y, swatch.z))
+		check(peak > .5 and peak <= 1., "Invalid luminous colour on " + id)
+		rig.free()

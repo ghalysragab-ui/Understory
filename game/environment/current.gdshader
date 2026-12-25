@@ -97,15 +97,21 @@ void fragment() {
 	float travel = p.z - TIME * speed;
 	float crossbank = smoothstep(0.49, 0.83, abs(ray.x));
 	float u = s + chop;
-	float sway = sin(p.x * 2.4 + travel * 1.15) * 0.018 + wave * 0.072;
-	vec3 a = texture(ink, vec2((travel + sway) * 0.116, u * 0.166), -0.46).rgb;
-	vec3 b = texture(ink, vec2((travel + TIME * speed * 0.38 + sway) * 0.235, u * 0.263), -0.51).rgb;
-	vec3 side = texture(ink, vec2((p.x + chop + wave * 0.083) * 0.148, travel * 0.161), -0.41).rgb;
+	// Bow the reflected strokes across broad swells, with a short
+	// secondary wave breaking the parallel edges of the ink texture.
+	float swell = sin(u*1.36 + travel*1.56);
+	float sway = .074*swell + .025*sin(p.x*4.87 - .69*travel) + wave*.072;
+	vec3 a = texture(ink, vec2((travel + sway) * 0.116, u * 0.166), -.04).rgb;
+	vec3 b = texture(ink, vec2((travel + TIME * speed * 0.38 + sway*.83) * 0.235, u * 0.263), -.11).rgb;
+	vec3 side = texture(ink, vec2((p.x + chop + sway + .046*sin(travel*3.37)) * 0.148, travel * 0.161), -.04).rgb;
 	float coarse = mix(a.b, side.b, crossbank);
 	float flake = mix(b.r, side.r, crossbank);
 	float brush = mix(a.g, side.g, crossbank);
-	float band = smoothstep(0.567, 0.72, coarse * 0.77 + brush * 0.23);
-	float dash = smoothstep(0.615, 0.74, flake * 0.8 + brush * 0.2);
+	// Fade subpixel glints out of the distance. Keep fine pen strokes
+	// near the bank and round the tips of the longer reflected streaks.
+	float resolved = 1.-smoothstep(.11,.29,fwidth(travel));
+	float band = smoothstep(.564,.742,coarse*.73 + brush*.23 + flake*.04);
+	float dash = smoothstep(.60,.749,flake*.75 + brush*.25)*resolved;
 	float bend = 0.20 * breeze + 1.15 * (brush - 0.48) + 0.52 * (coarse - 0.48) + wave * 0.34;
 	vec2 reflected = p.xz + ray * min(12.0, 2.8 * range / max(0.88, walker.y));
 	reflected += vec2(bend, 0.73 * bend);
@@ -173,6 +179,26 @@ void fragment() {
 	reflected_sky = mix(reflected_sky,orchid,clamp(silk,0.,.9));
 	base = mix(base,reflected_sky,clamp(shine + glints,0.0,1.0));
 	base = mix(base,silver,clamp(.47*spark + .84*foam + .36*shine*rock,0.,1.));
+	// Low crests in the bright channel curl around each other, separating
+	// warm reflected sky from viridian water. The mark travels downstream
+	// with the current. In the pools the same motif is much more subdued.
+	float night = smoothstep(1.02,1.19,lantern);
+	float pool_light = backwater ? .35 : 1.;
+	float fold = travel*4.1 + sway*4.8 + .14*bend + .12*coarse;
+	float curl = abs(fract(fold)-.5);
+	float aa = min(.45,.5*fwidth(fold));
+	float lip = 1.-smoothstep(.017,.097 + aa,curl);
+	lip *= .084/(.084 + aa);
+	float gleam = smoothstep(.39,.71,.7*brush + .3*flake);
+	float ink_light = (.22 + .78*depth)*(1.-.72*trunk)*pool_light;
+	float flecks = (.09+.91*gleam)*lip;
+	float glimmer = .41*band + .33*dash + .22*flecks;
+	// A turquoise wash catches the bends. Silver-blue flecks remain
+	// bright under moonlight even as the reflections turn dark indigo.
+	vec3 pearl = mix(vec3(.71,1.,.87),vec3(1.,.73,.51),low_sun*daylight);
+	base += pearl * flecks * ink_light * (.33 + .51*night);
+	base += vec3(.02,.087,.044)*ink_light * (.32 + .68*sheen);
+	base += night * ink_light * vec3(.014,.69,.53)*glimmer;
 	float distance_fade = smoothstep(19.,54.,range*visibility);
 	ALBEDO = mix(base,canopy_light(distance_fade),distance_fade);
 	// The longest sightlines still catch the sky. Open a window onto the

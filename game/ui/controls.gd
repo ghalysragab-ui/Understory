@@ -61,7 +61,7 @@ const PAGES := [
 	]
 ]
 const NOTE := [
-	["I then V   Supplies    ·    Tab or right-click   Guard", "[  Bandage     ]  First aid kit     ·     Wear protection in Supplies"],
+	["I then V   Supplies    ·    Tab or right-click   Slice Back", "[  Bandage     ]  First aid kit     ·     Wear protection in Supplies"],
 	["Field kit    ·    K  Goggles    ,  Flag    .  Instruments", "A day lasts 30 minutes. After a time preset, press T to restart."]
 ]
 const PAGE := Vector2(920, 574)

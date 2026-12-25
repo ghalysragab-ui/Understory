@@ -15,6 +15,9 @@ void fragment() {
 	vec3 base = COLOR.rgb;
 	float part = UV2.x;
 	float grip = 1.0;
+	vec3 eye = normalize(walker - p);
+	float edge_light = 1.0 - abs(dot(n, eye));
+	float glow = 0.0;
 	if (part < 0.5) {
 		bool board = n.y > 0.7;
 		vec2 q = board ? p.xz : vec2(p.y,p.x+p.z);
@@ -23,7 +26,12 @@ void fragment() {
 		float grain = strokes.r*0.28 + strokes.b*0.58 + strokes.g*0.14;
 		float rim = min(min(UV.x,1.0-UV.x)*12.0, min(UV.y,1.0-UV.y));
 		base += vec3(0.57,0.39,0.22)*(grain-0.49);
-		base += vec3(0.21,0.14,0.02)*smoothstep(0.68,0.70,grain);
+		// Short, sweeping cuts in the timber. Filter the fine rings out
+		// before they are smaller than a pixel at grazing angles.
+		float cut = 274.0*q.y + 8.0*strokes.g + 5.0*strokes.r;
+		float rings = smoothstep(.69,.97,cos(cut)) * (1.0-smoothstep(.42,2.8,fwidth(cut)));
+		base += vec3(.13,.072,.018) * (smoothstep(.64,.77,grain)+.6*rings);
+		base += vec3(.028,.051,.103)*edge_light*strokes.r;
 		if (board) {
 			float water = (1.0-smoothstep(0.0,0.18,rim)) * 0.45 + wetness * 0.70;
 			base *= 1.0-water*0.38;
@@ -41,16 +49,45 @@ void fragment() {
 		float edge = smoothstep(0.91,0.95,UV.x) * step(0.42,n.y);
 		base += vec3(0.34,0.16,0.02) * edge;
 		base *= 0.84+0.26*n.x;
+		// Lacquer catches a cool reflection from the river.
+		base += vec3(.054,.116,.19)*pow(edge_light,2.5);
+		if (p.y > 1.68 && p.y < 2.28) {
+			vec2 band = p.xz - vec2(-1.42,29.28);
+			float angle = atan(band.y,band.x);
+			float wave = .5+.5*cos(36.0*angle+1.2);
+			float scallop = abs(p.y-2.112-.014*wave);
+			float width = clamp(fwidth(scallop),.001,.018);
+			float trace = (1.0-smoothstep(.001,.002+width,scallop))*(1.0-smoothstep(.004,.018,width));
+			base += vec3(.57,.32,.137)*trace;
+			float holes = smoothstep(.41,.83,wave)*(1.-smoothstep(.007,.011,abs(p.y-2.19)));
+			glow = holes*lantern*.88;
+		}
 	} else if (part < 2.5) {
-		// Viewed from any side, the light concentrates behind the panes.
-		float heat = 1.0 - length((UV - vec2(0.54,0.5))*vec2(1.6,1.2));
-		heat += 0.034*sin(TIME*5.3) + 0.013*sin(TIME*12.7);
-		base = mix(vec3(0.93,0.25,0.008),vec3(1.0,0.74,0.04),smoothstep(0.01,0.4,heat));
-		base += smoothstep(0.37,0.62,heat)*vec3(0.0,0.18,0.26);
-		base *= 0.45 + 0.55 * clamp(lantern,0.0,1.0);
+		// The flame curls behind a hot core and a bevel of orange glass.
+		vec2 pane = UV.yx;
+		float flutter = sin(TIME*3.13) * .021 + sin(TIME*7.1) * .011;
+		vec2 flame = pane - vec2(.5 + flutter * pane.y,.465);
+		float rim = min(min(pane.x,1.-pane.x),min(pane.y,1.-pane.y));
+		float heat = 1.-length(flame*vec2(1.36,1.05));
+		base = mix(vec3(.90,.22,.022), vec3(1.,.76,.095),smoothstep(.01,.54,heat));
+		float core = length(flame*vec2(2.5+flame.y*2.,1.5));
+		base += vec3(.0,.27,.58)*(1.-smoothstep(.18,.73+flutter,core));
+		base += vec3(.0,.14,.15)*(1.-smoothstep(.001,.016,abs(rim-.058)));
+		float gleam = pane.x + .26*pane.y;
+		base += vec3(.0,.16,.28)*(1.-smoothstep(.013,.051,abs(gleam-.34)))*smoothstep(.27,.85,pane.y);
+		base *= .49 + .51*clamp(lantern,0.,1.);
+	} else if (part < 3.5) {
+		grip = .18;
+		base *= .73+.36*max(n.y,0.);
+		base += vec3(.35,.26,.13)*smoothstep(.43,.92,edge_light);
+		glow = (.12+.2*max(0.,n.x))*lantern;
+	} else if (part < 4.5) {
+		float twist = 12.566*UV.y + 2.3*UV.x;
+		base *= .83 + .15*cos(twist)*(1.-smoothstep(.8,2.8,fwidth(twist)));
+		grip = .24;
 	} else {
-		base *= 0.7 + 0.3*smoothstep(0.32,0.56,fract(UV.y*2.0 + UV.x*0.48));
-		grip = 0.24;
+		grip = .14;
+		base += vec3(.03,.4,.52)*(1.-edge_light);
 	}
 	shade = shade_at(p) * 0.32;
 	vec3 lit = paint(base, p, n);
@@ -61,6 +98,6 @@ void fragment() {
 		ALBEDO = vec3(0.0);
 		shade = 0.0;
 	} else {
-		EMISSION = ALBEDO;
+		EMISSION = ALBEDO + vec3(1.,.52,.083)*glow;
 	}
 }

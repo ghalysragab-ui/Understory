@@ -56,7 +56,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 n = FRONT_FACING ? leaf_normal : -leaf_normal;
+	vec3 n = normalize(FRONT_FACING ? leaf_normal : -leaf_normal);
 	shade = shade_at(world);
 	float sun = clamp(0.28 + 0.32*n.y + 0.22*n.x + green*0.52 - 0.14 * (1.0 - shade), 0.0, 1.0);
 	float uplift = smoothstep(0.46, 0.50, sun);
@@ -118,25 +118,44 @@ void fragment() {
 		float x = abs(UV.x);
 		float t = UV.y;
 		float fine = 1.0 - smoothstep(3.0, 13.0, distance(world, walker));
-		float ribs = (species == 1 ? 14.0 : 7.0) * (t - x*(0.4*t*(1.0-t)+0.043));
+		// Alternating lateral veins arch toward the tip. The taper of
+		// the rib field keeps fine branches out of the narrow margins.
+		float arch = x * (.91 + .3*x) * (.58*t*(1.-t) + .022);
+		float ribs = (species == 1 ? 13.0 : 7.0) * (t - arch) + .15*UV.x;
 		// Filter the fine ink before its spacing falls below a pixel.
 		float rib_width = max(0.06, fwidth(ribs));
-		float veins = max(0.0,1.0-abs(fract(ribs)-0.5)/rib_width)*0.06/rib_width;
-		float spine_width = max(0.028,fwidth(UV.x));
-		c *= (1.0 - 0.43*veins*fine);
-		c = mix(c,gold,(1.0-smoothstep(0.004,spine_width,x))*fine*0.023/spine_width);
+		float band = fract(ribs) - .5;
+		float veins = max(0., 1.-abs(band)/rib_width)*.06/rib_width;
+		float spine_width = max(.026,fwidth(UV.x));
+		float spine = (1.-smoothstep(.004,spine_width,x))*fine*.023/spine_width;
+		c *= 1. - .47*veins*fine;
 		float eye = 1.0 - abs(dot(n, normalize(walker-world)));
 		float roll = smoothstep(.05,.91,eye + .46*x - .23*green);
 		vec3 oil = mix(vec3(.03,.89,.69),vec3(.36,.38,1.),roll);
 		oil = mix(oil,vec3(1.,.18,.61),smoothstep(.37,.81,green)*roll);
-		float curve = x + .14*(t-.5) + .062*green + .036*sin(6.28318*ribs);
+		float curve = x + .18*(t-.5) + .062*green + .071*abs(band);
 		float inlay = 1.-smoothstep(.017,.117,abs(curve-.64));
 		float broad = (species == 0 || species == 1 || species == 2 || species == 10 || species == 11 || species == 14) ? 1. : 0.;
 		float veins_lit = (1.-smoothstep(.12,.49,rib_width)) * broad * fine;
 		c = mix(c,oil,.21*roll*(.86-.50*lit));
-		c += oil * veins_lit * (inlay*.22 + veins*.51*smoothstep(.31,.72,x));
+		// A narrow cut and a wider lip give each rib a round raised
+		// side. Secondary veins fan out between it and the next rib.
+		if (broad > .5 && detail > .5) {
+			float lip = 1.-smoothstep(.015,.145,abs(band-.105));
+			float branch = ribs * 3. - 4.8*x + .21*band;
+			float hair = 1.-smoothstep(.014,.26,abs(fract(branch)-.5));
+			hair *= (1.-smoothstep(.23,.57,rib_width*3. + spine_width*4.8));
+			float relief = lip * (1.-.66*x) + hair * .43;
+			float curl = clamp(1.-x*x, 0.,1.);
+			vec3 silk = mix(vec3(.36,.73,.24),vec3(.83,.34,.43),green*.69);
+			c *= 1. + veins_lit * (.12*curl - .16*x - .15*abs(band));
+			c += veins_lit * (silk * (.218*relief + .088*curl) + oil * (inlay*.119 + .21*veins*x));
+			c += oil * veins_lit * .31 * smoothstep(.82,.87,x) * (1.-smoothstep(.88,.936,x));
+		}
+		c *= 1.-.23 * fine * (1.-smoothstep(.02,.087,x));
+		c = mix(c, mix(gold,vec3(.81,1.,.56),green), spine);
 		float edge = smoothstep(0.79,0.95,x);
-		c += oil * (.27 + .18*roll) * edge * fine;
+		c += oil * (.18 + .15*roll) * edge * fine;
 		c += vec3(.04,.19,.17)*veins_lit*(1.-x)*(.6 + .4*green);
 		c += vec3(0.016,0.37,0.42)*edge*step(0.48, n.y+green*0.5)*mix(1.0,0.3,lit);
 		float wax = smoothstep(0.972, 0.988,dot(normalize(INV_VIEW_MATRIX[2].xyz + solar), n));
@@ -146,6 +165,9 @@ void fragment() {
 	// Evergreen foliage stays green. New growth is cooler in the wet months.
 	c *= mix(vec3(1.04,0.99,0.965),vec3(0.90,1.09,1.055),season_moisture);
 	float shelter = pool(world, vec3(-1.42,1.92,29.28), 4.6);
-	ALBEDO = mix(paint(c*age, world, n), c*age*sky_tint, 0.60*shelter);
+	// The light washes the thin edges. Keep the colour of blades
+	// close to the lamp, especially the yellow-green new growth.
+	ALBEDO = mix(paint(c*age, world, n), c*age*sky_tint, .72*shelter);
+	ALBEDO *= 1.-.17*shelter*lantern;
 	EMISSION = ALBEDO;
 }
