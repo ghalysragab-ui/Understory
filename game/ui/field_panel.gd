@@ -51,19 +51,50 @@ func _badge(item: int, at: Vector2, factor := 1.) -> void:
 	var radius := 27. * factor
 	draw_circle(at, radius, Color("092031"), true, -1, true)
 	draw_arc(at, radius, 0., TAU, 40, BRASS, 1.2, true)
-	if item == 3:
-		_panel(Rect2(at - Vector2(16, 19) * factor, Vector2(32, 38) * factor),
-				Color("a95637"), GOLD, 3)
-		draw_line(at + Vector2(-9, -18) * factor, at + Vector2(-9, 18) * factor, GOLD, 2)
-		for i in [-7, 0, 7]:
-			draw_line(at + Vector2(-4, i) * factor, at + Vector2(10, i) * factor, GOLD, 1.5)
-		return
-	var count := 6 if item == 1 else 9
-	for i in count:
-		var axis := Vector2.UP.rotated(i * TAU / count)
-		var side := axis.orthogonal() * factor * (5. if item == 1 else 3.)
-		var point := at + axis * radius * .48
-		draw_colored_polygon([at, point + side, at + radius * axis * .91, point - side],
-				color if i % 2 == 0 else color.darkened(.23))
-	draw_circle(at, 7. * factor, INK, true, -1., true)
-	draw_circle(at, 4. * factor, PAPER, true, -1., true)
+	if item in [1, 2]:
+		draw_arc(at + Vector2(5, 0) * factor, 20 * factor, PI * .57, PI * 1.43, 16, color, 3. * factor, true)
+		draw_line(at + Vector2(1, -20) * factor, at + Vector2(1, 20) * factor, PAPER, factor, true)
+		draw_line(at - Vector2(20, 0) * factor, at + Vector2(14, 0) * factor, PAPER, 2 * factor, true)
+		if item == 2:
+			draw_arc(at + Vector2(5, 0) * factor, 15 * factor, PI * .65, PI * 1.35, 16, AQUA, 2. * factor, true)
+	elif item == 6:
+		var rim := PackedVector2Array()
+		for d in [Vector2(-20, -9), Vector2(13, -9), Vector2(5, 4), Vector2(-15, 4)]:
+			rim.append(at + d * factor)
+		draw_colored_polygon(rim, Color("b3753f"))
+		draw_polyline(rim, GOLD, 1.6 * factor, true)
+		draw_line(at + Vector2(-12, 8) * factor, at + Vector2(20, -5) * factor, AQUA, 2. * factor, true)
+		draw_circle(at + Vector2(-10, 10) * factor, 6. * factor, INK)
+		draw_arc(at + Vector2(-10, 10) * factor, 6. * factor, 0., TAU, 20, GOLD, 2. * factor, true)
+	elif item in [8, 9]:
+		for side in [-1., 1.]:
+			var along := Vector2(side, 1.) * factor
+			if item == 8:
+				draw_arc(at + along * 10., 6. * factor, 0., TAU, 24, AQUA, 2.2 * factor, true)
+				draw_line(at + along * 5., at + Vector2(-9 * side, -18) * factor, PAPER, 2. * factor, true)
+			else:
+				draw_line(at + Vector2(10 * side, 16) * factor, at, AQUA, 4. * factor, true)
+				draw_arc(at + Vector2(2 * side, -10) * factor, 8. * factor,
+					(-1.4 if side > 0 else 1.74), (1.4 if side > 0 else 4.54), 9, GOLD, 3 * factor, true)
+		draw_circle(at, 3. * factor, GOLD)
+	elif item in [5, 7]:
+		_panel(Rect2(at - Vector2(10, 19) * factor, Vector2(20, 12) * factor), INK, GOLD, 3)
+		_panel(Rect2(at - Vector2(18, 13) * factor, Vector2(36, 30) * factor), Color("885336"), GOLD, 3)
+		if item == 7:
+			draw_rect(Rect2(at + Vector2(-10, -6) * factor, Vector2(20, 17) * factor), INK)
+			for j in [-1, 0, 1]:
+				draw_line(at + Vector2(j * 6, -4) * factor, at + Vector2(j * 6, 8) * factor, AQUA, 2. * factor)
+		else:
+			draw_line(at + Vector2(-17, -2) * factor, at + Vector2(17, -2) * factor, GOLD, 2. * factor)
+			for j in [-1, 1]:
+				draw_rect(Rect2(at + Vector2(j * 8 - 2, -6) * factor, Vector2(5, 11) * factor), GOLD)
+	else:
+		var n := 4 if item == 3 else 6
+		for i in n:
+			var axis := Vector2.UP.rotated(i * TAU / n)
+			var side := axis.orthogonal() * factor * 6.
+			var point := at + axis * radius * .45
+			draw_colored_polygon([at, point + side, at + radius * axis * .85, point - side],
+					color if i % 2 == 0 else color.darkened(.23))
+		draw_circle(at, 6. * factor, INK, true, -1., true)
+		draw_circle(at, 3. * factor, AQUA, true, -1., true)

@@ -2,7 +2,25 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
-## Saved expeditions and the landing desk
+## Tracking, trade and the trophy cabin
+
+A new walk starts with a [trail bow](docs/screens/trail-bow.jpg), 100 credits and a 12-record pack. **X** cycles gear and free hands. With mouse look active, click to play the ring challenge. The HUD shows species, coat, rarity, weight and missing carrying equipment. The game scores a single abstract marker. Three fictional ammo choices, three profiles, three paid ranks and three finishes per item change the equipment. See the [desk and trophy guide](docs/trading.md). All game stats and the species embargo are fictional. The intended publisher lookups returned HTTP 403. No real ammunition or organ-specific modelling was used.
+
+A partial encounter can start an extended dash to cover and alert a group. Small [red traces](docs/screens/traces.jpg) fade, and some individuals favour one foot for up to 14 elapsed game days. The 30-minute clock drives recovery. Fast escapes press different tracks into sand and soil. Local wetness deepens them, and local rain washes them out. Ground contact, speed and stride must agree. One instanced batch caps the marks at 240. They can hide under leaves. Active encounter trails and recovery are saved. Ordinary footprints and developer placements are temporary. A successful encounter removes one individual from its family. A gold marker after a chase means **E** can collect the record there.
+
+The [desk and walk-in cabin](docs/screens/cabin-porch.jpg) share the landing. **R** returns you to the desk. **E** opens the local counter. A whole sale, preservation and taking individual collectibles are mutually exclusive once the first choice is made. There are 378 species and item combinations across the 122 species. Each has three or four options among 16 collectible types. The fictional Black market handles the landing’s restricted species. Walk to the cabin along the pier and press **E** inside to place six [miniatures or keepsake medals](docs/screens/keepsakes.jpg) and buy four furniture designs. The forest remains 6 km × 6 km, with its 212 m core walk open.
+
+**Continue** upgrades previous walk data without restarting. The old folio becomes the wheelbarrow, Echo Bloom and Sunvine become the two bow styles, and unsold imprints pay out once. **P** saves now. **I → Save & title** returns to the menu. Use the same site, device and browser profile. Clearing site data can erase the walk.
+
+### Verification
+
+Headless checks covered the main session, market and migration, encounter scoring, cooldown, collection and occlusion, escape, sprint prints, recovery, both ages of all species, trophy geometry, family losses, furniture, cabin collisions, inventory, controls, terrain, travel, wildlife behaviour and the clock. A rendered 1280 × 720 walk exercised real UI clicks on both counters, gear customization and furniture, one staged herd, a partial collection, a remote save, Continue and a sale. The furnished gallery and close-up tracks use staged animals. A close check led to softer edges for the red pigment and a delay before the limp changes sprint speed. The headless scene and trail tests were rerun. The pack uses equipment unlocks for carrying capacity. The wheelbarrow is a capacity upgrade.
+
+A local Chromium 156 WebGL test at 960 × 540 started with an empty profile, bought an upgrade and switched finish, took a short walk and saved. Restarting the browser restored 40 credits, the view and the Jade finish. A separate profile bought Echo Bloom in the previous Web build and reopened in the final export. Continue kept 60 credits and the view, converted the equipment to a trail bow and wrote the upgraded save. These checks used Mesa llvmpipe. Mac frame rate, Safari audio and play on a real trackpad remain for review.
+
+The Godot 4.7.2 strict Web export verified 5,164 joints. The source ZIP booted after extraction. All 760 tracked game files matched the source ZIP, and all 11 Web ZIP entries matched the tested export. Checks covered the Web ZIP, source ZIP and embedded credits in the offline HTML. Use the [release checklist](docs/VERIFY.md) to reproduce the checks. Review tracking visibility and the cabin on Mac next.
+
+## Earlier release · Saved expeditions and the landing desk
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51779379237) of [Web commit da5c84c](https://github.com/ghalysragab-ui/Understory/commit/da5c84cf995e02af5dfe78e91b33b806c9f7c903) from [source ac0e721](https://github.com/ghalysragab-ui/Understory/commit/ac0e721c6beb658402058e69fe396934c565e8f5). All 11 files matched the tested Web archive on the retrieved `gh-pages` branch. Both direct checks of the live URL from this cloud environment returned HTTP 403. The source stays on `codex/first-walk` and `main` is unchanged.
 
@@ -274,8 +292,8 @@ Open `game/project.godot` with Godot 4.7.2 stable and press F5. On the command l
 | Controls | Effect |
 |---|---|
 | Continue, P, I | Resume a local game, save now, or open the pack to save and return to the title. |
-| E, Tab | Use the trading desk at spawn and switch between Shop and Market. |
-| X, click | Cycle spell weapons or free hands. With mouse look active, cast the equipped spell. |
+| E, Tab | Collect a marked trophy or open the nearby desk or cabin. Tab changes sections. |
+| X, click | Cycle gear or free hands. With mouse look active, click to enter an arcade encounter. |
 | New Game, Congo Jungle | Choose the sole map in Africa. Back or Esc returns to the title from map selection. |
 | Mouse, Esc | Selecting the map enables sound and mouse look. Press Esc to release the pointer and click to resume. |
 | WASD, Shift, C, Space | Walk, sprint, crouch, jump. R returns to the landing. |
@@ -289,7 +307,7 @@ Open `game/project.godot` with Godot 4.7.2 stable and press F5. On the command l
 | 5, 6, 7, 8, 9, 0 | Review clear sky, overcast, light rain, heavy rain, storm or clearing mist. L enables optional flashes. |
 | Q, H | Switch between High and Low quality, toggle statistics. |
 
-The [daylight cycle](docs/screens/daylight.jpg) runs from 18:15 on 1 January, Year 1. A full day takes 30 minutes. The calendar handles month boundaries and leap years. The north-up map shows your heading, trails, river, weather, date and local time. Restarting the game resets the walk.
+The [daylight cycle](docs/screens/daylight.jpg) runs from 18:15 on 1 January, Year 1. A full day takes 30 minutes. The calendar handles month boundaries and leap years. The north-up map shows your heading, trails, river, weather, date and local time. Choose Continue to resume the saved walk.
 
 ## Where to walk
 

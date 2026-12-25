@@ -184,7 +184,7 @@ godot --path game --resolution 1440x810 --fixed-fps 30 --script ../tests/capture
 
 Compare the two PNGs in `build/shots/scale/`. Feet should stay on the trail and contact shadows should grow with the animals. The camera and poses stay fixed. In the browser, enable developer mode, select the chimpanzee on page 8 and choose **Family**. Compare the young chimp with the adults, then try **Grow +25%**.
 
-## Check saves and the trading desk
+## Check encounters, trails, trade and the cabin
 
 Run these tests with the imported project. The expedition test uses isolated memory and exercises the same save encoding as the browser. The last command requires a display.
 
@@ -192,11 +192,15 @@ Run these tests with the imported project. The expedition test uses isolated mem
 godot --headless --path game --fixed-fps 60 --script ../tests/test_expedition.gd
 godot --headless --path game --fixed-fps 60 --script ../tests/test_trade_fauna.gd
 godot --headless --path game --fixed-fps 60 --script ../tests/test_market.gd
-godot --headless --path game --fixed-fps 60 --script ../tests/test_charms.gd
+for check in encounter escape footprints gear_art lodge trophies; do
+    godot --headless --path game --fixed-fps 60 --script "../tests/test_$check.gd" || exit 1
+done
 godot --path game --resolution 1280x720 --fixed-fps 30 --audio-driver Dummy --script ../tests/test_expedition.gd -- --capture
 ```
 
-Use a fresh browser profile at the same local URL on both runs. Start a walk, open E at the counter, buy Echo Bloom, close E, walk away and save with P. Close the browser entirely. Reopen the page and press Return on Continue. Check the position, inventory and 60 credits. Use R to return to the counter. Verify that a sale pays the advertised offer once and that a new game asks before replacing the walk. Avoid clearing real players' saves.
+Use an isolated profile with the same local URL on both runs. Choose New Game and the Congo map. At the landing press E, select Customize on the trail bow and buy the first rank. Change finish. Close E, walk away and save with P. Close the browser and reopen it. Choose Continue. Verify the position, inventory, finish, rank and 40 credits. Use R to return. Exercise each desk tab and reopen the inventory to check pointer capture. Also test a profile from the previous version. Avoid clearing real players' saves.
+
+The expedition test stages a herd, follows the pending reward and exercises both buyers, item preservation and the cabin. In a rendered run it clicks the controls. Check the images in `build/shots/lodge`. To inspect detailed tracks, run `tests/test_footprints.gd` with the same display arguments. Walk, jump, water, boards and a test relocation must leave no marks. A full-speed retreat on exposed sand or soil should make subtle prints that weather away.
 
 ## Publish a completed game update
 

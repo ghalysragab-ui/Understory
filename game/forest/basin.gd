@@ -405,6 +405,8 @@ func surface_at(pos: Vector3) -> String:
 	flooded = flooded or country.pool_radius(point) < 14.
 	if flooded and pos.y < 0.025 and height_at(pos.x, pos.z) < 0:
 		return "water"
+	if preload("res://forest/lodge.gd").on_boards(pos):
+		return "boards"
 	if absf(pos.x) < 2.25 and absf(pos.z - 31.25) < 3.25:
 		return "boards"
 	# An exposed silt and sand shelf follows the river and the low fords.

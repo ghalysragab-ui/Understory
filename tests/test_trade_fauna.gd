@@ -120,7 +120,7 @@ func run() -> void:
 		check(record.id != missing, "Lost resident returned")
 		if not seen.has(record.id):
 			continue
-		check(record == seen[record.id], "Changed imprint after load")
+		check(record == seen[record.id], "Changed valuation after load")
 		check(a.position.distance_to(previous[record.id]) < .01, "Changed location")
 		check(is_equal_approx(a._hunger, hunger[record.id]) and a._memory > 0., "Forgot alarm or hunger")
 		found += 1

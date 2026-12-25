@@ -9,6 +9,7 @@ uniform float pattern_shift = 0.;
 uniform vec4 morph = vec4(0.0);
 uniform vec3 colouring = vec3(0.0);
 uniform vec4 support = vec4(0.0);
+uniform bool display_lamp = false;
 varying vec3 p;
 varying vec3 n;
 
@@ -147,5 +148,12 @@ void fragment() {
 	// Preserve dark markings in the two strong amber pools on the landing.
 	float warm = max(pool(p,vec3(-1.42,1.92,29.28),3.65),pool(p,vec3(-2.62,0.6,25.82),3.9));
 	ALBEDO = mix(paint(c,p,normal),c*sky_tint,0.79*warm*min(1.0,lantern));
+	if (display_lamp) {
+		// The warm light inside each cabinet stays on after nightfall.
+		float top = smoothstep(-.2,.65,normal.y);
+		float rim = top * (1.-smoothstep(.14,.43,edge));
+		ALBEDO = mix(ALBEDO,c*vec3(1.16,1.02,.94),.78);
+		ALBEDO += vec3(.65,.34,.13) * (.038+.138*top+.48*rim);
+	}
 	EMISSION = ALBEDO;
 }

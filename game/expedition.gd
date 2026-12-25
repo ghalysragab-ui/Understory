@@ -5,7 +5,10 @@ const Trade := preload("res://trade.gd")
 const Desk := preload("res://forest/trading_desk.gd")
 var saves := preload("res://save_store.gd").new()
 var ledger := Trade.new()
-var charms := preload("res://charms.gd").new()
+var encounter := preload("res://encounter.gd").new()
+var lodge := preload("res://forest/lodge.gd").new()
+const Trophy := preload("res://trophy_display.gd")
+var _displayed := [-1, -1, -1, -1, -1, -1]
 var panel := preload("res://trade_panel.gd").new()
 var previous := {}
 var active := false
@@ -13,7 +16,6 @@ var _interval := 0.
 var _stopping := 0.
 var _last_pos := Vector3.ZERO
 var _leave
-var _captured: Array[Dictionary] = []
 @onready var world = $"../Ituri"
 
 
@@ -21,12 +23,17 @@ func _ready() -> void:
 	var counter := Desk.new()
 	world.add_child(counter)
 	counter.setup(world)
-	world.add_child(charms)
-	charms.setup(world)
-	charms.captured.connect(_capture)
-	charms.feedback.connect(_notice)
+	world.add_child(lodge)
+	lodge.setup(world)
+	var prints := preload("res://fauna/footprints.gd").new()
+	world.add_child(prints)
+	prints.setup(world)
+	world.add_child(encounter)
+	encounter.setup(world, ledger)
+	encounter.changed.connect(save)
+	encounter.feedback.connect(_notice)
 	world.player.command.connect(_command)
-	world.player.cast_requested.connect(_cast)
+	world.player.hunt_requested.connect(_hunt)
 	world.inventory.expedition = self
 	add_child(panel)
 	panel.setup(self)
@@ -35,11 +42,15 @@ func _ready() -> void:
 
 
 func begin(continuing: bool) -> void:
+	var migrate: bool = continuing and not previous.trade.has("version")
 	if continuing:
 		saves.restore(previous, world, ledger)
-		charms.equip(ledger.equipped)
+		lodge.furnish(ledger.furniture)
+		_refresh_shelves()
 	else:
 		world.minimap.show()
+		ledger.start(world.inventory.slots)
+	encounter.refresh()
 	AudioServer.set_bus_mute(0, world.weather.muted)
 	previous.clear()
 	_last_pos = world.player.position
@@ -49,7 +60,11 @@ func begin(continuing: bool) -> void:
 	if OS.has_feature("web"):
 		_leave = JavaScriptBridge.create_callback(_pagehide)
 		JavaScriptBridge.get_interface("window").addEventListener("pagehide", _leave)
-	if not continuing:
+	if migrate:
+		_notice("Gear updated   ·   Previous collection credited %d cr" % ledger.migrated_credit)
+		save()
+	elif not continuing:
+		_notice("Trail bow equipped   ·   X to stow   ·   E for the desk")
 		save()
 	elif saves.damaged:
 		_notice("Recovered the previous save")
@@ -113,84 +128,105 @@ func nearby() -> bool:
 	return not world.player.flying and world.player.position.distance_squared_to(Desk.CENTRE) < 2.75 * 2.75
 
 
+func in_cabin() -> bool:
+	return not world.player.flying and lodge.inside(world.player.position)
+
+
 func _command(key: int) -> void:
 	if not active:
 		return
 	match key:
 		KEY_E:
-			if nearby():
+			if not world.player.flying and encounter.collect_nearby():
+				return
+			if nearby() or in_cabin():
 				panel.open()
 			else:
-				_notice("The trading desk is on the landing   ·   R to return")
+				_notice("R to return   ·   The trophy cabin is across the pier")
 		KEY_P:
 			save(true)
 		KEY_X:
-			for i in range(1, 4):
-				var id := (ledger.equipped + i) % 3
-				if id == 0 or Trade.ITEMS[id] in world.inventory.slots:
-					if ledger.equipped == id:
-						_notice("Find spell weapons at the trading desk   ·   R to return")
-					else:
-						equip(id)
+			for i in range(1, 6):
+				var id := (ledger.equipped + i) % 5
+				if id == 0 or ledger.owns(id):
+					equip(id)
 					break
 
 
 func equip(id: int) -> void:
-	if id not in [0, 1, 2] or (id != 0 and Trade.ITEMS[id] not in world.inventory.slots):
+	if id != 0 and (id > 4 or not ledger.owns(id)):
 		return
 	ledger.equipped = id
-	charms.equip(id)
+	encounter.refresh()
 	save()
 
 
+func at_desk() -> bool:
+	return active and nearby() and panel.trading and not panel.decorating
+
+
 func purchase(id: int) -> bool:
-	if not nearby() or not panel.trading or not ledger.buy(id, world.inventory.slots):
+	if not at_desk() or not ledger.buy(id):
 		return false
-	charms.equip(ledger.equipped)
+	encounter.refresh()
 	save()
 	return true
 
 
-func sell(index: int) -> int:
-	if not nearby() or not panel.trading:
-		return 0
-	var amount := ledger.sell(index, world.clock.day)
-	if amount:
-		save()
-	return amount
-
-
-func _cast() -> void:
-	if not active or panel.trading or world.inventory.visible or not ledger.equipped:
-		return
-	if ledger.records.size() >= ledger.capacity:
-		_notice("Folio full   ·   R to return to the market")
-		return
-	_captured.clear()
-	if not charms.cast():
-		return
-	if _captured.is_empty():
-		_notice("Already recorded   ·   Find a different individual")
-		return
-	var total := 0
-	for item in _captured:
-		total += Trade.price(item, world.clock.day)
-	if _captured.size() > 1:
-		_notice("%d imprints   ·   %d cr at today's market" % [_captured.size(), total])
-	else:
-		var item := _captured[0]
-		_notice("%s   ·   %s %s   ·   %s   ·   %d cr" % [
-			item.name, item.rarity, item.variant, Trade.weight(item.grams), total
-		])
+func customise(id: int, action: String) -> bool:
+	if not at_desk() or not ledger.customise(id, action):
+		return false
+	encounter.refresh()
 	save()
+	return true
 
 
-func _capture(animal) -> void:
-	if not active or not is_instance_valid(animal) or not animal.life:
-		return
-	var item := Trade.Value.describe(animal)
-	if ledger.collect(item, world.clock.day):
-		_captured.append(item)
+func trade(index: int, part: int, keep: bool) -> bool:
+	if not at_desk() or panel.tab not in [panel.MARKET, panel.PRIVATE]:
+		return false
+	if not ledger.exchange(index, world.clock.day, panel.tab == panel.PRIVATE, part, keep):
+		return false
+	save()
+	return true
+
+
+func decorate(spot: int, id: int) -> bool:
+	if not in_cabin() or not panel.trading or not panel.decorating:
+		return false
+	if panel.tab == panel.FURNITURE:
+		if id and not lodge.can_place(spot, world.player.position):
+			_notice("Step away from that spot before placing furniture")
+			return false
+		if not ledger.furnish(spot, id):
+			_notice("Not enough credits")
+			return false
+		lodge.furnish(ledger.furniture)
+	else:
+		if not ledger.mount(spot, id):
+			return false
+		_refresh_shelves()
+	save()
+	return true
+
+
+func _refresh_shelves() -> void:
+	var shelves := lodge.trophy_slots()
+	for i in shelves.size():
+		var id: int = ledger.mounts[i]
+		if _displayed[i] == id:
+			continue
+		_displayed[i] = id
+		for old in shelves[i].get_children():
+			old.queue_free()
+		if id != -1:
+			var display := Trophy.new()
+			shelves[i].add_child(display)
+			display.setup(ledger.trophies[id], world)
+
+
+func _hunt() -> void:
+	if active and not panel.trading and not world.inventory.visible:
+		encounter.attempt()
 
 
 func _notice(message: String) -> void:

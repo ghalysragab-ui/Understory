@@ -1,5 +1,5 @@
 extends RefCounted
-## The value of a field imprint is fixed when observed. An individual's
+## The value of an animal is recorded when encountered. An individual's
 ## natural scale includes growth but excludes the presentation scale.
 const H := preload("res://fauna/habitats.gd")
 const Appearance := preload("res://fauna/appearance.gd")

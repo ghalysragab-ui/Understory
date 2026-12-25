@@ -303,9 +303,9 @@ func _icon(at: Vector2) -> void:
 
 func _use_selected() -> void:
 	var item := Trade.ITEMS.find(slots[selected])
-	if item in [1, 2]:
+	if item in [1, 2, 3, 4]:
 		expedition.equip(0 if expedition.ledger.equipped == item else item)
-	elif item == 3:
+	elif item > 4:
 		return
 	else:
 		_map.visible = not _map.visible
@@ -399,22 +399,22 @@ func _draw() -> void:
 	for i in slots.size():
 		_draw_slot(i)
 	var item := Trade.ITEMS.find(slots[selected])
-	var gear := item in [1, 2, 3]
+	var gear := item > 0
 	var action := "Hide minimap" if _map.visible else "Show minimap"
 	if gear:
 		_text(Vector2(494, 128), Trade.NAMES[item], 23, PAPER, 232)
 		_badge(item, Vector2(610, 213), 1.6)
 		var description: String = Trade.DESCRIPTIONS[item]
 		_text(Vector2(472, 293), description, 16, MUTED, 272)
-		if item == 3:
-			_text(Vector2(494, 327), "Passive upgrade", 16, GOLD, 232)
+		if item > 4:
+			_text(Vector2(494, 327), "Always active", 16, GOLD, 232)
 		else:
-			_text(Vector2(494, 327), "Click to cast in the forest", 16, AQUA, 232)
+			_text(Vector2(494, 327), "%s  ·  %s" % [Trade.MODE[expedition.ledger.modes[item]], Trade.AMMO[expedition.ledger.ammo[item]]], 16, AQUA, 232)
 			action = "Stow" if item == expedition.ledger.equipped else "Equip"
 	else:
 		_text(Vector2(494, 128), "Trail map", 23, PAPER, 232)
 		_preview()
-	if item != 3:
+	if item <= 4:
 		var hot := ACTION.has_point(_pointer)
 		_panel(ACTION, Color("22594f") if hot else Color("184640"), AQUA if hot else Color("599981"))
 		_text(ACTION.position + Vector2(20, 27), action, 17, PAPER)
@@ -430,7 +430,7 @@ func _draw() -> void:
 	if expedition:
 		_panel(Rect2(0, 476, FRAME.x, 66), Color("0b2636"), BRASS, 12)
 		var book = expedition.ledger
-		var summary := "%d cr     ·     %d / %d imprints" % [book.credits, book.records.size(), book.capacity]
+		var summary := "%d cr     ·     Pack   %d / %d" % [book.credits, book.records.size(), book.capacity]
 		_text(Vector2(36, 516), save_message if save_message else summary, 17, GOLD)
 		for button in [SAVE, TITLE]:
 			var hot: bool = button.has_point(_pointer)

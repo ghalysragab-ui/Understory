@@ -61,6 +61,9 @@ var progress: float
 var stamp: float
 var lost := false
 var assigned := false
+# Start and end in elapsed game days. This stays with the individual even
+# while the family is outside the streamed forest.
+var recovery := Vector2.ZERO
 
 
 func _init(id: int, initial: float, elapsed: float):
@@ -79,6 +82,12 @@ static func now(world) -> float:
 func advance(kind: int, elapsed: float):
 	progress = minf(1., progress + maxf(0., elapsed - stamp) / DAYS[kind])
 	stamp = maxf(elapsed, stamp)
+
+
+func limp_at(elapsed: float) -> float:
+	if elapsed >= recovery.y:
+		return 0.
+	return 1. - smoothstep(recovery.x, recovery.y, elapsed)
 
 
 func scale_at(kind: int) -> float:

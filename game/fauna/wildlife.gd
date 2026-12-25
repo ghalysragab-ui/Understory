@@ -278,11 +278,13 @@ func _settle(site: Site, day: int):
 		rng.seed = population_seed + 72431 + day * 10009 + site.kind * 1607 + site.index * 59
 		_family(site, rng)
 	var returning := site.last_seen == day and not site.snapshots.is_empty()
+	var survivors := 0
 	for member in site.family:
 		if member.lost:
 			continue
 		if returning and not site.snapshots.has(member):
 			continue
+		survivors += 1
 		var animal := Animal.new()
 		add_child(animal)
 		animal.group = site.residents
@@ -320,8 +322,9 @@ func _settle(site: Site, day: int):
 			if saved.has("alarm"):
 				animal.restore_alarm(saved.alarm, _seconds - saved.departed)
 		site.residents.append(animal)
-	# Do not strand a solitary individual from a failed group placement.
-	if Party.SOCIAL.has(site.kind) and site.residents.size() < 2:
+	# Avoid a lone placement from a failed group spawn. The last living
+	# member of a real family still belongs here, including after Continue.
+	if survivors > 1 and Party.SOCIAL.has(site.kind) and site.residents.size() < 2:
 		for lone in site.residents:
 			lone.queue_free()
 		site.residents.clear()
@@ -334,29 +337,49 @@ func _settle(site: Site, day: int):
 		voices.track(animal)
 
 
-# The hunter has already checked range, line of sight and odds. A capture
-# atomically releases the prey from every live list before a second hunter
-# can claim it. The brief feeding pose uses the same model and markings.
+# The same identity and party transition applies to every permanent loss.
+# Keep its Life entry in the site so streaming and Continue cannot re-roll it.
+func _retire(animal: Animal) -> bool:
+	if not is_instance_valid(animal) or animal.dead or animal.is_queued_for_deletion():
+		return false
+	if animal not in active or (animal.life and animal.life.lost):
+		return false
+	if animal.staged and "inventory" in forest and forest.inventory.visible:
+		return false
+	animal.dead = true
+	if animal.life:
+		animal.life.lost = true
+	active.erase(animal)
+	_companions.erase(animal)
+	guests.erase(animal)
+	if animal.party:
+		animal.party.lose(animal)
+	if _homes.has(animal):
+		var site := _homes[animal]
+		site.residents.erase(animal)
+		site.snapshots.erase(animal.life)
+		_homes.erase(animal)
+	return true
+
+
+func harvest(animal: Animal) -> bool:
+	if not _retire(animal):
+		return false
+	animal.hide()
+	animal.queue_free()
+	# Existing pursuers enter their ordinary lost-contact response.
+	for other in active + _companions:
+		if other.mind.hunt.quarry == animal:
+			other.mind.hunt.advance(other)
+	return true
+
+
+# Only natural predation keeps the model for the brief feeding pose.
 func capture(predator: Animal, prey: Animal) -> bool:
-	if not is_instance_valid(prey) or not is_instance_valid(predator) or prey == predator:
+	if not is_instance_valid(predator) or predator.dead or predator == prey:
 		return false
-	if prey.dead or predator.dead or prey not in active or predator not in active:
+	if predator not in active or not _retire(prey):
 		return false
-	if prey.staged and "inventory" in forest and forest.inventory.visible:
-		return false
-	prey.dead = true
-	if prey.life:
-		prey.life.lost = true
-	active.erase(prey)
-	_companions.erase(prey)
-	guests.erase(prey)
-	if prey.party:
-		prey.party.lose(prey)
-	if _homes.has(prey):
-		var site := _homes[prey]
-		site.residents.erase(prey)
-		site.snapshots.erase(prey.life)
-		_homes.erase(prey)
 	remains[prey] = 0.
 	prey.speed = 0.
 	prey._feeding = 0.
@@ -446,10 +469,17 @@ func _wake_near(candidates: Array, eye: Vector3, day: int):
 # member. Doubles preserve both unsigned 32-bit identities and clock values.
 func save_state() -> Dictionary:
 	var families := {}
+	# Preserve the original four-value member rows. Only residents still
+	# recovering need an additional entry, indexed by site and family slot.
+	var recoveries := {}
+	var now := Life.now(forest)
 	for key in _known:
 		var site := _known[key]
 		var row := PackedFloat64Array([site.anchor.x, site.anchor.y, site.anchor.z])
-		for member in site.family:
+		for i in site.family.size():
+			var member := site.family[i]
+			if not member.lost and member.recovery.y > now:
+				recoveries[Vector3i(key.x, key.y, i)] = member.recovery
 			row.append(member.individual)
 			row.append(member.progress)
 			row.append(member.stamp)
@@ -465,7 +495,10 @@ func save_state() -> Dictionary:
 		nearby[Vector2i(site.kind, site.index)] = {
 			"day": site.day, "encountered": site.encountered, "members": members
 		}
-	return {"seed": population_seed, "seconds": _seconds, "families": families, "nearby": nearby}
+	return {
+		"seed": population_seed, "seconds": _seconds, "families": families,
+		"nearby": nearby, "recoveries": recoveries
+	}
 
 
 func _snapshot(animal: Animal, site: Site) -> Dictionary:
@@ -542,6 +575,18 @@ static func valid_state(data: Dictionary) -> bool:
 				return false
 			if row[i + 3] < 0. or row[i + 3] > 7. or floor(row[i + 3]) != row[i + 3]:
 				return false
+	var recoveries = data.get("recoveries", {})
+	if not recoveries is Dictionary:
+		return false
+	for key in recoveries:
+		if not key is Vector3i or key.z < 0:
+			return false
+		var site := Vector2i(key.x, key.y)
+		if not families.has(site) or 3 + 4 * key.z >= families[site].size():
+			return false
+		var span = recoveries[key]
+		if not span is Vector2 or not span.is_finite() or span.x < 0. or span.y <= span.x:
+			return false
 	for key in data.nearby:
 		if not families.has(key) or not data.nearby[key] is Dictionary:
 			return false
@@ -568,6 +613,7 @@ func restore_state(data: Dictionary) -> void:
 	_explored.clear()
 	population_seed = data.seed
 	_seconds = data.seconds
+	var recoveries: Dictionary = data.get("recoveries", {})
 	for key in data.families:
 		var row: PackedFloat64Array = data.families[key]
 		var site := Site.new()
@@ -580,6 +626,8 @@ func restore_state(data: Dictionary) -> void:
 			member.female = bool(flags & 1)
 			member.assigned = bool(flags & 2)
 			member.lost = bool(flags & 4)
+			var slot := Vector3i(key.x, key.y, site.family.size())
+			member.recovery = recoveries.get(slot, Vector2.ZERO)
 			site.family.append(member)
 		_register(site)
 	_resuming = data.nearby.duplicate()

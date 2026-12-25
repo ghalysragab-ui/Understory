@@ -98,6 +98,9 @@ var _flight := 0.0
 var _pressure := 0.
 var _last_notice := -100.
 var _resume_run := 0.
+var _encounter_left := 0.
+var _flinch_left := 0.
+var _limp := 0.
 var _last_heading := Vector3.ZERO
 var _rng := RandomNumberGenerator.new()
 var _ray := PhysicsRayQueryParameters3D.new()
@@ -117,6 +120,7 @@ func setup(world, species: int, anchor: Vector3, individual: int, member: int) -
 	if not life:
 		life = Life.new(individual, 0.2 if young else 1., Life.now(world))
 	life.advance(kind, Life.now(world))
+	_limp = life.limp_at(Life.now(world))
 	mind.needs.initialise(self)
 	female = life.female
 	maturity = life.progress
@@ -171,14 +175,18 @@ func setup(world, species: int, anchor: Vector3, individual: int, member: int) -
 	_target = home
 	_hunger = _rng.randf_range(0.23, 0.81)
 	_supply = _suitability(position, -basis.z)
+	_traits = traits_for(individual)
+	_rebuild_rig()
+	return true
+
+
+static func traits_for(individual: int) -> Vector3:
 	# A separate seed preserves the population, temperament and route draws.
 	var appearance := RandomNumberGenerator.new()
 	appearance.seed = individual ^ 0x1DA71C
-	_traits = Vector3(
+	return Vector3(
 		appearance.randf_range(-1, 1), appearance.randf_range(-1, 1), appearance.randf_range(-1, 1)
 	)
-	_rebuild_rig()
-	return true
 
 
 func _rebuild_rig():
@@ -380,11 +388,66 @@ func _ear() -> Vector3:
 # Endurance still describes a sprint. The animal can carry on at a
 # slower pace as it opens a gap, or sprint again on renewed contact.
 func _escape_time() -> float:
-	return H.ENDURANCE[kind] * temper * (2.08 + 0.48 * H.ESCAPE[kind] + 0.84 * _pressure)
+	var escape: float = H.ENDURANCE[kind] * temper * (2.08 + 0.48 * H.ESCAPE[kind] + 0.84 * _pressure)
+	return maxf(escape, _encounter_left)
 
 
 func _quiet_time() -> float:
-	return H.RECOVER[kind] * temper * (1.66 + 1.23 * _pressure)
+	return maxf(H.RECOVER[kind] * temper * (1.66 + 1.23 * _pressure), _encounter_left)
+
+
+# A sudden disturbance can startle a sheltered animal or extend an escape
+# already in progress. Keep the current route through any jump or flight.
+func react_to_encounter(observer: Vector3, duration: float) -> void:
+	if dead or not rig or not observer.is_finite() or not is_finite(duration):
+		return
+	_encounter_left = maxf(_encounter_left, clampf(duration, 4., 16.))
+	_flinch_left = .32
+	_feeding = 0.
+	_pressure = maxf(_pressure, .82)
+	_notice(observer, false, true)
+	if state == WATCH:
+		_wait = minf(_wait, .14)
+	_warn_group()
+
+
+func end_encounter() -> void:
+	if _encounter_left > 0. and rig:
+		rig.rotation = Vector3.ZERO
+	_encounter_left = 0.
+	_flinch_left = 0.
+
+
+# The same foot favours a shorter step until the calendar interval ends.
+# Alternate the side by individual. Swimming, climbing and flight keep
+# their own motions and never inherit a walking cycle.
+func recover_for(days: float) -> void:
+	if dead or not life or days <= 0. or not is_finite(days):
+		return
+	if branches or swimmer or kind in H.SNAKES or kind in H.FROGS:
+		return
+	var now := Life.now(forest)
+	life.recovery = Vector2(now, maxf(now + days, life.recovery.y))
+	_limp = life.limp_at(now)
+
+
+func _short_step() -> float:
+	var side := 1. if life.individual % 2 else -1.
+	return _limp * maxf(0., sin(_phase) * side)
+
+
+# Only the model shifts. Ground contact, flight paths and collision probes
+# continue to use the regular species-specific movement.
+func _animate_escape(delta: float, motion: float) -> void:
+	if delta >= _encounter_left:
+		end_encounter()
+		return
+	_encounter_left -= delta
+	_flinch_left = maxf(0., _flinch_left - delta)
+	var startle := sin(PI * _flinch_left / .32)
+	var sway := motion * smoothstep(0., .7, _encounter_left)
+	var roll := .085 * startle + .045 * sway * sin(_phase * .5)
+	rig.rotation = Vector3(-.115 * startle, 0., roll)
 
 
 # Keep observations and relative times only. Paths, support limbs and
@@ -436,6 +499,8 @@ func restore_alarm(data: Dictionary, elapsed := 0.) -> void:
 func resume_after(seconds: float):
 	if seconds <= 0.:
 		return
+	if _encounter_left > 0.:
+		_animate_escape(seconds, 0.)
 	accumulated = 0.
 	mind.age_patches(self, seconds)
 	awareness.clear()
@@ -530,7 +595,7 @@ func _notice(where: Vector3, indirect := false, moving := false):
 		# Watch a distant visitor. An advancing pursuer flushes the
 		# animal much earlier than a quiet observer at the same distance.
 		var flush: float = H.SIGHT[kind] * (1.32 + 0.42 * _pressure if moving else 0.54)
-		if not closing and d > maxf(0.84, flush):
+		if _encounter_left <= 0. and not closing and d > maxf(0.84, flush):
 			state = SHELTER
 			_wait = _quiet_time()
 			return
@@ -548,7 +613,7 @@ func _notice(where: Vector3, indirect := false, moving := false):
 			_target = _hop.end
 	if state == FLEE:
 		if moving or d < H.SIGHT[kind] * 0.62:
-			var extra := _escape_time() * 0.77
+			var extra := maxf(_encounter_left, _escape_time() * 0.77)
 			_wait = maxf(_wait, extra)
 			_budget = maxf(_budget, _retreat + H.BURST[kind] * extra * 0.81 * natural_size)
 		if _arc > 0. or (_hop and _hop.phase >= 0.):
@@ -1163,6 +1228,8 @@ func _travel(delta: float):
 			pace *= 1.9
 		elif mind.purpose == Mind.STALK:
 			pace *= mind.pursuit_speed(self)
+	if _limp > 0. and _encounter_left <= 0. and _arc <= 0. and not _hop:
+		pace *= 1. - .10 * _limp - .17 * _short_step()
 	speed = move_toward(speed, pace * natural_size, delta * H.ACCEL[kind])
 	var before := position
 	if _arc > 0.0:
@@ -1245,6 +1312,10 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 	if dead:
 		return
 	_age += delta
+	if _limp > 0.:
+		_limp = life.limp_at(Life.now(forest))
+		if _limp <= 0.:
+			rig.rotation = Vector3.ZERO
 	if young and _age >= _next_growth:
 		_next_growth = _age + 1.
 		grow()
@@ -1371,8 +1442,14 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 	if rig.has_method("swim"):
 		rig.swim(maxf(0., -position.y))
 	rig.compression = _compression
+	if _limp > 0. and _encounter_left <= 0.:
+		var dip := _short_step() * motion if not _hop and _arc <= 0. else 0.
+		rig.compression = maxf(_compression, dip * .42)
+		rig.rotation.z = dip * (.085 if life.individual % 2 else -.085)
 	rig.appetite = .82 if not listening and mind.purpose == Mind.DRINK and state == REST and position.distance_to(mind.goal) < .46 else _feeding
 	if mind._head:
 		mind._head.rotation.y -= mind._head_yaw
 	rig.animate(_age, _phase, motion, alarm, _flight)
+	if _encounter_left > 0.:
+		_animate_escape(delta, motion)
 	mind.look(self, delta)

@@ -92,8 +92,10 @@ Include an optional [developer panel](screens/developer.png), off by default. Fl
 
 ## 8 · Continue and trade
 
-Continue loads the latest valid local save and defaults to keyboard focus when available. Ask before replacing a saved walk. Save the view, location, clock, weather settings, wildlife population, gear, imprints and credits. Keep a backup for interrupted writes.
+Continue loads the latest valid local save and defaults to keyboard focus when available. Ask before replacing a saved walk. Save the view, location, clock, weather settings, wildlife population, gear, active trails, trophies, cabin layout and credits. Keep a backup for interrupted writes.
 
-Place the [trading desk](trading.md) physically on the right side of the spawn landing. E opens the shop and market only in reach of the counter. Two fictional spell weapons collect imprints from visible wildlife. Keep the animals alive and reactive. Give all 122 species individual colour tiers and growth-dependent game weights. Use both to price imprints in credits.
+Place the [trading desk](trading.md) physically on the right side of the spawn landing. E opens the shop and market only in reach of the counter. Start with a bow, allow equipment upgrades and let players follow fleeing animals on foot. Use the same arcade scoring ring across all 122 species. Count individual weight, coat variant, condition and daily demand. Let players choose between a whole sale, preservation and individual collectibles. The two counters have separate fictional stock rules.
+
+Give the cabin beside the desk six trophy spaces and four furnishing spots. Keep the main route clear. The same animal must never be collected twice. Save recovery with the individual and preserve the older release’s local walks.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.
