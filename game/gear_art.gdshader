@@ -9,8 +9,10 @@ uniform vec2 drift;
 uniform float carry_height;
 uniform float roll;
 uniform float lower;
+varying float across;
 
 void vertex() {
+	across = VERTEX.x;
 	// Camera space keeps fine inlay steady even kilometres from the landing.
 	// Painted coordinates start at screen centre in a 1280 x 720 composition.
 	float fy = abs(PROJECTION_MATRIX[1][1]);
@@ -48,6 +50,22 @@ void fragment() {
 		ALBEDO = mix(vec3(.04, .043, .095), paint, smoothstep(.014, .11, rim));
 	} else {
 		vec3 tint = mix(vec3(.79, .83, 1.), sky_tint, .58);
-		ALBEDO = COLOR.rgb * tint * (.79 + .21 * daylight) * (1. - .17 * wetness);
+		vec3 paint = COLOR.rgb * tint * (.79 + .21 * daylight) * (1. - .17 * wetness);
+		if (UV.x > .08 && UV.x < .23) {
+			// A few varnish lines follow the hand-carved profile. Let them
+			// fade where the wood tapers so distant edges do not shimmer.
+			float warp = sin(across * .031 + UV.y * 8.) + .38 * sin(across * .058);
+			float ring = UV.y * 66. + across * .029 + 2.6 * warp;
+			float grain = smoothstep(.41, .94, sin(ring));
+			float density = 1. - smoothstep(1.8, 4., fwidth(ring));
+			paint *= 1.08 - density * (.18 * grain + .065 * sin(ring * .44));
+		} else if (UV.x > .26) {
+			// A narrow sky reflection rolls over the painted steel.
+			float glint = dot(INV_VIEW_MATRIX[0].xyz, solar);
+			float band = .27 + .16 * glint + .26 * roll;
+			float reflection = 1. - smoothstep(.012, .078, abs(UV.y - band));
+			paint += mix(vec3(.063, .096, .14), sky_tint * .23, daylight) * reflection;
+		}
+		ALBEDO = paint;
 	}
 }

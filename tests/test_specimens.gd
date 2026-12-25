@@ -48,7 +48,8 @@ func check_catalogue():
 			display.free()
 		check(total >= 1.1 and total <= 1.6, "Set value " + H.IDS[kind])
 	# Ordered species / part pairs in saves made before the catalogue.
-	check(",".join(saved).sha256_text() == "abe47738a902717b690f482da83f8e829365fb90c6f5fc5b66aa1809c7e3d4ff", "Legacy part IDs changed")
+	check(saved.slice(378) == PackedStringArray(["122/0", "122/2", "122/15"]), "Gorilla part IDs")
+	check(",".join(saved.slice(0, 378)).sha256_text() == "abe47738a902717b690f482da83f8e829365fb90c6f5fc5b66aa1809c7e3d4ff", "Legacy part IDs changed")
 	print("Checked ", notes.size(), " field marks and ", labels.size(), " individual pieces")
 
 

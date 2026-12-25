@@ -21,6 +21,8 @@ var _displayed := [-1, -1, -1, -1, -1, -1]
 var panel := preload("res://trade_panel.gd").new()
 var previous := {}
 var active := false
+var _focused := true
+var _health_dirty := false
 var _interval := 0.
 var _aged_at := 0.
 var _stopping := 0.
@@ -30,6 +32,10 @@ var _leave
 
 
 func _ready() -> void:
+	# Decide whether this is an active walk before the residents advance.
+	process_physics_priority = -5
+	world.wildlife.warning.connect(_warning)
+	world.wildlife.contact.connect(_contact)
 	var counter := Desk.new()
 	world.add_child(counter)
 	counter.setup(world)
@@ -110,12 +116,58 @@ func _exit_tree() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_focused = false
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_focused = true
 	if active and what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
 		save()
 
 
 func _pagehide(_args: Array) -> void:
 	save()
+
+
+func _on_foot() -> bool:
+	return active and _focused and not (_modal or panel.trading or world.inventory.visible or world.player.flying)
+
+
+func _camp() -> bool:
+	return world.player.position.distance_squared_to(world.player.START) <= 81. or in_cabin()
+
+
+func _physics_process(dt: float) -> void:
+	if not active:
+		return
+	var walking := _on_foot()
+	var camp := _camp()
+	world.wildlife.defence_enabled = walking and not camp
+	if walking:
+		world.player.health.advance(dt, camp)
+
+
+func _warning(kind: int) -> void:
+	if _on_foot() and not _camp():
+		world.player.health.warn(world.wildlife.H.NAMES[kind])
+		panel.queue_redraw()
+
+
+func _contact(kind: int, damage: int) -> void:
+	if not _on_foot() or _camp():
+		return
+	var hp = world.player.health
+	if not hp.hurt(world.wildlife.H.NAMES[kind], damage):
+		return
+	if hp.points == 0:
+		# Recovering puts down a load and clears motion and input. The pack,
+		# the wildlife population and the day all belong to the same walk.
+		hp.rescue()
+		world.player.recover()
+		panel._duration = 0.
+		panel._refresh = 0.
+		instruments.refresh()
+	panel.queue_redraw()
+	_health_dirty = true
 
 
 func _process(delta: float) -> void:
@@ -140,7 +192,7 @@ func _process(delta: float) -> void:
 		_stopping -= delta
 		if _stopping <= 0:
 			save()
-	if _interval >= 15.:
+	if _health_dirty or _interval >= 15.:
 		save()
 
 
@@ -162,6 +214,7 @@ func save(manual := false) -> bool:
 		_last_xp = ledger.xp
 		_last_level = ledger.level()
 	var ok := saves.save(world, ledger)
+	_health_dirty = false
 	if not ok or manual:
 		var message := "Game saved   ·   Slot %d" % (saves.selected + 1) if ok else "Save failed. Check available storage."
 		world.inventory.save_message = message

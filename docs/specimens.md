@@ -1,14 +1,14 @@
 # The landing collection
 
-[Browse the illustrated field guide (PDF)](landing-collection.pdf) · All 122 species in alphabetical order with their scientific names, field marks and collectible pieces.
+[Browse the illustrated field guide (PDF)](landing-collection.pdf) · All 123 species in alphabetical order with their scientific names, field marks and collectible pieces.
 
-Each of the 122 forest species has one signature piece. In **Parts**, the gold caption identifies it. The short note under the species name points out a field mark, such as the bongo’s narrow flank stripes. Keep one piece and you can arrange it on any cabin shelf. The label, colours and cut-paper illustration carry over from the desk. Keeping the entire animal still gives you its individual miniature.
+Each of the 123 forest species has one signature piece. In **Parts**, the gold caption identifies it. The short note under the species name points out a field mark, such as the bongo’s narrow flank stripes. Keep one piece and you can arrange it on any cabin shelf. The label, colours and cut-paper illustration carry over from the desk. Keeping the entire animal still gives you its individual miniature.
 
 ## Design and references
 
-The [research catalogue](../future/wildlife/Understory-Wildlife.json) supplied the species list and the descriptions of outward appearance. The notes in [small mammals](small.md), [other mammals](mammals-new.md), [ungulates](ungulates.md), [herbivores](herbivores.md), [birds](birds.md) and [river species](river-new.md) help match those descriptions to the animals in this forest. The skin patterns and fin colours also follow the existing frog, fish and small mammal models. The names, field captions, illustrations and relief meshes are original to the game.
+The [research catalogue](../future/wildlife/Understory-Wildlife.json) supplied the original 122 species and the descriptions of outward appearance. The notes in [small mammals](small.md), [other mammals](mammals-new.md), [ungulates](ungulates.md), [herbivores](herbivores.md), [birds](birds.md) and [river species](river-new.md) help match those descriptions to the animals in this forest. The skin patterns and fin colours also follow the existing frog, fish and small mammal models. The names, field captions, illustrations and relief meshes are original to the game.
 
-Two additional sources informed proportions.
+Grauer’s gorilla adds three pieces based on the new game model, including a silverback mantle. Two additional sources informed proportions.
 
 * Tobias et al., [AVONET, Ecology Letters (2022)](https://doi.org/10.1111/ele.13898), [species means consulted](https://raw.githubusercontent.com/gbravo1/dry_diagonal_traits_birds/992b94b55769d76e7fbaba3458d9a863f3f2ee6b/AVONET_EcoData.csv). Bill depth divided by culmen length informs the height of the bill in each hornbill silhouette. The raised ridge and carved accents are artistic interpretations.
 * Jones et al., [PanTHERIA, Ecology (2009)](https://doi.org/10.1890/08-1494.1), [body measurements consulted](https://raw.githubusercontent.com/AleAliSousa/Evo-Trait-Data/HEAD/Jones_etal_2009/PanTHERIA_1-0_WR05_Aug2008.txt). The adult head and body length column gives approximately 2.27 m for the bongo and 0.69 m for the blue duiker. The cabinet exaggerates the difference between the spiral sweep of a bongo horn and the short duiker points while keeping both legible on the same shelf.
@@ -30,4 +30,4 @@ The [catalogue](../game/fauna/yields.gd) assigns each piece a share of the indiv
 
 The original part numbers and their order remain stable. Older records, partially collected sets and shelf assignments resolve to the new labels and art on load. No second copy of the catalogue is stored in the save.
 
-Run `godot --headless --path game --script ../tests/test_specimens.gd` to check all 378 cards and engravings, price proportions and the saved species and part pairs. With a graphical display, replace `--headless` with `--resolution 1280x720` and append `-- --capture` for two cabinet views, the desk and the shelf selector in `build/field/`.
+Run `godot --headless --path game --script ../tests/test_specimens.gd` to check all 381 cards and engravings, price proportions and the saved species and part pairs. With a graphical display, replace `--headless` with `--resolution 1280x720` and append `-- --capture` for two cabinet views, the desk and the shelf selector in `build/field/`.

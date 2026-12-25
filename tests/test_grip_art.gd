@@ -76,9 +76,19 @@ func run() -> void:
 	show_item(0)
 	check_pose(false)
 	await shot("free")
+	var cradle: ArrayMesh
 	for item in [1, 3, 2, 4, 10, 11, 2, 0]:
 		show_item(item)
 		check_pose(item != 0)
+		if item in [3, 4, 11]:
+			if not cradle:
+				cradle = art._grip.mesh
+				check(cradle != grip, "Separate upright and cupped hand poses")
+				check(cradle.get_surface_count() == 1 and cradle.get_aabb().end.z < 70.,
+					"Cupped hand stays behind the near plane")
+			check(art._grip.mesh == cradle, "Long styles share the cupped hand")
+		elif item:
+			check(art._grip.mesh == grip, "Switching back restores the upright hand")
 	var arms := Haul.new()
 	player.add_child(arms)
 	arms.setup(player)

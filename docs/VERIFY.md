@@ -75,7 +75,7 @@ Compare Low and High at the same pose. Retain the silhouettes, paths and palette
 
 ## Expanded walk
 
-The trails test checks junctions and samples grade every 25 cm or less. The expeditions test checks every new trail segment against the path field. It walks the pond route, the start of each long branch and both remote fords with the real controller. The range test compares layout seeds, checks the empty landing buffer, tests the three footstep gains against a live listener and visits all four corners and a distant pond. It checks that old residents leave memory and the outer stands unload. The speeds test measures all 122 speed profiles on a clear test course. See [the field notes](speeds.md) for assumptions.
+The trails test checks junctions and samples grade every 25 cm or less. The expeditions test checks every new trail segment against the path field. It walks the pond route, the start of each long branch and both remote fords with the real controller. The range test compares layout seeds, checks the empty landing buffer, tests the three footstep gains against a live listener and visits all four corners and a distant pond. It checks that old residents leave memory and the outer stands unload. The speeds test measures all 123 speed profiles on a clear test course. See [the field notes](speeds.md) for assumptions.
 
 At the fork in Mbau Hall take the path with the ginger flowers. Walk the outer loop in both directions and verify both new fords, the wetland, the cascade view and the ridge. Return to the landing with R after walking beyond the original boundary. Try walking through a drift and turning back. Only the contacted leaves should move. Crouch, walk and run with the camera movement enabled, then compare with B. Check the level of both the main footfall and the occasional step rustle.
 
@@ -106,7 +106,7 @@ The movie uses a fixed frame rate. Measure interactive frame times separately.
 
 The steps test includes low and tall ledges, a crouched approach, a ceiling, a trunk and a curved buttress. Approach both test stones at 16 different angles at walking and sprinting speeds. The off-trail test samples real low roots near the landing, checks eye movement and attempts to back away if blocked. The crossings test compares a hog and a mouse on the same obstacle, checks a smaller twig, a curved root, overhead clearance and stable variations across the forty rigs.
 
-The developer test spawns all 122 species, fills the 24 available places, flies away and returns, then checks cleanup and landing near a trunk. The panel test drives inventory input and checks the 25 wildlife pages, group placement and return trips to landmarks. The environment test covers calendar edits, temperature, mist and evaporation.
+The developer test spawns all 123 species, fills the 24 available places, flies away and returns, then checks cleanup and landing near a trunk. The panel test drives inventory input and checks the 25 wildlife pages, group placement and return trips to landmarks. The environment test covers calendar edits, temperature, mist and evaporation.
 
 In the browser select New Game, then Congo Jungle for sound and mouse look. Open I, click Dev tools, select a different month, drag the sliders and choose Chimpanzee on page 8. Click Family and verify that the count includes one youngster. Press Grow young +25% and check that maturity reaches 45%. Look for the troop when you return to the forest. Use F3, Space, C and Shift to fly and land. Check that disabling tools clears placed animals, restores the normal temperature and leaves ordinary movement working. Press T to resume a held clock.
 
@@ -116,7 +116,7 @@ The life check covers development for all species, sex and identity after reload
 
 The parties check uses a clearing for catch-up, lookouts, danger, stalking and a measured bite of a rosette. The herds check drives every social species on real ground and branches, then checks group membership, activity, juvenile rigs, spacing, meals and cleanup.
 
-The headless animal check uses a fixed population seed. It verifies 122 distinct catalogue IDs and occupancy rates, mesh reuse, activity periods, flight, reactions to nearby steps, locomotion, recovery and continuity across midnight. The retreat check covers plant height, blocked routes, pursuit, threat memory and group warnings. The voices check covers distinct calm and alarm samples, attenuation, overlap and mute. The roaming test triggers seven consecutive escapes per bird at three starting areas for each canopy species. Check that the bird lands on real wood, avoids an immediate reversal, leaves its starting stand and settles away from the disturbance. The diet and decision checks cover litter, real plant forms, tree types, moisture and water depth. Keep encounter difficulty outside these checks.
+The headless animal check uses a fixed population seed. It verifies 122 original catalogue IDs, the additional gorilla and distinct occupancy rates, mesh reuse, activity periods, flight, reactions to nearby steps, locomotion, recovery and continuity across midnight. The retreat check covers plant height, blocked routes, pursuit, threat memory and group warnings. The voices check covers distinct calm and alarm samples, attenuation, overlap and mute. The roaming test triggers seven consecutive escapes per bird at three starting areas for each canopy species. Check that the bird lands on real wood, avoids an immediate reversal, leaves its starting stand and settles away from the disturbance. The diet and decision checks cover litter, real plant forms, tree types, moisture and water depth. Keep encounter difficulty outside these checks.
 
 Open the inventory with I. Check that walking stops, the mouse is free and the map matches the player position. Move the map by dragging or using Enter, arrows and Enter again. Check N, the minimap button and right-click cancellation. Reopen with I to check the changed slot. Esc should leave the cursor free. Test both the served Web build and a direct file launch of the single HTML.
 
@@ -225,6 +225,17 @@ done
 For rendered review run the kit, specimens and surface_light scripts without `--headless`, using `--resolution 1280x720 --fixed-fps 30 --audio-driver Dummy` and appending `-- --capture`. The kit writes to `build/shots/kit/`. The other two write to `build/field/`. Check a signature piece at the desk, on the cabin menu and on the wall. Compare the same staged hog by moonlight and through both lenses. Verify that spray falls back, the step ring starts under the foot and the player can back out of a high root.
 
 Use an isolated browser profile with an existing walk. Continue from slot 1, then start a separate game in slot 2. Buy night goggles, leave the desk and try K after dark. Save, reopen and verify that both generations in slot 1 stayed intact. The kit test also simulates a damaged slot and checks its fallback generation.
+
+## Check defensive wildlife and health
+
+```sh
+godot --headless --path game --fixed-fps 60 --script ../tests/test_defence.gd
+godot --headless --path game --fixed-fps 60 --script ../tests/test_health.gd
+godot --path game --resolution 1280x720 --fixed-fps 30 --script ../tests/test_health.gd -- --capture
+godot --path game --resolution 1280x720 --fixed-fps 30 --script ../tests/test_kit.gd -- --capture
+```
+
+Check that backing off ends a display and a blocked path prevents contact. In the staged gorilla encounter the player begins at 100 HP and takes a single 42 HP hit. Check recovery, safe menus, damage persistence, backup loading and return to camp. Review captures under `build/shots/guard/` and `build/shots/kit/` for HUD contrast, hand contact, current names and matching shop artwork. Reopen a pre-health browser save. Its first HP value should be 100 and the other slots should stay independent.
 
 ## Publish a completed game update
 

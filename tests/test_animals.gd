@@ -21,7 +21,8 @@ func run():
 	var data: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string("res://../future/wildlife/Understory-Wildlife.json")
 	)
-	var approved := {}
+	# Eastern DRC addition outside the original Ituri research list.
+	var approved := {"gorilla_beringei_graueri": true}
 	for entry in data.species:
 		var k := H.IDS.find(entry.id)
 		check((k in H.SITE_CHECK) == (entry.occurrence == "hold for site check"), "Site review " + entry.id)
@@ -55,7 +56,7 @@ func run():
 		species[id] = true
 		check(H.occupied(k, 0, 5, 61283) == H.occupied(k, 0, 5, 61283), "Unstable home roll")
 		check(H.PACE[k] < H.BURST[k] and H.DELAY[k] > 0, "Invalid gait parameters")
-	check(rates.size() == 122 and species.size() == data.species.size(), "Distinct species and rates")
+	check(rates.size() == H.IDS.size() and species.size() == data.species.size() + 1, "Distinct species and rates")
 	check(H.activity(H.MOUSE, 23.0) > H.activity(H.MOUSE, 12.0), "Night preference")
 	check(H.activity(H.IBIS, 13.0) > H.activity(H.IBIS, 23.0), "Day preference")
 	var forest = load("res://walk.tscn").instantiate()
@@ -150,6 +151,6 @@ func run():
 	await physics_frame
 	if not failures:
 		print(
-			"PASS 122 catalogue IDs, distinct rates, shared meshes, step reactions, refuge, recheck, recovery, free branch selection and calendar streaming"
+			"PASS 122 catalogue IDs plus Grauer’s gorilla, distinct rates, shared meshes, step reactions, refuge, recheck, recovery, free branch selection and calendar streaming"
 		)
 	quit(1 if failures else 0)

@@ -80,6 +80,8 @@ static func note(kind: int) -> String:
 	if kind in H.SITE_CHECK:
 		return "Preview only. Local occurrence is still unconfirmed."
 	match kind:
+		H.GORILLA:
+			return "A silverback leads the family to shoots and fruit. Give them space."
 		H.CHIMP:
 			return "Troop members share alerts and regroup around the young."
 		H.ELEPHANT, H.HOG, H.GIANT_HOG, H.BUFFALO:

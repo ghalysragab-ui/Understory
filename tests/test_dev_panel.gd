@@ -60,9 +60,9 @@ func run() -> void:
 			button(panel.SPECIES, Vector2(0, (row - 2) * panel.ROW))
 			check(panel.kind == page * 5 + row, "Species selection")
 		button(panel.PAGE, Vector2(54, 0))
-	check(panel.kind == 1, "Last page wraps to first")
+	check(panel.kind == (dev.names.size() - 1) % panel.PAGE_SIZE, "Last page wraps to first")
 	button(panel.PAGE, Vector2(-54, 0))
-	check(panel.kind == 121, "Last species selected")
+	check(panel.kind == dev.names.size() - 1, "Last species selected")
 	button(panel.PAGE, Vector2(54, 0))
 	for i in 7:
 		button(panel.PAGE, Vector2(54, 0))
@@ -148,5 +148,5 @@ func run() -> void:
 	tap(KEY_ESCAPE)
 	check(not menu.visible and world.player.is_processing_input(), "Back to ordinary play")
 	if failures == 0:
-		print("PASS developer controls, sliders, 122 species, keyboard focus, flight and cleanup")
+		print("PASS developer controls, sliders, 123 species, keyboard focus, flight and cleanup")
 	quit(0 if failures == 0 else 1)

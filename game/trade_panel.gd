@@ -526,7 +526,7 @@ func _room(list: Array) -> void:
 
 
 func _empty(label: String, sub: String) -> void:
-	_badge(3, Vector2(410, 268), 1.35)
+	_badge(5, Vector2(410, 268), 1.35)
 	_text(Vector2(0, 350), label, 26, PAPER, FRAME.x)
 	_text(Vector2(0, 394), sub, 17, MUTED, FRAME.x)
 
@@ -538,8 +538,47 @@ func _pill(at: Vector2, label: String, color: Color, px := 17) -> void:
 	_text(rect.position + Vector2(0, 27), label, px, color, width)
 
 
+func _health_bar(at: Vector2, w: float, hp) -> void:
+	var color := AQUA if hp.points > 50 else (Color("fdb668") if hp.points > 25 else Color("ff7a65"))
+	# Inlaid heart, a continuous fill and four notches, readable without colour.
+	var heart := PackedVector2Array()
+	for v in [Vector2(0, -4), Vector2(4, -7), Vector2(8, -5), Vector2(8, 0),
+			Vector2(0, 8), Vector2(-8, 0), Vector2(-8, -5), Vector2(-4, -7)]:
+		heart.append(at + Vector2(23, 21) + v)
+	draw_colored_polygon(heart, Color("ff8879"))
+	var bar := Rect2(at + Vector2(42, 16), Vector2(w - 114., 10.))
+	_panel(bar.grow(2), Color("05121b"), Color("436066"), 3.)
+	draw_rect(bar, Color("28414c"))
+	var lost: float = hp.impact() * float(hp.last_hit)
+	if lost > 0.:
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * (hp.points + lost) * .01, 10)), PAPER)
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * hp.points * .01, 10)), color)
+	for i in range(1, 5):
+		var tick := bar.position + Vector2(roundf(bar.size.x * i * .2), 0)
+		draw_line(tick, tick + Vector2(0, 4), Color("061828c0"), 2.)
+	_text(at + Vector2(w - 66, 26), "%d HP" % hp.points, 14, PAPER, 60.)
+
+
+func _hit_fade(hp) -> void:
+	if hp.rescued and hp.remaining > 2.75:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("05111e", smoothstep(2.75, 4., hp.remaining)))
+		return
+	var impact: float = hp.impact()
+	if impact <= 0.:
+		return
+	var edge := Color("a42521", .45 * impact)
+	var clear := Color(edge, 0.)
+	var corners := [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]
+	for i in 4:
+		var a: Vector2 = corners[i]
+		var b: Vector2 = corners[(i + 1) % 4]
+		draw_polygon([a, b, b.lerp(size * .5, .45), a.lerp(size * .5, .45)], [edge, edge, clear, clear])
+
+
 func _hud() -> void:
 	var center := size * .5
+	var hp = session.world.player.health
+	_hit_fade(hp)
 	var e = session.encounter
 	if book.equipped:
 		Focus.paint(self, center, book.equipped, e.zoom, e.charge, e.cooldown / e.DELAY,
@@ -547,19 +586,22 @@ func _hud() -> void:
 	elif not session.haul.busy():
 		draw_circle(center, 2.4, INK)
 		draw_circle(center, 1.5, PAPER)
-	if _duration > 0.:
+	if hp.remaining > 0.:
+		_pill(Vector2(center.x, 54), hp.message, AQUA if hp.rescued else Color("ffb085"))
+	elif _duration > 0.:
 		_pill(Vector2(center.x, 54), _note, GOLD)
 	if _gain_time > 0.:
-		_pill(Vector2(center.x, 104 if _duration > 0. else 54), _gain, AQUA)
+		_pill(Vector2(center.x, 104 if _duration > 0. or hp.remaining > 0. else 54), _gain, AQUA)
 	if _pickup:
 		_pill(Vector2(center.x, size.y - 134), _pickup, PAPER, 17)
-	var base := Vector2(24, size.y - 102)
+	var base := Vector2(24, size.y - 130)
 	var line := "Lv %d   ·   %s   ·   %s / %d kg" % [
 		book.level(), Trade.NAMES[book.equipped], Trade.weight(book.mass()), int(book.limit()/1000.)]
 	var w := maxf(284., ThemeDB.fallback_font.get_string_size(line, 0, -1., 16).x + 30.)
-	_panel(Rect2(base, Vector2(w, 66)), Color("051a29df"), Color("897c58"), 8)
-	_text(base + Vector2(0, 26), line, 16, PAPER, w)
-	_text(base + Vector2(0, 50), "O  Journal     /  Controls     I  Inventory", 14, AQUA, w)
+	_panel(Rect2(base, Vector2(w, 94)), Color("051a29df"), Color("897c58"), 8)
+	_health_bar(base, w, hp)
+	_text(base + Vector2(0, 54), line, 16, PAPER, w)
+	_text(base + Vector2(0, 78), "O  Journal     /  Controls     I  Inventory", 14, AQUA, w)
 	if _target:
 		var page: Dictionary = book.sightings.get(_target.kind, {})
 		var state := "Observing" if not page else ("Hunted" if page.count else "Seen")

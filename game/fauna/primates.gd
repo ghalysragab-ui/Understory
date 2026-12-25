@@ -9,6 +9,8 @@ const BIB := Color("f4e8c8")
 const AGOUTI := Color("855037")
 const DEEP_FOLD := Color("422e36")
 const CHEEK := Color("575265")
+var defending := 0.
+var striking := 0.
 var _ape := false
 var _brush: Array[MeshInstance3D] = []
 var _brows: Array[MeshInstance3D] = []
@@ -381,14 +383,18 @@ func _shag():
 
 # Arms use a different pair of bone lengths from the legs. The ape's knuckle
 # pads contact the ground while the monkey's four fingers lie flat on it.
-func _hands():
+func _hands(powerful := false):
 	for i in 4:
 		var arm := i < 2
 		var s := 1. if i % 2 else -1.
 		var socket := Vector3(.067 * s, .248, -.107) if arm else Vector3(.063 * s, .243, .152)
 		var lengths := Vector2(.126, .129) if arm else Vector2(.143, .135)
 		var radius := .032 if arm else .049
-		if _ape:
+		if powerful:
+			socket = Vector3(.286 * s, .862, -.193) if arm else Vector3(.146 * s, .566, .288)
+			lengths = Vector2(.421, .438) if arm else Vector2(.319, .316)
+			radius = .172 if arm else .152
+		elif _ape:
 			socket = Vector3(.194 * s, .776, -.162) if arm else Vector3(.119 * s, .525, .232)
 			lengths = Vector2(.364, .386) if arm else Vector2(.284, .277)
 			radius = .126 if arm else .124
@@ -539,6 +545,21 @@ func _step(i: int, t: float, phase: float, walk: float, run: float):
 		goal = goal.lerp(groom, _groom)
 		goal = goal.lerp(p, _grasp)
 		bend += 1.16 * maxf(_groom, _grasp)
+	if _ape and arm and defending > 0.:
+		# During the display both hands leave the ground. Alternating contact
+		# follows the ribcage, including its tilt and the caller’s turn.
+		var lift_arms := smoothstep(0., .23, defending) * (1. - smoothstep(.76, 1., defending))
+		var side := 1. if i else -1.
+		var swing_out := .5 + .5 * side * sin((defending - .23) * TAU * 4.5)
+		var chest := Vector3(socket.x * (.47 + .82 * swing_out), socket.y * .785,
+			socket.z - (.149 + .177 * swing_out) * _distance)
+		goal = goal.lerp(_body.transform * chest, lift_arms)
+		bend += 1.95 * lift_arms
+	if _ape and i == 1 and striking > 0.:
+		var swing_arm := smoothstep(.36, .97, striking)
+		var outstretched := base + Vector3(-.064, -.086, -(_bones[i].x + _bones[i].y) * .94)
+		goal = goal.lerp(outstretched, swing_arm)
+		bend += 1.1 * swing_arm
 	if _jump > 0.:
 		var drive := sin(TAU * jump_phase)
 		goal.y += _jump * _distance * (.264 if arm else .226)
@@ -567,7 +588,11 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 		.026 * cos(phase * 2.) * walk + .08 * swing * run + .138 * sin(TAU * maxf(0., jump_phase))
 	)
 	var pivot := Vector3.UP * _sockets[0].y
+	var display := 0.
 	if _ape:
+		if defending > 0.:
+			display = smoothstep(0., .27, defending) * (1. - smoothstep(.73, 1., defending))
+			tilt += display * (.54 + .029 * sin(defending * TAU * 9.))
 		tilt += .049 * alert - .047 * motion - .031 * (_grasp + _groom)
 	var shoulder := Basis.from_euler(
 		Vector3(tilt, (.136 if _ape else .093) * swing + .16 * steer,
@@ -580,6 +605,7 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 		pivot + _distance * Vector3(.032 * swing + .024 * (_grasp + _groom), rise, .027 * _crouch)
 	)
 	if _ape:
+		center += Vector3(0., .167, .139) * _distance * display
 		center.x += .027 * swing + .042 * (_grasp + _groom)
 		center.y += .007 * sin(t * 2.18) - .036 * walk * (1. - run)
 	_body.transform = Transform3D(shoulder, center - shoulder * pivot)
@@ -588,7 +614,7 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 		.18 * alert - .151 * motion - .364 * reach, .286 * look + .051 * swing, .052 * swing
 	)
 	_face.rotation = Vector3(
-		-.19 * reach + .119 * _grasp + .112 * alert, look * (1. - reach), .127 * _groom
+		-.19 * reach + .119 * _grasp + .112 * alert, look * (1. - reach) * (1. - display), .127 * _groom
 	)
 	if _ape:
 		_face.rotation.x -= tilt * .741 + .041 + .046 * walk * sin(phase * 2.)

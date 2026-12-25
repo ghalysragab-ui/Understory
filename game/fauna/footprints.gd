@@ -87,7 +87,7 @@ static func shape_for(kind: int) -> int:
 		return ROUND
 	if kind in H.BIRDS or kind in H.REPTILES or kind in H.FROGS:
 		return TOES
-	if kind in H.PRIMATES or kind in [H.CHIMP, H.LHOEST]:
+	if kind in H.PRIMATES or kind in [H.CHIMP, H.LHOEST, H.GORILLA]:
 		return HAND
 	return SMALL if kind in H.SMALL or kind in [H.RAT, H.CANE_RAT] else PAW
 

@@ -53,7 +53,7 @@ const DAYS := [
 	4.84, 4.84, 3.98, 1.07, 0.716, 0.644, 1.076, 0.638, 0.662, 1.898,
 	1.61, 0.854, 6.0, 0.878, 6.0, 0.506, 0.584, 0.548, 0.512, 0.506,
 	0.506, 0.5, 0.512, 0.506, 0.512, 0.566, 0.59, 0.524, 0.992, 0.944,
-	0.854, 0.962
+	0.854, 0.962, 11.
 ]
 var individual: int
 var female: bool
@@ -92,7 +92,7 @@ func limp_at(elapsed: float) -> float:
 
 func scale_at(kind: int) -> float:
 	var first := 0.54
-	if kind in [H.ELEPHANT, H.BUFFALO, H.HOG, H.GIANT_HOG, H.LEOPARD, H.GOLDEN_CAT, H.CHIMP]:
+	if kind in [H.ELEPHANT, H.BUFFALO, H.HOG, H.GIANT_HOG, H.LEOPARD, H.GOLDEN_CAT, H.CHIMP, H.GORILLA]:
 		first = 0.43
 	elif kind in H.CANOPY or kind in [H.HERON, H.IBIS, H.OLIVE_IBIS]:
 		first = 0.76

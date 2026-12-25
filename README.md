@@ -5,11 +5,17 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
+### When wildlife stands its ground
+
+Ape families may warn you if you crowd them or approach a youngster. [Grauer’s gorillas](docs/screens/guard-family.jpg) join the chimpanzees. Other predators usually flee and occasionally defend themselves. Give them room when you see a [warning](docs/screens/guard-warning.jpg). They can turn and rush but never stalk a person for food.
+
+The [health bar](docs/screens/guard-health.jpg) starts at 100 HP. After twelve quiet seconds on foot you recover 2 HP per second. At the landing you regain 10 per second. At zero you return to the landing with 50 HP and keep your pack, credits and progress. Anything you were dragging or pushing stays where you let go. Continue loads the health of the selected walk.
+
 ### The landing collection
 
 ![A bongo horn pair, a patterned pelt and a peafowl plume on the cabin wall](docs/screens/field-shelf.jpg)
 
-At the desk, **Parts** shows a species note, individual prices and a signature collectible. There are [378 named pieces across 122 species](docs/specimens.md). Keep one, walk to the cabin and press **F** to arrange it. Whole animals still have individual miniatures. [Browse the illustrated field guide (PDF)](docs/landing-collection.pdf).
+At the desk, **Parts** shows a species note, individual prices and a signature collectible. There are [381 named pieces across 123 species](docs/specimens.md). Keep one, walk to the cabin and press **F** to arrange it. Whole animals still have individual miniatures. [Browse the illustrated field guide (PDF)](docs/landing-collection.pdf).
 
 The [Field kit](docs/trading.md#field-kit) includes eight purchases. Use **I then K** to see what you own. In the forest **K** cycles [night vision](docs/screens/field-night.jpg), [thermal vision](docs/screens/field-thermal.jpg) and normal sight. The comma key places a trail flag. Press it near the flag to remove it, or elsewhere to move it. Period hides or restores the instrument readout.
 
@@ -27,7 +33,7 @@ Watch an [airborne hornbill](docs/screens/fall-hornbill.webp) or a [red river ho
 
 Unpreserved bodies keep their full value for one forest day. Their [market value](docs/screens/decay-market.jpg) then falls until they disappear at five days, including time in the bag, cart and at the desk. Preserved trophies last indefinitely.
 
-Six fictional equipment styles include Copperwing and Nightjar. Start with a [trail bow](docs/screens/held-gear.jpg) and 100 credits. **X** cycles gear and free hands. Press **F** by the [trading desk](docs/trading.md) on the right of the starting dock for upgrades, tools and daily offers. Use **R** to return. You can preserve a whole animal or individual collectibles. Walk back along the pier to the trophy cabin and press **F** inside to arrange your collection.
+The [Longview](docs/screens/guard-longview.jpg), [Lowland](docs/screens/guard-lowland.jpg) and [Nightjar](docs/screens/guard-nightjar.jpg) have original sporting profiles in wood and dark metal. The carved Copperwood replaces Copperwing. Existing purchases and finishes carry over. Start with a [trail bow](docs/screens/held-gear.jpg) and 100 credits. **X** cycles gear and free hands. Press **F** by the [trading desk](docs/trading.md) on the right of the starting dock for upgrades, tools and daily offers. Use **R** to return. You can preserve a whole animal or individual collectibles. Walk back along the pier to the trophy cabin and press **F** inside to arrange your collection.
 
 ![Trophy cabin and shop at the landing](docs/screens/cabin-porch.jpg)
 
@@ -43,7 +49,7 @@ The walk now covers **6 km × 6 km**, with [twelve landmarks and about 69 km of 
 
 ## Wildlife
 
-The [wildlife catalogue](docs/decisions.md) now includes 122 species. You can encounter 116 naturally. The other six have uncertain local records and are marked **Preview** in developer mode.
+The [wildlife catalogue](docs/decisions.md) now includes 123 species. You can encounter 117 naturally. The other six have uncertain local records and are marked **Preview** in developer mode.
 
 ![Forest residents rendered in Godot](docs/screens/river-wildlife.jpg)
 
@@ -59,7 +65,7 @@ Watch a troop inspect a fruiting tree, a monitor bask or a shoal turn away from 
 
 [See the new chimpanzee size from eye level](docs/screens/chimp-scale.jpg). To bring a troop into view, press **I**, enable developer mode and select **Chimpanzee → Family** on page 8. **Grow +25%** advances the youngster.
 
-[Compare adults and young](docs/screens/growth.jpg) and see [how a chimpanzee learns](docs/life.md) from its troop. All 122 species grow and carry stable individual markings. Wild animals remember the paths they followed and [check for obstacles](docs/navigation.md) before the next move.
+[Compare adults and young](docs/screens/growth.jpg) and see [how a chimpanzee learns](docs/life.md) from its troop. All 123 species grow and carry stable individual markings. Wild animals remember the paths they followed and [check for obstacles](docs/navigation.md) before the next move.
 
 [See the ten newest species in the forest](docs/screens/fourth-wildlife.jpg) or [compare individuals of the same species](docs/screens/individuals.jpg). Watch a hog tuck its legs to clear a root. A mouse may go around the same obstacle.
 
@@ -78,7 +84,7 @@ Low roots and rocks are automatic steps. Approach taller ones upright and use Sp
 
 ## Developer mode
 
-Press **I** and click **Dev tools**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 122 animals and click **Adult** or **Young** for a solitary species. For a group, try **Family** with bongos on page 4 or chimpanzees on page 8. Use **Grow +25%** to see the changes as they mature. Press **I** to return to the forest. **F3** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
+Press **I** and click **Dev tools**. Choose a month to change season, drag the time and temperature sliders, or pick any of the 123 animals and click **Adult** or **Young** for a solitary species. For a group, try **Family** with bongos on page 4 or chimpanzees on page 8. Use **Grow +25%** to see the changes as they mature. Press **I** to return to the forest. **F3** switches between walking and flying. Fly with WASD, Space to rise, C to descend and Shift to speed up.
 
 **Places → Travel** takes you directly to a landmark. Try Amber Gorge or Mbau Cathedral. The **Landing** button takes you back to the river. Use **Wildlife** to return to your last species. To find barbs, try page 25 while standing on the landing.
 

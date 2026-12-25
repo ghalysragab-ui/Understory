@@ -2,7 +2,15 @@
 
 A buffalo with its head down may be drinking. A deer looking up at a fleeing neighbour may have heard nothing itself. A waiting viper may already have seen a mouse. These are observations you can make without opening a wildlife menu.
 
-[The expanded walk](expansion.md) has 116 species eligible for natural encounters. Six more can be placed through **I → Enable developer mode**. All 122 have separate adult and juvenile geometry. See the [mammal studies](mammals-new.md), [river and canopy studies](river-new.md) and [original residents](WILDLIFE.md).
+[The expanded walk](expansion.md) has 117 species eligible for natural encounters. Six more can be placed through **I → Enable developer mode**. All 123 have separate adult and juvenile geometry. See the [mammal studies](mammals-new.md), [river and canopy studies](river-new.md) and [original residents](WILDLIFE.md).
+
+## Warnings and retreat
+
+Most animals leave when they notice a person. An adult chimpanzee or Grauer’s gorilla may stand its ground if pressed, startled at close range or guarding a nearby youngster. Eight other species can occasionally respond, including the leopard, African golden cat, African civet, Nile monitor and four snakes. The player is never prey in the food simulation.
+
+Only one animal can take the lead. A [warning display](screens/guard-warning.jpg) precedes a short rush in one direction. Giving the animal room can end the display. A solid obstacle or a sidestep can prevent contact. The animal then breaks off and rejoins the usual escape behaviour. Recovery time limits repeated encounters. These are game rules and timing choices.
+
+The historic research catalogue has 122 entries. The runtime adds Grauer’s gorilla (*Gorilla beringei graueri*) from eastern DR Congo to this fictional Ituri setting. Its presence in the game makes no claim about a specific survey site. Small family groups have adults and young. The male has a silver saddle. The two gorilla calls are original synthetic effects. The historic catalogue is unchanged.
 
 ## Watching a family reunite
 

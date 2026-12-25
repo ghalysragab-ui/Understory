@@ -14,7 +14,9 @@ TAU = math.tau
 def render(k, alarm):
     rng = random.Random(2677 * k + alarm)
     # resonant frequency, units per phrase, breath component, syllable length
-    if k in range(44, 53):  # quiet contact hoots, yelps
+    if k == 122:  # soft double grunt, rougher and more urgent during an alarm
+        base, count, noise, length = (121 if alarm else 87), 2, (.51 if alarm else .32), .302
+    elif k in range(44, 53):  # quiet contact hoots, yelps
         base, count, noise, length = [195, 158, 870, 621, 356, 520, 248, 465, 703][k-44], 2, .19, .18
     elif k in range(53, 57):
         base, count, noise, length = (673 if k == 53 else 3400), 3, .13, .078
@@ -28,7 +30,7 @@ def render(k, alarm):
         count, noise, length = 1 + k % 3, .08, .081 + k % 5 * .026
         if alarm:  # calling stops, movement in reeds or water
             count, noise, length = 2, .97, .057
-    elif k >= 118 or k == 104:  # ripples with tiny rising bubbles
+    elif 118 <= k < 122 or k == 104:  # ripples with tiny rising bubbles
         base, count, noise, length = 840, 4, .88, .043
     elif 93 <= k < 104:
         base, count, noise, length = 340, 1, .997, .34
@@ -55,10 +57,13 @@ def render(k, alarm):
             low += filt * (hiss - low)
             high += .054 * (low - high)
             pitch = 1. + .24 * win - .19 * t + .022 * math.sin(51*t)
-            if k >= 118:
+            if 118 <= k < 122:
                 pitch = .65 + 1.1*t
             cycles += TAU * f * pitch / RATE
             harmonics = math.sin(cycles) + .36*math.sin(2*cycles) + .16*math.sin(3*cycles)
+            if k == 122:
+                harmonics += .31*math.sin(4*cycles) + .27*math.sin(5*cycles)
+                harmonics *= .79 + .21 * math.sin(.5*cycles)
             tremolo = .7 + .3 * math.sin(TAU * (2+k%7)*t)
             if 105 <= k < 118 and k % 2:
                 tremolo **= 3
@@ -72,7 +77,7 @@ def main():
     output = FAUNA / 'audio/basin'
     output.mkdir(exist_ok=True)
     ids = re.findall(r'^\s*"([a-z_]+)",?$', (FAUNA / 'habitats.gd').read_text(), re.M)
-    assert len(ids) == 122
+    assert len(ids) == 123
     for k in range(40, len(ids)):
         for alarm in (False, True):
             data = render(k, alarm)

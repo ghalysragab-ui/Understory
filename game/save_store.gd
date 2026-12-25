@@ -138,6 +138,7 @@ func save(world, ledger) -> bool:
 		"version": VERSION, "revision": revision + 1,
 		"saved_at": Time.get_unix_time_from_system(),
 		"position": player.position, "yaw": player.rotation.y,
+		"health": player.health.points,
 		"pitch": player.camera.rotation.x, "eye": player.camera.position.y,
 		"flying": player.flying, "developer": world.developer.enabled,
 		"motion": player.step_motion, "map": world.minimap.visible,
@@ -180,6 +181,9 @@ func _matches(data, source, names: Array) -> bool:
 func _valid(data: Dictionary, world, ledger) -> bool:
 	if data.get("version") != VERSION or not data.get("revision") is int or data.revision < 1:
 		return false
+	var health = data.get("health", world.player.health.MAX_HP)
+	if not health is int or health < 1 or health > world.player.health.MAX_HP:
+		return false
 	for field in ["flying", "developer", "motion", "map", "muted", "high"]:
 		if not data.get(field) is bool:
 			return false
@@ -215,6 +219,7 @@ func restore(data: Dictionary, world, ledger) -> void:
 	world.palette.quality(data.high)
 	world.minimap.visible = data.map
 	world.developer.set_enabled(data.developer)
+	player.health.restore(data.get("health", player.health.MAX_HP))
 	player.position = data.position
 	player.rotation.y = data.yaw
 	player.camera.rotation.x = clampf(data.pitch, -1.53, 1.53)

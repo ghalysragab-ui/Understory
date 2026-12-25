@@ -20,7 +20,7 @@ func initialise(a):
 	# A calm adult ape can watch for longer than a juvenile or a small bird.
 	# temper is stable across streaming, with no new population RNG draws.
 	_patience = 1. / a.temper
-	if a.kind == H.CHIMP or a.kind in H.PRIMATES or a.kind in [H.ELEPHANT, H.BUFFALO]:
+	if a.kind in [H.CHIMP, H.GORILLA] or a.kind in H.PRIMATES or a.kind in [H.ELEPHANT, H.BUFFALO]:
 		_patience *= 1.48
 	elif a.kind in H.SMALL or a.kind in H.FROGS or a.kind in H.FISH:
 		_patience *= .53

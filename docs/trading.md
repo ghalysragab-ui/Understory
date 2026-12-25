@@ -6,7 +6,7 @@
 
 ## Animal journal
 
-Hold an animal in the centre of the view for about two thirds of a second. A clear view with empty hands works. Press **O** to search by common or scientific name, turn the animal with the mouse and read about its food, activity, habitat and companions. The book lists all 122 species. The six marked Preview are available through developer placement. **/** opens the controls in the forest or searches inside the journal.
+Hold an animal in the centre of the view for about two thirds of a second. A clear view with empty hands works. Press **O** to search by common or scientific name, turn the animal with the mouse and read about its food, activity, habitat and companions. The book lists all 123 species. The six marked Preview are available through developer placement. **/** opens the controls in the forest or searches inside the journal.
 
 | Journal entry | What changes | Hunt XP |
 |---|---|---:|
@@ -54,16 +54,18 @@ A day takes 30 minutes at normal speed. Age follows the running forest clock. Ho
 
 ## Equipment
 
+The [desk](screens/guard-shop.jpg) uses original game designs. Stormdrum is now called Lowland and Copperwing is now Copperwood. Names, icons and held art changed. Existing gear, prices, upgrades and finishes persist.
+
 ![Desk customization with the Jade finish selected](screens/workshop.jpg)
 
 | Gear | Credits | Unlock |
 |---|---:|---|
 | Trail bow | Included | Starter equipment |
 | Ridge bow | 240 | Second bow style |
-| Longview | 650 | Long-range profile |
-| Stormdrum | 980 | High power and wear |
-| Copperwing | 420 | Palm fan design |
-| Nightjar | 800 | Pearl wing design |
+| [Longview](screens/guard-longview.jpg) | 650 | Dark walnut sporting rifle |
+| [Lowland](screens/guard-lowland.jpg) | 980 | Brown oak field shotgun |
+| [Copperwood](screens/guard-copperwood.jpg) | 420 | Carved wooden bow |
+| [Nightjar](screens/guard-nightjar.jpg) | 800 | Chestnut hunting rifle |
 | Field bag | 65 | 12 extra slots |
 | Wheelbarrow | 210 | A physical barrow with four places |
 | Skinning kit | 35 | Pelt, skin, scales, shell or pattern |
@@ -102,7 +104,7 @@ You can finish a hunt before owning a wheelbarrow. The gold diamond marks a body
 
 ![Bongo signature piece, four collectible illustrations and offers](screens/field-parts.jpg)
 
-See [the landing collection](specimens.md) for how the 378 pieces were designed and valued.
+See [the landing collection](specimens.md) for how the 381 pieces were designed and valued.
 
 The desk opens on the appropriate buyer for the latest collection. The local Market and Black market never accept the same species. The landing imposes a fictional embargo on species with a game occurrence rate of 0.12 or lower. This flag has no legal meaning outside the game.
 
@@ -131,7 +133,7 @@ Follow the pier behind and to the right of the landing. Stand inside and press *
 | Shadow | Rare | 6% | 2.65× |
 | Moonlit | Legendary | 1% | 5× |
 
-The [variant](../game/fauna/appearance.gd) is stable through growth, streaming and Continue. These fictional colour rolls are independent of the species' existing habitat and occurrence rates. The [nominal masses](../game/fauna/habitats.gd) use the catalogue's milligrams. Of 122 entries, 35 are provisional. Build, condition and maturity affect weight. Extra display scale for large characters does not affect it.
+The [variant](../game/fauna/appearance.gd) is stable through growth, streaming and Continue. These fictional colour rolls are independent of the species' existing habitat and occurrence rates. The [nominal masses](../game/fauna/habitats.gd) use the catalogue's milligrams. Of the original 122 entries, 35 are provisional. The additional gorilla uses an estimated game weight. Build, condition and maturity affect weight. Extra display scale for large characters does not affect it.
 
 [Base value](../game/fauna/valuation.gd) rises with nominal mass, species scarcity, relative weight and colour tier. Market demand for each species sets a daily offer of 90%, 100%, 110% or 125% of that base. The price rounds to whole credits. The condition multiplier is 0.48 for Worn, 0.84 for Fine and 1.25 for Pristine. Each collectible has a separate share. Completing a set can pay more than selling whole.
 

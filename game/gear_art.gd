@@ -11,10 +11,20 @@ const WOOD := [Color("b95026"), Color("106663"), Color("df7829")]
 const GRAIN := [Color("f09542"), Color("45c1a2"), Color("ffc957")]
 const ENAMEL := [Color("1c9394"), Color("c8562f"), Color("8b3345")]
 
+const IRON := [Color("101523"), Color("313d4e"), Color("8c9ba2"), Color("465468"),
+	Color("232b3c"), Color("191c2a"), Color("0d1120")]
+const SILVER := [Color("141923"), Color("727881"), Color("e7dcc9"), Color("a7b3b9"),
+	Color("6a757e"), Color("414650"), Color("151827")]
+const WALNUT := [Color("924528"), Color("524238"), Color("b5672c")]
+const PIN := [Color("c59a5e"), Color("639e8a"), Color("dfa94e")]
+const BANDS := [0., .055, .19, .29, .46, .66, .91, 1.]
+const WOOD_BANDS := [0., .035, .105, .18, .54, .82, .955, 1.]
+
 var _camera: Camera3D
 var _body
 var _piece := MeshInstance3D.new()
 var _grip: MeshInstance3D
+var _poses := {}
 var _holding := false
 var _material := ShaderMaterial.new()
 var _cache := {}
@@ -23,6 +33,10 @@ var _paint: SurfaceTool
 var _wood: Color
 var _grain: Color
 var _enamel: Color
+var _rise := .5
+var _start := 40.
+var _timber: Color
+var _pin: Color
 var _phase := 0.
 var _pulse := 0.
 var _focus := 0.
@@ -57,7 +71,6 @@ func _hold(on: bool) -> void:
 	_holding = on
 	if not _grip:
 		_grip = MeshInstance3D.new()
-		_grip.mesh = preload("res://grip_art.gd").new().build()
 		_grip.material_override = _material
 		_grip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_grip.custom_aabb = _piece.custom_aabb
@@ -89,30 +102,30 @@ func show_gear(index: int, finish: int) -> void:
 	set_process(visible)
 	if not visible:
 		return
+	var cradle := index in [3, 4, 11]
+	if not _poses.has(cradle):
+		_poses[cradle] = preload("res://grip_art.gd").new().build(cradle)
+	_grip.mesh = _poses[cradle]
 	if not _cache.has(key):
 		_wood = WOOD[finish]
 		_grain = GRAIN[finish]
 		_enamel = ENAMEL[finish]
 		_paint = SurfaceTool.new()
 		_paint.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if index == 10:
-			_copperwing()
-		elif index == 11:
-			_nightjar()
-		elif index == 4:
-			_stormdrum()
-		elif index == 3:
-			_longview()
-		else:
-			_bow(index == 2)
-		if index in [3, 4]:
-			# Woven guard joining the collar to the glove.
-			_stroke([Vector3(302, 209, 18), Vector3(297, 240, 19), Vector3(286, 295, 16),
-				Vector3(279, 324, 16)], 9., HIDE, _grain)
-			_stripe(Vector2(260,318), Vector2(298,326), 6., 12., BRASS)
-			_lozenge(Vector2(279,326), Vector2(1,9), 9., 15., _enamel)
-			for i in 4:
-				_stripe(Vector2(276, 241+i*14), Vector2(312, 245+i*14), 3., 12., BRASS if i == 0 else HIDE)
+		_paint.set_uv(Vector2.ZERO)
+		_timber = WALNUT[finish]
+		_pin = PIN[finish]
+		match index:
+			3:
+				_longview()
+			4:
+				_lowland()
+			10:
+				_copperwood()
+			11:
+				_nightjar()
+			_:
+				_bow(index == 2)
 		_cache[key] = _paint.commit()
 		_paint = null
 	_piece.mesh = _cache[key]
@@ -286,138 +299,168 @@ func _bow(ridge: bool) -> void:
 			_stripe(p + s * 4, p + s * 23 + d * 22, 5., 44. + .32 * i, FLAX if i == 2 else _enamel)
 
 
+# The sporting collection is painted in the same eye-space as the bows.
+# A row gives screen x and the two edges of a strip relative to its sloping
+# centre line. Per-facet shading and UVs follow that contour into every bend.
+func _at(x: float, offset: float) -> Vector2:
+	return Vector2(x, _start + x * _rise + offset)
+
+
+func _panel(rows: Array, z: float, shades: Array, stops := BANDS, timber := false) -> void:
+	var previous := PackedVector3Array()
+	for row: Vector3 in rows:
+		var ring := PackedVector3Array()
+		for i in stops.size():
+			var t: float = stops[i]
+			var p := _at(row.x, lerpf(row.y, row.z, t))
+			# Round the profile and let the cut edges recede slightly.
+			var curve := sin(t * PI)
+			ring.append(Vector3(p.x - t * (row.z - row.y) * .18, p.y, z + curve))
+			if previous.is_empty() or i == 0:
+				continue
+			_paint.set_color(shades[i - 1])
+			for j in [0, 1, 2, 0, 2, 3]:
+				var k: int = i if j == 1 or j == 2 else i - 1
+				_paint.set_uv(Vector2(.16 if timber else .33, stops[k]))
+				_paint.add_vertex(previous[k] if j < 2 else ring[k])
+		previous = ring
+	_paint.set_uv(Vector2.ZERO)
+
+
+func _stock(rows: Array, z: float) -> void:
+	_panel(rows, z, [INK, _timber.lightened(.18), _timber.lightened(.34),
+		_timber, _timber.lerp(HIDE, .48), _timber.lerp(INK, .56), INK], WOOD_BANDS, true)
+
+
+# Circular end motifs, pressed studs and the curved reflection in the glass.
+func _oval(at: Vector2, a: float, b: float, z: float, c: Color, light: Color) -> void:
+	var centre := Vector3(at.x, at.y, z)
+	var axis := Vector2(1., _rise).normalized()
+	var up := axis.orthogonal()
+	var previous := Vector3.ZERO
+	for i in 25:
+		var angle := i * TAU / 24.
+		var p := axis * (a * cos(angle)) + up * (b * sin(angle))
+		var point := centre + Vector3(p.x, p.y, 0.)
+		if i:
+			_face(previous, point, centre + Vector3.BACK * .24, c.lerp(light, .5 + .5 * sin(angle)))
+		previous = point
+
+
+func _stud(x: float, y: float, size: float, z: float) -> void:
+	var p := _at(x, y)
+	_oval(p, size*.91, size, z, INK, HIDE)
+	_oval(p, size*.62, size*.68, z+.5,_pin.darkened(.41),_pin.lightened(.46))
+
+
 func _longview() -> void:
-	_stroke([
-		Vector3(144, 107, 11), Vector3(222, 154, 13), Vector3(332, 216, 16),
-		Vector3(399, 263, 19)
-	], 1., STEEL, Color("85a6ae"))
-	_stroke([
-		Vector3(229, 173, 13), Vector3(279, 208, 24), Vector3(345, 249, 33),
-		Vector3(397, 295, 46), Vector3(448, 310, 39), Vector3(504, 352, 55),
-		Vector3(592, 442, 70)
-	], 4., _wood, _grain)
-	_stroke([
-		Vector3(276, 187, 10), Vector3(317, 205, 19), Vector3(364, 231, 20),
-		Vector3(421, 258, 26), Vector3(485, 301, 28), Vector3(548, 352, 24)
-	], 7., STEEL, Color("8893a0"))
+	_rise = .51
+	_start = 38.
+	_panel([Vector3(108, -7, 8), Vector3(119, -8, 9), Vector3(349, -14, 16)], 1., IRON)
+	_panel([Vector3(110, -8, 10), Vector3(115, -9, 10)], 3., IRON)
+	_stock([Vector3(220, 15, 18), Vector3(228, 9, 31), Vector3(252, 8, 39),
+		Vector3(340, 7, 60), Vector3(405, 9, 61), Vector3(454, 23, 69),
+		Vector3(499, 14, 101), Vector3(553, 0, 125), Vector3(691, -12, 164)], 4.)
+	_panel([Vector3(228, 9, 31), Vector3(236, 8, 35)], 6., IRON)
+	_panel([Vector3(328, -13, 11), Vector3(343, -19, 17), Vector3(410, -21, 19),
+		Vector3(440, -14, 18), Vector3(453, -9, 14), Vector3(460, 3, 13)], 7., IRON)
+	_stud(396, 35, 5., 8.)
+	# Small strips of hand-pressed leather give a dark waist to the wood.
+	_panel([Vector3(466, 40, 43), Vector3(496, 27, 72), Vector3(561, 17, 97),
+		Vector3(579, 40, 65), Vector3(580, 46, 55)], 7., [INK, HIDE,_timber],
+		[0., .045, .945, 1.], true)
+	for x in [326, 410]:
+		_panel([Vector3(x, -54, -8), Vector3(x+15, -54, -8)], 9., IRON)
+	# Graphite silhouette with a deep blue painted sky inside the ellipse.
+	_panel([Vector3(267, -82, -29), Vector3(292, -84, -28), Vector3(335, -74, -38),
+		Vector3(398, -76, -36), Vector3(435, -85, -27), Vector3(468, -88, -24)], 11., IRON)
+	for x in [271, 303, 399, 444, 453]:
+		var w := 31. if x in [271, 444, 453] else 23.
+		_panel([Vector3(x, -56-w, -56+w), Vector3(x+5, -56-w, -56+w)], 13., IRON)
+	var p := _at(462, -56)
+	_oval(p, 28., 34., 15., INK, Color("757d87"))
+	_oval(p, 24., 31., 16., Color("465160"), INK)
+	_oval(p, 20., 26., 17., INK, Color("101827"))
+	_oval(p, 17., 22., 18., Color("101931"), Color("477583"))
+	_oval(p+Vector2(-1., 4.), 14., 16., 19., INK, Color("21394d"))
+	_oval(p+Vector2(-2., -16.), 6., 1.6, 20., Color("799aa2"), Color("ead09d"))
+	_oval(p+Vector2(-10., -12.), 1.5, 1.8, 20., Color("62898e"), FLAX)
+
+
+func _lowland() -> void:
+	_rise = .54
+	_start = 31.
+	# Two parallel, tapering blue-black brushstrokes are the dominant shape.
+	_panel([Vector3(158, -23, 0), Vector3(353, -34, 1), Vector3(421, -38, 2)], 1., IRON)
+	_panel([Vector3(139, -3, 22), Vector3(349, -5, 34), Vector3(402, -5, 37)], 3., IRON)
+	_panel([Vector3(151, -6, 0), Vector3(397, -11, -1)], 5., IRON)
+	_stud(158, -7, 3.2, 7.)
+	_stock([Vector3(226, 25, 30), Vector3(236, 17, 41), Vector3(259, 12, 52),
+		Vector3(312, 11, 63), Vector3(356, 11, 62), Vector3(368, 20, 49)], 5.)
+	_stock([Vector3(425, -12, 51), Vector3(452, -17, 65), Vector3(490, 4, 76),
+		Vector3(530, 7, 98), Vector3(569, -5, 127), Vector3(710, -15, 164)], 6.)
+	_panel([Vector3(357, -26, 25), Vector3(371, -35, 56), Vector3(420, -37, 64),
+		Vector3(446, -33, 49), Vector3(457, -17, 36), Vector3(473, -13, 22),
+		Vector3(479, 0, 8)], 8., SILVER)
+	_panel([Vector3(356, -32, -6), Vector3(385, -39, -10), Vector3(422, -38, -10),
+		Vector3(445, -30, -12), Vector3(452, -17, -15)], 10., IRON)
+	# Pressed cartouche cut into the pewter-coloured field.
+	_panel([Vector3(371, 8, 15), Vector3(380, 0, 30), Vector3(425, -3, 33),
+		Vector3(438, 3, 16), Vector3(441, 7, 9)], 10., [STEEL, Color("aba18d"), Color("595962")],
+		[0., .085, .91, 1.])
+	for x in [378, 424]:
+		_stud(x, 13, 4., 12.)
 	for i in 3:
-		var p := Vector2(268 + 10 * i, 198 + 6 * i)
-		_stripe(p - Vector2(12, -22), p + Vector2(12, -22), 6., 10., BRASS if i == 1 else HIDE)
-	_stroke([
-		Vector3(284, 140, 26), Vector3(320, 160, 27), Vector3(356, 185, 21),
-		Vector3(407, 211, 26), Vector3(470, 242, 39), Vector3(490, 251, 38)
-	], 10., _enamel, _enamel.lightened(.4))
-	for p: Vector2 in [Vector2(310, 154), Vector2(417, 216)]:
-		_stripe(p - Vector2(14, -26), p + Vector2(14, -26), 7., 12., BRASS)
-	var centre := Vector3(490, 251, 14)
-	for j in 4:
-		var size: float = [44., 40., 33., 25.][j]
-		var ink: Color = [INK, BRASS, INK, Color("257783")][j]
-		for i in 12:
-			var a := Vector2.from_angle(i * TAU / 12.)
-			var b := a.rotated(TAU / 12.)
-			var c := centre + Vector3.BACK * (2. * j)
-			var left := Vector3(a.x * .76, a.y, 0.).rotated(Vector3.BACK, .43)
-			var right := Vector3(b.x * .76, b.y, 0.).rotated(Vector3.BACK, .43)
-			_face(c + left * size, c + right * size, c + Vector3.BACK, ink.lerp(INK, .42 + .42 * left.y))
-	_lozenge(Vector2(485, 238), Vector2(7, 0), 4., 22., FLAX)
-	_lozenge(Vector2(478, 244), Vector2(0, 3), 2., 22., FLAX)
-	_lozenge(Vector2(493, 262), Vector2(8, -6), 3., 22., _enamel)
-	for i in 5:
-		var p := Vector2(356 + 16 * i, 266 + 11 * i)
-		_lozenge(p, Vector2(12, 9), 8., 12., BRASS)
-		_lozenge(p, Vector2(7, 5), 4., 14., _enamel)
-
-
-func _stormdrum() -> void:
-	# Strong square shoulders, a stepped profile and a hammerhead cloud motif.
-	_stroke([
-		Vector3(191, 121, 29), Vector3(239, 154, 34), Vector3(297, 180, 43),
-		Vector3(347, 214, 44), Vector3(409, 248, 54)
-	], 1., STEEL, Color("8ba6ad"))
-	for i in 3:
-		var p := Vector2(213 + i * 14, 136 + i * 8)
-		_stripe(p - Vector2(19, -28), p + Vector2(19, -28), 6., 4., BRASS if i != 1 else HIDE)
-	_stroke([
-		Vector3(243, 174, 30), Vector3(281, 194, 42), Vector3(352, 241, 57),
-		Vector3(378, 265, 63), Vector3(426, 279, 50), Vector3(485, 310, 52),
-		Vector3(571, 404, 70)
-	], 6., _wood, _grain)
-	_stroke([
-		Vector3(259, 148, 13), Vector3(312, 161, 21), Vector3(358, 186, 22),
-		Vector3(411, 203, 35), Vector3(453, 227, 26), Vector3(528, 320, 28),
-		Vector3(572, 381, 30)
-	], 8., _enamel, _enamel.lightened(.35))
-	_stripe(Vector2(319, 199), Vector2(487, 275), 9., 10., BRASS)
-	for i in 3:
-		var p := Vector2(462 + i * 16, 303 + i * 11)
-		_stripe(p - Vector2(26, -49), p + Vector2(26, -49), 9., 12., HIDE if i else BRASS)
-	_lozenge(Vector2(379, 244), Vector2(91, 36), 64., 14., BRASS)
-	_lozenge(Vector2(379, 244), Vector2(78, 31), 54., 16., _enamel)
-	_lozenge(Vector2(379, 244), Vector2(69, 27), 45., 18., STEEL)
-	# The two halves of a lightning flash meet at the gold spine.
-	var a := Vector3(342, 218, 20)
-	var b := Vector3(398, 229, 20)
-	var c := Vector3(383, 248, 21)
-	var d := Vector3(417, 268, 20)
-	var e := Vector3(360, 257, 20)
-	var f := Vector3(375, 238, 21)
-	_face(a, b, f, FLAX)
-	_face(b, c, f, BRASS)
-	_face(c, e, f, FLAX)
-	_face(c, d, e, BRASS)
-	for side: float in [-1., 1.]:
-		_lozenge(Vector2(379, 244) + Vector2(37, 0) * side, Vector2(4, -7), 4., 20., _grain)
-
-
-func _copperwing() -> void:
-	# The fluted crest takes its colours from the Ituri's copper leaf flush.
-	var tip := Vector2(410, -56)
-	_stripe(tip, Vector2(489, 478), 1.7, 0., FLAX)
-	_stroke([Vector3(410,-56,5), Vector3(375,-30,10), Vector3(332,6,22),
-		Vector3(293,52,18), Vector3(275,110,25), Vector3(303,194,24),
-		Vector3(300,241,19), Vector3(289,292,18), Vector3(348,389,23),
-		Vector3(492,481,9)], 4., _wood, _grain)
-	for i in 5:
-		var p := Vector2(275,128) + Vector2(i*8,-i*17)
-		var d := Vector2(-82 + i*21, -58 - i*9)
-		_lozenge(p + d*.5, d*.56, 19., 7. + i*2, BRASS)
-		_lozenge(p + d*.48, d*.45, 15., 9. + i*2, _enamel if i%2 else _wood)
-		_stripe(p, p + d*.74, 1.3, 12. + i*2, FLAX)
-	_stroke([Vector3(357,25,4), Vector3(337,75,8), Vector3(291,125,18),
-		Vector3(317,174,8), Vector3(299,228,14)], 19., _enamel, _grain)
-	for i in 5:
-		_lozenge(Vector2(287+i*3,141+i*13), Vector2(0,10), 10., 22., BRASS)
-		_lozenge(Vector2(287+i*3,141+i*13), Vector2(0,6), 6., 24., _enamel)
-	for i in 8:
-		var p := Vector2(302-2*i,217+13*i)
-		_stripe(p+Vector2(-23,4),p+Vector2(23,-4),7.,10.,BRASS if i%4 == 0 else HIDE)
-	_stripe(Vector2(131,111),Vector2(524,289),3.7,39.,_grain)
-	_lozenge(Vector2(146,117),Vector2(25,11),12.,40.,BRASS)
-	_lozenge(Vector2(146,117),Vector2(15,6),6.,42.,_enamel)
+		_lozenge(_at(392+i*9, 13), Vector2(4, 2), 5.5, 12.,_pin)
+	_panel([Vector3(482, 25, 29), Vector3(512, 17, 62), Vector3(572, 10, 73),
+		Vector3(598, 28, 42)], 9., [INK, HIDE,_timber], [0., .055, .935, 1.], true)
 
 
 func _nightjar() -> void:
-	# A nightjar's swept wings, a half moon and two rows of pearl spots.
-	_stroke([Vector3(156,139,15), Vector3(246,152,32), Vector3(306,181,56),
-		Vector3(376,209,45), Vector3(472,274,54), Vector3(548,365,62)],
-		3., _wood, _grain)
-	_stroke([Vector3(301,173,26), Vector3(298,234,19), Vector3(286,312,16)],
-		6., HIDE, _grain)
-	for i in 5:
-		var base := Vector2(260+26*i,168+8*i)
-		var d := Vector2(-126.+i*13.,-78.-i*15.)
-		_lozenge(base + d*.5, d*.6, 26., 7.+i*2., BRASS)
-		_lozenge(base + d*.5, d*.54, 23., 9.+i*2., _enamel if i%2 else STEEL)
-		_stripe(base + d*.17, base + d*.9, 1.6, 12.+i*2., _grain)
-		for j in 3:
-			_lozenge(base + d*(.46+j*.1)+Vector2(12,-7), Vector2(2,-3), 3., 13.+i*2., FLAX)
-	_stroke([Vector3(132,159,4), Vector3(207,187,11), Vector3(286,199,23),
-		Vector3(347,221,25), Vector3(460,287,9)], 17., STEEL, _enamel)
-	var at := Vector2(339,179)
-	for i in 12:
-		var ray := Vector2.from_angle(i * TAU / 12.)
-		_lozenge(at + ray*32., ray*25., 10., 22., BRASS if i%2 else _grain)
-	_lozenge(at, Vector2(36,11), 32., 25., INK)
-	_lozenge(at, Vector2(23,8), 20., 27., _enamel)
-	_lozenge(at, Vector2(9,3), 7., 30., FLAX)
+	_rise = .47
+	_start = 49.
+	_timber = _timber.lightened(.09)
+	_panel([Vector3(127, -10, 13), Vector3(256, -13, 16), Vector3(393, -17, 20)], 1., SILVER)
+	_panel([Vector3(129, -10, 15), Vector3(146, -12, 15)], 3., IRON)
+	_stock([Vector3(191, 12, 14), Vector3(202, 5, 26), Vector3(245, 5, 34),
+		Vector3(340, 5, 55), Vector3(402, 7, 54), Vector3(428, 19, 53),
+		Vector3(474, 21, 82), Vector3(523, 4, 114), Vector3(570, -12, 138), Vector3(695, -14, 165)], 4.)
+	_panel([Vector3(201, 4, 26), Vector3(210, 4, 28)], 6., IRON)
+	_panel([Vector3(302, -13, 15), Vector3(323, -25, 17), Vector3(389, -27, 21),
+		Vector3(422, -27, 29), Vector3(448, -17, 24), Vector3(472, 8, 25),
+		Vector3(482, 14, 19)], 7., IRON)
+	_panel([Vector3(316, -11, 0), Vector3(349, -23, 12), Vector3(397, -24, 13),
+		Vector3(408, -15, 5), Vector3(408, -11, 1)], 9., SILVER)
+	_panel([Vector3(280, -12, -7), Vector3(291, -27, -8), Vector3(309, -26, -10),
+		Vector3(316, -15, -11)], 9., IRON)
+	_stud(412, 0, 6., 11.)
+	_stud(368, 30, 4.5, 11.)
+	_panel([Vector3(465, 41, 46), Vector3(495, 28, 70), Vector3(549, 19, 82),
+		Vector3(564, 28, 38)], 8., [INK, HIDE,_timber], [0., .05, .93, 1.], true)
+	_stud(527, 49, 7., 11.)
+
+
+func _copperwood() -> void:
+	# Carved timber with a single contrasting lamination along the curved edge.
+	var tip := Vector2(415, -60)
+	_stripe(tip, Vector2(492, 512), 1.6, 0., FLAX)
+	var limb := [Vector3(415, -60, 4), Vector3(399, -26, 7), Vector3(359, 6, 10),
+		Vector3(307, 45, 13), Vector3(274, 88, 14), Vector3(266, 124, 15),
+		Vector3(273, 161, 17), Vector3(297, 197, 21), Vector3(301, 224, 21),
+		Vector3(289, 302, 18), Vector3(313, 351, 25), Vector3(374, 390, 18),
+		Vector3(454, 464, 11), Vector3(492, 512, 5)]
+	_stroke(limb, 4.,_timber,_timber.lightened(.32))
+	for i in limb.size():
+		limb[i].z *= .22
+	_stroke(limb, 6.,_timber.lightened(.19),_pin)
+	for i in 3:
+		var p := Vector2(300-i*6, 50+i*7)
+		_stripe(p+Vector2(-12, -8), p+Vector2(12, 8), 3., 8.,_pin if i==1 else HIDE)
+	for i in 10:
+		var p := Vector2(301-1.5*i, 214+12*i)
+		_stripe(p+Vector2(-21, 4), p+Vector2(21, -4), 7., 9.+i*.28, HIDE if i%9 else _pin)
+	_stripe(Vector2(133, 106), Vector2(625, 371), 4.6, 39.,_timber)
+	_lozenge(Vector2(145, 112), Vector2(21, 11), 10., 41., STEEL.lightened(.46))
+	for i in 3:
+		var p := Vector2(166+i*6, 124+i*3)
+		_stripe(p+Vector2(3, -6), p+Vector2(-3, 6), 3., 43.,_pin)

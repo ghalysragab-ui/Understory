@@ -69,6 +69,7 @@ func run():
 	check_motion()
 	await check_visual_contact()
 	check_flanks()
+	check_apes()
 	check_choices()
 	if failures == 0:
 		print("PASS guide turns, one escort, vision, expiry, handover, shield side and maturation")
@@ -130,7 +131,7 @@ func check_visual_contact():
 
 
 func check_flanks():
-	for k in [H.CHIMP, H.ELEPHANT, H.BUFFALO, H.GIANT_HOG, H.HOG]:
+	for k in [H.CHIMP, H.GORILLA, H.ELEPHANT, H.BUFFALO, H.GIANT_HOG, H.HOG]:
 		var p := family(k)
 		var guide: Animal = p.members[0]
 		var child: Animal = p.members[-1]
@@ -143,6 +144,35 @@ func check_flanks():
 		check(p.escape_fit(child, near, 1.) > p.escape_fit(child, far, 1.), "Juvenile shelter")
 		check(p.escape_fit(guide, near, 1.) > p.escape_fit(guide, far, 1.), "Adult screen")
 		check(p.escape_fit(guide, far, 1.) == 0., "Reward for approaching a threat")
+
+
+func check_apes():
+	for k in [H.CHIMP, H.GORILLA]:
+		var members := family(k).members
+		var rig = members[0].rig
+		if k == H.GORILLA:
+			check(not members[0].female and rig._mantle.visible, "Missing silverback")
+			check(members[1].female and not members[1].rig._mantle.visible, "Adult coat")
+			check(members[-1].young and not members[-1].rig._mantle, "Juvenile coat")
+		var near := false
+		var far := false
+		for step in range(25, 72, 2):
+			rig.defending = step / 100.
+			rig.animate(rig.defending, 0., 0., 1., 0.)
+			var left: Vector3 = rig._body.to_local(rig._hooves[0].global_position)
+			var right: Vector3 = rig._body.to_local(rig._hooves[1].global_position)
+			check(left.x < 0. and right.x > 0., "Hands crossed during display")
+			near = near or left.z > right.z + .1
+			far = far or right.z > left.z + .1
+		check(near and far, "Hands did not alternate")
+		rig.defending = 0.
+		rig.striking = 1.
+		rig.animate(1., 0., 0., 1., 0.)
+		var reach: Vector3 = rig.to_local(rig._hooves[1].global_position)
+		check(reach.z < -.8 and reach.y > .62, "Missing contact reach")
+		rig.striking = 0.
+		rig.animate(2., 0., 0., 1., 0.)
+		check(rig.to_local(rig._hooves[1].global_position).y < .08, "Hand did not return")
 
 
 func check_choices():

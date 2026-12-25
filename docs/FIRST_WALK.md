@@ -76,7 +76,7 @@ Use the visible curved root shape for collision. Step up when grounded and the b
 
 ## 6 · Forest residents
 
-The [122 species](decisions.md) include 116 eligible for natural placement and six preview-only entries under local review. Keep the original ten occurrence rates. Keep distinct rates for the additional species. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
+The [123 species](decisions.md) include 117 eligible for natural placement and six preview-only entries under local review. Keep the original ten occurrence rates. Keep distinct rates for the additional species. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
 
 Roll starting habitats on a fresh launch. Keep the landing clear and retain only nearby wild models. Crouching softens footfalls and sprinting makes them carry. Nearby residents have distinct calm and alarm sounds. Tie sounds to actual activity and position. Let startled companions answer each other at different times, including natural overlaps. A renewed approach should extend a retreat. Animals use their last observations, seek safe cover and scan before moving back to feed. Retain encountered groups to 120 m, with active pursuit up to 84 m on loaded ground. Keep the original quality settings, geometry, shadows, weather and resolution.
 
@@ -88,13 +88,13 @@ Check the space above each obstacle and beyond it. Use [short detours](navigatio
 
 I opens a 12-slot inventory with the existing trail map. Support dragging and keyboard navigation, a map preview and the minimap toggle. Keep the world running while blocking movement and camera input. Keep slot positions across saves. Include manual Save and Save & title actions.
 
-Include an optional [developer panel](screens/developer.png), off by default. Flight bypasses solid obstacles without footsteps. Find room to stand when landing. Let the player change the month and seasonal forecast, hold or resume the shared clock, vary air temperature and place any of the 122 animals nearby in suitable terrain. Include direct travel to the twelve landmarks. Place social species in groups and solitary species individually. Support previewing natural growth for placed young. Clearing them must leave natural residents alone.
+Include an optional [developer panel](screens/developer.png), off by default. Flight bypasses solid obstacles without footsteps. Find room to stand when landing. Let the player change the month and seasonal forecast, hold or resume the shared clock, vary air temperature and place any of the 123 animals nearby in suitable terrain. Include direct travel to the twelve landmarks. Place social species in groups and solitary species individually. Support previewing natural growth for placed young. Clearing them must leave natural residents alone.
 
 ## 8 · Continue and trade
 
 Continue loads the latest valid local save and defaults to keyboard focus when available. Ask before replacing a saved walk. Save the view, location, clock, weather settings, wildlife population, gear, active trails, trophies, cabin layout and credits. Keep a backup for interrupted writes.
 
-Place the [trading desk](trading.md) physically on the right side of the spawn landing. F opens the shop and market only in reach of the counter. Start with a bow, allow equipment upgrades and let players follow fleeing animals on foot. Use the same arcade scoring ring across all 122 species. Count individual weight, coat variant, condition and daily demand. Let players choose between a whole sale, preservation and individual collectibles. The two counters have separate fictional stock rules.
+Place the [trading desk](trading.md) physically on the right side of the spawn landing. F opens the shop and market only in reach of the counter. Start with a bow, allow equipment upgrades and let players follow fleeing animals on foot. Use the same arcade scoring ring across all 123 species. Count individual weight, coat variant, condition and daily demand. Let players choose between a whole sale, preservation and individual collectibles. The two counters have separate fictional stock rules.
 
 Give the cabin beside the desk six trophy spaces and four furnishing spots. Keep the main route clear. The same animal must never be collected twice. Save recovery with the individual and preserve the older release’s local walks.
 
@@ -115,5 +115,11 @@ Keep the hand on all six equipment styles during movement. Start steady focus at
 Give each species a recognisable [signature collectible](specimens.md) with an original illustration, distinct name and a note about its appearance. Show the same design at the desk and in the trophy cabin. Give each [field kit](trading.md#field-kit) purchase a practical purpose. Preserve each of three expeditions independently and load the original save in slot 1.
 
 Let lower roots carry a footstep smoothly across the taper. Make wet leaves move less than dry ones, bushes bend with a passing limb and shallow water throw a small spray. Keep night markings local to the animal’s coat. A trunk must still obscure an animal through either pair of goggles.
+
+## 12 · Defensive wildlife and health
+
+Keep the player out of the wildlife prey system. Adult chimpanzees and Grauer’s gorillas can warn, stand their ground and briefly rush when pressed. Give other large or dangerous predators a preference for flight and an occasional defensive response. Require clear, close contact for damage. End the response when the player gives them enough room. Do not let a troop take turns hitting the player without a break.
+
+Show health on the walking display. Keep camp, menus and developer flight safe. Recover slowly after quiet time or faster at camp. Return the player to the landing when health reaches zero. Keep each walk’s health independently and start an older save at full health. Use grounded wood and metal artwork for the original sporting designs and keep purchases compatible.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

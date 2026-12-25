@@ -14,21 +14,21 @@ const ITEMS := [&"", &"trail_bow", &"ridge_bow", &"longview", &"stormdrum",
 	&"satchel", &"cart", &"field_kit", &"shears", &"pliers", &"copperwing", &"nightjar",
 	&"night_goggles", &"thermal_goggles", &"compass", &"weather_meter",
 	&"marker", &"loupe", &"pack_frame", &"price_guide"]
-const NAMES := ["Free hands", "Trail bow", "Ridge bow", "Longview", "Stormdrum",
-	"Field bag", "Wheelbarrow", "Skinning kit", "Shears", "Pliers", "Copperwing", "Nightjar",
+const NAMES := ["Free hands", "Trail bow", "Ridge bow", "Longview", "Lowland",
+	"Field bag", "Wheelbarrow", "Skinning kit", "Shears", "Pliers", "Copperwood", "Nightjar",
 	"Night goggles", "Thermal goggles", "Pocket compass", "Weather meter",
 	"Trail flag", "Field loupe", "Pack frame", "Price guide"]
 const COST := [0, 0, 240, 650, 980, 65, 210, 35, 40, 50, 420, 800, 80, 280, 30, 40, 25, 60, 120, 95]
 const DESCRIPTIONS := [
-	"", "Bow & arrows", "Upgraded bow & arrows", "Long range", "Heavy impact",
+	"", "Bow & arrows", "Upgraded bow & arrows", "Sporting rifle", "Field shotgun",
 	"+12 game bag slots", "Physical cart  ·  4 places", "Unlock field dressing",
 	"Unlock clipped trophies", "Unlock hard trophies",
-	"Curved fan bow", "Winged caster", "Green low-light view", "Warm wildlife in violet shade",
+	"Carved bow", "Hunting rifle", "Green low-light view", "Warm wildlife in violet shade",
 	"Heading and distance to camp", "Local rain, wind and temperature",
 	"Mark a place on both maps", "Identify species twice as fast",
 	"Eight more game bag slots", "Show today's fresh price in the field"
 ]
-const MOTIF := ["Copper leaf", "Jade crest", "Glass bead", "Thundercloud", "Palm fan", "Pearl wing"]
+const MOTIF := ["Copper trim", "Green trim", "Dark walnut", "Brown oak", "Carved wood", "Chestnut"]
 const MODE := ["Balanced", "Reach", "Steady"]
 const AMMO := ["Standard", "Silk", "Tempest"]
 const FINISH := ["Timber", "Jade", "Amber"]

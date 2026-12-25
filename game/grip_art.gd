@@ -11,9 +11,19 @@ const OUT := Vector3.BACK
 var _surface := SurfaceTool.new()
 
 
-func build() -> ArrayMesh:
+func build(cradle := false) -> ArrayMesh:
 	_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_sleeve()
+	var wrist := WRIST + Vector3(17, 48, 0) if cradle else WRIST
+	_sleeve(wrist)
+	if cradle:
+		_cradle(wrist)
+	else:
+		_upright()
+	_surface.index()
+	return _surface.commit()
+
+
+func _upright() -> void:
 	# Join the heel of the hand to the wrist, then add the soft pad below
 	# the thumb. The palm continues around the far side of the prop.
 	_tube([
@@ -45,8 +55,50 @@ func build() -> ArrayMesh:
 		[Vector3(288, 236, 67), 4., 1., Clothes.FLAX],
 		[Vector3(287, 236, 66), 0., 0., TOP]
 	], Vector3.DOWN, 8)
-	_surface.index()
-	return _surface.commit()
+
+
+# The longer illustrations rest in a cupped hand. The wrist sits below the
+# timber, the fingertips curl away from the eye and the thumb overlaps it.
+func _cradle(wrist: Vector3) -> void:
+	_tube([
+		[wrist + Vector3(11, 9, 0), 31., 28., SKIN],
+		[wrist, 34., 34., SKIN],
+		[Vector3(356, 308, 19), 37., 33., PALM],
+		[Vector3(333, 289, 12), 39., 30., SKIN],
+		[Vector3(310, 275, 8), 34., 23., PALM],
+		[Vector3(283, 259, 5), 29., 19., SKIN],
+		[Vector3(262, 246, 3), 21., 11., SKIN],
+		[Vector3(251, 236, 0), 5., 0., SKIN]
+	], Vector3.DOWN)
+	for i in 4:
+		var p := Vector3(248 + 21*i, 236 + 12*i, 0.)
+		var r: float = [11., 12., 12., 10.][i]
+		_tube([
+			[p + Vector3(15, 14, 11), r, r, SKIN],
+			[p + Vector3(4, 9, 4), r+1., r+1., PALM],
+			[p + Vector3(-2, 5, -13), r, r, SKIN],
+			[p + Vector3(-1, -9, -33), r, r, SKIN],
+			[p + Vector3(8, -29, -44), r, r, SKIN],
+			[p + Vector3(22, -50, -44), r-1., r-2., PALM],
+			[p + Vector3(28, -55, -41), 0., 0., TOP]
+		], Vector3(.9, .45, 0.))
+	_tube([
+		[Vector3(351, 304, 27), 16., 15., SKIN],
+		[Vector3(335, 286, 31), 25., 21., SKIN],
+		[Vector3(327, 262, 36), 21., 18., PALM],
+		[Vector3(321, 243, 40), 16., 14., SKIN],
+		[Vector3(311, 230, 41), 14., 13., PALM],
+		[Vector3(290, 218, 39), 13., 11., TOP],
+		[Vector3(277, 213, 38), 11., 9., PALM],
+		[Vector3(270, 213, 38), 0., 0., SKIN]
+	], Vector3(-.45, .9, 0.))
+	_tube([
+		[Vector3(303, 225, 50), 0., 0., SKIN],
+		[Vector3(300, 223, 50), 6.6, 1., TOP],
+		[Vector3(287, 216, 49), 7.3, 2., NAIL],
+		[Vector3(282, 214, 48), 5., 1., Clothes.FLAX],
+		[Vector3(281, 214, 48), 0., 0., TOP]
+	], Vector3.DOWN, 8)
 
 
 func _finger(i: int) -> void:
@@ -75,7 +127,7 @@ func _finger(i: int) -> void:
 	], Vector3.DOWN, 8)
 
 
-func _sleeve() -> void:
+func _sleeve(wrist: Vector3) -> void:
 	var holder := Node3D.new()
 	var arm := Clothes.new().attach(holder, "forearm", 1.)
 	var arrays := arm.mesh.surface_get_arrays(0)
@@ -91,7 +143,7 @@ func _sleeve() -> void:
 		# Slight perspective widening toward the elbow.
 		var scale := 1040. + 980. * distance
 		p = Vector3(p.x * scale, distance * 1100., p.z * scale)
-		_vertex(WRIST + frame * p, frame * normals[i], colours[i], maxf(0., distance))
+		_vertex(wrist + frame * p, frame * normals[i], colours[i], maxf(0., distance))
 	holder.free()
 
 

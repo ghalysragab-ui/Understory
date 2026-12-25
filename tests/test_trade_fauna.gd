@@ -30,7 +30,7 @@ func values() -> void:
 	var raw: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string("res://../future/wildlife/Understory-Wildlife.json")
 	)
-	var catalog := {}
+	var catalog := {"gorilla_beringei_graueri": 139000000}
 	for entry in raw.species:
 		catalog[entry.id] = entry.gameMassMg
 	for k in H.IDS.size():
@@ -68,6 +68,17 @@ func run() -> void:
 	var landing: Dictionary = bytes_to_var(var_to_bytes(wild.save_state()))
 	check(landing.nearby.is_empty() and Wild.valid_state(landing), "First frame save")
 	print("First frame ", landing.families.size(), " sites, valid ", Wild.valid_state(landing))
+	# Reconstruct a previous release with no gorilla anchor rows.
+	var legacy := landing.duplicate(true)
+	for key in landing.families:
+		if key.x == H.GORILLA:
+			legacy.families.erase(key)
+	check(legacy.families.size() < landing.families.size(), "Gorilla homes missing")
+	wild.population_seed = 0
+	wild.restore_state(legacy)
+	check(wild.save_state().families == landing.families, "Migration lost or moved seeded homes")
+	wild.restore_state(landing)
+	check(wild.sites.size() == landing.families.size(), "Duplicate homes after loading again")
 	wild.set_physics_process(false)
 	forest.clock.cycling = false
 	await physics_frame
@@ -158,5 +169,5 @@ func run() -> void:
 	restored.families[key] = PackedFloat64Array([NAN, 0., 0.])
 	check(not Wild.valid_state(restored), "Accepted malformed position")
 	if not failures:
-		print("PASS all 122 mass profiles, morph premiums, identity, age, placement and memory after load")
+		print("PASS all 123 mass profiles, morph premiums, identity, age, placement and memory after load")
 	quit(1 if failures else 0)

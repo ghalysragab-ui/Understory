@@ -1,0 +1,258 @@
+extends "res://fauna/primates.gd"
+## Grauer’s gorilla. A broad brow, tall crown, short muzzle and conspicuously
+## long forearms distinguish these eastern gorillas from the chimpanzees.
+const COAL := Color("201f32")
+const IRON := Color("434252")
+const SLATE := Color("343447")
+const HIGHLIGHT := Color("656371")
+const SILVER := Color("aeafbd")
+const NOSE := Color("151525")
+var _mantle: MeshInstance3D
+
+
+func stage_traits(id: String) -> Vector4:
+	var seed := fposmod(traits.dot(Vector3(3.73, 1.29, 5.71)) + float(id.hash() % 127) * .237, TAU)
+	return Vector4(Appearance.Coat.APE, .93, float(juvenile), seed)
+
+
+func build(id: String) -> void:
+	_kind = id
+	_ape = true
+	_distance = Habitats.STRIDE[Habitats.GORILLA]
+	_body = part(self, Vector3.ZERO)
+	_trunk()
+	_gorilla_head()
+	_hands(true)
+	_knuckles()
+	_palm = .077
+	_face.scale = Vector3(1. + .041 * traits.y, 1. + .04 * traits.z, 1. - .037 * traits.x)
+	if juvenile:
+		_face.scale *= Vector3(1.109, 1.075, 1.043)
+	silverback(true)
+
+
+func silverback(male: bool):
+	# The mantle is a pigment layer. Females and young keep the dark
+	# undercoat. Adjust the skull crest without rebuilding a shared mesh.
+	if _mantle:
+		_mantle.visible = male
+		_crest.scale.y = 1. if male else .57
+
+
+func _trunk():
+	_barrel(
+		COAL,
+		[
+			Vector4(-.351, .542, .858, .118),
+			Vector4(-.277, .468, 1.031, .268),
+			Vector4(-.155, .377, 1.063, .329),
+			Vector4(-.019, .313, 1.008, .312),
+			Vector4(.121, .277, .89, .272),
+			Vector4(.272, .316, .799, .224),
+			Vector4(.406, .407, .678, .207),
+			Vector4(.479, .492, .603, .111),
+			Vector4(.495, .528, .553, .043)
+		]
+	)
+	ell(_body, Vector3(0, .636, -.283), Vector3(.239, .232, .088), SLATE, Vector3(-.19, 0, 0), 15)
+	for side: float in [-1., 1.]:
+		ell(_body, Vector3(.123 * side, .754, -.289), Vector3(.163, .111, .092), IRON)
+		ell(_body, Vector3(.156 * side, .542, .322), Vector3(.132, .175, .126), COAL)
+		for i in 16:
+			var p := Vector3(.21 * side, .823 - .017 * i, -.32 + .013 * sin(i * 2.11))
+			tri(
+				_body,
+				p,
+				p + Vector3(side * .06, -.018, .01),
+				p + Vector3(-.016 * side, -.124, .015),
+				SLATE if i % 3 else COAL
+			)
+		# Paint a ruff over the shoulders, following the slope of the spine.
+		for i in 12:
+			var z := -.269 + i * .031
+			for j in 7:
+				var angle := .23 * j + .09 * sin(1.7 * i)
+				var p := _skin(z, angle, side)
+				var tip := p + Vector3(.02 * side, -.069 - .032 * sin(i + j), .081)
+				tri(_body, p, _skin(z + .029, angle + .14, side), tip, IRON if j % 3 else SLATE)
+	if juvenile:
+		return
+	_mantle = part(_body, Vector3.ZERO)
+	if not _draft.has(_body):
+		return
+	for side: float in [-1., 1.]:
+		# Narrow, uneven silver streaks curve down the back and hips.
+		for i in 19:
+			var a := i * .08
+			var front := -.069 + .068 * a + .014 * sin(i * 3.31)
+			var back := .404 - .116 * a + .027 * cos(i * 1.91)
+			for j in 9:
+				var z0 := lerpf(front, back, j / 9.)
+				var z1 := lerpf(front, back, (j + 1.) / 9.)
+				var color := SILVER.lerp(HIGHLIGHT, .19 * sin(i * 1.29 + j * .47) + .24 * a + .18)
+				var v := _skin(z0, a, side)
+				var w := _skin(z1, a, side)
+				var x := _skin(z0, a + .082, side)
+				var y := _skin(z1, a + .082, side)
+				tri(_mantle, v, w, x, color)
+				tri(_mantle, x, w, y, color)
+				if (j + i) % 2 == 0:
+					tri(_mantle, w, y, w + Vector3(.014 * side, -.018, .05), color.lightened(.08))
+
+
+func _gorilla_head():
+	_neck = part(_body, Vector3(0, .891, -.236))
+	ell(
+		_neck,
+		Vector3(0, .032, -.009),
+		Vector3(.275, .238, .261),
+		SLATE,
+		Vector3(-.23, 0, 0),
+		16,
+		10
+	)
+	_face = part(_neck, Vector3(0, .089, -.159))
+	ell(_face, Vector3(0, .029, .011), Vector3(.193, .221, .203), COAL, Vector3(-.23, 0, 0), 17, 12)
+	if not juvenile:
+		_crest = part(_face, Vector3.UP * .132)
+		ell(
+			_crest,
+			Vector3(0, .031, .052),
+			Vector3(.148, .139, .173),
+			SLATE,
+			Vector3(-.22, 0, 0),
+			15
+		)
+		for i in range(-7, 8):
+			var p := Vector3(.013 * i, .158 - .0017 * i * i, .018)
+			tri(_crest, p, p + Vector3(.028, .004, .047), p + Vector3(.015, .022, .089), IRON)
+	ell(_face, Vector3(0, .021, -.091), Vector3(.162, .154, .124), IRON, Vector3.ZERO, 17)
+	# Broad, flat nose above the short muzzle, with an articulated lower lip.
+	ell(_face, Vector3(0, -.075, -.154), Vector3(.123, .089, .077), SLATE, Vector3.ZERO, 15)
+	ell(_face, Vector3(0, -.015, -.211), Vector3(.078, .044, .043), COAL)
+	ell(_face, Vector3(0, .002, -.231), Vector3(.046, .009, .021), IRON)
+	_jaw = part(_face, Vector3(0, -.081, -.095))
+	ell(_jaw, Vector3(0, -.059, -.065), Vector3(.104, .067, .076), SLATE)
+	ell(_jaw, Vector3(0, -.05, -.116), Vector3(.078, .022, .032), IRON, Vector3.ZERO, 13)
+	tube(
+		_face,
+		[
+			Vector3(-.096, -.124, -.19),
+			Vector3(-.071, -.113, -.228),
+			Vector3(0, -.109, -.244),
+			Vector3(.071, -.113, -.228),
+			Vector3(.096, -.124, -.19)
+		],
+		[.002, .005, .006, .005, .002],
+		BLACK
+	)
+	for s: float in [-1., 1.]:
+		ell(_face, Vector3(s * .039, -.024, -.236), Vector3(.032, .029, .021), COAL)
+		ell(
+			_face,
+			Vector3(s * .039, -.028, -.253),
+			Vector3(.019, .013, .006),
+			BLACK,
+			Vector3(0, 0, .49 * s)
+		)
+		tube(
+			_face,
+			[
+				Vector3(s * .077, -.015, -.202),
+				Vector3(s * .097, -.064, -.206),
+				Vector3(s * .103, -.126, -.174)
+			],
+			[.004, .007, .002],
+			NOSE
+		)
+		var brow := part(_face, Vector3(0, .084, -.196))
+		_brows.append(brow)
+		tube(
+			brow,
+			[
+				Vector3(s * -.009, 0, 0),
+				Vector3(s * .045, .007, -.009),
+				Vector3(s * .099, .009, .024),
+				Vector3(s * .144, -.019, .093)
+			],
+			[.027, .041, .039, .019],
+			SLATE,
+			13
+		)
+		tube(
+			brow,
+			[
+				Vector3(0, .021, -.019),
+				Vector3(s * .061, .028, -.028),
+				Vector3(s * .128, .019, .039)
+			],
+			[.004, .011, .003],
+			HIGHLIGHT
+		)
+		ell(_face, Vector3(.063 * s, .029, -.186), Vector3(.061, .037, .026), NOSE)
+		_forward_eye(s, Vector3(s * .06, .027, -.204), .0189 if not juvenile else .0224)
+		tube(
+			_face,
+			[
+				Vector3(.035 * s, -.004, -.213),
+				Vector3(.077 * s, -.004, -.193),
+				Vector3(.109 * s, .01, -.165)
+			],
+			[.004, .008, .003],
+			HIGHLIGHT
+		)
+		var ear := part(_face, Vector3(.165 * s, .026, .008))
+		_ears.append(ear)
+		ell(ear, Vector3(.018 * s, 0, -.006), Vector3(.034, .043, .047), IRON)
+		ell(ear, Vector3(.03 * s, 0, -.018), Vector3(.027, .034, .033), COAL)
+		for i in 17:
+			var p := Vector3(s * (.127 - .0014 * i), .087 - .013 * i, -.122 + .013 * sin(2.71 * i))
+			tri(
+				_face,
+				p,
+				p + Vector3(.056 * s, -.012, .061),
+				p + Vector3(.041 * s, -.096 - .014 * sin(1.68 * i), .058),
+				SLATE if i % 3 else IRON
+			)
+		for i in 11:
+			var p := Vector3(s * .008 * i, -.108 + i * .003, -.11)
+			tri(
+				_jaw,
+				p,
+				p + Vector3(s * .019, .018, .052),
+				p + Vector3(.017 * s, -.061 - .015 * sin(4.32 * i), .046),
+				COAL if i % 4 else SLATE
+			)
+
+
+func _knuckles():
+	for i in 4:
+		var s := 1. if i % 2 else -1.
+		var arm := i < 2
+		var top := _upper[i]
+		var lower := _lower[i]
+		# The IK step writes the hand basis, so bake the extra width locally.
+		ell(_hooves[i], Vector3(0, -.013, -.022), Vector3(.077, .056, .074), SLATE)
+		if not arm:
+			continue
+		ell(top, Vector3(.016 * s, -.112, .01), Vector3(.158, .218, .159), COAL)
+		ell(lower, Vector3(.008 * s, -.135, -.021), Vector3(.112, .179, .109), SLATE)
+		for j in 14:
+			var p := Vector3(s * (.139 + .01 * sin(j)), -.018 * j, -.072)
+			tri(
+				top,
+				p,
+				p + Vector3(.029 * s, .027, .108),
+				p + Vector3(.015 * s, -.121, .082),
+				IRON if j % 3 else SLATE
+			)
+	for j in 3:
+		# Fresh shoots held briefly while browsing.
+		var offset := Vector3(-.025 + j * .026, .057, -.042)
+		ell(
+			_pick,
+			offset,
+			Vector3(.023, .073, .009),
+			Color("82a849"),
+			Vector3(.11, 0, .56 * (1 - j))
+		)

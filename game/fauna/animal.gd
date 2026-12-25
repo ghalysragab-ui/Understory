@@ -34,6 +34,8 @@ var female := false
 var maturity := 1.
 var life: Life
 var dead := false
+var defence: RefCounted
+var stand_after := 0.
 # Owned by the active trail. Unlike the brief reaction timer it remains
 # set until the simulation has resolved this particular encounter.
 var tracked := false
@@ -198,6 +200,8 @@ func _rebuild_rig():
 		rig.hide()
 		rig.queue_free()
 	rig = model(kind, _traits, young)
+	if kind == H.GORILLA:
+		rig.silverback(not female)
 	rig._material.set_shader_parameter("moon_mark", Appearance.moonlight(kind))
 	if life:
 		var tier := Appearance.morph(life.individual)
@@ -233,7 +237,9 @@ func grow(extra := 0.):
 
 static func model(species: int, variation := Vector3.ZERO, juvenile := false) -> Node3D:
 	var actor
-	if species >= H.THIGH:
+	if species == H.GORILLA:
+		actor = preload("res://fauna/gorilla.gd").new()
+	elif species >= H.THIGH:
 		actor = preload("res://fauna/river_new.gd").create(H.IDS[species])
 	elif species >= H.WHITE_BELLY:
 		actor = preload("res://fauna/mammals_new.gd").create(H.IDS[species])
@@ -1364,7 +1370,9 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 		elif awareness.pursuer:
 			awareness.check_chase(self)
 	var listening := awareness.pausing(self)
-	if listening:
+	if defence:
+		defence.move(self, delta)
+	elif listening:
 		# Turn toward uncertain evidence without discarding a checked route.
 		speed = 0.
 		_wait += delta
@@ -1473,4 +1481,6 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 	rig.animate(_age, _phase, motion, alarm, _flight)
 	if _encounter_left > 0.:
 		_animate_escape(delta, motion)
+	if defence:
+		defence.pose(self)
 	mind.look(self, delta)

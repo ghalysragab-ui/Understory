@@ -13,6 +13,14 @@ var _companions: Array[Animal] = []
 const STEP_GAIN := {
 	"boards": 1.19, "soil": 0.83, "water": 1.18, "sand": 0.64, "litter": 1.14, "wet_litter": 0.79
 }
+signal warning(kind: int)
+signal contact(kind: int, damage: int)
+var defence := preload("res://fauna/defence.gd").new()
+var defence_enabled := false:
+	set(value):
+		defence_enabled = value
+		if not value:
+			defence.cancel()
 var forest
 var voices := preload("res://fauna/voices.gd").new()
 # Each new walk has a different population. R and time presets keep it intact.
@@ -75,10 +83,14 @@ func setup(world):
 # A fresh set of patches for every walk. Stratify the search so rare species
 # still have habitat in each quarter of the basin. Only occupancy is redrawn
 # on later days. Walking away and back cannot reroll the nearest animal.
-func _layout():
+func _layout(first_kind := 0):
 	var random := RandomNumberGenerator.new()
 	random.seed = population_seed
-	for kind in H.IDS.size():
+	for kind in range(first_kind, H.IDS.size()):
+		# Seed post-catalogue additions separately. Continuing an older walk
+		# can fill these sites without advancing the original layout stream.
+		if kind >= H.GORILLA:
+			random.seed = population_seed + kind * 1607
 		var bank := kind in H.BANK
 		var count := 9 if bank else 12
 		if kind >= H.WHITE_BELLY:
@@ -619,6 +631,7 @@ static func valid_state(data: Dictionary) -> bool:
 func restore_state(data: Dictionary) -> void:
 	if not _awake.is_empty() or not valid_state(data):
 		return
+	var had_layout := not sites.is_empty()
 	sites.clear()
 	_index.clear()
 	_known.clear()
@@ -642,6 +655,10 @@ func restore_state(data: Dictionary) -> void:
 			member.recovery = recoveries.get(slot, Vector2.ZERO)
 			site.family.append(member)
 		_register(site)
+	# Pre-gorilla saves only contain the original 122 species. Keep every
+	# saved anchor and every individual, including the ones already lost.
+	if had_layout and not data.families.keys().any(func(key): return key.x == H.GORILLA and key.y < 12):
+		_layout(H.GORILLA)
 	_resuming = data.nearby.duplicate()
 
 
@@ -841,6 +858,7 @@ func _physics_process(delta: float):
 		speed *= 0.32
 	var light: float = forest.sun_level
 	var eye: Vector3 = player.camera.global_position
+	defence.update(self, dt)
 	for animal in _companions:
 		animal.nav.advance(animal)
 		animal.accumulated += dt

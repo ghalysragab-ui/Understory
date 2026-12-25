@@ -53,11 +53,13 @@ func _badge(item: int, at: Vector2, factor := 1.) -> void:
 	draw_arc(at, radius, 0., TAU, 40, BRASS, 1.2, true)
 	if item in Trade.KIT:
 		_kit_icon(item, at, factor)
-	elif item in [1, 2]:
+	elif item in [1, 2, 10]:
 		draw_arc(at + Vector2(5, 0) * factor, 20 * factor, PI * .57, PI * 1.43, 16, color, 3. * factor, true)
 		draw_line(at + Vector2(1, -20) * factor, at + Vector2(1, 20) * factor, PAPER, factor, true)
 		draw_line(at - Vector2(20, 0) * factor, at + Vector2(14, 0) * factor, PAPER, 2 * factor, true)
-		if item == 2:
+		if item == 10:
+			draw_line(at + Vector2(-13, -6) * factor, at + Vector2(-13, 6) * factor, Color("c68552"), 6. * factor, true)
+		elif item == 2:
 			draw_arc(at + Vector2(5, 0) * factor, 15 * factor, PI * .65, PI * 1.35, 16, AQUA, 2. * factor, true)
 	elif item == 6:
 		var rim := PackedVector2Array()
@@ -90,16 +92,29 @@ func _badge(item: int, at: Vector2, factor := 1.) -> void:
 			draw_line(at + Vector2(-17, -2) * factor, at + Vector2(17, -2) * factor, GOLD, 2. * factor)
 			for j in [-1, 1]:
 				draw_rect(Rect2(at + Vector2(j * 8 - 2, -6) * factor, Vector2(5, 11) * factor), GOLD)
-	else:
-		var n := 4 if item == 3 else (5 if item == 10 else (7 if item == 11 else 6))
-		for i in n:
-			var axis := Vector2.UP.rotated(i * TAU / n)
-			var side := axis.orthogonal() * factor * 6.
-			var point := at + axis * radius * .45
-			draw_colored_polygon([at, point + side, at + radius * axis * .85, point - side],
-					color if i % 2 == 0 else color.darkened(.23))
-		draw_circle(at, 6. * factor, INK, true, -1., true)
-		draw_circle(at, 3. * factor, AQUA, true, -1., true)
+	elif item in [3, 4, 11]:
+		_sport_badge(item, at, factor)
+
+
+# A small enamel silhouette for the desk and bag, in the same colours as the art.
+func _sport_badge(id: int, at: Vector2, f: float) -> void:
+	var angle := -.64
+	var wood := Color("c58454") if id == 3 else (Color("b66b3f") if id == 4 else Color("eaac6d"))
+	var metal := Color("a6c1c8") if id != 11 else PAPER
+	var outline := PackedVector2Array()
+	for point in [Vector2(-22, 0), Vector2(-11, 0), Vector2(-6, -3), Vector2(11, -3),
+			Vector2(9, 1), Vector2(-5, 1), Vector2(-9, 4), Vector2(-11, 3), Vector2(-14, 4), Vector2(-22, 9)]:
+		outline.append(at + point.rotated(angle) * f)
+	draw_colored_polygon(outline, wood)
+	draw_polyline(outline, GOLD, .85 * f, true)
+	var axis := Vector2.RIGHT.rotated(angle) * f
+	var up := Vector2.UP.rotated(angle) * f
+	draw_line(at - 6 * axis + 3 * up, at + 22 * axis + 3 * up, metal, (4.6 if id == 4 else 2.6) * f, true)
+	draw_line(at - 21 * axis - 7 * up, at - 21 * axis - up, GOLD, 1.8 * f, true)
+	if id == 3:
+		draw_line(at - 7 * axis + 7 * up, at + 4 * axis + 7 * up, AQUA, 3.2 * f, true)
+	elif id == 11:
+		draw_line(at - 3 * axis, at + 8 * axis, AQUA, 1.3 * f, true)
 
 
 func _kit_icon(id: int, at: Vector2, f: float) -> void:

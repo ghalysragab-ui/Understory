@@ -2,7 +2,27 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
-## The landing collection, field kit and forest movement
+## Defensive wildlife, health and sporting artwork
+
+[Longview](docs/screens/guard-longview.jpg) and [Nightjar](docs/screens/guard-nightjar.jpg) have new sporting rifle silhouettes. [Lowland](docs/screens/guard-lowland.jpg) is the new field shotgun design and [Copperwood](docs/screens/guard-copperwood.jpg) is a carved bow. The [trading desk](docs/screens/guard-shop.jpg), inventory and walking display share the new names. First-person art uses the existing camera-space relief system, a second support-hand pose and original wood and metal finishes. Saved equipment IDs, upgrades, prices and encounter rules for the gear stay intact.
+
+[Grauer’s gorillas](docs/screens/guard-family.jpg) live in family groups with young. The eastern DRC species joins this fictional forest as its 123rd resident species. The original research catalogue still contains 122. Its two calls are synthetic. The updated [illustrated guide](docs/landing-collection.pdf) shows all 381 collectible pieces.
+
+Wildlife prefers to leave. Adult gorillas and chimpanzees can interrupt an escape and [warn the player](docs/screens/guard-warning.jpg) when crowded or guarding a youngster. Eight other species sometimes take a stand. Only one resident responds at a time. Backing away can end the warning. A short rush can miss or be blocked. Contact ends the rush. The player is excluded from the food and prey system. See [behaviour and species notes](docs/decisions.md#warnings-and-retreat).
+
+The [health bar](docs/screens/guard-health.jpg) shows the current walk’s HP. After 12 quiet seconds on foot, 2 HP return each second. Camp restores 10 HP per second. At zero, the player [returns to camp](docs/screens/guard-return.jpg) with 50 HP, keeping the inventory, credits and progress. A cart or dragged load stays in the field. The landing, lodge, menus and developer flight are safe. Old saves load at full health and receive gorilla sites without losing earlier populations.
+
+### Checks and next review
+
+The 6 km × 6 km map and its 1.45 km core circuit are unchanged. Use **I** to view the map, **O** for the journal and **/** for controls. No additional keys or temporary game assets were introduced.
+
+Godot 4.7.2 headless checks covered warning and retreat, obstructions, juveniles, contact, cooldowns, health, save compatibility, inventory, developer placement, journal, animation, equipment art, trading and trophies. The two sets of native captures came from the real game with staged positions or purchases. In the [staged contact test](docs/screens/guard-encounter.mp4), one warning preceded a single drop from 100 to 58 HP. The 4.4-second clip uses the actual gorilla and player controller signals, a fixed player position and a staged initial disturbance. It has no audio. The recovery check simulated further hits and verified the return to camp. All 810 tracked game files matched the source ZIP. It imported and started in a clean folder. All 11 Web files matched their archive.
+
+Local Chromium 156 on software WebGL 2 loaded a profile with two existing walks. Slot 1 resumed with 100 HP and saved. After a browser restart, the test created slot 3, visited the shop, bought night goggles, enabled them and saved. Both older slots remained byte-for-byte unchanged during that new walk. The browser logged no console errors.
+
+Next, review the held silhouettes, how much time the warning leaves to move and the pace of recovery on the Mac. These tests used Linux and software rendering. Safari performance and audio balance still need a device check.
+
+## Earlier release · The landing collection, field kit and forest movement
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51799287195) of [Web build 0d950d6](https://github.com/ghalysragab-ui/Understory/commit/0d950d6ba673f34fc85ebe2186804b8a9c889430) from [source 7d02c0b](https://github.com/ghalysragab-ui/Understory/commit/7d02c0b833577e981140d19ecac6a3db0172e29d). All 11 files retrieved from the Pages branch matched the tested export. The cloud proxy returned HTTP 403 on two requests to the public site. Browser playback was verified locally only.
 

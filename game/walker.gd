@@ -14,6 +14,7 @@ const SPRINT := 6.3
 const STEALTH := 0.75
 const FLIGHT_EDGE := preload("res://forest/country.gd").LIMIT
 const START := Vector3(0, 0.55, 31)
+var health := preload("res://player_health.gd").new()
 var camera := Camera3D.new()
 var hull := CollisionShape3D.new()
 var keys := {}

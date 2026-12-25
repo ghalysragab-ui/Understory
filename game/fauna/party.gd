@@ -23,6 +23,7 @@ const SOCIAL := {
 	H.TURACO: Vector3(2, 3, 4.3),
 	H.LHOEST: Vector3(3, 5, 1.65),
 	H.CHIMP: Vector3(3, 5, 2.30),
+	H.GORILLA: Vector3(3, 5, 2.65),
 	H.CUSIMANSE: Vector3(3, 5, 0.91),
 	H.CANE_RAT: Vector3(2, 3, 1.05),
 	H.GUEREZA: Vector3(3, 6, 3.9),
@@ -54,6 +55,7 @@ const FAMILY := [
 	H.HOG,
 	H.GIANT_HOG,
 	H.CHIMP,
+	H.GORILLA,
 	H.LHOEST,
 	H.CUSIMANSE,
 	H.GUINEAFOWL,
@@ -93,7 +95,7 @@ static func label(kind: int) -> String:
 		return "Shoal"
 	if kind in H.BATS:
 		return "Colony"
-	if kind in H.PRIMATES or kind in [H.CHIMP, H.LHOEST]:
+	if kind in H.PRIMATES or kind in [H.CHIMP, H.LHOEST, H.GORILLA]:
 		return "Troop"
 	if kind in [H.CUSIMANSE, H.CANE_RAT]:
 		return "Group"
@@ -109,7 +111,14 @@ func start(animals: Array, knowledge: Council = null):
 	if members.size() >= 2 and guide.life and members[1].life and not guide.life.assigned:
 		# Families have an adult female to accompany the young.
 		# Elephant family groups keep daughters and mothers together.
-		if members[-1].young or guide.kind == H.ELEPHANT:
+		if guide.kind == H.GORILLA:
+			guide.life.female = false
+			guide.female = false
+			for companion in members:
+				if companion != guide and not companion.young:
+					companion.female = true
+					companion.life.female = true
+		elif members[-1].young or guide.kind == H.ELEPHANT:
 			guide.life.female = true
 			guide.female = true
 		if not members[1].young:
@@ -121,6 +130,8 @@ func start(animals: Array, knowledge: Council = null):
 		var a = members[i]
 		if a.life:
 			a.life.assigned = true
+		if a.kind == H.GORILLA and a.rig:
+			a.rig.silverback(not a.female)
 		a.party = self
 		a.group = members
 		a.rank_in_party = i
@@ -387,7 +398,7 @@ func escape_fit(a, at: Vector3, travel: float) -> float:
 			if a.young:
 				var behind: Vector3 = a._threat.direction_to(aim)
 				weight += .38 * minf(travel, gap) * behind.dot(aim.direction_to(at))
-	if a.young or a.kind not in [H.BUFFALO, H.ELEPHANT, H.HOG, H.GIANT_HOG, H.CHIMP]:
+	if a.young or a.kind not in [H.BUFFALO, H.ELEPHANT, H.HOG, H.GIANT_HOG, H.CHIMP, H.GORILLA]:
 		return weight
 	var child = members[-1]
 	if not child.young or a.position.distance_squared_to(child.position) > 5.76 * spacing * spacing:

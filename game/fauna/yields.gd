@@ -388,6 +388,9 @@ const COLLECTION := {
 	H.LONG_DORSAL: [FIN, "Band", Color("717547"), Color("df8d4b"),
 		"The base of the dorsal fin stretches along the back.",
 		{MEAT: "Long-dorsal barb meat", SCALES: "Olive shoulder scales", FIN: "Extended dorsal fan"}],
+	H.GORILLA: [PATTERN, "Saddle", Color("252237"), Color("adb2c2"),
+		"An adult male wears a silver mantle below huge shoulders.",
+		{MEAT: "Gorilla meat", FUR: "Gorilla arm hair", PATTERN: "Silverback mantle"}],
 }
 
 static func types(kind: int) -> Array[int]:
