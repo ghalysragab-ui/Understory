@@ -7,6 +7,7 @@ const FOLD := Color("383147")
 const EARTH := Color("a9725e")
 const TUSK := Color("f3d49a")
 const REACH := .196
+var drink_lift := 0.
 var _trunk: Array[MeshInstance3D] = []
 var _tusks: Array[MeshInstance3D] = []
 
@@ -275,9 +276,10 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 	_walk_columns(time, phase, motion)
 	var t := time * (.88 + .073 * traits.z)
 	var feed := appetite * (1. - alert) * (1. - smoothstep(0., .41, motion))
-	var gather := feed * smoothstep(.08, .97, sin(t))
+	var gather := maxf(drink_lift, feed * smoothstep(.08, .97, sin(t)))
 	var sway := sin(phase - .94) * motion
 	_neck.rotation = Vector3(.033 * cos(phase * 2. - .74) * motion + .071 * alert, .055 * sway, 0.)
+	_neck.rotation.x -= .27 * drinking
 	_face.rotation = Vector3(0., (.048 + .128 * alert) * sin(t * 1.72), .026 * cos(t * 1.22))
 	for i in 2:
 		var s := 1. if i else -1.
@@ -296,6 +298,15 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 		var bend := .279 + .189 * motion if i == 0 else -.064 + .075 * u + .061 * lag
 		bend += alert * .121 * (1. - u) + .054 * sin(2.71 * t - 3.1 * u) * u
 		bend -= gather * .665 * smoothstep(.08, .54, u)
+		bend = lerpf(bend, .41 if i == 0 else .009 * sin(PI * u), drinking)
 		_trunk[i].rotation = Vector3(
 			bend, .071 * sin(t - u), .043 * sin(t * 1.33 - 1.56 * u) + .03 * lag
 		)
+	# Compensate for the actual incline under the feet as the last
+	# trunk segment meets the surface. Keep the chain at full length.
+	if drinking > .68:
+		var tip := _trunk[-1].to_global(Vector3.DOWN * REACH)
+		var reach := tip - _neck.global_position
+		var arm := Vector2(reach.x, reach.z).length()
+		var correction := clampf(-tip.y / maxf(.5, arm), -.28, .28)
+		_neck.rotation.x += correction * smoothstep(.68, 1., drinking)

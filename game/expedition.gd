@@ -41,6 +41,8 @@ func _ready() -> void:
 	process_physics_priority = -5
 	world.wildlife.warning.connect(_warning)
 	world.wildlife.contact.connect(_contact)
+	world.river_life.warning.connect(_warning_for)
+	world.river_life.contact.connect(_resolve_contact)
 	var counter := Desk.new()
 	world.add_child(counter)
 	counter.setup(world)
@@ -158,15 +160,23 @@ func _physics_process(dt: float) -> void:
 
 
 func _warning(kind: int) -> void:
+	_warning_for(world.wildlife.H.NAMES[kind])
+
+
+func _warning_for(label: String) -> void:
 	if _on_foot() and not _camp():
 		var hp = world.player.health
-		hp.warn(world.wildlife.H.NAMES[kind])
+		hp.warn(label)
 		if hp.protection <= 0. and ledger.supplies.count[Supplies.BRIAR] and not _using_supply and not haul.busy() and ledger.supplies.cooldown <= 0.:
 			hp.message += GUARD_HINT
 		panel.queue_redraw()
 
 
 func _contact(kind: int, damage: int) -> void:
+	_resolve_contact(world.wildlife.H.NAMES[kind], damage, null, kind)
+
+
+func _resolve_contact(label: String, damage: int, river_actor: Node3D, kind := -1) -> void:
 	if not _on_foot() or _camp():
 		return
 	var hp = world.player.health
@@ -174,18 +184,20 @@ func _contact(kind: int, damage: int) -> void:
 	if belt.guarding and supply_art.busy() and damage > 0:
 		belt.guarding = false
 		var response = world.wildlife.defence
-		if response.turn_away(kind):
+		if river_actor:
+			world.step_ring(river_actor.position, -river_actor.basis.z * 4.)
+		elif response.turn_away(kind):
 			if not _leaves:
 				_leaves = preload("res://forest/leaf_burst.gd").new()
 				world.add_child(_leaves)
 			_leaves.scatter(response.subject, world.player)
-		hp.message = "Slice Back   ·   " + world.wildlife.H.NAMES[kind]
+		hp.message = "Slice Back   ·   " + label
 		hp.remaining = 2.
 		hp.last_hit = 0
 		panel.queue_redraw()
 		return
 	var reduced: int = ledger.supplies.reduced(damage)
-	if not hp.hurt(world.wildlife.H.NAMES[kind], reduced):
+	if not hp.hurt(label, reduced):
 		return
 	if reduced < damage:
 		hp.message += "   ·   %d absorbed" % (damage - reduced)

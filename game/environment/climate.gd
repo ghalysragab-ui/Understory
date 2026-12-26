@@ -10,7 +10,7 @@ const MONTHLY_MM := [62, 84, 151, 186, 159, 144, 140, 184, 172, 174, 141, 90]
 # at one site and a system touching any part of the forest are distinct.
 const WET_DAYS := [8.8, 9.5, 13.5, 16.5, 16.2, 9.3, 9.1, 11.2, 14.9, 16.7, 14.7, 10.9]
 const WIND_10M := [1.1, 1.2, 1.3, 1.1, 1.1, 1.1, 1.0, 1.1, 1.1, 1.1, 1.1, 1.0]
-const MARGIN := 4243.0  # Half the diagonal of the walkable forest in metres.
+const MARGIN := 8486.0  # Half the diagonal of the walkable forest in metres.
 # A trace near the rim can contribute less than 0.1 mm in a whole pass.
 const WET_RADIUS := 0.948
 # Integral of the circular rain profile over a unit square centred on the

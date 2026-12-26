@@ -33,6 +33,10 @@ float crest(float d, float width) {
 
 void fragment() {
 	float s = p.x - UV.x;
+	// Streamed tiles carry the local half-width. The landing and ponds
+	// retain their own smaller scale and hand-placed reflections.
+	float reach = smoothstep(6.2, 17., UV2.x);
+	float span = mix(5.25, UV2.x, reach);
 	float depth = smoothstep(0.0, 0.76, UV.y);
 	float range = max(0.01, distance(walker, p));
 	vec2 ray = normalize(p.xz - walker.xz + vec2(0.0001));
@@ -130,8 +134,9 @@ void fragment() {
 	} else {
 		// Glimpses of the far bank alternate with the reflected opening
 		// over the channel. The landing also reflects its three hero trees.
-		float bank = (8.0 + sign(ray.x) * (10.0 - walker.x)) / max(0.24, abs(ray.x));
-		float z = walker.z + bank * ray.y + bend;
+		float midline = mix(10., UV.x, reach);
+		float bank = (span + 2.75 + sign(ray.x) * (midline - walker.x)) / max(.24, abs(ray.x));
+		float z = walker.z + bank * ray.y + bend * (1. + 3.8 * reach);
 		float columns = sin(z * 1.24 + 0.82 * sin(z * 0.57));
 		trunk = (0.57 - 0.23*opening) * smoothstep(0.56,0.98,columns) * crossbank;
 		if (abs(p.z - 24.0) < 17.0) {
@@ -141,9 +146,20 @@ void fragment() {
 			trunk = max(trunk, reflected_trunk(ray, vec2(5.0,14.0)-p.xz,bend,0.55));
 			trunk = mix(trunk,shore,smoothstep(11.0,17.0,abs(p.z - 24.0)));
 		}
-		float channel = 1.0 - smoothstep(0.3,4.6,abs(s + 1.18 * sin(p.z * 0.52) + bend));
+		float channel = 1.0 - smoothstep(.3, span - .65, abs(s + 1.18 * sin(p.z * .52) + bend));
+		// Broad open sky over the deeper course, with reflected crown
+		// silhouettes gathering against the distant tree line.
+		float open_sky = reach * smoothstep(.18, .84, channel);
+		// A distant forest cannot cast a sharp reflection at our feet.
+		trunk *= (1. - .79 * reach) * (1. - .83 * open_sky);
+		opening = mix(opening, .77 + .21 * brush, open_sky);
 		base = vec3(0.008,0.095,0.17)*sky_tint + current_color *
 			(0.077 + 0.16*opening + 0.23*channel + 0.14*brush);
+		// Bands of jade follow the submerged contours. Keep the low
+		// indigo troughs distinct from turquoise water over pale sand.
+		float clear = smoothstep(.1, .65, UV.y) * (1. - smoothstep(.64, 1.25, UV.y));
+		base += reach * (vec3(.019, .146, .106) * clear + vec3(.04, .019, .12) * channel) * light;
+		base = mix(base, mix(horizon, zenith, .31 + .29 * brush), .27 * grazing * open_sky);
 		// Reflect the low sun in a narrow path broken up by horizontal marks.
 		vec2 sun = normalize(solar.xz);
 		float alignment = dot(ray, sun) + 0.012 * bend;
@@ -158,11 +174,19 @@ void fragment() {
 	base = mix(base, wave_shadow, min(0.9, 0.81*trunk + 0.37*rock));
 	float edge = crest(UV.y - 0.029 + (brush - 0.48) * 0.019, 0.025);
 	shine += edge * smoothstep(0.26,0.68,brush) * 0.58;
+	// Small curved trains of foam hug the outer lips of the sandbars.
+	// Anchor the strokes to actual bed contours so they turn around the spits.
+	float wash = UV.y + .024 * sin(2.9 * travel + 1.87 * s + 1.4 * brush);
+	float lace = crest(wash - .129, .029) + .47 * crest(wash - .191, .019);
+	float drift_mark = smoothstep(.11, .87, .5 + .5 * sin(2.31 * travel + 1.43 * u + 6. * coarse));
+	foam += reach * lace * (.16 + .52 * drift_mark) * resolved * light;
 	float glints = (0.85*band + 0.58*dash) * light * (backwater ? 0.56 : 1.0);
-	glints *= (0.41 + 0.59*depth) * (1.0 - 0.46*trunk);
+	float offshore = reach * smoothstep(9.,38.,range);
+	glints *= (1.-.56*offshore) * (0.41 + 0.59*depth) * (1.0 - 0.46*trunk);
 	// The troughs stay violet, with blue-green or rose colours washing
 	// across the brighter strokes. The same current carries each colour.
 	float sheen = .5 + .5*sin(2.47*u + .76*travel + 2.8*coarse + 1.2*wave);
+	sheen = mix(sheen, .46 + .3 * (coarse - .5), reach * smoothstep(6., 25., range));
 	float rose = smoothstep(.65,.96,sheen) * smoothstep(.38,.68,brush);
 	vec3 tint = mix(vec3(.043,.065,.155),vec3(.152,.017,.193),sheen);
 	base += tint * (.47+.53*light) * (.34+.66*depth) * (1.-.72*trunk);
@@ -200,10 +224,16 @@ void fragment() {
 	base += vec3(.02,.087,.044)*ink_light * (.32 + .68*sheen);
 	base += night * ink_light * vec3(.014,.69,.53)*glimmer;
 	float distance_fade = smoothstep(19.,54.,range*visibility);
-	ALBEDO = mix(base,canopy_light(distance_fade),distance_fade);
+	// At long range the channel picks up the violet canopy across the
+	// water, with a few patches of broken sky between the reflections.
+	vec3 air = canopy_light(distance_fade);
+	vec3 bank = mix(vec3(.096,.249,.469),vec3(.253,.414,.568),brush)*sky_tint;
+	air = mix(air,bank,offshore*.54);
+	ALBEDO = mix(base,air,distance_fade);
 	// The longest sightlines still catch the sky. Open a window onto the
-	// bed when looking into the channel, even at its full metre of depth.
+	// bed when looking into the channel, including the deeper pools.
 	float through = smoothstep(0.24, 0.88, UV.y) * (1.0 - smoothstep(0.15, 0.78, grazing));
 	float veil = 0.19 + 0.63*depth + 0.28*grazing - through * (backwater ? 0.12 : 0.237);
+	veil -= reach * (.07 + .068 * through) * depth * (1. - smoothstep(.63, .94, grazing));
 	ALPHA = clamp(veil + (0.32 - 0.19*through)*glints + shine + trough + foam,0.0,1.0);
 }

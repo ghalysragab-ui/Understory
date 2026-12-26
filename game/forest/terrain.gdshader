@@ -59,7 +59,7 @@ void fragment(){
 		base += wall * vec3(0.40,0.14,0.008)*(0.57+0.54*t.g+0.2*sin(p.y*8.+b.r));
 	}
 	base *= 0.88+COLOR.b*0.31;
-	float soak = texture(rain_trace,p.xz/6144.0+0.5).r;
+	float soak = texture(rain_trace,p.xz/12288.0+0.5).r;
 	float damp = soak*(1.0-0.55*daylight*COLOR.b*(1.0-soak));
 	base *= 1.0 - 0.075*season_moisture;
 	// Slope curvature collects water first. Paired shallow impressions

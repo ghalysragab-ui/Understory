@@ -10,7 +10,7 @@ const PAGES := [
 	[
 		["On foot",
 			["W A S D", "Walk · Move the mouse to look"],
-			["O", "Open the animal journal"],
+			["O", "Journal · R inside for the river log"],
 			["Shift", "Hold to sprint"],
 			["C", "Hold to crouch and move quietly"],
 			["Space", "Jump"],
@@ -54,7 +54,7 @@ const PAGES := [
 		["Developer mode",
 			["I then F2", "Open developer tools"],
 			["F3", "Fly or land in developer mode"],
-			["F", "Fly or land from the tools panel"],
+			["F / H", "Tools · Fly or land / visit Reed Pool"],
 			["Space / C", "Rise / descend in flight"],
 			["Tab", "Move between controls"],
 			["Arrows", "Change a value · Enter to select"]]

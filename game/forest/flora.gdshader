@@ -8,6 +8,7 @@ uniform int species;
 varying vec3 world;
 varying vec3 leaf_normal;
 varying float green;
+varying float dusk;
 
 
 void vertex() {
@@ -52,7 +53,13 @@ void vertex() {
 			+ (1.0-c)*axis*dot(axis, leaf_normal);
 	}
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(world,1.0);
-	green = COLOR.r * 0.66 + 0.34 * fract(dot(base.xz, vec2(0.5,0.314)));
+	float seed = fract(dot(base.xz, vec2(0.5,0.314)));
+	green = COLOR.r * 0.66 + 0.34 * seed;
+	// Whole plants share a light cycle. A few retain a bright seam at
+	// sunset, while their neighbours stay dark until the sky cools.
+	dusk = smoothstep(.67,1.17,lantern) * (.37 + .63 * (1.-smoothstep(.52,.95,sky_tint.r)));
+	dusk *= .17 + .83 * smoothstep(.21,.76,seed);
+	dusk *= 1. - smoothstep(6.,20.,distance(world,walker)*visibility);
 }
 
 void fragment() {
@@ -67,6 +74,7 @@ void fragment() {
 	vec3 ink = vec3(0.016,0.033,0.118);
 	vec3 gold = vec3(0.83,0.81,0.29);
 	vec3 c = mix(teal, acid, lit);
+	vec3 glow = vec3(0.);
 	if(species==9) {
 		c = mix(vec3(0.13,0.26,0.09),vec3(0.91,0.69,0.21), green*0.62+sun*0.32);
 		age = 0.60 + 0.49*COLOR.g;
@@ -109,6 +117,8 @@ void fragment() {
 		}
 		c *= 0.70 + 0.36*sun;
 		c += vec3(.12,.01,.32) * smoothstep(.28,.77,abs(UV.x));
+		float petals = smoothstep(.18,.94,UV.y);
+		glow = mix(vec3(.11,.59,.96),vec3(.67,.28,.88),green) * (.19+.46*petals);
 	} else if (UV.y < 0.0) {
 		c = mix(vec3(0.08,0.18,0.10),gold,sun*0.87);
 		if(species==14) c=mix(vec3(0.38,0.09,0.14),vec3(0.83,0.61,0.15),sun);
@@ -159,8 +169,23 @@ void fragment() {
 		c += vec3(.04,.19,.17)*veins_lit*(1.-x)*(.6 + .4*green);
 		c += vec3(0.016,0.37,0.42)*edge*step(0.48, n.y+green*0.5)*mix(1.0,0.3,lit);
 		float wax = smoothstep(0.972, 0.988,dot(normalize(INV_VIEW_MATRIX[2].xyz + solar), n));
-		c += smoothstep(0.34*shade,1.0,texture(rain_trace,world.xz/6144.0+0.5).r) * wax * vec3(0.32,0.66,0.66) * step(0.24,fract(ribs));
+		c += smoothstep(0.34*shade,1.0,texture(rain_trace,world.xz/12288.0+0.5).r) * wax * vec3(0.32,0.66,0.66) * step(0.24,fract(ribs));
 		c = mix(c,ink,smoothstep(0.946,0.98,x));
+		// Light travels along a few existing veins into pearl-shaped ends.
+		// Use leaf coordinates so the highlights move with wind and touch.
+		if (dusk > .001) {
+			vec3 ice = mix(vec3(.025,.94,.93),vec3(.28,.47,1.),roll);
+			float pool_tip = smoothstep(.15,.71,t);
+			float pearl = 1.-smoothstep(.013,.126,abs(band));
+			float bead = 1.-smoothstep(.014,.074,abs(curve-.744));
+			float points = pearl * bead * veins_lit;
+			float tracery = (.34*veins_lit*veins + .094*spine) * (.39+.61*x);
+			float lip = (1.-smoothstep(.019,.083,abs(x-.873))) * fine;
+			float halo = (.14*inlay + .18*edge) * fine;
+			float flare = (.095+.21*pool_tip)*lip + halo + tracery;
+			glow = ice * flare * (.21+.79*broad) * (.31+.69*pool_tip);
+			glow += points * vec3(.45,1.04,1.12) * (.52+.48*pool_tip);
+		}
 	}
 	// Evergreen foliage stays green. New growth is cooler in the wet months.
 	c *= mix(vec3(1.04,0.99,0.965),vec3(0.90,1.09,1.055),season_moisture);
@@ -169,5 +194,6 @@ void fragment() {
 	// close to the lamp, especially the yellow-green new growth.
 	ALBEDO = mix(paint(c*age, world, n), c*age*sky_tint, .72*shelter);
 	ALBEDO *= 1.-.17*shelter*lantern;
+	ALBEDO += glow * dusk * (1.-.49*shelter);
 	EMISSION = ALBEDO;
 }

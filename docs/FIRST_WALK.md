@@ -1,6 +1,6 @@
 # First Walk • the playable brief
 
-Make the forest worth exploring before adding anything else. Build in game/ with Godot 4, GDScript, Compatibility and metric scale. The first demo is a continuous **120 × 120 m** core. The first stage of [the expansion plan](../future/ROADMAP.md) extended the forest to 250 × 250 m. The current walk covers [**6 km × 6 km**](expansion.md). Stream terrain, understory and wildlife around the player. Include open glades, ponds and distinct forest communities. Keep the original walk intact. Build the core in the following order. A missing browser tool must not stop work on the playable source.
+Make the forest worth exploring before adding anything else. Build in game/ with Godot 4, GDScript, Compatibility and metric scale. The first demo is a continuous **120 × 120 m** core. The first stage of [the expansion plan](../future/ROADMAP.md) extended the forest to 250 × 250 m. The current walk covers [**12 km × 12 km**](expansion.md). Stream terrain, understory and wildlife around the player. Include open glades, ponds and distinct forest communities. Keep the original walk intact. Build the core in the following order. A missing browser tool must not stop work on the playable source.
 
 ## 1 · Open on the bend
 
@@ -88,7 +88,7 @@ Check the space above each obstacle and beyond it. Use [short detours](navigatio
 
 I opens a 12-slot inventory with the existing trail map. Support dragging and keyboard navigation, a map preview and the minimap toggle. Keep the world running while blocking movement and camera input. Keep slot positions across saves. Include manual Save and Save & title actions.
 
-Include an optional [developer panel](screens/developer.png), off by default. Flight bypasses solid obstacles without footsteps. Find room to stand when landing. Let the player change the month and seasonal forecast, hold or resume the shared clock, vary air temperature and place any of the 123 animals nearby in suitable terrain. Include direct travel to the twelve landmarks. Place social species in groups and solitary species individually. Support previewing natural growth for placed young. Clearing them must leave natural residents alone.
+Include an optional [developer panel](screens/developer.png), off by default. Flight bypasses solid obstacles without footsteps. Find room to stand when landing. Let the player change the month and seasonal forecast, hold or resume the shared clock, vary air temperature and place any of the 123 animals nearby in suitable terrain. Include direct travel to the sixteen landmarks. Place social species in groups and solitary species individually. Support previewing natural growth for placed young. Clearing them must leave natural residents alone.
 
 ## 8 · Continue and trade
 
@@ -133,5 +133,11 @@ Use the physical desk for supplies. Let players buy and use medicine, see protec
 Preserve the Ituri palette and drawn silhouettes. Smooth the fine edges in High, curve the nearby leaf blades and keep the dense detailing at close range. Carry warm and cool reflections along the river. Anchor the small lights and fluted caps to the forest. Let recognisable animal markings pick up different colours in moonlight. Keep the pupils dark and nearby foliage opaque.
 
 After a successful defence, let the startled animal step back where there is room. Keep its feet on the ground, respect the trees and let the normal retreat behaviour take over. Show the change of direction with a short spray of loose leaves.
+
+## 15 · Along the great river
+
+Quadruple the area while retaining the landing, original forest walks and clock. Follow the wider channel past sandbars, reeds and quiet pools. Let pods of adults and calves keep distinct home reaches and react together to intrusions. A rare solitary Nile crocodile may appear anywhere along the river. Let fish school and scatter, predators feed opportunistically and other animals choose a drinking spot with regard to time, heat, thirst and danger.
+
+Extend the journal with a river log. Keep old saves readable. Add a restrained blue-green glow to the forest after dusk. Preserve the established daytime colours.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

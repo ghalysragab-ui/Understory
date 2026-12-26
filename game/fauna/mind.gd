@@ -420,7 +420,7 @@ func arrived(a):
 		a._wait = 0.22
 	elif purpose in [DRINK, BASK]:
 		if a.position.distance_to(goal) < .44:
-			a._wait = 3.4 if purpose == DRINK else 7.8
+			a._wait = 12. if purpose == DRINK else 7.8
 			remaining = a._wait
 		elif remaining > 0.:
 			a._wait = .12
@@ -544,7 +544,7 @@ func look(a, dt: float):
 	if not _head:
 		return
 	var delta := 0.
-	if a.state in [a.REST, a.FORAGE] and a._feeding < 0.08 and a._arc <= 0.:
+	if a.state in [a.REST, a.FORAGE] and a._feeding < 0.08 and needs.dip < .08 and a._arc <= 0.:
 		var gaze := Vector3.ZERO
 		if a.awareness.pausing(a):
 			gaze = a.awareness.point - a.position

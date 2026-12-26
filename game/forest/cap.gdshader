@@ -19,8 +19,8 @@ void fragment() {
 	float detail = 1.-smoothstep(.012,.052,fwidth(UV.x));
 	float stripe = .5+.5*cos(a * 22.+.5*y);
 	float ribs = mix(.5,stripe,detail);
-	float night = smoothstep(.67,1.18,lantern) * (1.-smoothstep(.54,.91,sky_tint.r));
-	vec3 glow = mix(vec3(.064,1.,.78),vec3(.42,.64,1.),pigment.x);
+	float night = smoothstep(.66,1.18,lantern) * (1.-.67*smoothstep(.54,.91,sky_tint.r));
+	vec3 glow = mix(vec3(.054,.93,.94),vec3(.35,.54,1.),pigment.x);
 	float top = smoothstep(3.9,6.85,y);
 	float rim = 1.-smoothstep(.09,.62,abs(y-3.62));
 	float stem = 1.-smoothstep(1.9,2.6,y);
@@ -31,6 +31,6 @@ void fragment() {
 	cap *= .76 + .16*turn + .17*ribs;
 	float gills = (1.-stem) * (1. - smoothstep(3.08,3.9,y));
 	float spots = smoothstep(.8,.94,stripe)*(1.-smoothstep(.05,.39,abs(y-4.61-.24*cos(a*8.))))*detail;
-	float inner = .145+.51*gills*(.49+.51*ribs)+.86*rim+.51*spots+.40*top;
+	float inner = .17+.63*gills*(.49+.51*ribs)+.86*rim+.51*spots+.40*top;
 	ALBEDO = sky_tint*(cap+spots*vec3(.36,.32,.21)) + glow*night*inner*(1.02+.18*pigment.y);
 }

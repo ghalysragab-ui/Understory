@@ -636,6 +636,9 @@ func _stride(time: float, phase: float, motion: float):
 	var bob := lerpf(0.011 * breath, -0.052 - 0.067 * impact, moving)
 	bob += 0.12 * bound * cos(phase + 1.14)
 	bob = bob * ground * effort - 0.26 * _load + 0.046 * _tuck
+	# Fold the planted forelegs to lower the shoulder during each sip.
+	tilt -= .137 * drinking
+	bob -= .172 * drinking
 	var pivot := Vector3.UP * _sockets[0].y
 	# Shift the shoulders into the bend and open the stride of the
 	# outside pair while solving all four ankles from the same ground.

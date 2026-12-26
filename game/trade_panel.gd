@@ -33,6 +33,7 @@ var _day := 0
 var _gain := ""
 var _gain_time := 0.
 var _pickup := ""
+var _river := Trade.River.new()
 
 
 func setup(expedition) -> void:
@@ -136,6 +137,7 @@ func _process(dt: float) -> void:
 			queue_redraw()
 	var encounter = session.encounter
 	if trading or session._modal or session.world.inventory.visible:
+		_river.reset()
 		_target.clear()
 		encounter.observe(null, 0.)
 		return
@@ -150,6 +152,15 @@ func _process(dt: float) -> void:
 	_target = {}
 	var animal = encounter.target(1., true)
 	encounter.observe(animal, elapsed)
+	if animal:
+		_river.reset()
+	else:
+		var world = session.world
+		var seen := _river.watch(world.player.camera, world.shoals, world.river_life.active,
+			book.river_seen, world.clock.day, elapsed)
+		if seen >= 0:
+			notice("Seen   ·   %s   ·   O then R for the river log" % Trade.River.NAMES[seen])
+			session.save()
 	_in_ring = false
 	if animal:
 		if book.equipped:

@@ -2,7 +2,7 @@ extends RefCounted
 ## The outer basin is continuous. Terrain, water, plants, sound and habitat
 ## placement all consult the same plan, independent of chunk load order.
 enum { GALLERY, PALM, COPPER, FIG, GRASS, MBAU, RIDGE }
-const LIMIT := 3000.
+const LIMIT := 6000.
 # Named points denote reachable footing, including the two shallow crossings.
 const LANDMARKS := {
 	"Crown Rock": Vector2(-2130, -2220),
@@ -17,7 +17,12 @@ const LANDMARKS := {
 	"Granite Steps": Vector2(2420, -2470),
 	"North Ford": Vector2(10, -2380),
 	"South Ford": Vector2(10, 2460),
+	"Reed Pool": Vector2(-33, 355),
+	"Fig Pool": Vector2(-73, -1640),
+	"Sunbird Pool": Vector2(-47, 3670),
+	"Mist Pool": Vector2(-32, -5320),
 }
+const FIRST_BEND := 12
 const POOLS := [
 	Vector2(-36, 54),
 	Vector2(-274, -85),
@@ -53,7 +58,33 @@ const POOLS := [
 	Vector2(755, -2062),
 	Vector2(2030, 776),
 	Vector2(-2300, -1340),
-	Vector2(682, 2010)
+	Vector2(682, 2010),
+	Vector2(-4960, -5683),
+	Vector2(-5546, -2993),
+	Vector2(-4855, -504),
+	Vector2(-4963, 2006),
+	Vector2(-5612, 5249),
+	Vector2(-3855, -4095),
+	Vector2(-3575, -1713),
+	Vector2(-3724, 1088),
+	Vector2(-3982, 3949),
+	Vector2(-2984, -5367),
+	Vector2(-2353, 3234),
+	Vector2(-1166, -4888),
+	Vector2(-1804, 3235),
+	Vector2(988, -5027),
+	Vector2(627, 3816),
+	Vector2(1927, -5015),
+	Vector2(2036, 3534),
+	Vector2(3904, -5321),
+	Vector2(3526, -2641),
+	Vector2(3644, -142),
+	Vector2(3455, 2360),
+	Vector2(3925, 4996),
+	Vector2(5165, -3782),
+	Vector2(4920, -1026),
+	Vector2(5041, 803),
+	Vector2(4889, 3552)
 ]
 const GAPS := [
 	Vector2(39, -17),
@@ -82,7 +113,33 @@ const GAPS := [
 	Vector2(-2309, 1723),
 	Vector2(-1140, 2300),
 	Vector2(-1202, 250),
-	Vector2(577, -1789)
+	Vector2(577, -1789),
+	Vector2(-5636, -4389),
+	Vector2(-4806, -1843),
+	Vector2(-5329, 1369),
+	Vector2(-5167, 3830),
+	Vector2(-4043, -5062),
+	Vector2(-3934, -3049),
+	Vector2(-3580, -107),
+	Vector2(-3961, 2718),
+	Vector2(-3740, 4441),
+	Vector2(-2470, -4190),
+	Vector2(-2952, 4701),
+	Vector2(-1293, -3680),
+	Vector2(-1789, 5188),
+	Vector2(634, -3753),
+	Vector2(643, 4791),
+	Vector2(2129, -4353),
+	Vector2(2575, 4741),
+	Vector2(3804, -4031),
+	Vector2(3250, -1677),
+	Vector2(3954, 1399),
+	Vector2(3274, 3918),
+	Vector2(4848, -5071),
+	Vector2(5246, -2755),
+	Vector2(4853, -385),
+	Vector2(4880, 2320),
+	Vector2(4433, 4850)
 ]
 const CELL := 64.
 const LILY := Vector2(-2320, 156)
@@ -199,6 +256,7 @@ func _init():
 	_link([[108, 146], [155, 332], [302, 463], [405, 681], [258, 834]])
 	_link([[-81, 177], [-163, 296], [-329, 444], [-403, 569], [-193, 731]])
 	_high_trails()
+	_floodplain_trails()
 	for path in paths:
 		for i in range(1, path.size()):
 			var a := path[i - 1]
@@ -326,6 +384,29 @@ func biome(p: Vector2, bank: float) -> int:
 
 # Each of these routes is tied to a real node on the preceding circuit.
 # The 12 m straight sections either side of an arch protect the sightline.
+# Connect both old banks to the six new crossings. Follow dry ground
+# except for the short straight section at each shallow ford.
+func _floodplain_trails():
+	_link([[-81,177], [-48,250], [-33,330], [-33,355], [-33,372], [-131,459], [-193,731]])
+	_link([[-511,-900], [-187,-1164], [-73,-1620], [-73,-1640], [-73,-1660], [-194,-2090], [-72,-2380]])
+	_link([[-72,-2380], [-422,-2880], [-126,-3260], [-357,-3890], [-106,-4210],
+		[-391,-4532], [-105,-5051], [-32,-5300], [-32,-5320], [-32,-5340], [-92,-5710]])
+	_link([[-656,2710], [-126,3080], [-223,3312], [-47,3650], [-47,3670], [-47,3690],
+		[-229,4094], [-102,4620], [-492,5287], [-131,5650]])
+	for crossing in [[-126,-3260], [-106,-4210], [-92,-5710], [-126,3080], [-102,4620], [-131,5650]]:
+		var z: int = crossing[1]
+		_link([crossing, [-62,z], [10,z], [71,z], [170,z]])
+	_link([[579,-2226], [241,-2780], [170,-3260], [341,-3731], [170,-4210], [553,-5016], [170,-5710]])
+	_link([[698,2439], [170,3080], [302,3538], [166,4014], [170,4620], [316,5111], [170,5650]])
+	# Two long circuits around the outer interfluves.
+	for side in [-1, 1]:
+		_link([[170 if side > 0 else -92,-5710], [1600*side,-5300], [3920*side,-5540],
+			[5410*side,-4920], [4880*side,-2670], [5780*side,950], [5200*side,3620],
+			[4760*side,5420], [3300*side,4770], [1380*side,5380], [170 if side > 0 else -131,5650]])
+	_link([[2763,150], [3580,450], [4400,-250], [5780,950]])
+	_link([[-2260,211], [-3355,740], [-4110,361], [-5780,950]])
+
+
 func _high_trails():
 	_link(
 		[

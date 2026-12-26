@@ -6,7 +6,8 @@ extends Control
 const SIDE := 188.0
 const HALF := SIDE / 2.0
 const Country = preload("res://forest/country.gd")
-const METRES := 6912.0
+const METRES := Country.LIMIT * 2.304
+const START_Z := int(Country.LIMIT) + 4
 const LOCAL := 288.0
 const ATLAS := 256
 const ZOOM := METRES / LOCAL
@@ -65,7 +66,7 @@ func setup(world) -> void:
 		_trails.append(line)
 	# A river ten metres wide can fall between adjacent atlas samples.
 	# Draw its centreline continuously at both scales.
-	for z in range(-3004, 3006, 3):
+	for z in range(-START_Z, START_Z + 2, 3):
 		_river.append(_overview(Vector2(world.river_x(z), z)))
 	# Record shorelines independently of the lower resolution relief tint.
 	# Each spoke finds the waterline of one shallow, irregular pool.
@@ -155,7 +156,7 @@ func _process(delta: float) -> void:
 	# the display remains useful, without ever clipping the arrow.
 	_center = Vector2(p.x, p.z).clampf(-Country.LIMIT + 70., Country.LIMIT - 70.)
 	# Cache a detailed 432 m square for the local canvas instead of
-	# rebuilding the relief tint for all 36 km² at this resolution.
+	# rebuilding the relief tint for all 144 km² at this resolution.
 	if _center.distance_squared_to(_tile) > 63. * 63.:
 		_tile = (_center / 9.).round() * 9.
 		_detail_map = _terrain(_world, 48, 432., _tile)
@@ -286,12 +287,24 @@ func draw_atlas(target: CanvasItem, local: bool) -> void:
 	# Exaggerate the width of waterways and tracks in the overview.
 	var river := atlas * _river
 	if local:
-		var middle := roundi((_tile.y + 3004.) / 3.)
+		var middle := roundi((_tile.y + START_Z) / 3.)
 		river = river.slice(maxi(0, middle - 78), mini(middle + 79, river.size()))
 	target.draw_polyline(river, INK, 9. if local else 2.75, true)
 	target.draw_polyline(river, Color("5fdace"), 6.8 if local else 1.5, true)
 	if local:
-		target.draw_polyline(river, Color("1c90a4"), 4.6, true)
+		# At walking scale use the real bank widths, including the pools.
+		var left := PackedVector2Array()
+		var right := PackedVector2Array()
+		var start := maxi(0, roundi((_tile.y + START_Z) / 3.) - 78)
+		for i in river.size():
+			var z := (i + start) * 3 - START_Z
+			var radius: Vector2 = Vector2.RIGHT * _world.half_width(z) * SIDE / LOCAL
+			left.append(river[i] - radius)
+			right.append(river[i] + radius)
+		target.draw_polyline(left, Color("5fdace"), 1.4, true)
+		target.draw_polyline(right, Color("5fdace"), 1.4, true)
+		right.reverse()
+		target.draw_colored_polygon(left + right, Color("1c90a4"))
 	for path in _shores:
 		var shore := atlas * path
 		if local and shore[0].distance_to(atlas * _overview(_tile)) > 259.:

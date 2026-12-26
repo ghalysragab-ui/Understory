@@ -19,15 +19,15 @@ void vertex() {
 	float air = (1.-.84*smoothstep(.97,2.6,gust_strength)) * (1.-.34*wetness);
 	lit = smoothstep(.73,1.18,lantern) * flash * air;
 	lit *= smoothstep(.6,2.,d)*(1.-smoothstep(9.,15.5,d));
-	glow = mix(vec3(.39,1.,.79),vec3(1.,.71,.14),smoothstep(.23,.75,id.y));
-	float width = (.166 + min(d, 9.)*.019)*smoothstep(.0,.10,lit);
+	glow = mix(vec3(.097,.86,1.),vec3(1.,.71,.14),smoothstep(.39,.78,id.y));
+	float width = (.192 + min(d, 9.)*.022)*smoothstep(.0,.10,lit);
 	vec3 view = (VIEW_MATRIX*vec4(center,1.)).xyz;
 	POSITION = PROJECTION_MATRIX * vec4(view + VERTEX * width,1.);
 }
 void fragment() {
 	float r = length(UV - vec2(.5))*2.;
-	float heart = 1.-smoothstep(.045,.13,r);
-	float halo = pow(max(1.-r,0.),3.);
+	float heart = 1.-smoothstep(.04,.114,r);
+	float halo = pow(max(1.-r,0.),2.67);
 	ALBEDO = glow*(1.9*heart+.70*halo) + vec3(.54,.49,.28)*heart;
 	ALPHA = lit;
 }

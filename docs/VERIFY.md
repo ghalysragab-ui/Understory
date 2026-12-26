@@ -146,7 +146,7 @@ The crossing clip shows a staged escape over a real root in a small test scene. 
 
 ## Outer forest and wildlife decisions
 
-Run these checks in addition to the original walk and wildlife tests. The decisions check uses a controlled bank and keeps predators, observers and fish in the actual simulation. It checks both positive and negative responses, including an aborted strike. The new mammal and river checks cover the 164 additional age variants. The expansion check samples the outer network and visits all twelve travel points. See [expansion](expansion.md) and [decisions](decisions.md).
+Run these checks in addition to the original walk and wildlife tests. The decisions check uses a controlled bank and keeps predators, observers and fish in the actual simulation. It checks both positive and negative responses, including an aborted strike. The new mammal and river checks cover the 164 additional age variants. The expansion check samples the outer network and visits all sixteen travel points. See [expansion](expansion.md) and [decisions](decisions.md).
 
 ```sh
 godot --headless --path game --fixed-fps 60 --script ../tests/test_decisions.gd
@@ -263,6 +263,19 @@ done
 Compare the same view at dusk and at night. Check that the caps return at the same locations after leaving and coming back. From one side of the river, look at the lantern frame, the large leaf tips, and the outline of the canopy against the sky. Press **Q** twice. Verify that High restores 4× 3D multisampling, the HUD stays crisp, and the canvas is readable at 960 × 540.
 
 The defence checks cover a clear retreat and one with a wall behind the animal. In the staged encounter, expect the animal to step away continuously and flee. The player remains at 100 HP and the animal remains alive. Review the [recorded encounter](screens/opal-encounter.mp4) at normal speed and check that the leaves stay in the scene.
+
+## Check the river and drinking behaviour
+
+```sh
+for name in floodplain expansion river_giants river_life shoals watering sips decisions river_journal range climate
+do
+  godot --headless --path game --fixed-fps 60 --script "../tests/test_${name}.gd" || exit 1
+done
+```
+
+Visit Reed Pool with **I → Dev tools → H → I**. Stay above the bank, pan across the pod and hold the view on an adult. Open **O → R** and check its date. The log must return with the selected save slot. Repeat with an existing slot that predates the river log. Visit other pools under **Places**, watch for calves following adults and check that walking back inland clears distant residents.
+
+Try the same bend at midday, dusk and night. Look for both surface glints and fish below the water. Check muzzle contact and the lookout during a herd visit. A threat at the bank should interrupt the drink. Verify that adult warnings precede contact, a retreat ends a charge, and travel, flight and menus preserve player safety. Compare [the scene captures and ecology notes](river-life.md).
 
 ## Publish a completed game update
 

@@ -1475,7 +1475,10 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 		var dip := _short_step() * motion if not _hop and _arc <= 0. else 0.
 		rig.compression = maxf(_compression, dip * .42)
 		rig.rotation.z = dip * (.085 if life.individual % 2 else -.085)
-	rig.appetite = .82 if not listening and mind.purpose == Mind.DRINK and state == REST and position.distance_to(mind.goal) < .46 else _feeding
+	rig.appetite = _feeding
+	rig.drinking = mind.needs.dip if state == REST and not listening else 0.
+	if kind == H.ELEPHANT:
+		rig.drink_lift = mind.needs.lift if state == REST and not listening else 0.
 	if mind._head:
 		mind._head.rotation.y -= mind._head_yaw
 	rig.animate(_age, _phase, motion, alarm, _flight)
@@ -1483,4 +1486,6 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 		_animate_escape(delta, motion)
 	if defence:
 		defence.pose(self)
+	if rig.drinking > 0.:
+		mind.needs.Watering.pose(self)
 	mind.look(self, delta)

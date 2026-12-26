@@ -14,6 +14,7 @@ var _parts: Array[MeshInstance3D] = []
 var _draft := {}
 var _key := ""
 var appetite := 1.0
+var drinking := 0.
 var juvenile := false
 # Stable proportions are applied to joint transforms, never to the shared mesh.
 var traits := Vector3.ZERO

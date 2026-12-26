@@ -4,6 +4,8 @@ signal dismissed
 
 const Notes := preload("res://ui/journal_notes.gd")
 const Portrait := preload("res://ui/portrait.gd")
+const River := Trade.River
+const RiverPortrait := preload("res://ui/river_portrait.gd")
 const H := Notes.H
 const TITLE := preload("res://ui/Cinzel.ttf")
 const FERN := preload("res://ui/fern.svg")
@@ -14,8 +16,8 @@ const FIND := Rect2(26, 91, 389, 37)
 const LEFT := Rect2(26, 566, 94, 38)
 const RIGHT := Rect2(321, 566, 94, 38)
 const ART := Rect2(452, 151, 532, 225)
-enum { ALL, SEEN, HUNTED, LOCKED, PREVIEW }
-const FILTERS := ["All", "Seen", "Hunted", "Locked", "Preview"]
+enum { ALL, SEEN, HUNTED, LOCKED, PREVIEW, RIVER }
+const FILTERS := ["All", "Seen", "Hunted", "Locked", "Preview", "River log"]
 const GLOW := [AQUA, Color("ffaf77"), Color("d2b5ff"), Color("c1eeff")]
 const LINE := Color("305764")
 var _book: Trade
@@ -81,9 +83,26 @@ func _dismiss() -> void:
 	dismissed.emit()
 
 
+func _set_filter(next: int) -> void:
+	var recent := -1
+	if next == RIVER or _filter == RIVER:
+		_query = ""
+		if next == RIVER and not _book.river_seen.is_empty():
+			recent = River.IDS.find(_book.river_seen.keys().back())
+	_filter = next
+	_filter_list(recent)
+
+
 func _filter_list(prefer := -1) -> void:
 	_matches.clear()
 	var needle := _query.to_lower().replace("'", "’")
+	if _filter == RIVER:
+		for kind in River.NAMES.size():
+			var terms: String = River.NAMES[kind] + " " + River.scientific(kind)
+			if needle.is_empty() or needle in terms.to_lower():
+				_matches.append(kind)
+		_select(maxi(0, _matches.find(prefer)))
+		return
 	for kind in H.NAMES.size():
 		var status := LOCKED
 		if kind in _book.journal:
@@ -102,7 +121,15 @@ func _select(index: int) -> void:
 	_rotate = false
 	_index = clampi(index, 0, maxi(0, _matches.size() - 1))
 	var kind := _matches[_index] if not _matches.is_empty() else -1
-	if kind in _book.journal and _book.sightings.has(kind):
+	if _filter == RIVER and kind >= 0 and River.IDS[kind] in _book.river_seen:
+		if not _portrait is RiverPortrait:
+			_clear_portrait()
+			_portrait = RiverPortrait.new()
+			add_child(_portrait)
+		_portrait.show_record(kind, _book.river_seen[River.IDS[kind]])
+	elif _filter != RIVER and kind in _book.journal and _book.sightings.has(kind):
+		if _portrait is RiverPortrait:
+			_clear_portrait()
 		if not _portrait:
 			_portrait = Portrait.new()
 			add_child(_portrait)
@@ -123,6 +150,8 @@ func _page(delta: int) -> void:
 
 
 func _tab(i: int) -> Rect2:
+	if i == RIVER:
+		return Rect2(396, 18, 172, 38)
 	return Rect2(26 + i * 79, 138, 73, 33)
 
 
@@ -156,8 +185,9 @@ func _input(event: InputEvent) -> void:
 			return
 		match key:
 			KEY_TAB:
-				_filter = posmod(_filter + (-1 if event.shift_pressed else 1), FILTERS.size())
-				_filter_list()
+				_set_filter(posmod(_filter + (-1 if event.shift_pressed else 1), FILTERS.size()))
+			KEY_R:
+				_set_filter(ALL if _filter == RIVER else RIVER)
 			KEY_SLASH:
 				_typing = true
 			KEY_DOWN, KEY_UP:
@@ -198,8 +228,7 @@ func _click() -> void:
 	else:
 		for i in FILTERS.size():
 			if _tab(i).has_point(_pointer):
-				_filter = i
-				_filter_list()
+				_set_filter(ALL if i == RIVER and _filter == RIVER else i)
 				return
 		for i in range(_first(), mini(_first() + ROWS, _matches.size())):
 			if _row(i).has_point(_pointer):
@@ -218,10 +247,11 @@ func _draw() -> void:
 	_panel(Rect2(2, 2, FRAME.x - 4, 71), Color("103742"), Color.TRANSPARENT, 16)
 	draw_texture_rect(FERN, Rect2(23, 19, 62, 35), false)
 	draw_string(TITLE, Vector2(99, 48), "Animal journal", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, PAPER)
-	var count := _book.journal.size()
-	_text(Vector2(578, 33), "%d of %d species recorded" % [count, H.NAMES.size()], 16, AQUA, 345.)
+	var count := _book.river_seen.size() if _filter == RIVER else _book.journal.size()
+	var total := River.NAMES.size() if _filter == RIVER else H.NAMES.size()
+	_text(Vector2(578, 33), "%d of %d species recorded" % [count, total], 16, AQUA, 345.)
 	draw_rect(Rect2(606, 47, 289, 5), INK)
-	draw_rect(Rect2(606, 47, 289. * count / H.NAMES.size(), 5), AQUA)
+	draw_rect(Rect2(606, 47, 289. * count / total, 5), AQUA)
 	_cross(CLOSE)
 	draw_line(Vector2(433, 93), Vector2(433, 604), LINE)
 	var cursor := CURSOR_ARROW
@@ -241,7 +271,10 @@ func _draw() -> void:
 			cursor = CURSOR_POINTING_HAND
 		if _portrait and (ART.has_point(_pointer) or _rotate):
 			cursor = CURSOR_DRAG
-		_detail(_matches[_index])
+		if _filter == RIVER:
+			_river_page(_matches[_index])
+		else:
+			_detail(_matches[_index])
 	mouse_default_cursor_shape = cursor
 
 
@@ -276,15 +309,19 @@ func _draw_list() -> void:
 	else:
 		_cross(Rect2(378, 91, 37, 37))
 	for i in FILTERS.size():
-		_button(_tab(i), FILTERS[i], i == _filter)
+		if i == RIVER:
+			_river_tab()
+		else:
+			_button(_tab(i), FILTERS[i], i == _filter)
 	for i in range(_first(), mini(_first() + ROWS, _matches.size())):
 		var k := _matches[i]
 		var row := _row(i)
-		var known: bool = k in _book.journal
+		var river := _filter == RIVER
+		var known: bool = (River.IDS[k] in _book.river_seen) if river else (k in _book.journal)
 		if i == _index or row.has_point(_pointer):
 			_panel(row, Color("194c4b") if i == _index else Color("153445"), AQUA if i == _index else LINE, 5)
 		var p := row.position + Vector2(20, 17)
-		if known and _book.sightings[k].count:
+		if not river and known and _book.sightings[k].count:
 			draw_colored_polygon([p + Vector2(0, -8), p + Vector2(6, 0),
 				p + Vector2(0, 8), p - Vector2(6, 0)], GOLD)
 			draw_circle(p, 2.5, INK)
@@ -292,15 +329,91 @@ func _draw_list() -> void:
 			draw_polyline([p + Vector2(-7, 0), p + Vector2(-2, 5), p + Vector2(7, -5)], AQUA, 2.3, true)
 		else:
 			_lock(p, .79, Color("7ba0a5"))
-		var px := 15 if k in H.SITE_CHECK else 16
-		_text(row.position + Vector2(41, 23), H.NAMES[k], px, PAPER if known or i == _index else MUTED)
-		if k in H.SITE_CHECK:
+		var px := 15 if not river and k in H.SITE_CHECK else 16
+		var title: String = River.NAMES[k] if river else H.NAMES[k]
+		_text(row.position + Vector2(41, 23), title, px, PAPER if known or i == _index else MUTED)
+		if not river and k in H.SITE_CHECK:
 			_text(row.position + Vector2(305, 22), "PREVIEW", 12, GOLD, 77)
+	if _filter == RIVER:
+		_river_chart()
+		return
 	var pages := ceili(float(_matches.size()) / ROWS)
 	_button(LEFT, "Previous", false, _first() > 0)
 	_button(RIGHT, "Next", false, _first() + ROWS < _matches.size())
 	var counter := "%d / %d" % [1 + floori(float(_index) / ROWS), pages] if pages else "0 matches"
 	_text(Vector2(120, 591), counter, 17, MUTED, 201)
+
+
+func _river_tab() -> void:
+	var rect := _tab(RIVER)
+	_button(rect, "", _filter == RIVER)
+	var corner := rect.position
+	for j in 2:
+		var wave := PackedVector2Array()
+		for i in 23:
+			wave.append(corner + Vector2(15. + i, 16. + j * 7. + 1.9 * sin(i * .41)))
+		draw_polyline(wave, AQUA, 1.8, true)
+	_text(corner + Vector2(48, 24), FILTERS[RIVER], 16, PAPER)
+	_panel(Rect2(corner + Vector2(134, 7), Vector2(25, 24)), INK, BRASS, 4.)
+	_text(corner + Vector2(134, 24), "R", 14, GOLD, 25.)
+
+
+# Show the pools in geographic order, with distances reckoned from
+# the timber landing. This is a guide to habitat, not a live animal radar.
+func _river_chart() -> void:
+	_panel(Rect2(26, 384, 389, 219), INK, LINE)
+	_text(Vector2(47, 411), "ITURI    /    HIPPO POOLS", 14, AQUA)
+	var path := PackedVector2Array()
+	for i in 70:
+		path.append(Vector2(68. + 9. * sin(i * .17) + 4. * cos(i * .35), 425. + i * 2.36))
+	draw_polyline(path, Color("18626d"), 9., true)
+	draw_polyline(path, AQUA, 1.4, true)
+	var names := ["Mist Pool", "Fig Pool", "Landing", "Reed Pool", "Sunbird Pool"]
+	var distance := ["5.35 km north", "1.67 km north", "Start", "325 m south", "3.64 km south"]
+	for i in names.size():
+		var p := path[5 + 15 * i]
+		var color := GOLD if i == 2 else PAPER
+		draw_circle(p, 6., INK, true, -1., true)
+		draw_circle(p, 3.6, color, true, -1., true)
+		_text(Vector2(100., p.y + 5.), names[i], 16, color)
+		_text(Vector2(253., p.y + 5.), distance[i], 15, GOLD if i == 2 else MUTED)
+
+
+func _river_page(kind: int) -> void:
+	_text(Vector2(452, 114), River.NAMES[kind], 27, PAPER)
+	_text(Vector2(452, 138), River.scientific(kind), 16, MUTED)
+	_text(Vector2(845, 138), "RIVER LOG", 14, AQUA, 139.)
+	_panel(ART.grow(3), INK, LINE, 4)
+	_landscape(kind, true)
+	if not _portrait:
+		draw_rect(ART, Color("02142d66"))
+		draw_circle(ART.get_center(), 45., Color("07192acc"))
+		draw_arc(ART.get_center(), 45., 0, TAU, 48, BRASS, 1.5, true)
+		_lock(ART.get_center(), 2.2, GOLD)
+		_text(Vector2(452, 426), "Where to look", 22, PAPER, ART.size.x)
+		draw_multiline_string(ThemeDB.fallback_font, Vector2(464, 464), River.CLUE[kind],
+			HORIZONTAL_ALIGNMENT_CENTER, ART.size.x - 24., 17, 3, MUTED)
+		_text(Vector2(452, 534), "Keep the animal in view for a moment to record it.", 16, AQUA, ART.size.x)
+	else:
+		draw_texture_rect(_portrait.get_texture(), ART, false)
+		_text(Vector2(467, 365), "Drag to turn", 13, PAPER)
+		var page: Dictionary = _book.river_seen[River.IDS[kind]]
+		var first := "First seen    ·    Day %d" % page.day
+		if kind >= River.HIPPO:
+			first += "    ·    " + ("Young" if page.young else "Adult")
+		_text(Vector2(452, 404), first, 17, GOLD)
+		var metres: float = page.z - 31.
+		var station := "Near the landing" if absf(metres) < 35. else "%d m %s" % [
+			roundi(absf(metres)), "north" if metres < 0. else "south"]
+		_text(Vector2(804, 404), station, 15, MUTED, 180.)
+		_field(435, "Habitat", River.HABITAT[kind])
+		_field(464, "Activity", River.ACTIVITY[kind])
+		_field(493, "Food", River.FOOD[kind])
+		draw_multiline_string(ThemeDB.fallback_font, Vector2(452, 522), River.NOTES[kind],
+			HORIZONTAL_ALIGNMENT_LEFT, ART.size.x, 15, 2, MUTED)
+	draw_line(Vector2(452, 558), Vector2(984, 558), LINE)
+	_text(Vector2(452, 591), "R   Back to forest", 16, AQUA)
+	_text(Vector2(843, 591), "O or Esc to close", 15, MUTED, 141)
 
 
 func _detail(kind: int) -> void:
@@ -349,16 +462,17 @@ func _field(y: int, label: String, value: String) -> void:
 	_text(Vector2(551, y), value, 17, PAPER)
 
 
-func _landscape(kind: int) -> void:
+func _landscape(kind: int, river := false) -> void:
 	# Layered strips frame the 3D model. Each portrait keeps the same
 	# horizon while the silhouette and pool of light change with its habitat.
-	var sky := Color("4a9e98") if kind in H.BANK else Color("57977f")
-	var dark: bool = H.PERIOD[kind] == H.NIGHT
+	var sky := Color("4a9e98") if river or kind in H.BANK else Color("57977f")
+	var dark: bool = (kind == River.HIPPO) if river else H.PERIOD[kind] == H.NIGHT
 	if dark:
 		sky = Color("345573")
 	draw_rect(ART, sky)
 	var center := ART.position + Vector2(103., 55.)
-	if kind in H.AQUATIC:
+	var underwater := kind < River.HIPPO if river else kind in H.AQUATIC
+	if underwater:
 		for i in 6:
 			var x := ART.position.x + 83 * i + 10
 			var y := ART.position.y + 6 + i % 3 * 4
@@ -378,6 +492,8 @@ func _landscape(kind: int) -> void:
 		draw_colored_polygon(path, sky.lerp(Color("092539"), .3 + j * .22))
 	var floor_y := ART.position.y + ART.size.y * .78
 	draw_rect(Rect2(ART.position.x, floor_y, ART.size.x, ART.end.y - floor_y), Color("133444"))
+	if river:
+		_river_light(underwater, dark)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 215 + kind
 	for side in [-1., 1.]:
@@ -388,3 +504,42 @@ func _landscape(kind: int) -> void:
 			var mid := base + blade * .5 - Vector2.UP * 3.
 			var tint := [Color("092635"), Color("1b5254"), Color("236560")][i % 3] as Color
 			draw_colored_polygon([base, mid + Vector2(8., 0), base + blade, mid - Vector2(8., 0)], tint)
+
+
+# Ripples pick up the moon or the setting sun. Match the sand and contact
+# shadow to the framing of the current pose as the portrait turns.
+func _river_light(underwater: bool, dark: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 524
+	if underwater:
+		for i in 7:
+			var x := ART.position.x + 83. + 61. * i
+			var top := Vector2(x, ART.position.y)
+			var bottom := top + Vector2(-76., ART.size.y)
+			var w := rng.randf_range(4., 28.)
+			draw_polygon([top, top + Vector2(w, 0), bottom + Vector2(1.7 * w, 0), bottom],
+				[Color("c1fff638"), Color("c1fff632"), Color.TRANSPARENT, Color.TRANSPARENT])
+		return
+	var y := ART.position.y + ART.size.y * .53
+	draw_rect(Rect2(ART.position.x, y, ART.size.x, ART.end.y - y),
+		Color("16364d") if dark else Color("1e5664"))
+	for i in 67:
+		var x := rng.randf_range(ART.position.x + 4., ART.end.x - 46.)
+		var at := Vector2(x, rng.randf_range(y + 4., ART.end.y - 3.))
+		var tint := Color("99eaea8f") if dark else Color("ffda95ba")
+		if absf(x - ART.position.x - 81.) > 56.:
+			tint = Color("60cdcd66")
+		draw_line(at, at + Vector2(rng.randf_range(4., 41.), 0), tint, 1.6, true)
+	if not _portrait:
+		return
+	var foot := Vector2(ART.get_center().x, ART.position.y + ART.size.y * _portrait.ground - 9.)
+	var radius := minf(248., ART.size.x * _portrait.span * .57)
+	for j in 2:
+		var axes := Vector2(radius, 18.) if j == 0 else Vector2(radius * .82, 10.)
+		var ink := Color("574357") if dark else Color("a8664b")
+		var spit := PackedVector2Array()
+		for i in 52:
+			var point := Vector2.from_angle(i * TAU / 52.) * axes
+			point.y += 1.1 * sin(i * 1.36)
+			spit.append(foot + point)
+		draw_colored_polygon(spit, ink if j == 0 else Color("0a172aad"))

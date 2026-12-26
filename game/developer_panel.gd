@@ -171,6 +171,10 @@ func _activate(id: int) -> void:
 
 func key(code: Key, reverse: bool) -> void:
 	match code:
+		KEY_H:
+			places = true
+			_select(destinations.find("Reed Pool"))
+			status = _dev.travel(landmark)
 		KEY_F:
 			_activate(FLIGHT)
 		KEY_TAB:
@@ -382,7 +386,7 @@ func _animals() -> void:
 		Vector2(402, 393),
 		(
 			(
-				"Choose a destination and press Travel"
+				"Travel to a site   ·   H  Reed Pool"
 				if places
 				else (
 					"Place one adult or youngster"

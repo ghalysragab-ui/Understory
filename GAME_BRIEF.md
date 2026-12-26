@@ -2,7 +2,29 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
-## Ituri after dark
+## Along the Ituri
+
+**To find the first herd**, walk south about 325 m with the river on your left. Or press **I**, click **Dev tools**, press **H**, then close the inventory with **I**. Look across [Reed Pool at dusk](docs/screens/confluence-reed.jpg) with **3**, switch to [night](docs/screens/confluence-night.jpg) with **4** and press **T** to resume the day. **O** then **R** opens the river log. **R** on foot returns to camp.
+
+The forest now covers **12 km × 12 km**, four times the previous area. The 212 m inner walk and 1.45 km core circuit remain. The [expedition map](docs/expansion.md) spans 138.9 km of mapped trails, 16 viewpoints, 61 ponds and ten outer fords. The [wider river](docs/screens/confluence-bend.jpg) ranges from about 16 to 80 m across outside the landing area. Reeds, exposed sand, sky reflections and layers of distant trees follow the bends. Small patches of turquoise and blue brighten the leaf veins, bark and fungi after dark.
+
+Reed, Fig, Sunbird and Mist pools have separate groups of 12, 15, 11 and 14 hippos. Calves follow adults. Adults can warn and charge together. [Nile crocodiles](docs/screens/confluence-nile.jpg) are solitary. Each 400 m stretch has an independent 39% chance of a resident each day, roughly one crocodile per kilometre on average. Nearby residents stay through midnight until the player leaves. Hippos do more damage on contact. Both animals can break off a rush. Their grunts and hisses are original synthesized sounds.
+
+A hungry crocodile can take a fish or ambush a visitor to the bank. Wading birds and other fishers can scatter a shoal. Tigerfish pursue tetras. Seventeen mammals seek out water, dip their heads or reach with a trunk, and respond to nearby danger. Group members can take turns watching. Heat, exertion, rain and species activity affect when they visit. The [field notes](docs/river-life.md) separate observed patterns from game choices. The camera data come from South African savanna waterholes and give only broad clues about timing in the Ituri.
+
+The five river species have observation entries alongside the 123 forest species. An old save can record its first sighting day and approximate location for each. The additions have no trophy or sale prices. The day, population seed, home pools and sighting records persist. Individual fish and momentary reactions are local to the active scene.
+
+### Evidence and next review
+
+Godot 4.7.2 headless tests covered the expanded terrain, ten fords, four home pools, crocodile placement across all 30 reaches, escapes, predation, player health, calendar, maps, travel, saves and journal. The shoal test checked 452 positions against water depth. All 17 drinking poses reached water level. In a controlled [buffalo visit](docs/screens/confluence-buffalo.jpg), two drank over seven bouts while another watched. The test also interrupted a drink with a threat.
+
+The walking test returned to the landing in both directions on the inner loop (212.46 and 212.57 m) and the longer route (730.42 and 730.59 m). Each direction registered 26 water steps on the inner loop and 48 on the longer route, each with a matching ripple. The outer expansion checks sampled the trail network and visited each travel destination. They did not walk every trail.
+
+The source package matched all 848 tracked game files and started after a clean import. All 11 files in the Web archive matched the export. In local Chromium 156 with software WebGL 2, an existing third slot resumed at the landing. Travel to [Reed Pool in the browser](docs/screens/confluence-web.jpg), the river log, night mode and saving worked without console errors. Slots one and two were unchanged. At night a hippo warned the stationary player and reduced health from 100 to 21. The fast travel point is within reach of the herd.
+
+The [six-second silent clip](docs/screens/confluence-pod.mp4) moves from the bank into the group. Native scene captures use staged cameras, time of day and encounters. The fish close-ups are underwater views for review. The player sees them through the surface. Some fish are enlarged to stay visible. No temporary art remains. Natural visit frequency, audio balance and performance on Mac Safari still need playtesting. Long-distance travel can pause while terrain loads.
+
+## Previous release · Ituri after dark
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51854180901) of [Pages build 443ba88](https://github.com/ghalysragab-ui/Understory/commit/443ba88d8efc277e8a0a17d79dd3882ad85335bb) from [game revision 5d63a52](https://github.com/ghalysragab-ui/Understory/commit/5d63a52e7713ef75a788797bc8965d7ba364a7fa) on `codex/first-walk`. All 11 files retrieved from `gh-pages` matched the Web archive. The cloud proxy returned HTTP 403 twice when checking the public URL. Browser playback was verified on a local server. The game changes remain on the source branch for review and `main` is unchanged.
 

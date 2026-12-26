@@ -221,6 +221,11 @@ func restore(data: Dictionary, world, ledger) -> void:
 	world.developer.set_enabled(data.developer)
 	player.health.restore(data.get("health", player.health.MAX_HP))
 	player.position = data.position
+	# An older riverbed may now be a sandbar or dry bank.
+	if not data.flying and absf(player.position.z) > world.CORE_RIVER:
+		var bed: float = world.surface_point(player.position).y
+		if player.position.y < bed - .05:
+			player.position.y = bed + .05
 	player.rotation.y = data.yaw
 	player.camera.rotation.x = clampf(data.pitch, -1.53, 1.53)
 	player.step_motion = data.motion

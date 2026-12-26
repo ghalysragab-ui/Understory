@@ -315,7 +315,9 @@ func _physics_process(delta):
 	var crouch := keys.has(KEY_C) or _low_ceiling
 	var transition := clampf((eye - LOW) / (EYE - LOW), 0., 1.)
 	var pace := 1.55 + 2.55 * sin(PI * transition)
-	set_height(move_toward(eye, LOW if crouch else EYE, pace * delta))
+	# Straighten gradually when wading, even while moving quietly.
+	var wading := clampf(.16 - position.y, LOW, EYE)
+	set_height(move_toward(eye, wading if crouch else EYE, pace * delta))
 	var dir := Vector3(
 		int(keys.has(KEY_D)) - int(keys.has(KEY_A)), 0, int(keys.has(KEY_S)) - int(keys.has(KEY_W))
 	)
@@ -344,6 +346,9 @@ func _physics_process(delta):
 	if not _step_over(v * delta, crouch):
 		_step_base = INF
 		move_and_slide()
+	# Keep walkers and their save positions inside the same limits as flight.
+	position.x = clampf(position.x, -FLIGHT_EDGE, FLIGHT_EDGE)
+	position.z = clampf(position.z, -FLIGHT_EDGE, FLIGHT_EDGE)
 	# Ease the eye across a ledge independently of the collision capsule
 	# and the small optional footfall dip. Never smooth the jump itself.
 	if supported and is_on_floor() and absf(position.y - before.y) > .004:

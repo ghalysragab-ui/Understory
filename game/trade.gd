@@ -1,6 +1,7 @@
 extends RefCounted
 ## The expedition ledger is shared by the pack, landing counter and cabin.
 signal bodies_aged(market_expired: bool, pack_expired: bool)
+const River := preload("res://fauna/river_notes.gd")
 const Supplies := preload("res://supplies.gd")
 var supplies := Supplies.new()
 const Decay := preload("res://fauna/decay.gd")
@@ -67,6 +68,7 @@ var pack: Array = []
 var xp := 0
 var journal := []
 var sightings := {}
+var river_seen := {}
 var cart_at := CART_HOME
 var cart_yaw := 0.
 var pushing := false
@@ -416,6 +418,7 @@ func buy_supply(id: int) -> bool:
 func snapshot(gear: Array) -> Dictionary:
 	return {"version": 3, "supplies": supplies.snapshot(), "kit": kit, "vision": vision, "instruments": instruments, "flag": flag,
 		"slots": gear.duplicate(), "pack": pack, "xp": xp, "journal": journal, "sightings": sightings,
+		"river_seen": river_seen,
 		"cart_at": cart_at, "cart_yaw": cart_yaw, "pushing": pushing, "dragging": dragging, "equipped": equipped, "credits": credits,
 		"records": records, "tracks": tracks, "trophies": trophies, "mounts": mounts, "furniture": furniture,
 		"unlocked": unlocked, "ranks": ranks, "modes": modes, "ammo": ammo, "finishes": finishes}.duplicate(true)
@@ -446,12 +449,14 @@ func _valid_kit(data: Dictionary) -> bool:
 	if marker != null:
 		if FLAG not in roll or not marker is Vector3 or not marker.is_finite():
 			return false
-		if maxf(absf(marker.x), absf(marker.z)) > 3001. or absf(marker.y) > 80.:
+		if maxf(absf(marker.x), absf(marker.z)) > preload("res://forest/country.gd").LIMIT + 1. or absf(marker.y) > 80.:
 			return false
 	return true
 
 
 func valid(data: Dictionary) -> bool:
+	if not River.valid(data.get("river_seen", {})):
+		return false
 	if data.has("supplies") and not Supplies.valid(data.supplies):
 		return false
 	var legacy := not data.has("version")
@@ -650,6 +655,7 @@ func restore(data: Dictionary, gear: Array) -> void:
 	xp = data.get("xp", 0)
 	journal = data.get("journal", []).duplicate()
 	sightings = data.get("sightings", {}).duplicate(true)
+	river_seen = data.get("river_seen", {}).duplicate(true)
 	if data.get("version", 1) == 2:
 		var counted := {}
 		var completed := records + trophies

@@ -143,12 +143,41 @@ func _layout(first_kind := 0):
 				_register(site)
 
 
+# Widening a bend can submerge an older home. Keep its family and
+# identity, relocating only footprints that are no longer suitable.
+func _shore_home(site: Site):
+	var point := site.anchor
+	if absf(point.z) <= 192. or absf(point.x) > 125.:
+		return
+	var axis: float = forest.river_x(point.z)
+	var width: float = forest.half_width(point.z)
+	var shore := absf(point.x - axis) - width
+	var side := 1. if point.x >= axis else -1.
+	if site.kind in H.AQUATIC:
+		if shore <= -.8 and forest.height_at(point.x, point.z) < -.29:
+			return
+		point.x = axis + side * width * .28
+	elif site.kind in H.BANK:
+		if shore >= -.2 and shore <= 5.:
+			return
+		point.x = axis + side * (width + .55)
+	else:
+		if shore >= .05:
+			return
+		# Scatter across the floodplain, avoiding a line of animals
+		# standing exactly on the shore when the patch first appears.
+		var spread := fposmod(site.kind * .618 + site.index * .73, 1.)
+		point.x = axis + side * (width + 3. + 21. * spread)
+	site.anchor = forest.floor_point(point.x, point.z)
+
+
 func _register(site: Site):
 	var key_id := Vector2i(site.kind, site.index)
 	# When an outer cell is explored again after Continue, reuse any
 	# families restored ahead of it instead of duplicating those sites.
 	if _known.has(key_id):
 		return
+	_shore_home(site)
 	if site.index < 12 or not site.family.is_empty():
 		_known[key_id] = site
 	sites.append(site)
@@ -175,7 +204,11 @@ func _explore(cell: Vector2i):
 	var dice := RandomNumberGenerator.new()
 	var number := 100 + (cell.x + 10) * 20 + cell.y
 	if cell.x < -10 or cell.x >= 10 or cell.y < -10 or cell.y >= 10:
-		number = 1000 + (cell.x + edge) * edge * 2 + cell.y + edge
+		# Existing saved families use the old 60-by-60 grid. Allocate
+		# the new ring above it, leaving those identities and seeds intact.
+		number = 1000 + (cell.x + 30) * 60 + cell.y + 30
+		if cell.x < -30 or cell.x >= 30 or cell.y < -30 or cell.y >= 30:
+			number = 4600 + (cell.x + edge) * edge * 2 + cell.y + edge
 	dice.seed = population_seed + number * 87139
 	for kind in H.IDS.size():
 		var p := Vector2(cell) * CELL + Vector2(dice.randf(), dice.randf()) * CELL
@@ -580,7 +613,7 @@ static func valid_state(data: Dictionary) -> bool:
 	if families.is_empty() or data.nearby.size() > 1024:
 		return false
 	for key in families:
-		if not key is Vector2i or key.x < 0 or key.x >= H.IDS.size() or key.y < 0 or key.y >= 4600:
+		if not key is Vector2i or key.x < 0 or key.x >= H.IDS.size() or key.y < 0 or key.y >= 19000:
 			return false
 		if not families[key] is PackedFloat64Array:
 			return false

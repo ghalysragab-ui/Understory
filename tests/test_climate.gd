@@ -39,10 +39,10 @@ func run() -> void:
 	check(sky.automatic and sky.rain == 0 and sky.cover < 0.1, "Clear January opening")
 	check_local(sky, camera)
 	check(sky.automatic, "Passing shower hands back to calendar")
-	# With a 4,243 m storm margin the 2 January front crosses around 02:50.
-	clock.advance((24.0 - clock.hour + 2.83) * 75.0)
+	# With an 8,486 m storm margin the 13 January front crosses around 03:29.
+	clock.advance((12 * 24.0 - clock.hour + 3.49) * 75.0)
 	sky._process(4.0)
-	check(clock.day == 1 and sky.month == 1, "2 January")
+	check(clock.day == 12 and sky.month == 1, "13 January")
 	check(sky.rain > 0.08 and sky.cell_radius > 0, "Natural rain at the landing")
 	check(sky.rain_at(Vector2(-180, 180)) > 0, "A wide front reaches the far bank")
 	var baseline := sky.rain
@@ -60,10 +60,10 @@ func run() -> void:
 	check(sky.drips > 0 and sky.wetness > 0, "Water persists after rain")
 	sky.select_preset(9)
 	sky._process(7.0)
-	check(sky.rain_at(Vector2(-2999, 2999)) == 1 and sky.rain == 1, "Storm override is global")
+	check(sky.rain_at(Vector2(-5999, 5999)) == 1 and sky.rain == 1, "Storm override is global")
 	check(sky.wind == 3 and sky.flash == 0, "Nominal storm strength, flashes off")
 	# Soil that has never been in view must also remember the storm.
-	var asleep := Vector2(-2992, 2992)
+	var asleep := Vector2(-5992, 5992)
 	check(sky.wetness_at(asleep) > .95, "Storm wets the opposite corner")
 	camera.position = Vector3(asleep.x, 2, asleep.y)
 	sky._process(.1)
@@ -79,7 +79,7 @@ func run() -> void:
 
 func check_local(sky, camera: Camera3D) -> void:
 	var here := Vector2(0, 31)
-	var elsewhere := Vector2(2998, -2998)
+	var elsewhere := Vector2(5998, -5998)
 	sky.local_shower()
 	for i in 40:
 		sky._process(0.25)
@@ -139,8 +139,8 @@ func check_years() -> void:
 				mm += climate.mm_per_hour(GAUGE, phase) * climate.duration / SAMPLES
 				if clock.year == 1 and i % 3 == 0:
 					var count := 0
-					for x in range(-2880, 2881, 960):
-						for z in range(-2880, 2881, 960):
+					for x in range(-5760, 5761, 1920):
+						for z in range(-5760, 5761, 1920):
 							if climate.mm_per_hour(Vector2(x, z), phase) > 0.1:
 								count += 1
 					coverage[count] = true

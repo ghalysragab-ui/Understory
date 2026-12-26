@@ -1,0 +1,453 @@
+extends Node3D
+## Keep the home ranges in world space. Only the residents near the camera
+## need meshes or steering. The forest clock and population seed survive Continue.
+signal warning(label: String)
+signal contact(label: String, damage: int, responder: Node3D)
+const H := preload("res://fauna/habitats.gd")
+const Art := preload("res://fauna/river_giants.gd")
+const Country := preload("res://forest/country.gd")
+const SIZES := [12, 15, 11, 14]
+const FISHERS := [H.HERON, H.GOLIATH, H.PURPLE, H.SADDLE, H.DARTER, H.WATER_SNAKE,
+	H.MONITOR, H.SOFTSHELL, H.MONGOOSE]
+const QUARRY := [H.CHEVROTAIN, H.SITATUNGA, H.BLUE_DUIKER, H.HOG, H.BABOON, H.BONGO,
+	H.GIANT_HOG, H.BLACK_FRONT, H.DUIKER, H.WATER_RAT, H.GUINEAFOWL, H.CANE_RAT, H.MONGOOSE,
+	H.PEAFOWL, H.GOLIATH, H.PURPLE, H.MONITOR, H.WHITE_BELLY, H.YELLOW_BACK, H.BAY]
+const REACH := 400.
+const LOAD_RANGE := 118.
+const UNLOAD_RANGE := 154.
+enum { REST, DISPLAY, CHARGE, RETREAT, FISH, AMBUSH }
+var world
+var active: Array[Resident] = []
+var _ranges := {}
+var _patrols := {}
+var _seed := -1
+var _day := -1
+var _last := Vector3.INF
+var _think := 0.
+var _cooldown := 0.
+var _step := 0.
+var _call_delay := 3.
+var voices := preload("res://fauna/river_voices.gd").new()
+var _rng := RandomNumberGenerator.new()
+
+
+class Resident extends Node3D:
+	var hippo := true
+	var young := false
+	var rig := Art.new()
+	var phase := 0.
+	var home := 0.
+	var slot := Vector2.ZERO
+	var mother: Resident
+	var target := Vector3.ZERO
+	var heading := Vector3.ZERO
+	var food := Vector3.INF
+	var speed := 0.
+	var state := REST
+	var wait := 0.
+	var calm := 0.
+	var wake := 0.
+	var appetite := 0.
+	var display := 0.
+	var pose_age := 0.
+	var side := -1.
+
+	func label() -> String:
+		return "Hippopotamus" if hippo else "Nile crocodile"
+
+	func withdraw(time: float):
+		state = RETREAT
+		wait = time
+		calm = time + 1.7
+		display = 0.
+
+
+func setup(forest):
+	world = forest
+	add_child(voices)
+	voices.setup(world)
+	_stream(world.player.position)
+
+
+# Every stretch of the river is eligible, including the channel near camp.
+# A fresh distribution each day. Keep an occupied reach alive at midnight.
+func crocodiles(seed_id: int, day: int) -> Dictionary:
+	var random := RandomNumberGenerator.new()
+	random.seed = seed_id ^ (day * 49633 + 28033)
+	var result := {}
+	var count := int(Country.LIMIT / REACH)
+	for i in range(-count, count):
+		if random.randf() < .39:
+			result[i + count] = REACH * (i + random.randf_range(.055, .945))
+	return result
+
+
+func _stream(eye: Vector3):
+	_last = eye
+	if _seed != world.wildlife.population_seed:
+		for a in active:
+			a.queue_free()
+		active.clear()
+		_ranges.clear()
+		_seed = world.wildlife.population_seed
+		_day = -1
+		_rng.seed = _seed ^ 91871
+	if _day != world.clock.day:
+		_day = world.clock.day
+		_patrols = crocodiles(_seed, _day)
+	for id in _ranges.keys():
+		var home: float = _ranges[id]
+		if _distance(eye, home) <= UNLOAD_RANGE:
+			continue
+		for a in active.duplicate():
+			if a.home == home:
+				active.erase(a)
+				a.queue_free()
+		_ranges.erase(id)
+	for i in world.BENDS.size():
+		var home: float = world.BENDS[i]
+		if not _ranges.has(-i-1) and _distance(eye, home) < LOAD_RANGE:
+			_ranges[-i-1] = home
+			_pod(i, home)
+	for id in _patrols:
+		var home: float = _patrols[id]
+		if not _ranges.has(id) and _distance(eye, home) < LOAD_RANGE:
+			_ranges[id] = home
+			_new(home, false, false, _seed ^ (id * 2099 + _day * 5147), Vector2.ZERO)
+
+
+func _distance(eye: Vector3, z: float) -> float:
+	return Vector2(eye.x - world.river_x(z), eye.z - z).length()
+
+
+func _pod(index: int, z: float):
+	var group_seed := _seed ^ ((index + 1) * 70879)
+	# Irregular spiral keeps a loose cluster as it drifts along the bend.
+	# Each calf stays with its own adult even during a disturbance.
+	var adult: Resident
+	for i in SIZES[index]:
+		var young: bool = i % 5 == 3
+		var slot := Vector2.from_angle(i * 2.4 + index) * sqrt(float(i)) * Vector2(3.2, 4.1)
+		var a := _new(z, true, young, group_seed + i * 853, slot, adult if young else null)
+		if not young:
+			adult = a
+
+
+func _new(home: float, hippo: bool, young: bool, id: int, offset: Vector2, parent: Resident = null) -> Resident:
+	var a := Resident.new()
+	a.hippo = hippo
+	a.young = young
+	a.home = home
+	a.mother = parent
+	a.phase = posmod(id, 719) * .036
+	a.side = -1. if hippo or id % 2 else 1.
+	a.slot = offset
+	a.appetite = fposmod(a.phase, 1.)
+	a.wake = fposmod(a.phase, 2.)
+	a.rotation.y = a.phase
+	add_child(a)
+	a.add_child(a.rig)
+	a.rig.setup(hippo, young, id)
+	active.append(a)
+	a.position = _routine(a)
+	# Keep the initial approach from stacking animals on a narrow bank.
+	for other in active:
+		if other == a:
+			continue
+		var diff := (a.position - other.position).slide(Vector3.UP)
+		var clearance := 2.17 if a.young or other.young else 3.66
+		if diff.length() < clearance:
+			a.position += diff.normalized() * (clearance - diff.length())
+	_place(a, 0.)
+	return a
+
+
+func _routine(a: Resident) -> Vector3:
+	var t: float = world.wildlife._seconds
+	var night: float = smoothstep(17.1, 19.6, world.clock.hour) * (1. - world.weather.rain * .17)
+	night = maxf(night, 1. - smoothstep(4.1, 6.3, world.clock.hour))
+	if a.mother:
+		var side := Vector3.RIGHT.rotated(Vector3.UP, a.mother.rotation.y)
+		return a.mother.position + side * 1.88 + Vector3.BACK.rotated(Vector3.UP, a.mother.rotation.y) * 1.05
+	var z: float
+	var offset: float
+	if a.hippo:
+		var flow := t * .021 + a.home * .151
+		z = a.home + 16. * sin(flow) + a.slot.y + 1.72 * sin(.19 * t + a.phase)
+		var lane: float = -.47 + .19 * cos(flow * 1.6) - night * .39
+		offset = world.half_width(z) * lane + a.slot.x + sin(.13 * t + a.phase)
+		offset = maxf(offset, -world.half_width(z) - night * 1.5 + .84)
+	else:
+		z = a.home + 20. * sin(.037 * t + a.phase)
+		var bask: float = (1. - night) * (1. - world.weather.rain) * smoothstep(.38, .95, cos(.025 * t + a.phase))
+		var lane := .61 + .19 * sin(t * .06 + a.phase)
+		offset = a.side * lerpf(world.half_width(z) * lane, world.half_width(z) - .49, bask)
+	return Vector3(world.river_x(z) + offset, 0., z)
+
+
+func _place(a: Resident, dt: float):
+	var p := a.position
+	var bed: float = world.surface_point(p).y
+	var line: float = a.rig.waterline()
+	var immersion := clampf(-bed / line, 0., 1.)
+	var swell := .025 * sin(a.pose_age * 1.56 + a.phase)
+	# Crocodiles settle low, hippos surface in staggered breaths.
+	var dive := smoothstep(.31, .94, sin(.59 * a.pose_age + a.phase))
+	dive *= (.33 if a.hippo else .072) * (1. - a.display)
+	p.y = maxf(bed, -line + swell - dive)
+	a.position = p
+	a.pose_age += dt * (.69 + .59 * minf(2.5, a.speed))
+	a.rig.pose(a.pose_age, smoothstep(.01, 2.15, a.speed), a.display, immersion)
+	a.wake -= dt
+	if a.wake <= 0. and bed < -.075 and (a.speed > .23 or a.display > .5) and p.distance_squared_to(world.player.position) < 37. ** 2:
+		var motion := -a.basis.z * a.speed
+		world.step_ring(p - a.basis.z * .8, motion)
+		a.wake = (.32 if a.speed > 3. else 2.75) + fposmod(a.phase, .87)
+
+
+func risk_at(point: Vector3) -> float:
+	var risk := 0.
+	for a in active:
+		if not a.young:
+			risk = maxf(risk, 1. - smoothstep(3., 14. if a.hippo else 8., point.distance_to(a.position)))
+	return risk
+
+
+func _clear(a: Resident, p: Vector3) -> bool:
+	var begin := a.position + Vector3.UP * (1.4 if a.hippo else .56)
+	var end := p + Vector3.UP * .88
+	end.y = maxf(end.y, .12)
+	var ray := PhysicsRayQueryParameters3D.create(begin, end, 1)
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+func _territory(visitor: Vector3, enabled: bool):
+	if not enabled or _cooldown > 0.:
+		return
+	var calf := false
+	for a in active:
+		if a.young and a.position.distance_squared_to(visitor) < 13. ** 2:
+			calf = true
+	var best := INF
+	var guard: Resident
+	for a in active:
+		if a.young or a.calm > 0. or a.state in [DISPLAY, CHARGE, RETREAT]:
+			continue
+		var gap := a.position.distance_to(visitor)
+		var zone := (21. if calf else 15.5) if a.hippo else (8.8 if visitor.y < .04 else 5.6)
+		if gap < zone and gap / zone < best and _clear(a, visitor):
+			guard = a
+			best = gap / zone
+	if guard:
+		guard.state = DISPLAY
+		guard.wait = .91 if guard.hippo else .54
+		guard.target = visitor
+		_cooldown = 1.65 if guard.hippo else 4.8
+		warning.emit(guard.label())
+		voices.call_voice(guard, true)
+
+
+func _feed(a: Resident):
+	# A crocodile vacates a crowded pool and avoids a defending adult.
+	for neighbour in active:
+		if neighbour.hippo and not neighbour.young and neighbour.position.distance_squared_to(a.position) < 11. ** 2:
+			a.side = signf(a.position.x - neighbour.position.x)
+			a.withdraw(4.)
+			return
+	for large in world.wildlife.active:
+		if large.kind == H.ELEPHANT and not large.young and large.position.distance_squared_to(a.position) < 7. ** 2:
+			a.side = -1. if a.position.x < large.position.x else 1.
+			a.withdraw(4.)
+			return
+	if a.appetite < .55 or a.calm > 0.:
+		return
+	var nearest := 8. ** 2
+	var food := Vector3.INF
+	for prey in world.wildlife.active:
+		if prey.dead or prey.tracked or prey.kind not in QUARRY or prey.position.y > .55:
+			continue
+		var d := a.position.distance_squared_to(prey.position)
+		if d < nearest and _clear(a, prey.position):
+			nearest = d
+			food = prey.position
+	if food.is_finite():
+		a.state = AMBUSH
+		a.food = food
+		a.wait = 2.4
+		return
+	var fish: Vector3 = world.shoals.nearest_fish(a.position, 8.)
+	if fish.is_finite():
+		a.state = FISH
+		a.food = fish
+		a.wait = 3.1
+
+
+func _snap(a: Resident):
+	var nose := a.position - a.basis.z * 1.27
+	var fed := false
+	if a.state == FISH:
+		fed = world.shoals.take_fish(nose, 1.18)
+	else:
+		for prey in world.wildlife.active:
+			if prey.dead or prey.tracked or prey.kind not in QUARRY:
+				continue
+			if nose.distance_squared_to(prey.position) < 1.14 ** 2 and _clear(a, prey.position):
+				fed = world.wildlife.harvest(prey)
+				break
+	if fed:
+		a.appetite = 0.
+		if nose.distance_to(world.player.position) < 35.:
+			world.step_ring(nose, -a.basis.z * 3.2)
+	a.withdraw(3. if fed else 1.3)
+
+
+func _neighbours():
+	# Shorebirds and other fishers can catch a real passing shoal between
+	# their ordinary foraging bouts. Never interrupt an escape or live hunt.
+	for animal in world.wildlife.active:
+		if animal.dead or not animal.visible or animal.position.y > 2.3:
+			continue
+		for a in active:
+			var gap := a.position.distance_squared_to(animal.position)
+			if a.young or gap > 100. or animal._memory > 0. or animal.state == animal.FLEE:
+				continue
+			var zone := 6.8 if a.hippo else (5.4 if a.state == AMBUSH else 3.)
+			if animal.swimmer:
+				zone = 2.8
+			if gap < zone * zone and not animal._occluded(animal._ear(), a.position + Vector3.UP * (.59 if not a.hippo else 1.45)):
+				animal.react_to_encounter(a.position, 6.)
+				break
+		if animal.kind not in FISHERS or animal.young or animal._hunger < .55:
+			continue
+		if animal._memory > 0. or animal.state != animal.REST or animal.mind.hunt.seen.is_finite():
+			continue
+		var point: Vector3 = animal.position - animal.basis.z * animal._reach()
+		if world.shoals.take_fish(point, .91):
+			animal._hunger = maxf(.0, animal._hunger - .42)
+			animal._wait = 2.5
+			animal.mind.meal = "fish"
+			animal.mind.feeding_time = 2.3
+			animal.feeding_started.emit()
+
+
+func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
+	a.wait -= dt
+	a.calm -= dt
+	a.appetite = minf(1., a.appetite + dt * .009)
+	if a.state in [DISPLAY, CHARGE] and (not enabled or a.position.distance_to(visitor) > (24. if a.hippo else 11.)):
+		a.withdraw(2.5)
+	var pace := 1.44 if a.hippo else 1.27
+	var threat := 0.
+	match a.state:
+		DISPLAY:
+			a.target = visitor
+			pace = 0.
+			threat = 1.
+			if a.wait <= 0.:
+				a.heading = a.position.direction_to(visitor).slide(Vector3.UP).normalized()
+				a.state = CHARGE
+				a.wait = 2.95 if a.hippo else 1.35
+		CHARGE:
+			# Commit to the bearing. A sidestep can let the rush pass.
+			a.target = a.position + a.heading * 5.
+			pace = 8.8 if a.hippo else 7.1
+			threat = 1.
+			var diff := (visitor - a.position).slide(Vector3.UP)
+			if diff.length() < (2.46 if a.hippo else 1.93) and diff.dot(a.heading) > -.12 and _clear(a, visitor):
+				a.withdraw(4.3)
+				contact.emit(a.label(), 79 if a.hippo else 56, a)
+			elif a.wait <= 0. or diff.dot(a.heading) < -1.:
+				a.withdraw(3.)
+		FISH, AMBUSH:
+			a.target = a.food
+			pace = 4.2 if a.state == FISH else 6.3
+			threat = .67
+			if a.position.distance_to(a.food) < 1.6:
+				_snap(a)
+			elif a.wait <= 0.:
+				a.withdraw(1.)
+		_:
+			a.target = _routine(a)
+			if a.state == RETREAT:
+				pace = 2.55
+				if a.wait <= 0.:
+					a.state = REST
+			elif a.hippo and not a.young:
+				# Several adults move to screen the calves, but only one
+				# starts a new rush at a time.
+				for other in active:
+					if other.hippo and other.state in [DISPLAY, CHARGE] and a.position.distance_to(other.position) < 14.:
+						a.target = a.target.lerp(visitor, .33)
+						threat = .54
+						break
+	# A calf moves away from the commotion instead of following its
+	# guardian into the charge. It rejoins once the display has ended.
+	if a.mother and a.mother.state in [DISPLAY, CHARGE]:
+		a.target = Vector3(world.river_x(a.home), 0., a.home)
+		pace = 2.3
+	a.display = move_toward(a.display, threat, dt * 3.35)
+	var d := (a.target - a.position).slide(Vector3.UP)
+	if a.state in [REST, RETREAT]:
+		for other in active:
+			if a == other:
+				continue
+			var apart := (a.position - other.position).slide(Vector3.UP)
+			var safe := 2.05 if a.young or other.young else 3.34
+			if apart.length_squared() < safe * safe:
+				d += apart.normalized() * (safe - apart.length()) * 3.
+		pace = minf(pace, d.length() * .79)
+	if d.length() > .08:
+		var angle := atan2(-d.x, -d.z)
+		var turn := 5.8 if a.state in [CHARGE, DISPLAY, AMBUSH] else 1.48
+		a.rotation.y = rotate_toward(a.rotation.y, angle, dt * turn)
+		pace *= maxf(0., cos(angle - a.rotation.y))
+	else:
+		pace = 0.
+	a.speed = move_toward(a.speed, pace, dt * (14. if a.state == CHARGE else 4.))
+	var next := a.position - a.basis.z * dt * a.speed
+	var bank: float = absf(world.river_x(next.z) - next.x) - world.half_width(next.z)
+	if bank > (3.2 if a.hippo else 1.45) and bank > absf(world.river_x(a.position.z) - a.position.x) - world.half_width(a.position.z):
+		a.speed = 0.
+		if a.state == CHARGE:
+			a.withdraw(3.)
+	elif bank > -.5 and not _clear(a, next - a.basis.z * 1.2):
+		a.speed = 0.
+		if a.state == CHARGE:
+			a.withdraw(3.)
+	else:
+		a.position = next
+	_place(a, dt)
+
+
+func _physics_process(delta: float):
+	if not world:
+		return
+	_step += delta
+	if _step < 1. / 30.:
+		return
+	var dt := minf(_step, .1)
+	_step = 0.
+	var eye: Vector3 = world.player.position
+	if eye.distance_squared_to(_last) > 5. ** 2 or _day != world.clock.day or _seed != world.wildlife.population_seed:
+		_stream(eye)
+	if active.is_empty() and absf(eye.x) > 150.:
+		return
+	_cooldown -= dt
+	_call_delay -= dt
+	_think -= dt
+	var enabled: bool = world.wildlife.defence_enabled and not world.player.flying
+	if _think <= 0.:
+		_think = .21
+		_territory(eye, enabled)
+		for a in active:
+			if not a.hippo and a.state == REST:
+				_feed(a)
+		_neighbours()
+		if _call_delay <= 0.:
+			for a in active:
+				if a.hippo and not a.young and a.state == REST and eye.distance_squared_to(a.position) < 22. ** 2:
+					voices.call_voice(a, false)
+					_call_delay = _rng.randf_range(12., 28.)
+					break
+	for a in active:
+		_move(a, dt, eye, enabled)

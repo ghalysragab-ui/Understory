@@ -662,6 +662,7 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 		if jump_phase < 0.
 		else 1. - smoothstep(0., .19, minf(jump_phase, 1. - jump_phase))
 	)
+	_crouch = maxf(_crouch, .76 * drinking)
 	var walk := (1. - home) * (1. - _jump) * (1. - _crouch)
 	var run := smoothstep(.431, .96, motion)
 	var reach := idle * appetite
@@ -679,6 +680,7 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 			display = smoothstep(0., .27, defending) * (1. - smoothstep(.73, 1., defending))
 			tilt += display * (.54 + .029 * sin(defending * TAU * 9.))
 		tilt += .049 * alert - .047 * motion - .031 * (_grasp + _groom)
+	tilt -= .23 * drinking
 	var shoulder := Basis.from_euler(
 		Vector3(tilt, (.136 if _ape else .093) * swing + .16 * steer,
 			(-.087 if _ape else -.046) * swing + .077 * steer)

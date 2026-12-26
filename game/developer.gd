@@ -302,7 +302,7 @@ func travel(index: int) -> String:
 	player.clear_keys()
 	player.velocity = Vector3.ZERO
 	player.position = world.floor_point(p.x, p.y) + Vector3.UP * (6. if was_flying else 1.)
-	player.rotation.y = -PI / 2. if title.ends_with("Ford") else 0.
+	player.rotation.y = -PI / 2. if title.ends_with("Ford") or title.ends_with("Pool") else 0.
 	player.camera.rotation.x = -.22 if was_flying else -.05
 	world.stream_ground(player.position)
 	if not was_flying:

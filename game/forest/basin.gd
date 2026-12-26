@@ -251,8 +251,11 @@ var expeditions: Array[PackedVector2Array]:
 # The dense path texture covers the original basin only. Beyond it, look
 # up the nearest trail segment in a sparse, world-space grid.
 const EXTENT := 216
-const HORIZON := 3096
-const CORE_RIVER := 1056
+const HORIZON := int(Country.LIMIT) + 96
+const CORE_RIVER := 192
+const UPLANDS := 1056.
+const BENDS := [355., -1640., 3670., -5320.]
+const FORDS := [-881., 876., -2380., 2460., -3260., 3080., -4210., 4620., -5710., 5650.]
 const SIDE := 4 * EXTENT + 1
 const TILE := 24
 const DIVISIONS := TILE * 2
@@ -260,22 +263,68 @@ const TILE_WIDTH := DIVISIONS + 1
 var ground_faces := PackedInt32Array()
 
 
+# Terrain and foliage repeatedly sample the same cross-section.
+var _ford_z := INF
+var _last_ford := 0.
+
+
+func ford_distance(z: float) -> float:
+	if z == _ford_z:
+		return _last_ford
+	var d := INF
+	for crossing: float in FORDS:
+		d = minf(d, absf(z - crossing))
+	_ford_z = z
+	_last_ford = d
+	return d
+
+
+# Long bends on the floodplain, with a straight, shallow sill where the
+# trails cross. Leave the landing, waterfall and hand-planted valley intact.
 func river_x(z: float) -> float:
 	var x := 10.0 + 4.4 * sin((z + 8) * 0.123) + 1.2 * sin(z * 0.24)
 	if absf(z) <= CORE_RIVER:
 		return x
-	# Broad bends in the outer floodplain, with two shallow crossings.
-	var d := minf(absf(z + 2380.), absf(z - 2460.))
-	var bend := 26. * sin(z * .015) + 8. * cos(z * .042)
-	x += bend * smoothstep(CORE_RIVER, 1250., absf(z))
-	return lerpf(10., x, smoothstep(2., 78., d))
+	var reach := smoothstep(CORE_RIVER, 350., absf(z))
+	var bends := 21. * sin(z * .013) + 31. * cos(z * .0056)
+	var drift := bends * smoothstep(200., 970., absf(z)) + 4. * sin(z * .052)
+	drift *= smoothstep(6., 158., ford_distance(z))
+	return lerpf(x, 10. + drift, reach)
 
 
 func half_width(z: float) -> float:
 	var w := 5.25 + 0.57 * cos(z * 0.42) + 0.33 * sin(0.75 * z)
-	if absf(z) > CORE_RIVER:
-		w += smoothstep(CORE_RIVER, 1280., absf(z)) * (1.27 + 2.16 * sin(z * .067))
-	return w
+	if absf(z) <= CORE_RIVER:
+		return w
+	var reach := smoothstep(CORE_RIVER, 306., absf(z))
+	var floodplain := 22. + 4.8 * cos(.018 * z) + 2.6 * sin(.047 * z)
+	for bend: float in BENDS:
+		if absf(z - bend) < 185.:
+			floodplain = lerpf(37. + 2.6 * sin(.031 * z), floodplain, smoothstep(66., 185., absf(z - bend)))
+	var ripple := .84 * sin(.137 * z) + .33 * sin(.37 * z)
+	floodplain = lerpf(9., floodplain, smoothstep(4., 93., ford_distance(z)))
+	return lerpf(w, floodplain + ripple, reach)
+
+
+# A low, curved spit builds up on alternating sides. Its shallow lee gives
+# way to a deeper uninterrupted channel, even at the widest part of a pool.
+func river_bed(x: float, z: float, offset: float, width: float, wave: float, y: float) -> float:
+	var bank := absf(offset) - width
+	if bank >= 4. or absf(z) <= CORE_RIVER:
+		return y
+	var deep := smoothstep(16., 35., width)
+	var thalweg := 1. - smoothstep(.13, .89, absf(offset) / width)
+	var floor_y := -.78 - (.25 + .34 * deep) * thalweg + .089 * wave
+	var sweep := sin(z * .026 + 1.1 * cos(z * .011))
+	var crest := signf(sweep) * width * (.59 + .083 * cos(z * .077))
+	var ridge := 1. - smoothstep(.65, width * .31, absf(offset - crest + wave * .73))
+	var shoal := smoothstep(.38, .95, absf(sweep)) * ridge * smoothstep(10., 19., width)
+	floor_y = lerpf(floor_y, .24 + .08 * sin(z * .21) + .11 * wave, shoal)
+	var depth := lerpf(.14, 1.47, smoothstep(2., 11., ford_distance(z)))
+	var shelf := bank * (.205 + .054 * sin(.11 * x + z * .067) + .042 * wave)
+	var bed := maxf(shelf, maxf(-depth, floor_y))
+	var weight := smoothstep(CORE_RIVER, 242., absf(z)) * (1. - smoothstep(.5, 4., bank))
+	return lerpf(y, bed, weight)
 
 
 func marsh_distance(x: float, z: float) -> float:
@@ -288,13 +337,18 @@ func in_falls(x: float, z: float) -> bool:
 
 
 func height_at(x: float, z: float) -> float:
-	var bank := absf(x - river_x(z)) - half_width(z)
+	return _height(x, z, river_x(z), half_width(z))
+
+
+func _height(x: float, z: float, middle: float, width: float) -> float:
+	var bank := absf(x - middle) - width
 	var wave := (
 		0.45 * sin(x * 0.21 + z * 0.15) + 0.22 * sin(z * 0.42 - x * 0.24) + 0.055 * cos(x * 1.7 + z * 0.64)
 	)
 	var edge := maxf(absf(x), absf(z))
 	if edge >= 1096.:
 		var level := country.uplands(Vector2(x, z), bank, wave)
+		level = river_bed(x, z, x - middle, width, wave, level)
 		if edge > Country.LIMIT - 1.:
 			level += smoothstep(Country.LIMIT, Country.LIMIT + 7., edge + wave) * (3.7 + wave)
 			level += smoothstep(Country.LIMIT + 5., Country.LIMIT + 8., edge + wave) * 6.4
@@ -346,7 +400,7 @@ func height_at(x: float, z: float) -> float:
 				y = lerpf(y, before_pool, smoothstep(15., 20., radius))
 	if edge - wave > 1000.:
 		y = lerpf(y, country.uplands(Vector2(x, z), bank, wave), smoothstep(1000., 1096., edge - wave))
-	return y
+	return river_bed(x, z, x - middle, width, wave, y)
 
 
 # Landscape relief in the new belt. The hot inner terrain path skips these
@@ -402,8 +456,9 @@ func gap(x: float, z: float) -> bool:
 
 func surface_at(pos: Vector3) -> String:
 	var point := Vector2(pos.x, pos.z)
-	var remote := maxf(absf(pos.x), absf(pos.z)) >= CORE_RIVER
-	var flooded := remote or absf(pos.x - river_x(pos.z)) < 7.5 or point.distance_to(MARSH) < 20
+	var remote := maxf(absf(pos.x), absf(pos.z)) >= UPLANDS
+	var bank := absf(pos.x - river_x(pos.z)) - half_width(pos.z)
+	var flooded := remote or bank < 1.7 or point.distance_to(MARSH) < 20
 	flooded = flooded or point.distance_to(BAI) < 27 or point.distance_to(FEN) < 27
 	flooded = flooded or country.pool_radius(point) < 14.
 	if flooded and pos.y < 0.025 and height_at(pos.x, pos.z) < 0:
@@ -413,10 +468,7 @@ func surface_at(pos: Vector3) -> String:
 	if absf(pos.x) < 2.25 and absf(pos.z - 31.25) < 3.25:
 		return "boards"
 	# An exposed silt and sand shelf follows the river and the low fords.
-	if (
-		(absf(pos.x - river_x(pos.z)) - half_width(pos.z) < 1.25 or country.pool_radius(point) < 13.)
-		and pos.y < 0.48
-	):
+	if (bank < 1.25 or country.pool_radius(point) < 13.) and pos.y < 0.48:
 		return "sand"
 	return "soil"
 
@@ -494,6 +546,8 @@ class TerrainJob:
 	var cell: Vector2i
 	var row := 0
 	var wet := false
+	var channel := false
+	var profile := PackedVector2Array()
 	var samples := PackedFloat64Array()
 	var heights := PackedFloat32Array()
 	var vertices := PackedVector3Array()
@@ -535,17 +589,26 @@ func _build_rows(job: TerrainJob, rows: int):
 	var stride := STRIDE
 	# One extra sample outside each edge keeps normals and drainage continuous.
 	for j in range(job.row, mini(until, stride)):
+		var z := start.y + (j - 1) * .5
+		var middle := river_x(z)
+		var width := half_width(z)
+		job.profile.append(Vector2(middle, width))
 		for i in stride:
-			var h := height_at(start.x + (i - 1) * 0.5, start.y + (j - 1) * 0.5)
+			var h := _height(start.x + (i - 1) * .5, z, middle, width)
 			job.samples[j * stride + i] = h
 			heights[j * stride + i] = h
 	for j in range(maxi(0, job.row - stride), until - stride):
 		var z := start.y + j * 0.5
+		var profile := job.profile[j + 1]
 		for i in TILE_WIDTH:
 			var x := start.x + i * 0.5
 			var k := (j + 1) * stride + i + 1
 			job.vertices.append(Vector3(x, heights[k], z))
-			job.wet = job.wet or heights[k] < 0.
+			var bank := absf(x - profile.x) - profile.y
+			if heights[k] < 0.:
+				job.channel = job.channel or bank < .5
+				job.wet = job.channel or job.wet or maxf(absf(x), absf(z)) >= UPLANDS
+				job.wet = job.wet or country.pool_radius(Vector2(x, z)) < 14.
 			var path := 1 - smoothstep(0.32, 1.73 + 0.16 * cos(z * 2.34 + x), path_distance(x, z))
 			var exposure := 0.5 + 0.25 * sin(x * 0.85 + z * 1.47) + 0.25 * sin(z * 1.2 - x * 1.4)
 			var laplace := (
@@ -555,6 +618,8 @@ func _build_rows(job: TerrainJob, rows: int):
 			var p := Vector2(x, z)
 			var grass := 1. - smoothstep(12., 20., country.clearing(p))
 			var silt := 1. - smoothstep(10., 16., country.pool_radius(p))
+			if absf(z) > CORE_RIVER and bank < 3.:
+				silt = maxf(silt, smoothstep(CORE_RIVER, 246., absf(z)) * (1. - smoothstep(.8, 3., bank)))
 			job.habitat.append(Vector2(grass, silt))
 			var dx := heights[k - 1] - heights[k + 1]
 			var dz := heights[k - stride] - heights[k + stride]
@@ -576,7 +641,7 @@ func _finish_ground(job: TerrainJob) -> MeshInstance3D:
 	if job.wet:
 		var center := Vector2(job.cell) * TILE + Vector2.ONE * (TILE * .5)
 		if maxf(absf(center.x), absf(center.y)) >= CORE_RIVER:
-			_wet_surface(inst, job, absf(center.x) < 96.)
+			_wet_surface(inst, job, job.channel)
 	return inst
 
 
@@ -588,17 +653,24 @@ func _wet_surface(parent: MeshInstance3D, job: TerrainJob, running: bool):
 	var uv := PackedVector2Array()
 	v.resize(job.vertices.size())
 	uv.resize(v.size())
+	var spans := PackedVector2Array()
+	if running:
+		spans.resize(v.size())
 	for row in TILE_WIDTH:
-		var middle := river_x(job.vertices[row * TILE_WIDTH].z) if running else 0.
+		var profile := job.profile[row + 1] if running else Vector2.ZERO
 		for i in TILE_WIDTH:
 			var index := row * TILE_WIDTH + i
 			var p := job.vertices[index]
-			uv[index] = Vector2(middle, -p.y)
+			uv[index] = Vector2(profile.x, -p.y)
+			if running:
+				spans[index] = Vector2(profile.y, 0.)
 			v[index] = Vector3(p.x, 0., p.z)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = v
 	arrays[Mesh.ARRAY_TEX_UV] = uv
+	if running:
+		arrays[Mesh.ARRAY_TEX_UV2] = spans
 	arrays[Mesh.ARRAY_INDEX] = ground_faces
 	var surface := MeshInstance3D.new()
 	var mesh := ArrayMesh.new()

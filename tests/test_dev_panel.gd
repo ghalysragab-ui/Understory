@@ -102,7 +102,7 @@ func run() -> void:
 		check(guest.party and guest.group.size() == dev.count, "One shared party")
 	button(panel.CLEAR)
 	button(panel.PLACES)
-	check(panel.places and panel.destinations.size() == 13, "Twelve landmarks plus landing")
+	check(panel.places and panel.destinations.size() == 17, "Sixteen landmarks plus landing")
 	button(panel.SPAWN)
 	await physics_frame
 	check(dev.flying and world.player.position.x < -2050., "Flight to Crown Rock")
@@ -116,6 +116,9 @@ func run() -> void:
 	button(panel.PAGE, Vector2(54, 0))
 	button(panel.SPECIES)
 	button(panel.SPAWN)
+	await physics_frame
+	check(world.player.position.distance_to(Vector3(-33, 1.18, 355)) < 1., "First river overlook")
+	button(panel.GROUP)
 	await physics_frame
 	check(world.player.position.distance_to(world.player.START) < 1., "Return to landing")
 	button(panel.FLIGHT)

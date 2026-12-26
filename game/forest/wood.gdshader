@@ -38,6 +38,8 @@ void fragment(){
 	float facing=dot(mix(norm,facet,.36),vec3(.82,.41,-.39));
 	vec3 c=COLOR.rgb*(0.83+0.31*variant);
 	float kind=COLOR.a;
+	vec3 glow = vec3(0.);
+	float dusk = smoothstep(.67,1.17,lantern) * (.32+.68*(1.-smoothstep(.52,.95,sky_tint.r)));
 	if(kind>0.91){
 		vec3 bark=texture(ink,UV*vec2(0.66,0.24)).rgb;
 		vec3 flake=texture(ink,UV*vec2(0.47,0.47)+0.42).rgb;
@@ -88,11 +90,17 @@ void fragment(){
 			vec3 velvet = mix(vec3(.03,.19,.18),vec3(.31,.57,.12),smoothstep(.42,.77,k));
 			c = mix(c,velvet,.82*bed);
 			c += vec3(.31,.34,.053)*bed*smoothstep(.71,.84,flake.g);
+			// A soft wash around colonies of lichen leaves the bark grain intact.
+			vec3 ice = mix(vec3(.025,.78,.9),vec3(.28,.35,1.),variant);
+			float halo = 1.-smoothstep(.021,.24,abs(stroke-.86));
+			float colony = smoothstep(.013,.64,wash) * (.28+.72*fleck);
+			glow = ice * reach * colony * (.47*line+.103*halo);
+			glow += vec3(.145,.84,.93) * bed * (.14+.54*smoothstep(.73,.89,flake.g));
 		}
 		// A broken edge of reflected sky, interrupted by bark ridges.
 		float rim=(1.-smoothstep(0.12,0.29,nd))*smoothstep(0.14,0.32,dot(norm,solar));
 		c+=mix(vec3(0.038,0.23,0.29),vec3(0.68,0.117,0.11),solar.x*0.7+0.3)*rim*(0.56+0.75*k);
-		float soak = texture(rain_trace, p.xz/6144.0 + 0.5).r;
+		float soak = texture(rain_trace, p.xz/12288.0 + 0.5).r;
 		c*=1.0-0.25*soak;
 		c+=vec3(0.21,0.24,0.26)*step(0.88,facing)*step(0.63,flake.g)*soak;
 	} else if(kind<0.12) {
@@ -107,6 +115,8 @@ void fragment(){
 		c += mix(vec3(.078,.006,.13),vec3(.014,.051,.107),variant)*(1.-smoothstep(.0,.72,canopy));
 		c += vec3(.155,.22,.02)*tips;
 		c += vec3(.045,.19,.112)*smoothstep(.58,.72,.63*dab.b+.37*dab.g);
+		float crown = smoothstep(.68,.84,.63*dab.b+.37*dab.g);
+		glow = vec3(.018,.15,.21)*crown*(1.-smoothstep(9.,30.,distance(p,walker)*visibility));
 	} else if(kind<0.36){
 		float x = abs(UV.x);
 		float ribs = 9. * (UV.y - x*(.15-.084*x));
@@ -130,6 +140,6 @@ void fragment(){
 	float edge=1.0-smoothstep(0.025,0.11,nd);
 	c=mix(c,vec3(0.016,0.027,0.09),edge*0.86);
 	shade=shade_at(p);
-	ALBEDO=paint(c,p,norm);
+	ALBEDO=paint(c,p,norm) + glow*dusk*(1.-edge);
 	EMISSION=ALBEDO;
 }

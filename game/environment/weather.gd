@@ -12,7 +12,7 @@ const PRESETS := {
 const WIND_MODES := [1.0, 0.35, 1.7]
 
 const Climate = preload("res://environment/climate.gd")
-const GRID := 384
+const GRID := 768
 const CELL := 16.0
 const HISTORY := 1024
 const REACH := 10  # 160 m around the observer, past the last visible mesh.
@@ -244,7 +244,7 @@ func _background() -> Vector4:
 	return _climate.background if automatic else Vector4(0.16 + 0.19 * moisture, 0, 0.85, 0)
 
 
-# Keep the original 16 m samples and 4 Hz cadence without simulating 36 km²
+# Keep the original 16 m samples and 4 Hz cadence without simulating 144 km²
 # per tick. Replay missing rain steps when a sample enters view. Long-absent
 # patches reconstruct from the most recent 256+ seconds of weather.
 func _integrate(k: int) -> void:

@@ -5,6 +5,14 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
+### The river at Reed Pool
+
+![A hippo pod at Reed Pool](docs/screens/confluence-reed.jpg)
+
+Follow the west bank about **325 m south** from the landing, or press **I**, click **Dev tools**, press **H** and close with **I**. Keep some distance from the calves. The adults can rush together. Rare Nile crocodiles can turn up anywhere along the river.
+
+Watch the shallows for three kinds of fish. Look steadily at a river animal, then press **O** and **R** for its [river log](docs/river-life.md). Try early morning or late afternoon for buffalo and the hours around dusk for bongos. Watch for a head coming up between sips.
+
 ### Ituri after dark
 
 ![A leopard with turquoise rosettes in the moonlit forest](docs/screens/opal-leopard.jpg)
@@ -53,7 +61,7 @@ The [Longview](docs/screens/guard-longview.jpg), [Lowland](docs/screens/guard-lo
 
 On a new walk, you begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and follow the copper leaves to Mbau Hall. Keep right for the 212 m walk, or turn left at the ginger flowers for the flooded grove. The 1.45 km circuit takes you through a mineral clearing, granite summit, broadleaf thicket, ravine and raffia swamp.
 
-The walk now covers **6 km × 6 km**, with [twelve landmarks and about 69 km of expedition trails](docs/expansion.md). To find the nearest pond, turn around on the landing. At the south end, take the west fork towards the palms. Press **I** for a map of the whole forest.
+The walk now covers **12 km × 12 km**, with [sixteen landmarks and about 139 km of expedition trails](docs/expansion.md). To find the nearest pond, turn around on the landing. At the south end, take the west fork towards the palms. Press **I** for a map of the whole forest.
 
 ![The outer forest around Amber Gorge, Lily Reach, Mbau Cathedral and Crown Rock](docs/screens/outer-basin.jpg)
 

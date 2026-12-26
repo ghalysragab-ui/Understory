@@ -119,6 +119,9 @@ func grow(world, cell: Vector2i):
 					rock(p.x, p.y, size * 1.34)
 					continue
 				kind = Flora.TUSSOCK if k < 0.59 else Flora.ROSETTE
+		if site >= Country.FIRST_BEND and _reserved(site, p):
+			kind = Flora.SEDGE
+			size *= .52
 		if d < 2.5 and kind in [Flora.PALM, Flora.ENSETE, Flora.COFFEE]:
 			kind = Flora.GINGER
 		for j in 4 if kind in [Flora.PLUME, Flora.TUSSOCK] else 2:
@@ -132,12 +135,52 @@ func grow(world, cell: Vector2i):
 			flora.plant(habit, at - Vector3.UP * 0.036, size, rng.randf() * TAU)
 	if site >= 0:
 		_landscape(site, start, cell)
+	if absf(center.y) > CORE_RIVER and absf(center.x - river_x(center.y)) < half_width(center.y) + 35.:
+		_river_fringes(start)
 	assemble()
 	flora.finish(basin.flora)
 
 
+# Clumps in sheltered shallows. Leave open sand between them so a player
+# can follow a bank or mistake a quiet patch of water for a safe approach.
+func _river_fringes(start: Vector2):
+	var palm := false
+	for i in 54:
+		var seed_at := start + Vector2(rng.randf(), rng.randf()) * TILE
+		var offset := seed_at.x - river_x(seed_at.y)
+		var width := half_width(seed_at.y)
+		if absf(offset) > width + 1. or absf(offset) < .32 * width:
+			continue
+		if ford_distance(seed_at.y) < 6. or path_distance(seed_at.x, seed_at.y) < 2.:
+			continue
+		var lee := sin(seed_at.y * .19 + .12 * seed_at.x) + .61 * cos(seed_at.x * .35)
+		if lee < -.19:
+			continue
+		var elevation := height_at(seed_at.x, seed_at.y)
+		if elevation < -.57 or elevation > .3:
+			continue
+		# A single pioneer on a raised bar leaves the channel itself clear.
+		if not palm and elevation > .13 and absf(offset) < .79 * width:
+			put_tree(Canopy.OIL, seed_at.x, seed_at.y, .82, .79, rng.randf() * TAU)
+			palm = true
+		for j in 5:
+			var p := seed_at + Vector2.from_angle(j * 2.4 + lee) * sqrt(float(j)) * .61
+			var at := floor_point(p.x, p.y)
+			var size := rng.randf_range(.66, 1.23)
+			var yaw := rng.randf() * TAU
+			if at.y < -.12 and at.y > -.58:
+				if lee > .25:
+					flora.plant(Flora.LILY, Vector3(p.x, .022, p.y), size, yaw)
+			elif at.y >= -.12 and at.y < .29:
+				var kind := Flora.SEDGE if at.y < .09 or j % 2 else Flora.PLUME
+				flora.plant(kind, at - Vector3.UP * .032, size, yaw)
+
+
 func _reserved(site: int, p: Vector2) -> bool:
 	var d: Vector2 = p - country.centres[site]
+	if site >= Country.FIRST_BEND:
+		# Open a short, fan-shaped view down to the pod from its trail.
+		return d.x > -2.8 and d.x < 14. and absf(d.y) < 3. + d.x * 1.14
 	match site:
 		Country.CROWN, Country.STEPS:
 			return d.length() < 29.

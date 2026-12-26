@@ -184,12 +184,12 @@ func test_hearing() -> void:
 func visit_corner(direction: Vector2) -> void:
 	player.set_flight(true)
 	player.camera.rotation.x = 0.
-	player.position = Vector3(direction.x * 2998., 32., direction.y * 2998.)
+	player.position = Vector3(direction.x * 5998., 32., direction.y * 5998.)
 	key(KEY_D if direction.x > 0. else KEY_A)
 	key(KEY_S if direction.y > 0. else KEY_W)
 	key(KEY_SHIFT)
 	player._physics_process(0.25)
-	var corner := direction * 3000.
+	var corner := direction * 6000.
 	check(Vector2(player.position.x, player.position.z) == corner, "Flight clamp")
 	player.clear_keys()
 	await land(corner)
