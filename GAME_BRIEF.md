@@ -4,6 +4,8 @@
 
 ## Along the Ituri
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51870022778) of [Pages build 4867f79](https://github.com/ghalysragab-ui/Understory/commit/4867f79fb4e07590783f7b1f74bacac3036107f5) from [game revision 5cb54f5](https://github.com/ghalysragab-ui/Understory/commit/5cb54f5a2da1d03d6360efc0a08a9a4d0efe45de). All 11 files retrieved from the Pages branch matched the tested Web ZIP. The cloud network returned HTTP 403 twice on the public URL, so browser testing used the local export. The river update is on `codex/first-walk` for review. It has yet to be merged into `main`.
+
 **To find the first herd**, walk south about 325 m with the river on your left. Or press **I**, click **Dev tools**, press **H**, then close the inventory with **I**. Look across [Reed Pool at dusk](docs/screens/confluence-reed.jpg) with **3**, switch to [night](docs/screens/confluence-night.jpg) with **4** and press **T** to resume the day. **O** then **R** opens the river log. **R** on foot returns to camp.
 
 The forest now covers **12 km × 12 km**, four times the previous area. The 212 m inner walk and 1.45 km core circuit remain. The [expedition map](docs/expansion.md) spans 138.9 km of mapped trails, 16 viewpoints, 61 ponds and ten outer fords. The [wider river](docs/screens/confluence-bend.jpg) ranges from about 16 to 80 m across outside the landing area. Reeds, exposed sand, sky reflections and layers of distant trees follow the bends. Small patches of turquoise and blue brighten the leaf veins, bark and fungi after dark.
