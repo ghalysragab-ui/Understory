@@ -4,6 +4,8 @@
 
 ## Generations and ground trails
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51873160032) of [Pages build b7ebe4a](https://github.com/ghalysragab-ui/Understory/commit/b7ebe4a4624490b54351f78414fe6690d1d06243) from [source e4595bb](https://github.com/ghalysragab-ui/Understory/commit/e4595bb05e7458ad4b96a91ff720715b240d1451). All 11 files fetched from the published branch matched the tested Web ZIP. The cloud network returned HTTP 403 on both direct public URL checks, so browser testing used a local server.
+
 A [wild family](docs/life.md) can now have young while you explore. The initial species depends on local habitat and rarity. Each youngster shares its parents’ species and gets individual traits. Parent size influences adult build within a narrow range. Each animal reaches its own peak weight at adulthood, so a large adolescent can already outweigh a smaller adult. Continue keeps the same parents, expected offspring, build and markings.
 
 **To see a birth sooner**, open **I → Dev tools**, go to page **25/25**, select **Grauer’s gorilla** and click **Family**. Press **J** to advance these temporary groups a day at a time. Watch the [counter](docs/screens/generations-panel.jpg) and close with **I** to see the [youngster](docs/screens/generations-gorilla.jpg). Timing varies. **T** resumes a held world calendar during the walk. The preview does not advance wild families.
