@@ -34,6 +34,7 @@ func specimen(k: int, tier: int, young: bool) -> Rest:
 	record.quality = k % 3
 	var body := Rest.new()
 	body.setup(record)
+	check(is_equal_approx(body._body.scale.x, record.natural_scale * H.presentation_scale(k)), "Same size after fall")
 	check(body.get_child_count() == 2, "Live rig " + record.name)
 	var material: ShaderMaterial = body._body.material_override
 	check(material.get_shader_parameter("colouring") == Animal.traits_for(id), "Individual")

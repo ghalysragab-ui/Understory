@@ -105,10 +105,10 @@ static func label(kind: int) -> String:
 func start(animals: Array, knowledge: Council = null):
 	members = animals
 	var guide = members[0]
-	spacing = SOCIAL[guide.kind].z
+	spacing = SOCIAL[guide.kind].z if SOCIAL.has(guide.kind) else maxf(.62, 4. * H.WIDTH[guide.kind])
 	if guide.kind == H.CHIMP:
 		council = knowledge if knowledge else Council.new()
-	if members.size() >= 2 and guide.life and members[1].life and not guide.life.assigned:
+	if SOCIAL.has(guide.kind) and members.size() >= 2 and guide.life and members[1].life and not guide.life.assigned:
 		# Families have an adult female to accompany the young.
 		# Elephant family groups keep daughters and mothers together.
 		if guide.kind == H.GORILLA:
@@ -141,6 +141,17 @@ func start(animals: Array, knowledge: Council = null):
 		# Stagger departures. A family still looks up and moves together.
 		if i > 0 and a.state == a.REST and guide.state == guide.REST:
 			a._wait = guide._wait + i * 0.22 + a._rng.randf_range(0.04, 0.73)
+
+
+# Add newborns without replacing the adults' leader, route or social memory.
+func join_child(a) -> void:
+	a.party = self
+	a.group = members
+	a.rank_in_party = members.size() - 1
+	a.leader = members[0]
+	if council:
+		a.feeding_started.connect(council.feeding.bind(a))
+	_next_check = -1.
 
 
 # Removal can occur during a group warning. Preserve each survivor's

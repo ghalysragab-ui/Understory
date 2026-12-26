@@ -8,6 +8,12 @@ Turn south from the landing and keep the river on your left. Follow its **west b
 
 [Watch the pod in motion](screens/confluence-pod.mp4) · [See a wide bend](screens/confluence-bend.jpg) · [Browser view](screens/confluence-web.jpg)
 
+## River families
+
+The four hippo pods have resident mothers and a shared bull in each pod. Calves grow over ten forest days. Crocodiles and the three fish species use breeding pairs outside the visible patrol or school. Each new generation gets individual traits and an adult build influenced by both parents. Young crocodiles and hippos do not challenge the player.
+
+These five observation species use [a lighter population model](../game/fauna/river_families.gd). The game reconstructs each brood from the location, parents and elapsed forest days. Grown animals make room for the next generation in the same stretch of river. Group sizes stay bounded and individual fish losses can reset when a school leaves the active area. The river log awards no hunting XP.
+
 ## Close to the water
 
 | Look for | Where and when to watch |

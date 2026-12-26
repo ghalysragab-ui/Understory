@@ -56,6 +56,11 @@ const DAYS := [
 	0.854, 0.962, 11.
 ]
 var individual: int
+# Adult frame is inherited independently of current maturity. Parent IDs are
+# unsigned 32-bit values, so -1 can denote an unknown founder.
+var frame := 0.
+var mother := -1
+var father := -1
 var female: bool
 var progress: float
 var stamp: float
@@ -71,6 +76,22 @@ func _init(id: int, initial: float, elapsed: float):
 	progress = clampf(initial, 0., 1.)
 	stamp = elapsed
 	female = bool(hash(id ^ 0x2378A) & 1)
+
+
+# Each resident uses its seeded size draw once. Growth multiplies that
+# frame, so two animals of the same age can remain visibly different.
+static func build_scale(roll: float) -> float:
+	return lerpf(.96, 1.04, roll)
+
+
+static func inherit_scale(mother_scale: float, father_scale: float, child_id: int) -> float:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = child_id ^ 0x40CC75
+	var inherited := lerpf(mother_scale, father_scale, rng.randf_range(.38, .62))
+	# Siblings cluster around the two parental builds, with a small amount
+	# of independent variation. Successive generations cannot drift in size.
+	var spread := .009 * (rng.randf() + rng.randf() - 1.)
+	return clampf(1. + .91 * (inherited - 1.) + spread, .96, 1.04)
 
 
 static func now(world) -> float:

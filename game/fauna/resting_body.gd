@@ -25,11 +25,13 @@ func setup(record: Dictionary, keep_joints := false) -> Node3D:
 	_body.name = "Resting"
 	_body.mesh = _settle(surface.commit_to_arrays())
 	_body.material_override = rig._material
-	# Undo the mass scaling used by valuation, including the individual's
-	# condition. The three species with bounded adult mass are approximate.
-	var condition := .94 + .12 * float(hash(individual ^ 0x3CA1) % 10001) / 10000.
-	var nominal: float = H.MASS_MG[k] * .001 * condition
-	var size := pow(record.grams / nominal, 1. / 3.) * H.presentation_scale(k)
+	# Keep the live silhouette through the fall, pickup and Continue.
+	var size: float = record.get("natural_scale", 0.)
+	if size == 0.:
+		# Older saves only recorded mass. Recover their original scale.
+		var condition := .94 + .12 * float(hash(individual ^ 0x3CA1) % 10001) / 10000.
+		size = pow(record.grams / (H.MASS_MG[k] * .001 * condition), 1. / 3.)
+	size *= H.presentation_scale(k)
 	_body.scale = Vector3.ONE * size
 	dimensions *= size
 	add_child(_body)

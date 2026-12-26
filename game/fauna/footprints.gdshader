@@ -65,7 +65,7 @@ void fragment() {
 	float lip = smoothstep(-.18,.21,d) * smoothstep(-.53,.64,q.y + q.x*.37);
 	float depth = 1. - smoothstep(-.22,.24,d);
 	float flecks = clamp(texture_ink.g*1.48+.27,.35,1.);
-	float near = 1. - smoothstep(8.,25.,length(CAMERA_POSITION_WORLD-p));
+	float near = 1. - smoothstep(20.,60.,length(CAMERA_POSITION_WORLD-p));
 	vec3 clay = mix(vec3(.092,.044,.091),vec3(.048,.047,.095),mark.b);
 	if (mark.r > .15 && mark.r < .25) { clay *= vec3(.75,.91,1.1); }
 	ALBEDO = mix(clay,vec3(.59,.354,.192),lip) * sky_tint;

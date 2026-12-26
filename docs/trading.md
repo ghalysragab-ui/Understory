@@ -6,7 +6,7 @@
 
 ## Animal journal
 
-Hold an animal in the centre of the view for about two thirds of a second. A clear view with empty hands works. Press **O** to search by common or scientific name, turn the animal with the mouse and read about its food, activity, habitat and companions. The book lists all 123 species. The six marked Preview are available through developer placement. **/** opens the controls in the forest or searches inside the journal.
+Hold an animal in the centre of the view for about two thirds of a second. A clear view with empty hands works. Press **O** to search by common or scientific name, turn the animal with the mouse and read about its food, activity, habitat and companions. The main book lists 123 forest species. Press **R** in the book for the five additional river species. The six marked Preview are available through developer placement. **/** opens the controls in the forest or searches inside the journal.
 
 | Journal entry | What changes | Hunt XP |
 |---|---|---:|
@@ -15,7 +15,7 @@ Hold an animal in the centre of the view for about two thirds of a second. A cle
 | [Hunted · 1](screens/journal-hunted.jpg) | The first success records that individual and starts a count | First award |
 | Hunted · 2 and later | Each additional success increments the count | Repeat award |
 
-An escape never increases the count. The high award is once per species. Each successful hunt uses the colour variant of that individual. The page keeps the first successfully hunted animal as its portrait, so its quoted rates describe that variant.
+An escape never increases the count. The high award is once per species. Each award uses the animal’s own weight and colour variant. The page keeps the first successfully hunted animal as its portrait and quotes rates for that individual.
 
 | Variant | First hunt | Repeat |
 |---|---:|---:|
@@ -24,7 +24,7 @@ An escape never increases the count. The high award is once per species. Each su
 | Shadow · Rare | 210 | 48 |
 | Moonlit · Legendary | 340 | 78 |
 
-These are base XP amounts. The [habitat rates](../game/fauna/habitats.gd) below 50%, below 25% and at or below 12% add 15, 40 or 75 XP on a first hunt and 4, 9 or 18 on repeats. Use the single highest applicable bonus. A common red river hog therefore earns 115 XP the first time and 22 on repeats. Returning to a body does not repeat the award.
+These are base XP amounts. The [habitat rates](../game/fauna/habitats.gd) below 50%, below 25% and at or below 12% add 15, 40 or 75 XP on a first hunt and 4, 9 or 18 on repeats. Use the single highest applicable bonus. A [weight bonus](../game/trade.gd) increases gradually above 1 kg. Repeat hunts earn 28% of that bonus, rounded to whole points. A natural red river hog weighing 65 kg earns 240 XP the first time and 57 on repeats. A Jackson’s mouse with a natural coat earns 100 and 18. A young animal earns the same as an adult of the same species, weight and colour tier under the same conditions. Health increases with weight too. Returning to a body does not repeat the award.
 
 After a hunt, each individual can also earn 5 XP for packing, 8 for pulling it along, 10 for loading, 15 for delivering, 10 for a sale and 18 for preservation. Each action pays once for that animal, even if you take several parts or unload and reload it.
 
@@ -38,13 +38,17 @@ Start with a trail bow, arrows and 100 credits. **X** cycles through the equipme
 
 Ground animals [fold and roll onto their side](screens/fall-hog.webp). [Flying birds](screens/fall-hornbill.webp) and [monkeys in trees](screens/fall-canopy.webp) fall from their current height. Wait for the body to settle before collecting it. A save during the fall restores the body at its landing point.
 
-A bleeding animal stays active beyond normal viewing distance. [Red drops and ground marks](screens/forest-trail.jpg) make the trail easier to follow. A light injury leaves smaller marks farther apart. Rain shortens the time marks remain after a successful encounter.
+A bleeding animal stays active beyond normal viewing distance. A partial score can start a chase. The animal alerts companions and flees through cover. Remaining health, weight, the species’ endurance and the encounter score influence whether it recovers or collapses farther along the route. A light injury leaves smaller marks farther apart. Drops can continue while the animal pauses. Follow the trail to the last position. If a gold marker appears, walk to it and press **F** to collect or load the body.
 
-A partial score can start a chase. A fleeing animal reacts to the disturbance, alerts companions and uses its existing routes through cover. One encounter can take several attempts, with extra wear each time. If a gold marker appears, walk to it and press **F** to collect or load it. If the animal escapes, its short red trail fades. Some ground animals favour one foot until they recover. Recovery lasts up to 14 elapsed game days. **T** resumes the calendar if you have held the time of day.
+![Marks behind a moving red river hog in a staged Godot scene](screens/generations-drops.jpg)
+
+Every drop has its own six-minute lifetime during play. Sustained heavy rain at that spot cuts it to three minutes. Only the final quarter fades. Recovery, collapse and collection leave existing marks in place. Continue restores each drop and its remaining time. The oldest marks eventually make room for new ones at 4,096 drops.
+
+Some ground animals favour one foot until they recover. Recovery lasts up to 14 elapsed game days. **T** resumes the calendar if you have held the time of day.
 
 ![Close view of paired impressions on the forest floor](screens/paw-prints.jpg)
 
-*Staged sprint on Ituri soil, rendered in Godot.* A sprint on sand or soil can leave faint hoof, paw, round, toe, hand or small-animal impressions. The contact depends on stride, actual movement, ground angle and moisture. Leaves can cover prints and local rain washes them away. Water, boards, flight, jumps and walking leave no prints. Marks are temporary, with a maximum of 240 impressions in one draw batch.
+*Staged sprint on Ituri soil, rendered in Godot.* A sprint on sand or soil can leave faint hoof, paw, round, toe, hand or small-animal impressions. The contact depends on stride, actual movement, ground angle and moisture. Leaves can cover prints and local rain washes them away. Water, boards, flight, jumps and walking leave no prints. Each print lasts four to six minutes in dry weather, or half as long in sustained heavy rain. Prints fade over the final 40% of their own lifetime. You can turn back within 320 m to pick up a trail again. Heavy traffic thins the trail once there are 3,072 prints. Footprints last only for the current play session.
 
 ## Decomposition
 
@@ -149,7 +153,7 @@ Follow the pier behind and to the right of the landing. Stand inside and press *
 | Shadow | Rare | 6% | 2.65× |
 | Moonlit | Legendary | 1% | 5× |
 
-The [variant](../game/fauna/appearance.gd) is stable through growth, streaming and Continue. These fictional colour rolls are independent of the species' existing habitat and occurrence rates. The [nominal masses](../game/fauna/habitats.gd) use the catalogue's milligrams. Of the original 122 entries, 35 are provisional. The additional gorilla uses an estimated game weight. Build, condition and maturity affect weight. Extra display scale for large characters does not affect it.
+The [variant](../game/fauna/appearance.gd) is stable through growth, streaming and Continue. These fictional colour rolls are independent of the species' existing habitat and occurrence rates. The [nominal masses](../game/fauna/habitats.gd) use the catalogue's milligrams. Of the original 122 entries, 35 are provisional. The additional gorilla uses an estimated game weight. An [inherited adult build](life.md), condition and maturity affect weight. Extra display scale for large characters does not affect it.
 
 [Base value](../game/fauna/valuation.gd) rises with nominal mass, species scarcity, relative weight and colour tier. Market demand for each species sets a daily offer of 90%, 100%, 110% or 125% of that base. The price rounds to whole credits. The condition multiplier is 0.48 for Worn, 0.84 for Fine and 1.25 for Pristine. Each collectible has a separate share. Completing a set can pay more than selling whole.
 
@@ -157,7 +161,7 @@ The [variant](../game/fauna/appearance.gd) is stable through growth, streaming a
 
 Press **P** to save, or open **I** and choose **Save** or **Save & title**. Autosaves run after trades and captures, shortly after you stop moving, every 15 seconds, and when the window loses focus. The browser also attempts a final save when leaving the page. Wait for **Game saved** before closing if you want to be sure.
 
-[Continue](screens/continue.jpg) restores your place, view, clock, weather settings, inventory layout, equipment, journal, XP, credits, bag contents, loose bodies, wheelbarrow position and loads, unsold items, active trails, trophy storage, cabin layout and wildlife population. Family membership, growth, losses and nearby animals' needs and alarms carry over. Animals check safe ground and perches again. Exact movement paths, footprints, developer placements, wind gusts, puddles and loose leaf positions are temporary.
+[Continue](screens/continue.jpg) restores your place, view, clock, weather settings, inventory layout, equipment, journal, XP, credits, bag contents, loose bodies, wheelbarrow position and loads, unsold items, active trails, trophy storage, cabin layout and wildlife population. Family membership, parentage, expected offspring, growth, losses, individual blood drops and nearby animals’ needs and alarms carry over. Animals check safe ground and perches again. Exact movement paths, footprints, developer placements, wind gusts, puddles and loose leaf positions are temporary.
 
 Choose one of [three local walks](screens/field-slots.jpg), each with two alternating generations for recovery. The most recently saved walk is selected when you return. Existing single-save games use slot 1. Return in the same browser on the same device. Private browsing, blocked storage or clearing site data can prevent recovery. The native Godot version uses its own local user data folder. Starting a new walk asks for confirmation if the selected slot contains a save. Other slots remain intact.
 

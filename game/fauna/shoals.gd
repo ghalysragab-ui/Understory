@@ -10,6 +10,8 @@ const NOTES := [
 	"A long chin probes the bed. Weak electric pulses help this fish find food in murky water."
 ]
 enum { TETRA, TIGER, ELEPHANTNOSE }
+const Life := preload("res://fauna/life.gd")
+const Family := preload("res://fauna/river_families.gd")
 const LENGTH := [.153, .65, .292]
 const CRUISE := [.32, .72, .22]
 const DEPTH := [.14, .37, .62]
@@ -21,6 +23,8 @@ const THINK := .14
 
 class Fish:
 	var kind: int
+	var family: Family
+	var nursery: Vector3
 	var position: Vector3
 	var size: float
 	var phase: float
@@ -36,18 +40,21 @@ class Fish:
 
 class School:
 	var members: Array[Fish]
+	var vacant: Array[Fish]
 	var anchor: Vector3
 	var course: float
 	var direction: float
 
 
 var fish: Array[Fish]
+var observed_young := false
 var _schools: Dictionary[Vector2i, School]
 var _batches: Array[MultiMesh]
 var _world
 var _think := 0.
 var _last_stream := Vector3.INF
 var _seed := -1
+var _grown_at := -1.
 
 
 func setup(world):
@@ -82,6 +89,11 @@ func _process(delta: float):
 	if player_at.distance_squared_to(_last_stream) >= 4.:
 		_stream(player_at)
 		_last_stream = player_at
+	var now := Life.now(_world)
+	if now != _grown_at:
+		for school: School in _schools.values():
+			_grow(school, now)
+		_grown_at = now
 	if fish.is_empty():
 		return
 	_think -= delta
@@ -140,20 +152,23 @@ func _stream(at: Vector3):
 
 func _add_school(key: Vector2i, kind: int, at: Vector3, depth: float):
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(key) ^ _world.wildlife.population_seed
+	var reach: int = hash(key) ^ _world.wildlife.population_seed
+	rng.seed = reach
 	var group := School.new()
 	group.anchor = at
 	group.direction = 1. if rng.randf() > .5 else -1.
 	group.course = rng.randf_range(0., TAU)
 	var n := rng.randi_range(8, 13) if kind == TETRA else (2 if kind == TIGER else 1)
 	var spread := .93 if kind == TIGER else .47
+	var now := Life.now(_world)
 	for j in n:
 		var f := Fish.new()
 		f.kind = kind
 		f.key = key
 		f.phase = rng.randf()
-		f.beat = f.phase
-		f.size = LENGTH[kind] * rng.randf_range(.84, 1.12)
+		f.beat = rng.randf()
+		f.family = Family.nursery(kind, reach, j, now)
+		f.size = LENGTH[kind] * f.family.adult_scale * f.family.growth()
 		f.yaw = group.course + rng.randf_range(-.29, .29)
 		f.velocity = Vector3.FORWARD.rotated(Vector3.UP, f.yaw) * float(CRUISE[kind])
 		var offset := Vector3(
@@ -162,12 +177,37 @@ func _add_school(key: Vector2i, kind: int, at: Vector3, depth: float):
 		f.offset = offset * Vector3(spread, 1., spread * 1.65)
 		f.position = at + f.offset
 		f.position.y -= minf(DEPTH[kind], depth * .55)
-		if not _clear(f.position, f.size):
+		# Reserve enough depth for siblings of any adult build.
+		if not _clear(f.position, LENGTH[kind] * 1.04):
 			continue
+		f.nursery = f.position
 		group.members.append(f)
 		fish.append(f)
 	_schools[key] = group
 	_think = 0.
+
+
+func _grow(group: School, now: float):
+	# A captured fish leaves an open place until the next brood. Retaining
+	# its schedule keeps an empty school from remaining empty forever.
+	for i in range(group.vacant.size() - 1, -1, -1):
+		var f := group.vacant[i]
+		if now >= f.family.next_birth:
+			group.vacant.remove_at(i)
+			group.members.append(f)
+			fish.append(f)
+	for f in group.members:
+		if f.family.progress == 1. and now < f.family.next_birth:
+			continue
+		var previous := f.family.individual
+		f.family.advance(now)
+		if previous != f.family.individual:
+			f.position = f.nursery
+			f.velocity = Vector3.ZERO
+			f.flight = 0.
+			f.fed = 0.
+			_think = 0.
+		f.size = LENGTH[f.kind] * f.family.adult_scale * f.family.growth()
 
 
 func _clear(at: Vector3, size: float) -> bool:
@@ -217,7 +257,7 @@ func _steer(group: School, player: Vector3):
 				):
 					away += f.position - giant.position
 		var chase := Vector3.ZERO
-		if f.kind == TIGER and f.fed <= 0. and f.position.distance_squared_to(group.anchor) < 36.:
+		if f.kind == TIGER and f.family.progress == 1. and f.fed <= 0. and f.position.distance_squared_to(group.anchor) < 36.:
 			var prey := _nearest(f.position, 3.8, TETRA)
 			if prey:
 				chase = prey.position - f.position
@@ -308,6 +348,7 @@ func nearest_fish(point: Vector3, radius: float) -> Vector3:
 func _remove(f: Fish):
 	fish.erase(f)
 	_schools[f.key].members.erase(f)
+	_schools[f.key].vacant.append(f)
 	if fish.is_empty():
 		for batch in _batches:
 			batch.visible_instance_count = 0
@@ -322,6 +363,7 @@ func take_fish(point: Vector3, radius: float) -> bool:
 
 
 func observe(camera: Camera3D) -> int:
+	observed_young = false
 	var eye := camera.global_position
 	var front := -camera.global_basis.z
 	var best := -1
@@ -336,5 +378,6 @@ func observe(camera: Camera3D) -> int:
 		var query := PhysicsRayQueryParameters3D.create(eye, f.position, 1)
 		if camera.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
 			best = f.kind
+			observed_young = f.family != null and f.family.progress < 1.
 			nearest = along
 	return best

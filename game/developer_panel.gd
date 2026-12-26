@@ -19,7 +19,8 @@ enum {
 	PLAY,
 	DISABLE,
 	GROW,
-	PLACES
+	PLACES,
+	FAMILY_DAY
 }
 const BOX := [
 	Rect2(253, 94, 107, 36),  # Flight switch
@@ -37,7 +38,8 @@ const BOX := [
 	Rect2(589, 429, 143, 36),
 	Rect2(554, 12, 116, 36),
 	Rect2(188, 429, 172, 36),
-	Rect2(402, 429, 158, 36)
+	Rect2(402, 429, 158, 36),
+	Rect2(83, 46, 270, 27)
 ]
 const MONTHS := [
 	"January",
@@ -154,6 +156,8 @@ func _activate(id: int) -> void:
 			status = _dev.spawn(kind, true)
 		GROW:
 			status = _dev.grow_young()
+		FAMILY_DAY:
+			status = _dev.preview_guest_day()
 		CLEAR:
 			if _dev.count:
 				_dev.clear_spawned()
@@ -171,6 +175,8 @@ func _activate(id: int) -> void:
 
 func key(code: Key, reverse: bool) -> void:
 	match code:
+		KEY_J:
+			_activate(FAMILY_DAY)
 		KEY_H:
 			places = true
 			_select(destinations.find("Reed Pool"))
@@ -256,7 +262,7 @@ func _button(id: int, title: String, primary := false) -> void:
 	var hot := box.has_point(_ui._pointer)
 	var fill := Color("184640") if primary else Color("143546")
 	var line := Color("599981") if primary else Color("406572")
-	var disabled: bool = (id == CLEAR and _dev.count == 0) or (id == GROW and not _dev.can_grow())
+	var disabled: bool = (id in [CLEAR, FAMILY_DAY] and _dev.count == 0) or (id == GROW and not _dev.can_grow())
 	if hot and not disabled:
 		fill = fill.lightened(0.08)
 		line = _ui.AQUA
@@ -412,7 +418,8 @@ func draw() -> void:
 		var knob := point + Vector2([11, 26, 16][i], 0)
 		_ui.draw_circle(knob, 5., _ui.INK, true, -1, true)
 		_ui.draw_circle(knob, 3.5, _ui.GOLD, true, -1, true)
-	_ui._text(Vector2(84, 54), "Developer mode", 32, _ui.PAPER)
+	_ui._text(Vector2(84, 36), "Developer mode", 30, _ui.PAPER)
+	_button(FAMILY_DAY, "J   ·   +1 day for placed families")
 	_ui.draw_circle(Vector2(413, 30), 4., _ui.AQUA, true, -1, true)
 	_ui._text(Vector2(427, 36), "Enabled", 17, _ui.AQUA)
 	_button(DISABLE, "Disable")

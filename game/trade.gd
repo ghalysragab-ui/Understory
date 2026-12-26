@@ -1,6 +1,8 @@
 extends RefCounted
 ## The expedition ledger is shared by the pack, landing counter and cabin.
 signal bodies_aged(market_expired: bool, pack_expired: bool)
+const BloodMarks := preload("res://fauna/blood_marks.gd")
+const Bleeding := preload("res://fauna/bleeding.gd")
 const River := preload("res://fauna/river_notes.gd")
 const Supplies := preload("res://supplies.gd")
 var supplies := Supplies.new()
@@ -47,6 +49,11 @@ const KEEP := 5
 const CART_HOME := Vector3(-1.2, .55, 32.35)
 const CART_SLOTS := 4
 const MAX_LEVEL := 31
+# Piecewise linear game curves for the measured individual. Growth already
+# affects weight. Never apply a second age or species multiplier to size.
+const GRAMS := [100., 1000., 5000., 20000., 65000., 95000., 250000., 600000., 3000000.]
+const HEALTH := [6., 15., 25., 42., 69., 79., 118., 160., 225.]
+const SIZE_XP := [0., 0., 12., 45., 125., 175., 265., 330., 435.]
 const XP := {"pack": 5, "drag": 8,
 	"load": 10, "delivery": 15, "sale": 10, "preserve": 18}
 # The field kit is a separate roll attached to the pack.
@@ -75,6 +82,7 @@ var pushing := false
 var dragging := ""
 var trophies: Array = []
 var tracks: Array = []
+var blood := BloodMarks.new()
 # Transient only. A save made during a fall already has the landing point.
 var falling := {}
 var mounts := [-1, -1, -1, -1, -1, -1]
@@ -195,13 +203,13 @@ func award(item: Dictionary, action: String) -> void:
 		var page: Dictionary = sightings[item.kind]
 		var tier := Value.VARIANT.find(item.variant)
 		if page.count == 0:
-			xp += discovery_xp(item.kind, tier)
+			xp += discovery_xp(item.kind, tier, item.grams)
 			# Display the specimen that earned the first-hunt bonus.
 			page = item.duplicate(true)
 			page.count = 0
 			sightings[item.kind] = page
 		else:
-			xp += repeat_xp(item.kind, tier)
+			xp += repeat_xp(item.kind, tier, item.grams)
 		page.count += 1
 		# Reopen the most recently updated page even if something else was
 		# spotted between first observation and the end of a chase.
@@ -216,12 +224,27 @@ static func _scarcity(kind: int) -> int:
 	return 0 if rate >= .50 else (1 if rate >= .25 else (2 if rate > .12 else 3))
 
 
-static func discovery_xp(kind: int, tier: int) -> int:
-	return [100, 145, 210, 340][tier] + [0, 15, 40, 75][_scarcity(kind)]
+static func _size_value(grams: float, curve: Array) -> float:
+	if grams <= GRAMS[0]:
+		return curve[0]
+	for i in range(1, GRAMS.size()):
+		if grams <= GRAMS[i]:
+			return lerpf(curve[i - 1], curve[i], inverse_lerp(GRAMS[i - 1], GRAMS[i], grams))
+	return curve[-1]
 
 
-static func repeat_xp(kind: int, tier: int) -> int:
-	return [18, 30, 48, 78][tier] + [0, 4, 9, 18][_scarcity(kind)]
+static func max_health(grams: float) -> float:
+	return _size_value(grams, HEALTH)
+
+
+static func discovery_xp(kind: int, tier: int, grams: float) -> int:
+	var bonus := roundi(_size_value(grams, SIZE_XP))
+	return [100, 145, 210, 340][tier] + [0, 15, 40, 75][_scarcity(kind)] + bonus
+
+
+static func repeat_xp(kind: int, tier: int, grams: float) -> int:
+	var bonus := roundi(.28 * _size_value(grams, SIZE_XP))
+	return [18, 30, 48, 78][tier] + [0, 4, 9, 18][_scarcity(kind)] + bonus
 
 
 func discover(item: Dictionary) -> bool:
@@ -420,6 +443,7 @@ func snapshot(gear: Array) -> Dictionary:
 		"slots": gear.duplicate(), "pack": pack, "xp": xp, "journal": journal, "sightings": sightings,
 		"river_seen": river_seen,
 		"cart_at": cart_at, "cart_yaw": cart_yaw, "pushing": pushing, "dragging": dragging, "equipped": equipped, "credits": credits,
+		"blood_marks": blood.snapshot(),
 		"records": records, "tracks": tracks, "trophies": trophies, "mounts": mounts, "furniture": furniture,
 		"unlocked": unlocked, "ranks": ranks, "modes": modes, "ammo": ammo, "finishes": finishes}.duplicate(true)
 
@@ -455,6 +479,8 @@ func _valid_kit(data: Dictionary) -> bool:
 
 
 func valid(data: Dictionary) -> bool:
+	if data.has("blood_marks") and not BloodMarks.valid(data.blood_marks):
+		return false
 	if not River.valid(data.get("river_seen", {})):
 		return false
 	if data.has("supplies") and not Supplies.valid(data.supplies):
@@ -517,7 +543,7 @@ func valid(data: Dictionary) -> bool:
 		if t.item.get("taken") != [] or ids.has(t.item.id) or not t.get("ready") is bool:
 			return false
 		ids[t.item.id] = []
-		if not t.get("guest", false) is bool:
+		if not Bleeding.valid(t) or not t.get("guest", false) is bool:
 			return false
 		if not t.get("trace", .5) is float or not is_finite(t.get("trace", .5)):
 			return false
@@ -540,6 +566,10 @@ func valid(data: Dictionary) -> bool:
 			if not candidate.can_drag(t.item):
 				return false
 			attached = true
+		if not t.get("drip", 0.) is float or not is_finite(t.get("drip", 0.)):
+			return false
+		if not t.get("serial", 0) is int or t.get("serial", 0) < 0 or t.get("serial", 0) > 65535:
+			return false
 		for point in t.points:
 			if not point.is_finite():
 				return false
@@ -656,6 +686,9 @@ func restore(data: Dictionary, gear: Array) -> void:
 	journal = data.get("journal", []).duplicate()
 	sightings = data.get("sightings", {}).duplicate(true)
 	river_seen = data.get("river_seen", {}).duplicate(true)
+	blood.restore(data.get("blood_marks", PackedVector4Array()))
+	if not data.has("blood_marks"):
+		blood.import_legacy(tracks)
 	if data.get("version", 1) == 2:
 		var counted := {}
 		var completed := records + trophies

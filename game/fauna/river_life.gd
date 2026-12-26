@@ -4,6 +4,7 @@ extends Node3D
 signal warning(label: String)
 signal contact(label: String, damage: int, responder: Node3D)
 const H := preload("res://fauna/habitats.gd")
+const Family := preload("res://fauna/river_families.gd")
 const Art := preload("res://fauna/river_giants.gd")
 const Country := preload("res://forest/country.gd")
 const SIZES := [12, 15, 11, 14]
@@ -26,6 +27,7 @@ var _last := Vector3.INF
 var _think := 0.
 var _cooldown := 0.
 var _step := 0.
+var _grown_at := -1.
 var _call_delay := 3.
 var voices := preload("res://fauna/river_voices.gd").new()
 var _rng := RandomNumberGenerator.new()
@@ -39,6 +41,8 @@ class Resident extends Node3D:
 	var home := 0.
 	var slot := Vector2.ZERO
 	var mother: Resident
+	var dam: Resident
+	var family: Family
 	var target := Vector3.ZERO
 	var heading := Vector3.ZERO
 	var food := Vector3.INF
@@ -113,7 +117,9 @@ func _stream(eye: Vector3):
 		var home: float = _patrols[id]
 		if not _ranges.has(id) and _distance(eye, home) < LOAD_RANGE:
 			_ranges[id] = home
-			_new(home, false, false, _seed ^ (id * 2099 + _day * 5147), Vector2.ZERO)
+			var brood := Family.nursery(Family.NILE, hash([_seed, id]), 0, Family.Life.now(world)) as Family
+			_new(home, brood, Vector2.ZERO)
+	_grow(Family.Life.now(world))
 
 
 func _distance(eye: Vector3, z: float) -> float:
@@ -124,31 +130,85 @@ func _pod(index: int, z: float):
 	var group_seed := _seed ^ ((index + 1) * 70879)
 	# Irregular spiral keeps a loose cluster as it drifts along the bend.
 	# Each calf stays with its own adult even during a disturbance.
-	var adult: Resident
-	for i in SIZES[index]:
-		var young: bool = i % 5 == 3
+	var now := Family.Life.now(world)
+	var bull: Resident
+	var dam: Resident
+	for i: int in SIZES[index]:
+		var id := group_seed + i * 853
 		var slot := Vector2.from_angle(i * 2.4 + index) * sqrt(float(i)) * Vector2(3.2, 4.1)
-		var a := _new(z, true, young, group_seed + i * 853, slot, adult if young else null)
-		if not young:
-			adult = a
+		if i % 5 == 3:
+			# One established bull per pod. The young of different mothers
+			# arrive at different times and disperse before their next sibling.
+			var age := .3 + 3. * floorf(i / 5.) + (hash(id) & 255) / 127.5
+			var offspring := Family.brood(dam.family, bull.family, id, -age, now) as Family
+			_new(z, offspring, slot, dam)
+		else:
+			var adult := _new(z, Family.founder(Family.HIPPO, id, i % 5 != 0), slot)
+			if i == 0:
+				bull = adult
+			if i % 5 == 2:
+				dam = adult
 
 
-func _new(home: float, hippo: bool, young: bool, id: int, offset: Vector2, parent: Resident = null) -> Resident:
+func _grow(now: float):
+	if now == _grown_at:
+		return
+	_grown_at = now
+	for a in active:
+		if not a.young and now < a.family.next_birth:
+			continue
+		var previous := a.family.individual
+		a.family.advance(now)
+		var born := previous != a.family.individual
+		if born or a.young != (a.family.progress < 1.):
+			a.rig.queue_free()
+			a.rig = Art.new()
+			_rig(a)
+		else:
+			a.rig.set_growth(a.family.adult_scale * a.family.growth(), a.family.progress)
+		if born:
+			_arrive(a)
+		else:
+			_place(a, 0.)
+
+
+func _rig(a: Resident):
+	a.young = a.family.progress < 1.
+	a.mother = a.dam if a.young else null
+	a.phase = posmod(a.family.individual, 719) * .036
+	a.add_child(a.rig)
+	a.rig.setup(a.hippo, a.young, a.family.individual)
+	a.rig.set_growth(a.family.adult_scale * a.family.growth(), a.family.progress)
+
+
+func _new(home: float, family: Family, offset: Vector2, parent: Resident = null) -> Resident:
 	var a := Resident.new()
-	a.hippo = hippo
-	a.young = young
+	a.family = family
+	a.hippo = family.kind == Family.HIPPO
 	a.home = home
-	a.mother = parent
-	a.phase = posmod(id, 719) * .036
-	a.side = -1. if hippo or id % 2 else 1.
+	a.dam = parent
 	a.slot = offset
+	add_child(a)
+	_rig(a)
+	active.append(a)
+	_arrive(a)
+	return a
+
+
+func _arrive(a: Resident):
+	# A new resident inherits its parents' build, never its predecessor's
+	# appetite, speed, posture or threat state.
+	a.state = REST
+	a.food = Vector3.INF
+	a.display = 0.
+	a.calm = 0.
+	a.wait = 0.
+	a.speed = 0.
+	a.pose_age = 0.
+	a.side = -1. if a.hippo or a.family.individual % 2 else 1.
 	a.appetite = fposmod(a.phase, 1.)
 	a.wake = fposmod(a.phase, 2.)
 	a.rotation.y = a.phase
-	add_child(a)
-	a.add_child(a.rig)
-	a.rig.setup(hippo, young, id)
-	active.append(a)
 	a.position = _routine(a)
 	# Keep the initial approach from stacking animals on a narrow bank.
 	for other in active:
@@ -159,7 +219,6 @@ func _new(home: float, hippo: bool, young: bool, id: int, offset: Vector2, paren
 		if diff.length() < clearance:
 			a.position += diff.normalized() * (clearance - diff.length())
 	_place(a, 0.)
-	return a
 
 
 func _routine(a: Resident) -> Vector3:
@@ -193,7 +252,7 @@ func _place(a: Resident, dt: float):
 	var swell := .025 * sin(a.pose_age * 1.56 + a.phase)
 	# Crocodiles settle low, hippos surface in staggered breaths.
 	var dive := smoothstep(.31, .94, sin(.59 * a.pose_age + a.phase))
-	dive *= (.33 if a.hippo else .072) * (1. - a.display)
+	dive *= (.33 if a.hippo else .072) * (1. - a.display) * a.rig.scale.y
 	p.y = maxf(bed, -line + swell - dive)
 	a.position = p
 	a.pose_age += dt * (.69 + .59 * minf(2.5, a.speed))
@@ -226,7 +285,7 @@ func _territory(visitor: Vector3, enabled: bool):
 		return
 	var calf := false
 	for a in active:
-		if a.young and a.position.distance_squared_to(visitor) < 13. ** 2:
+		if a.hippo and a.young and a.position.distance_squared_to(visitor) < 13. ** 2:
 			calf = true
 	var best := INF
 	var guard: Resident
@@ -248,6 +307,8 @@ func _territory(visitor: Vector3, enabled: bool):
 
 
 func _feed(a: Resident):
+	if a.young:
+		return
 	# A crocodile vacates a crowded pool and avoids a defending adult.
 	for neighbour in active:
 		if neighbour.hippo and not neighbour.young and neighbour.position.distance_squared_to(a.position) < 11. ** 2:
@@ -392,7 +453,7 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 			if a == other:
 				continue
 			var apart := (a.position - other.position).slide(Vector3.UP)
-			var safe := 2.05 if a.young or other.young else 3.34
+			var safe := 3.34 * minf(a.rig.scale.y, other.rig.scale.y)
 			if apart.length_squared() < safe * safe:
 				d += apart.normalized() * (safe - apart.length()) * 3.
 		pace = minf(pace, d.length() * .79)
@@ -438,6 +499,7 @@ func _physics_process(delta: float):
 	var enabled: bool = world.wildlife.defence_enabled and not world.player.flying
 	if _think <= 0.:
 		_think = .21
+		_grow(Family.Life.now(world))
 		_territory(eye, enabled)
 		for a in active:
 			if not a.hippo and a.state == REST:

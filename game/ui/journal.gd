@@ -399,8 +399,7 @@ func _river_page(kind: int) -> void:
 		_text(Vector2(467, 365), "Drag to turn", 13, PAPER)
 		var page: Dictionary = _book.river_seen[River.IDS[kind]]
 		var first := "First seen    ·    Day %d" % page.day
-		if kind >= River.HIPPO:
-			first += "    ·    " + ("Young" if page.young else "Adult")
+		first += "    ·    " + ("Young" if page.young else "Adult")
 		_text(Vector2(452, 404), first, 17, GOLD)
 		var metres: float = page.z - 31.
 		var station := "Near the landing" if absf(metres) < 35. else "%d m %s" % [
@@ -452,7 +451,7 @@ func _detail(kind: int) -> void:
 	_field(498, "Food", Notes.diet(kind))
 	_text(Vector2(452, 531), Notes.note(kind), 15, MUTED)
 	draw_line(Vector2(452, 552), Vector2(984, 552), LINE)
-	var xp := "%d XP first hunt    ·    %d XP repeat" % [Trade.discovery_xp(kind, tier), Trade.repeat_xp(kind, tier)]
+	var xp := "%d XP first hunt    ·    %d XP repeat" % [Trade.discovery_xp(kind, tier, r.grams), Trade.repeat_xp(kind, tier, r.grams)]
 	_text(Vector2(452, 591), xp, 16, GOLD)
 	_text(Vector2(843, 591), "O or Esc to close", 15, MUTED, 141)
 

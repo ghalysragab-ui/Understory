@@ -66,7 +66,7 @@ func watch(camera: Camera3D, schools, crowd: Array, pages: Dictionary, day: int,
 	if pages.size() == IDS.size():
 		return -1
 	var kind: int = schools.observe(camera)
-	var young := false
+	var young: bool = kind >= 0 and schools.observed_young
 	if kind < 0:
 		var giant = _visible_giant(camera, crowd)
 		if giant:
@@ -94,7 +94,7 @@ func _visible_giant(camera: Camera3D, crowd: Array):
 	for animal in crowd:
 		if not animal.is_visible_in_tree():
 			continue
-		var size := .54 if animal.young else 1.
+		var size: float = animal.rig.scale.y if animal.get("rig") else (.54 if animal.young else 1.)
 		var center: Vector3 = animal.global_position
 		center.y += (1.34 if animal.hippo else .5) * size
 		var ray := center - eye

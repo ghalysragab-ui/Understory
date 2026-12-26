@@ -4,6 +4,7 @@ extends Node3D
 const H := preload("res://fauna/habitats.gd")
 const Life := preload("res://fauna/life.gd")
 const Animal := preload("res://fauna/animal.gd")
+const Cycle := preload("res://fauna/family_cycle.gd")
 const Party := preload("res://fauna/party.gd")
 const Falling := preload("res://fauna/falling_body.gd")
 const Value := preload("res://fauna/valuation.gd")
@@ -30,6 +31,7 @@ var _index := {}
 var _known: Dictionary[Vector2i, Site] = {}
 var _resuming := {}
 var _pending_trails := {}
+var _unplaced := {}
 var _explored := {}
 # Position records for sleeping herds that crossed into a different cell.
 var _wandered := {}
@@ -44,6 +46,9 @@ var _seconds := 0.
 const Country := preload("res://forest/country.gd")
 var active: Array[Animal] = []
 var guests: Array[Animal] = []
+var guest_families: Array[Site] = []
+var _preview_days := 0.
+var _family_tick := -1
 var remains: Dictionary[Animal,float] = {}
 var meals: Dictionary[Animal,Falling] = {}
 var _homes: Dictionary[Animal,Site] = {}
@@ -64,6 +69,7 @@ class Site:
 	var remembered := PackedVector3Array()
 	var last_seen := -1
 	var family: Array[Life] = []
+	var nest: Cycle
 	var snapshots := {}
 	var knowledge: Party.Council
 	var encountered := false
@@ -305,6 +311,8 @@ func _family(site: Site, rng: RandomNumberGenerator):
 		):
 			age = .36
 		site.family.append(Life.new(id, age, Life.now(forest)))
+	site.nest = Cycle.new()
+	site.nest.tick = floori(Life.now(forest) * Cycle.STEPS)
 
 
 func _settle(site: Site, day: int):
@@ -326,12 +334,14 @@ func _settle(site: Site, day: int):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = population_seed + 72431 + day * 10009 + site.kind * 1607 + site.index * 59
 		_family(site, rng)
-	var returning := site.last_seen == day and not site.snapshots.is_empty()
+	var born := _advance_nest(site, Life.now(forest))
+	var remembered := site.last_seen == day and not site.snapshots.is_empty()
 	var survivors := 0
 	for member in site.family:
 		if member.lost:
 			continue
-		if returning and not site.snapshots.has(member):
+		var returning := remembered and site.snapshots.has(member)
+		if remembered and not returning and member not in born and member.mother < 0:
 			continue
 		survivors += 1
 		var animal := Animal.new()
@@ -347,6 +357,8 @@ func _settle(site: Site, day: int):
 		if not animal.setup(
 			forest, site.kind, destination, member.individual, site.residents.size()
 		):
+			if returning and _pending_trails.get(member.individual, -1) == site.kind:
+				_unplaced[H.IDS[site.kind] + "/" + str(member.individual)] = member
 			animal.queue_free()
 			continue
 		if (
@@ -375,17 +387,134 @@ func _settle(site: Site, day: int):
 		site.residents.append(animal)
 	# Avoid a lone placement from a failed group spawn. The last living
 	# member of a real family still belongs here, including after Continue.
-	if survivors > 1 and Party.SOCIAL.has(site.kind) and site.residents.size() < 2:
+	if survivors > 1 and Party.SOCIAL.has(site.kind) and site.residents.size() == 1 and not site.residents[0].tracked:
 		for lone in site.residents:
 			lone.queue_free()
 		site.residents.clear()
-	if site.residents.size() > 1:
+	if site.residents.size() > 1 and Party.SOCIAL.has(site.kind):
 		var party := Party.new()
 		party.start(site.residents, site.knowledge)
 		site.knowledge = party.council
+	_dependents(site)
 	for animal in site.residents:
 		_homes[animal] = site
 		voices.track(animal)
+
+
+# Solitary mammals travel with dependent young only. Joining must not
+# change the underlying site membership when the young leave the mother.
+func _dependents(site: Site) -> void:
+	if Party.SOCIAL.has(site.kind) or site.kind in H.FROGS or site.kind in H.REPTILES or site.kind in H.FISH:
+		return
+	for a in site.residents:
+		a.party = null
+		a.leader = null
+		a.group = []
+		a.rank_in_party = 0
+	for dam in site.residents:
+		if dam.young or not dam.female:
+			continue
+		var members := [dam]
+		for a in site.residents:
+			if a.young and a.life.mother == dam.life.individual:
+				members.append(a)
+		if members.size() > 1:
+			Party.new().start(members)
+
+
+func _advance_nest(site: Site, days: float, room := Cycle.LIMIT) -> Array[Life]:
+	if not site.nest:
+		site.nest = Cycle.new()
+	var month: int = forest.clock.month if "month" in forest.clock else 1
+	return site.nest.advance(site, days, month, population_seed, room)
+
+
+func _update_family(site: Site, days: float, staged := false, room := Cycle.LIMIT) -> int:
+	var children := _advance_nest(site, days, room)
+	var arrived := 0
+	for a in site.residents:
+		if a.young:
+			a.grow()
+	for baby in children:
+		var dam := site.residents[0]
+		for a in site.residents:
+			if a.life.individual == baby.mother:
+				dam = a
+				break
+		var child := Animal.new()
+		child.staged = staged
+		child.life = baby
+		child.group = site.residents
+		add_child(child)
+		if not child.setup(forest, site.kind, dam.position, baby.individual, site.residents.size()):
+			child.queue_free()
+			continue
+		site.residents.append(child)
+		if Party.SOCIAL.has(site.kind):
+			if dam.party:
+				dam.party.join_child(child)
+			else:
+				Party.new().start(site.residents, site.knowledge)
+		voices.track(child)
+		if staged:
+			guests.append(child)
+			active.append(child)
+		else:
+			_homes[child] = site
+		arrived += 1
+	_dependents(site)
+	return arrived
+
+
+# Developer placements run the same lifecycle in a temporary population.
+func register_guests(members: Array) -> void:
+	var site := Site.new()
+	site.kind = members[0].kind
+	site.index = members[0].life.individual
+	site.anchor = members[0].position
+	site.nest = Cycle.new()
+	site.nest.tick = floori((Life.now(forest) + _preview_days) * Cycle.STEPS)
+	# The party, voice controller and site must all see the same membership.
+	if members[0].party:
+		members[0].party.members = site.residents
+	for a in members:
+		site.family.append(a.life)
+		site.residents.append(a)
+		a.group = site.residents
+		a.life.stamp = Life.now(forest) + _preview_days
+	guest_families.append(site)
+
+
+func clear_guest_families() -> void:
+	guest_families.clear()
+	_preview_days = 0.
+
+
+func advance_guests(now: float, max_guests: int) -> int:
+	var arrived := 0
+	for i in range(guest_families.size() - 1, -1, -1):
+		var site := guest_families[i]
+		for j in range(site.residents.size() - 1, -1, -1):
+			var a := site.residents[j]
+			if not is_instance_valid(a) or a.dead or a not in guests:
+				site.residents.remove_at(j)
+		if site.residents.is_empty():
+			guest_families.remove_at(i)
+			continue
+		arrived += _update_family(site, now, true, maxi(0, max_guests - guests.size()))
+	return arrived
+
+
+func preview_guest_day() -> String:
+	if guest_families.is_empty():
+		return "Place a family first"
+	_preview_days += 1.
+	var count := advance_guests(Life.now(forest) + _preview_days, 24)
+	var expecting := 0
+	for site in guest_families:
+		if site.nest.due >= 0.:
+			expecting += 1
+	return "Day %d   ·   %d new young   ·   %d expecting" % [int(_preview_days), count, expecting]
 
 
 # The same identity and party transition applies to every permanent loss.
@@ -529,6 +658,7 @@ func save_state() -> Dictionary:
 	# Preserve the original four-value member rows. Only residents still
 	# recovering need an additional entry, indexed by site and family slot.
 	var recoveries := {}
+	var nests := {}
 	var now := Life.now(forest)
 	for key in _known:
 		var site := _known[key]
@@ -542,6 +672,8 @@ func save_state() -> Dictionary:
 			row.append(member.stamp)
 			row.append(int(member.female) | (int(member.assigned) << 1) | (int(member.lost) << 2))
 		families[key] = row
+		if site.nest and not site.family.is_empty():
+			nests[key] = site.nest.snapshot(site.family)
 	var nearby := _resuming.duplicate()
 	for site in _awake:
 		if site.residents.is_empty():
@@ -554,7 +686,7 @@ func save_state() -> Dictionary:
 		}
 	return {
 		"seed": population_seed, "seconds": _seconds, "families": families,
-		"nearby": nearby, "recoveries": recoveries
+		"nearby": nearby, "recoveries": recoveries, "nests": nests
 	}
 
 
@@ -632,6 +764,12 @@ static func valid_state(data: Dictionary) -> bool:
 				return false
 			if row[i + 3] < 0. or row[i + 3] > 7. or floor(row[i + 3]) != row[i + 3]:
 				return false
+	var nests = data.get("nests", {})
+	if not nests is Dictionary:
+		return false
+	for key in nests:
+		if not families.has(key) or not Cycle.valid(nests[key], int((families[key].size() - 3) / 4.)):
+			return false
 	var recoveries = data.get("recoveries", {})
 	if not recoveries is Dictionary:
 		return false
@@ -687,6 +825,9 @@ func restore_state(data: Dictionary) -> void:
 			var slot := Vector3i(key.x, key.y, site.family.size())
 			member.recovery = recoveries.get(slot, Vector2.ZERO)
 			site.family.append(member)
+		if data.get("nests", {}).has(key):
+			site.nest = Cycle.new()
+			site.nest.restore(data.nests[key], site.family)
 		_register(site)
 	# Pre-gorilla saves only contain the original 122 species. Keep every
 	# saved anchor and every individual, including the ones already lost.
@@ -700,6 +841,7 @@ func restore_state(data: Dictionary) -> void:
 # open trail has a saved individual identity until that trail ends.
 func resume_trails(tracks: Array) -> void:
 	_pending_trails.clear()
+	_unplaced.clear()
 	for t in tracks:
 		if t.ready:
 			continue
@@ -713,6 +855,7 @@ func resume_trails(tracks: Array) -> void:
 		a.young = t.item.young
 		add_child(a)
 		if not a.setup(forest, t.item.kind, t.at, id, 0):
+			_unplaced[t.item.id] = a.life
 			a.queue_free()
 			continue
 		if not a.branches and not a.swimmer:
@@ -721,6 +864,17 @@ func resume_trails(tracks: Array) -> void:
 		a.rotation.y = t.get("yaw", 0.)
 		guests.append(a)
 		voices.track(a)
+
+
+# Only a confirmed saved individual that failed physical placement can use
+# this fallback. Missing, eaten and already retired animals cannot pay twice.
+func resolve_unplaced(id: String, collapsed: bool) -> bool:
+	var member: Life = _unplaced.get(id)
+	_unplaced.erase(id)
+	if not member or member.lost or not collapsed:
+		return false
+	member.lost = true
+	return true
 
 
 func _resume_nearby() -> void:
@@ -745,6 +899,14 @@ func _stream(eye: Vector3, day: int):
 		_wandered.clear()
 	_last_pos = eye
 	_last_day = day
+	var days := Life.now(forest)
+	var tick := floori(days * Cycle.STEPS)
+	if tick != _family_tick:
+		_family_tick = tick
+		for site in _awake:
+			if not site.residents.is_empty():
+				_update_family(site, days)
+		advance_guests(days + _preview_days, 24)
 	active.clear()
 	_companions.clear()
 	for guest in guests:

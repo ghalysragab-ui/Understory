@@ -91,6 +91,8 @@ func run() -> void:
 	var missing := ""
 	for a in wild.active.duplicate():
 		var record := V.describe(a)
+		var frame: float = record.natural_scale / a.life.scale_at(a.kind)
+		check(absf(frame - 1.) <= .04001, "Size stays close to growth curve")
 		check(V.valid(record), "Initial valuation")
 		var tier := V.Appearance.morph(a.life.individual)
 		check(a.rig._material.get_shader_parameter("morph") == V.Appearance.TINT[tier], "Wrong tint")

@@ -62,6 +62,7 @@ func run():
 			check(first.position.distance_to(start) > .01, "Immobile individual at %s" % start)
 			for f in shoals.fish:
 				counts[f.kind] += 1
+				check(absf(f.size / SHOALS.LENGTH[f.kind] - 1.) <= .04001, "Slight fish size variation")
 				samples += 1
 				check(f.position.y < 0., "Broke the surface")
 				check(f.position.y > scene.surface_point(f.position).y, "Clipped through bed")

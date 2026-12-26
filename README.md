@@ -5,6 +5,12 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
+### Growing families
+
+![A newborn Grauer’s gorilla beside the adults at camp, staged in Godot](docs/screens/generations-gorilla.jpg)
+
+Wild families can have young as the days pass. To see a birth without waiting through whole days, open **I → Dev tools**, choose **Grauer’s gorilla** on the last wildlife page, then **Family**. Press **J** repeatedly and watch for [new young](docs/screens/generations-panel.jpg). This advances only the animals you placed. Close the inventory with **I** to watch them move. Read about [family life and inherited size](docs/life.md) and [following tracks](docs/trading.md#on-the-trail).
+
 ### The river at Reed Pool
 
 ![A hippo pod at Reed Pool](docs/screens/confluence-reed.jpg)

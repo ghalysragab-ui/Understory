@@ -22,7 +22,7 @@ static func describe(animal) -> Dictionary:
 	var individual: int = animal.life.individual
 	# Build contributes most to mass. A small condition offset lets two
 	# similar-sized animals overlap, with no influence on habitat RNG.
-	var condition := .94 + .12 * float(hash(individual ^ 0x3CA1) % 10001) / 10000.
+	var condition := .98 + .04 * float(hash(individual ^ 0x3CA1) % 10001) / 10000.
 	var growth: float = animal.life.scale_at(k)
 	var build: float = animal.natural_size / growth
 	var adult: float = H.MASS_MG[k] * .001 * pow(build, 3.) * condition
@@ -37,6 +37,7 @@ static func describe(animal) -> Dictionary:
 		"name": H.NAMES[k],
 		"variant": VARIANT[tier],
 		"rarity": RARITY[tier],
+		"natural_scale": animal.natural_size,
 		"grams": grams,
 		"price": price(k, grams, tier)
 	}
@@ -59,6 +60,9 @@ static func valid(record: Dictionary) -> bool:
 	if individual < 0 or individual > 0xffffffff or str(individual) != suffix:
 		return false
 	if not record.get("grams") is float or not record.get("price") is int:
+		return false
+	var scale: Variant = record.get("natural_scale", 1.)
+	if not scale is float or not is_finite(scale) or scale < .3 or scale > 1.1:
 		return false
 	var grams: float = record.grams
 	var nominal: float = H.MASS_MG[k] * .001

@@ -19,6 +19,7 @@ func _initialize() -> void:
 	test_gear()
 	test_carry_limits()
 	test_progress()
+	test_weight()
 	test_quotes()
 	test_sales()
 	test_home()
@@ -109,13 +110,14 @@ func test_carry_limits() -> void:
 
 func test_progress() -> void:
 	for kind in H.IDS.size():
+		var grams: float = H.MASS_MG[kind] * .001
 		for tier in Trade.Value.VARIANT.size():
-			var initial := Trade.discovery_xp(kind, tier)
-			var later := Trade.repeat_xp(kind, tier)
+			var initial := Trade.discovery_xp(kind, tier, grams)
+			var later := Trade.repeat_xp(kind, tier, grams)
 			check(initial > later and later > 0, "First hunt premium")
 			if tier:
-				check(Trade.discovery_xp(kind, tier - 1) < initial, "First hunt rarity")
-				check(Trade.repeat_xp(kind, tier - 1) < later, "Repeat rarity")
+				check(Trade.discovery_xp(kind, tier - 1, grams) < initial, "First hunt rarity")
+				check(Trade.repeat_xp(kind, tier - 1, grams) < later, "Repeat rarity")
 	var book := ledger()
 	var sample := row(H.HOG)
 	var first := row(H.HOG, 831)
@@ -128,12 +130,12 @@ func test_progress() -> void:
 	pending.restore(snapshot, pending.slots)
 	check(pending.xp == 0 and pending.sightings[H.HOG].count == 0, "Continue before first hunt preserves Seen")
 	book = pending
-	var earned := Trade.discovery_xp(H.HOG, Trade.Value.VARIANT.find(first.variant))
+	var earned := Trade.discovery_xp(H.HOG, Trade.Value.VARIANT.find(first.variant), first.grams)
 	book.award(first, "encounter")
 	book.award(first, "encounter")
 	check(book.xp == earned and book.sightings[H.HOG].count == 1, "First bonus paid once")
 	check(book.sightings[H.HOG].id == first.id, "Portrait records the first success")
-	var repeat := Trade.repeat_xp(H.HOG, Trade.Value.VARIANT.find(second.variant))
+	var repeat := Trade.repeat_xp(H.HOG, Trade.Value.VARIANT.find(second.variant), second.grams)
 	book.award(second, "encounter")
 	check(repeat < earned and book.xp == earned + repeat, "Smaller repeat bonus")
 	check(book.sightings[H.HOG].count == 2 and book.journal.size() == 1, "Count repeated individuals")
@@ -325,3 +327,33 @@ func test_version_two() -> void:
 	check(book.sightings.has(H.OKAPI) and book.sightings[H.OKAPI].count == 1, "Ready v2 track is hunted")
 	check(book.sightings.has(H.DUIKER) and book.sightings[H.DUIKER].count == 0, "Pending v2 track is seen")
 	check(book.valid(book.snapshot(book.slots)), "Upgraded v2 save accepted")
+
+
+func test_weight() -> void:
+	var previous := 0.
+	var prior_first := 0
+	var prior_repeat := 0
+	for weight in [3., 35., 100., 900., 3000., 17000., 65000., 93000., 190000., 300000., 3000000.]:
+		var hp := Trade.max_health(weight)
+		var initial := Trade.discovery_xp(H.HOG, 0, weight)
+		var repeat := Trade.repeat_xp(H.HOG, 0, weight)
+		check(hp >= previous and initial >= prior_first and repeat >= prior_repeat, "Nondecreasing size curve")
+		if weight > 1000.:
+			check(initial > prior_first and repeat > prior_repeat, "Larger encounter bonus")
+		previous = hp
+		prior_first = initial
+		prior_repeat = repeat
+	var adult := ledger()
+	var young := ledger()
+	for i in 2:
+		var specimen := row(H.HOG, 1321 + i)
+		var same_weight := specimen.duplicate(true)
+		same_weight.young = true
+		adult.award(specimen, "encounter")
+		young.award(same_weight, "encounter")
+		check(adult.xp == young.xp, "Same weight and rarity earn identical XP regardless of age")
+	check(Trade.max_health(60.) < Trade.max_health(900.), "Mouse and rat have different health")
+	check(Trade.max_health(65000.) < Trade.max_health(250000.), "Large residents have larger health pools")
+	for k in [H.MOUSE, H.HOG, H.BUFFALO, H.ELEPHANT]:
+		var grams: float = H.MASS_MG[k] * .001
+		print(H.IDS[k], " nominal HP ", Trade.max_health(grams), " XP ", Trade.discovery_xp(k, 0, grams), " / ", Trade.repeat_xp(k, 0, grams))

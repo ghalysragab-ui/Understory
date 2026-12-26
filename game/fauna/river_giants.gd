@@ -1,6 +1,7 @@
 extends "res://fauna/figure.gd"
 ## Ground pivot under the ribs. One continuous hide across each articulated
 ## piece. The four age/species combinations share their baked meshes.
+const Life := preload("res://fauna/life.gd")
 const SKIN := preload("res://fauna/river_skin.gdshader")
 const INK := Color("20172f")
 const IVORY := Color("ffe5b0")
@@ -26,7 +27,6 @@ var _phase: float
 func setup(hippo: bool, young: bool, seed_id: int):
 	_hippo = hippo
 	juvenile = young
-	scale = Vector3.ONE * (.54 if young else 1.)
 	var rand := RandomNumberGenerator.new()
 	rand.seed = seed_id
 	_phase = rand.randf() * TAU
@@ -37,6 +37,7 @@ func setup(hippo: bool, young: bool, seed_id: int):
 	_material.set_shader_parameter(
 		"animal", Vector4(float(hippo), float(young), _phase, rand.randf_range(-1., 1.))
 	)
+	var build := Life.build_scale(rand.randf())
 	_body = part(self, Vector3.ZERO)
 	if hippo:
 		_hippopotamus()
@@ -45,10 +46,15 @@ func setup(hippo: bool, young: bool, seed_id: int):
 	if not _draft.is_empty():
 		bake()
 	_parts.clear()
+	set_growth(build * (.54 if juvenile else 1.), 0. if juvenile else 1.)
+	pose(0., 0., 0., 0.)
+
+
+func set_growth(size: float, maturity: float):
+	scale = Vector3.ONE * size
 	_head.scale = Vector3(1. + .045 * cos(_phase), 1., 1. + .025 * sin(_phase))
 	if juvenile:
-		_head.scale *= Vector3(1.12, 1.07, 1.04)
-	pose(0., 0., 0., 0.)
+		_head.scale *= Vector3(1.12, 1.07, 1.04).lerp(Vector3.ONE, maturity)
 
 
 func waterline() -> float:

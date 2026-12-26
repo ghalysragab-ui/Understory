@@ -40,7 +40,13 @@ func run():
 			var a := resident(hippo, young, 42)
 			var b := resident(hippo, young, 8181)
 			var shape := bounds(a)
-			var size := .54 if young else 1.
+			var base := .54 if young else 1.
+			var size := a.scale.y
+			var again := resident(hippo, young, 42)
+			check(a.scale.is_equal_approx(again.scale), "Build follows identity")
+			check(not a.scale.is_equal_approx(b.scale), "Different same-age builds")
+			check(absf(size / base - 1.) <= .04001, "Slight size variation")
+			again.free()
 			var length_m := 3.9 if hippo else 4.58
 			var high := 1.78 if hippo else .66
 			var front := -2.3 if hippo else -1.74

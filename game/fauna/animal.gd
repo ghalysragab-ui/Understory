@@ -132,7 +132,10 @@ func setup(world, species: int, anchor: Vector3, individual: int, member: int) -
 	maturity = life.progress
 	young = maturity < 1.
 	_presentation = H.presentation_scale(kind)
-	_adult_size = _rng.randf_range(0.94, 1.04) * _presentation
+	var founder := Life.build_scale(_rng.randf())
+	if life.frame <= 0.:
+		life.frame = founder
+	_adult_size = life.frame * _presentation
 	size = _adult_size * life.scale_at(kind)
 	temper = _rng.randf_range(0.86, 1.16)
 	awareness.initialise(self)
@@ -412,7 +415,7 @@ func _quiet_time() -> float:
 func react_to_encounter(observer: Vector3, duration: float) -> void:
 	if dead or not rig or not observer.is_finite() or not is_finite(duration):
 		return
-	_encounter_left = maxf(_encounter_left, clampf(duration, 4., 16.))
+	_encounter_left = maxf(_encounter_left, clampf(duration, 0., 60.))
 	_flinch_left = .32
 	_feeding = 0.
 	_pressure = maxf(_pressure, .82)

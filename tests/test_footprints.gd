@@ -47,10 +47,11 @@ func check(ok: bool, label: String):
 
 func run():
 	controlled()
+	herd()
 	if "--capture" in OS.get_cmdline_user_args():
 		await views()
 	if not failures:
-		print("PASS sprint, contact phase, ground fit, surface, weather and bounded track lifetime")
+		print("PASS sprint, ground fit, per-print weathering, backtracking and herd traffic")
 	quit(1 if failures else 0)
 
 
@@ -106,24 +107,102 @@ func controlled():
 	patch.wildlife.active.clear()
 	tracks._physics_process(DT)
 	check(tracks._running.is_empty(), "Despawn left a stale trajectory")
-	tracks._fade(Vector3.ZERO, 30.)
-	var opacity := front.pigment().a
-	check(opacity < front.color.a and tracks._prints.size() == used, "Fade")
-	patch.weather.rain = 1.
-	tracks._fade(Vector3.ZERO, 16.)
-	check(tracks._prints.is_empty(), "Rain wash")
-	patch.weather.damp = .94
-	patch.weather.rain = 0.
+	check(front.lifetime >= 240. and front.lifetime <= 315., "Dry print lifetime")
+	tracks._fade(Vector3(270., 1., 0.), 120.)
+	check(front.pigment().a == front.color.a and tracks._prints.size() == used, "Backtrack after two minutes")
+	# A younger pair on the same trail must keep its own timer.
 	patch.wildlife.active.append(a)
-	for i in 1040:
-		if a.position.x > 3.:
-			a.position.x = -3.
+	for i in 12:
 		step(tracks, a)
-	check(tracks._prints.size() == Tracks.CAPACITY, "Bounded batch")
+	var recent := tracks._prints.back() as Tracks.Print
+	check(recent != front and recent.age < 1., "Fresh impressions start at zero")
+	tracks._fade(Vector3.ZERO, .80 * front.lifetime - front.age)
+	check(front.pigment().a < front.color.a and front.pigment().a > 0., "Soft late fade")
+	check(recent.pigment().a == recent.color.a, "Earlier steps fade independently")
+	tracks._fade(Vector3.ZERO, front.lifetime - front.age + .1)
+	check(not tracks._prints.has(front) and tracks._prints.has(recent), "Independent expiry")
+	# Replace an old slot with the young print, including its pigment.
+	check(tracks.multimesh.visible_instance_count == tracks._prints.size(), "Compacted batch")
+	patch.weather.rain = 1.
+	var remaining := (recent.lifetime - recent.age) * .5
+	tracks._fade(Vector3.ZERO, remaining - 1.)
+	check(tracks._prints.has(recent), "Full rain leaves half the remaining time")
+	tracks._fade(Vector3.ZERO, 2.)
+	check(tracks._prints.is_empty(), "Rain wash")
+	patch.weather.damp = 1.
+	for i in 12:
+		step(tracks, a)
 	check(tracks._prints[0].color.a > front.color.a, "Dampness")
+	check(tracks._prints[0].lifetime > front.lifetime, "Damp impressions last longer")
+	tracks._fade(Vector3.ZERO, 120.)
+	check(not tracks._prints.is_empty(), "A storm leaves at least two minutes")
 	tracks._fade(Vector3.ONE * 1000., 1.)
 	check(tracks.multimesh.visible_instance_count == 0, "Remote cleanup")
+	# Two prints landed less than a weather pass apart. The second should
+	# outlive the first by exactly the separation between their steps.
+	patch.wildlife.active.clear()
+	patch.weather.rain = 0.
+	for i in 2:
+		tracks._physics_process(DT)
+		tracks._press(Vector3(i, 1., 0.), Vector3.FORWARD, .2, Tracks.HOOF, 1.)
+	var second := tracks._prints[1]
+	tracks._fade(Vector3.ZERO, second.lifetime - DT * .5)
+	check(tracks._prints.size() == 1 and tracks._prints[0] == second, "Sub-second landing offset")
+	tracks._fade(Vector3.ZERO, DT)
+	check(tracks._prints.is_empty(), "Second expiry")
 	a.free()
+	tracks.free()
+
+
+func herd():
+	var patch := Patch.new()
+	var tracks := Tracks.new()
+	root.add_child(tracks)
+	tracks.setup(patch)
+	tracks.set_physics_process(false)
+	for i in 12:
+		var a := Animal.new()
+		root.add_child(a)
+		a.position = patch.surface_point(Vector3(0., 0., i * .5))
+		a.kind = H.HOG
+		a.state = Animal.FLEE
+		a.speed = H.BURST[a.kind]
+		a._phase = i * .37
+		patch.wildlife.active.append(a)
+	for tick in 180:
+		for a: Animal in patch.wildlife.active:
+			var dx := a.speed * DT
+			a.position.x += dx
+			a.position = patch.surface_point(a.position)
+			a._phase += dx * TAU / (H.STRIDE[a.kind] * a.size * H.EXTENSION[a.kind])
+		tracks._physics_process(DT)
+	for a in patch.wildlife.active:
+		a.free()
+	patch.wildlife.active.clear()
+	var herd_count := tracks._prints.size()
+	check(herd_count > 240, "A herd exceeds the previous batch")
+	tracks._fade(Vector3(270., 2., 0.), 120.)
+	check(tracks._prints.size() == herd_count, "Retain the whole herd trail during a detour")
+	# Saturate the batch with more tracks. The first herd's evidence should
+	# span the entire run even if some individual prints must be recycled.
+	for i in Tracks.CAPACITY - herd_count + 480:
+		tracks._budget = 1
+		tracks._press(Vector3(i % 60, 0., 10. + floori(i / 60.)), Vector3.FORWARD, .15, Tracks.HOOF, 1.)
+	var early := 0
+	var late := 0
+	var retained := 0
+	for mark in tracks._prints:
+		if mark.age >= 120.:
+			retained += 1
+			if mark.frame.origin.x < 4.:
+				early += 1
+			if mark.frame.origin.x > 40.:
+				late += 1
+	check(tracks._prints.size() == Tracks.CAPACITY, "Bounded batch")
+	check(early > 0 and late > 0 and retained > herd_count * .75, "Retain a path under pressure")
+	print("Herd marks ", herd_count, ", after overflow ", retained, ", first/late ", early, "/", late)
+	tracks._fade(Vector3.ZERO, 361.)
+	check(tracks._prints.is_empty() and tracks.multimesh.visible_instance_count == 0, "Weathered away")
 	tracks.free()
 
 

@@ -105,6 +105,7 @@ func clear_spawned():
 	if not enabled:
 		return
 	var animals = world.wildlife
+	animals.clear_guest_families()
 	for guest in animals.guests:
 		animals.active.erase(guest)
 		guest.queue_free()
@@ -170,7 +171,15 @@ func grow_young() -> String:
 	return "Oldest growing animal  ·  %d%%" % oldest
 
 
-func _place(kind: int, juvenile: bool) -> String:
+func preview_guest_day() -> String:
+	if not enabled:
+		return ""
+	if count == 0:
+		return "Place animals first"
+	return world.wildlife.preview_guest_day()
+
+
+func _place(kind: int, juvenile: bool, party_guide := false) -> String:
 	if not enabled or kind < 0 or kind >= names.size():
 		return "Select a species"
 	if count >= LIMIT:
@@ -221,6 +230,10 @@ func _place(kind: int, juvenile: bool) -> String:
 	animals.guests.append(best)
 	animals.active.append(best)
 	animals.voices.track(best)
+	# Register social groups only after the entire party fits and the
+	# party has assigned its adult roles.
+	if not party_guide:
+		animals.register_guests([best])
 	var diff: Vector3 = best.position + Vector3.UP * H.HEIGHT[kind] * best.size * 0.68 - eye
 	player.rotation.y = atan2(-diff.x, -diff.z)
 	player.camera.rotation.x = clampf(asin(diff.normalized().y), -1.5, 1.5)
@@ -245,7 +258,7 @@ func spawn_party(kind: int, include_young := true) -> String:
 		return "Clear spawned animals first"
 	var total := mini(LIMIT - count, Party.count(kind, _random, true))
 	var before := count
-	var result := _place(kind, false)
+	var result := _place(kind, false, true)
 	if before == count:
 		return result
 	var animals = world.wildlife
@@ -281,6 +294,7 @@ func spawn_party(kind: int, include_young := true) -> String:
 		animals.guests.append(a)
 		animals.active.append(a)
 		animals.voices.track(a)
+	animals.register_guests(members)
 	var label := Party.label(kind)
 	var adults := members.size() - int(include_young)
 	var count_text := "%d adult%s" % [adults, "s" if adults > 1 else ""]

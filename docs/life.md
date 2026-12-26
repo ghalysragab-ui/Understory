@@ -14,7 +14,21 @@ The [growth table](../game/fauna/life.gd) uses the existing 30-minute clock. A c
 
 These time spans are compressed for play. [PanTHERIA](https://doi.org/10.1890/08-1494.1) provides a basis for broad differences in development. Field 23-1 reports sexual maturity around 74 days for Jackson’s mouse, 887 for bongo and 3,898 for chimpanzee. The game's transition models a change in appearance and behaviour. Exact growth curves, initial sizes and the bird timings are estimates.
 
-A new walk draws a new population. During that walk each visited site keeps its roster. The date can change which sites are occupied. Returning to an occupied site keeps the same individuals, including their growth during time away. An eaten animal stays gone. A surviving companion can take over the group. No mating, births, old age or cross-session saves are simulated.
+## From one generation to the next
+
+A new walk draws a new population from local habitat and encounter rates. Each offspring shares its parents’ species. Its own identity determines sex, coat variant, markings and a small variation in build. A pair of large parents tends to produce larger offspring. Siblings can differ. An individual reaches its own maximum weight at adulthood. A nearly grown large individual can already outweigh a smaller adult of the same species.
+
+The [growth model](../game/fauna/life.gd) keeps the inherited adult frame within 4% of the species scale. Weight follows the cube of natural size with up to 2% extra variation for body condition. The [valuation code](../game/fauna/valuation.gd) applies any species weight bounds before growth. The larger display size used to make some animals easier to see has no effect on weight. In a controlled comparison a large Grauer’s gorilla at 95% maturity weighed 151 kg and a smaller adult weighed 123 kg.
+
+The [123 forest profiles](breeding-profiles.md) set the daily chance of pairing, preferred season, gestation or hatching delay, brood size and recovery time. Each occupied territory can have one pending brood. Healthy adults can pair in the wild. A family rules out pairings between known parents and offspring or between siblings with a known shared parent. A visiting male can father young in a solitary female’s range or in a matriarchal elephant herd. Up to three young join a group at the mobile stage. Space is limited by the species and a maximum of seven living residents per site. A full site needs a vacancy before it can produce more young.
+
+Continue keeps family links, pending births, growth, recovery and losses. When a site returns after a long absence, its residents age for the full elapsed time. New pairing attempts cover at most the last 32 game days to keep a long return trip smooth. **T** resumes a held calendar. See [river families](river-life.md#river-families) for the five observation species.
+
+## Preview a birth
+
+![The developer panel after a birth on day six of a staged preview](screens/generations-panel.jpg)
+
+Open **I → Dev tools**, choose **Grauer’s gorilla** on page 25 and click **Family**. Press **J** or click **+1 day for placed families** until the new young counter changes. The timing varies. To start with adults only use **Adults**. These previews leave the wild calendar and saved families alone. Disabling developer mode clears the temporary group.
 
 ## Chimpanzee decisions
 

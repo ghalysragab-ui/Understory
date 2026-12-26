@@ -4,7 +4,10 @@ extends MultiMeshInstance3D
 const Animal := preload("res://fauna/animal.gd")
 const H := Animal.H
 const Country := preload("res://forest/country.gd")
-const CAPACITY := 240
+const CAPACITY := 3072
+const BACKTRACK_RANGE := 320.
+const FADE_START := .60
+const WEATHER_LANES := 16
 const MAX_CONTACTS := 16
 const CLOVEN := [
 	H.DUIKER, H.HOG, H.YELLOW_BACK, H.BUFFALO, H.BONGO, H.OKAPI, H.BLUE_DUIKER, H.CHEVROTAIN,
@@ -21,7 +24,8 @@ var _prints: Array[Print] = []
 var _cursor := 0
 var _budget := 0
 var _elapsed := 0.
-var _weather_step := 0.
+var _weather_time := 0.
+var _lane := 0
 
 
 class Print:
@@ -29,10 +33,11 @@ class Print:
 	var color: Color
 	var age := 0.
 	var lifetime := 0.
+	var checked_at := 0.
 
 	func pigment() -> Color:
 		var data := color
-		data.a *= 1. - smoothstep(.08, 1., age / lifetime)
+		data.a *= 1. - smoothstep(FADE_START, 1., age / lifetime)
 		return data
 
 
@@ -97,11 +102,11 @@ func _physics_process(delta: float) -> void:
 	if _elapsed < 1. / 30.:
 		return
 	var eye: Vector3 = _world.player.position
-	_weather_step += _elapsed
+	# Spread the full batch across about half a second of physics updates.
+	# Each mark accounts for the exact elapsed time since its own touchdown.
+	_fade(eye, _elapsed, _lane, WEATHER_LANES)
+	_lane = (_lane + 1) % WEATHER_LANES
 	_elapsed = 0.
-	if _weather_step >= .5:
-		_fade(eye, _weather_step)
-		_weather_step = 0.
 	_budget = MAX_CONTACTS
 	var running: Dictionary[int, Vector4] = {}
 	for a: Animal in _world.wildlife.active:
@@ -112,7 +117,7 @@ func _physics_process(delta: float) -> void:
 			or (a._hop and a._hop.phase >= 0.)
 		):
 			continue
-		var radius := minf(36., 9. + H.WIDTH[a.kind] * a.size * 130.)
+		var radius := minf(64., 24. + H.WIDTH[a.kind] * a.size * 190.)
 		if a.position.distance_squared_to(eye) > radius * radius:
 			continue
 		var id := a.get_instance_id()
@@ -187,31 +192,43 @@ func _press(at: Vector3, forward: Vector3, width: float, shape: int, side: float
 	var pressure := (.28 + .16 * size + .13 * damp) * (1. + .094 * cos(41. * point.y))
 	var mark := Print.new()
 	mark.frame = frame
+	mark.checked_at = _weather_time
 	mark.color = Color(shape * .1, .5 + .5 * side, damp, pressure)
-	mark.lifetime = 46. + 29. * size + 24. * damp
+	# Seconds of play. Deep impressions in moist soil hold their shape longer.
+	mark.lifetime = 240. + 75. * size + 45. * damp
 	if _prints.size() < CAPACITY:
 		_cursor = _prints.size()
 		_prints.append(mark)
 		multimesh.visible_instance_count = _prints.size()
 	else:
-		_cursor = (_cursor + 1) % CAPACITY
+		# Thin the stored paths evenly under herd traffic instead of erasing
+		# their beginnings. A stride coprime to CAPACITY visits every slot.
+		_cursor = (_cursor + 97) % CAPACITY
 		_prints[_cursor] = mark
 	multimesh.set_instance_transform(_cursor, frame)
 	multimesh.set_instance_custom_data(_cursor, mark.color)
 
 
-func _fade(eye: Vector3, dt: float):
-	for i in range(_prints.size() - 1, -1, -1):
+func _fade(eye: Vector3, dt: float, start := 0, stride := 1):
+	_weather_time += dt
+	var i := start
+	while i < _prints.size():
 		var mark := _prints[i]
 		var p := mark.frame.origin
-		mark.age += dt * (1. + 4. * _world.weather.rain_at(Vector2(p.x, p.z)))
-		if mark.age >= mark.lifetime or p.distance_squared_to(eye) > 52. * 52.:
+		var elapsed := _weather_time - mark.checked_at
+		mark.checked_at = _weather_time
+		mark.age += elapsed * (1. + _world.weather.rain_at(Vector2(p.x, p.z)))
+		if mark.age >= mark.lifetime or p.distance_squared_to(eye) > BACKTRACK_RANGE * BACKTRACK_RANGE:
 			var last: Print = _prints.pop_back()
 			if i >= _prints.size():
-				continue
+				break
 			_prints[i] = last
-			mark = last
-			multimesh.set_instance_transform(i, mark.frame)
-		multimesh.set_instance_custom_data(i, mark.pigment())
+			multimesh.set_instance_transform(i, last.frame)
+			multimesh.set_instance_custom_data(i, last.pigment())
+			# Process the swapped-in print before advancing to the next slot.
+			continue
+		if mark.age > FADE_START * mark.lifetime:
+			multimesh.set_instance_custom_data(i, mark.pigment())
+		i += stride
 	if multimesh.visible_instance_count != _prints.size():
 		multimesh.visible_instance_count = _prints.size()

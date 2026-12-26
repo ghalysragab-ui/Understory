@@ -140,4 +140,10 @@ Quadruple the area while retaining the landing, original forest walks and clock.
 
 Extend the journal with a river log. Keep old saves readable. Add a restrained blue-green glow to the forest after dusk. Preserve the established daytime colours.
 
+## 16 · Generations and ground trails
+
+Draw each wild group from the local habitat. Let eligible adults have young of their species with individual markings, sex and a modest inherited variation in adult size. Each animal reaches its own peak at adulthood. A large adolescent can outweigh a smaller adult. Preserve forest families through travel and Continue. Keep river populations bounded. Support a temporary family preview without advancing wild time.
+
+Base health and XP on the individual’s weight. Retain scarcity, coat and first discovery bonuses. Let every print and drop weather independently where it landed. Keep active animals present until recovery or collapse and let the player follow the last marks to the body.
+
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

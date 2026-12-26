@@ -277,6 +277,21 @@ Visit Reed Pool with **I → Dev tools → H → I**. Stay above the bank, pan a
 
 Try the same bend at midday, dusk and night. Look for both surface glints and fish below the water. Check muzzle contact and the lookout during a herd visit. A threat at the bank should interrupt the drink. Verify that adult warnings precede contact, a retreat ends a charge, and travel, flight and menus preserve player safety. Compare [the scene captures and ecology notes](river-life.md).
 
+## Generations and ground trails
+
+From the repository root, check species coverage, growth, pairing, saved families, individual marks and progression.
+
+```sh
+for test in inheritance breeding_profiles wild_birth developer_families river_families river_life shoals blood_marks footprints encounter trade_fauna market field_falls expedition
+do
+  godot --headless --path game --fixed-fps 60 --script "../tests/test_$test.gd" || exit 1
+done
+```
+
+In **I → Dev tools**, place a gorilla **Family** on page 25. Use **J** to preview days until a [new arrival](screens/generations-panel.jpg). Close the pack and inspect the [family](screens/generations-gorilla.jpg). Check that the forest date did not advance with the preview. For wild births, compare an uninterrupted group with the same group restored from a save while expecting. Check both parents, appearance, build and membership.
+
+Look for [individual ground marks](screens/generations-drops.jpg) along a path. Return after a detour and check that later marks outlast earlier ones in the same weather. Resume an old Web save and save again in the same slot. Confirm the other slots still match.
+
 ## Publish a completed game update
 
 The user wants GitHub Pages updated as part of each finished game update. If the user asks to wait, leave the live release in place.

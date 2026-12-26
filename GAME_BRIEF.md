@@ -2,6 +2,26 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Generations and ground trails
+
+A [wild family](docs/life.md) can now have young while you explore. The initial species depends on local habitat and rarity. Each youngster shares its parents’ species and gets individual traits. Parent size influences adult build within a narrow range. Each animal reaches its own peak weight at adulthood, so a large adolescent can already outweigh a smaller adult. Continue keeps the same parents, expected offspring, build and markings.
+
+**To see a birth sooner**, open **I → Dev tools**, go to page **25/25**, select **Grauer’s gorilla** and click **Family**. Press **J** to advance these temporary groups a day at a time. Watch the [counter](docs/screens/generations-panel.jpg) and close with **I** to see the [youngster](docs/screens/generations-gorilla.jpg). Timing varies. **T** resumes a held world calendar during the walk. The preview does not advance wild families.
+
+[Breeding profiles](docs/breeding-profiles.md) cover all 123 forest species. Eligibility, season, delays, recovery, known relatives and available room matter. The [five river species](docs/river-life.md#river-families) use a lighter model with successive broods. Times are compressed and population sizes are bounded for play. A site supports at most seven forest residents. Only the last 32 days of potential new pairings are checked on a long return. Existing growth covers all elapsed time.
+
+[Ground marks](docs/trading.md#on-the-trail) age separately and wash away faster in local rain. In dry weather, prints last four to six minutes and [drops](docs/screens/generations-drops.jpg) last six. Continue retains the drops. Animals can recover or collapse along their route. Health and the XP bonus depend on individual weight. There is no separate age penalty. Species scarcity, coat and first versus repeat success still matter.
+
+The forest remains 12 km × 12 km with the 212 m inner walk, 1.45 km core circuit and 138.9 km of mapped expedition trails. The terrain and routes are unchanged. No temporary art was added.
+
+### Evidence and next review
+
+Godot 4.7.2 tests produced offspring for all 123 forest species, checked 48 egg layers and exercised five river lineages. The larger animal at 95% maturity outweighed the smaller adult in controlled comparisons for every forest species. A wild gorilla troop grew from four to five on day 30.51 and produced the same young after a pregnancy save and reload. A separate placed family had a birth on preview day six. The screenshots linked above are staged native Godot renders.
+
+Individual drops expired at 210 seconds under local rain and 360 and 390 seconds on dry ground in a staggered test. A herd left 1,054 prints that survived a 270 m detour. Regression checks covered active trails through Continue, recovery, falls, ageing bodies, weight, XP, family movement, river encounters, the field book, trade and save migration. The source package matched all 862 tracked game files and booted after a clean import. The Web archive matched all 11 browser files.
+
+Local Chromium 156 with software WebGL 2 resumed slot 3 from the previous build, placed a [gorilla family](docs/screens/generations-web.jpg), advanced that preview nine days, recaptured the pointer and saved again. Both other slots matched byte for byte. The game logged no console errors. Visual checks used staged groups. The next review is a longer wild walk on Mac, including a return to a family after several days. Safari and hardware frame rates were unavailable here.
+
 ## Along the Ituri
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51870022778) of [Pages build 4867f79](https://github.com/ghalysragab-ui/Understory/commit/4867f79fb4e07590783f7b1f74bacac3036107f5) from [game revision 5cb54f5](https://github.com/ghalysragab-ui/Understory/commit/5cb54f5a2da1d03d6360efc0a08a9a4d0efe45de). All 11 files retrieved from the Pages branch matched the tested Web ZIP. The cloud network returned HTTP 403 twice on the public URL, so browser testing used the local export. The river update is on `codex/first-walk` for review. It has yet to be merged into `main`.

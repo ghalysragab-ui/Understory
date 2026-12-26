@@ -57,6 +57,7 @@ func run() -> void:
 	continuation()
 	journal()
 	offscreen()
+	mice()
 	field.queue_free()
 	# Let queued audio mix before closing a fixed-FPS session.
 	for i in 12:
@@ -195,7 +196,11 @@ func recovery() -> void:
 	equip(1)
 	game.attempt()
 	check(trail.progress == progress and book.tracks.size() == 1, "Switch preserves cooldown")
-	game._process(trail.left + .2)
+	var escaped_mark: Dictionary = book.blood.marks.back()
+	var remaining: float = trail.left
+	game._process(remaining + .2)
+	check(escaped_mark in book.blood.marks and escaped_mark.left > 300., "Escape preserves earlier marks")
+	check(game._stains.multimesh.visible_instance_count > 0, "Unowned stains still render")
 	check(book.records.is_empty() and book.tracks.is_empty(), "Unfinished trail resolves")
 	check(not a.dead and not a.tracked and a._limp > 0., "Recovery on a light encounter")
 	check(book.xp == 0 and book.sightings[H.YELLOW_BACK].count == 0, "No XP for an escape")
@@ -203,6 +208,7 @@ func recovery() -> void:
 
 
 func continuation() -> void:
+	var before := book.blood.marks.size()
 	var a := resident(H.YELLOW_BACK)
 	game.attempt()
 	check(book.tracks.size() == 1, "Delayed collection")
@@ -210,9 +216,14 @@ func continuation() -> void:
 		return
 	var t: Dictionary = book.tracks[0]
 	check(t.item.quality == 2 and t.progress >= .57 and a.tracked, "Centre condition and progress")
+	var initial: float = t.health
 	a.position.z -= 2.
 	game._process(.15)
-	check(t.points.size() == 2 and game._mesh.get_surface_count() == 1, "Trail follows motion")
+	check(t.health < initial and t.health > 0. and not t.ready, "Health drains gradually")
+	var history := book.blood.marks
+	check(history.size() == before + 2 and game._stains.multimesh.visible_instance_count == history.size(), "Trail follows motion")
+	check(history[-1].left > history[-2].left and history[-1].at.distance_to(history[-2].at) > 1.5, "Separate fresh drop")
+	var health: float = t.health
 	var snapshot: Dictionary = bytes_to_var(var_to_bytes(book.snapshot(book.slots)))
 	check(book.valid(snapshot), "Trail snapshot")
 	var restored := Trade.new()
@@ -221,16 +232,23 @@ func continuation() -> void:
 	game.book = book
 	game._players.clear()
 	t = book.tracks[0]
+	check(is_equal_approx(t.health, health), "Same health after Continue")
+	check(is_equal_approx(book.blood.marks[-2].left, history[-2].left), "Age survives Continue")
 	game._process(.2)
 	check(game._players.get(t.item.id) == a, "Restore by resident identity")
+	a.position += Vector3(120., 0., 0.)
 	game._process(t.left + .2)
+	check(t.health == 0. and t.at.distance_to(a.position) < .05, "Body at the distant final position")
+	check(book.blood.marks.back().at.distance_to(t.at) < .3, "Fresh trail at the last position")
 	check(t.ready and a.dead and book.pack.is_empty() and book.records.is_empty(), "Awaits pickup")
 	check(book.needs(t.item).is_empty() and t in book.tracks, "Even a liftable body awaits physical pickup")
 	check(book.xp > 0 and book.sightings[t.item.kind].count == 1, "First completion after escape")
 	field.weather.rain = 1.
 	game._process(30.)
+	check(not book.blood.marks.is_empty(), "Rain cannot erase the trail in thirty seconds")
+	game._process(151.)
 	field.weather.rain = 0.
-	check(t.points.is_empty() and t in book.tracks, "Rain clears marks while retaining the record")
+	check(book.blood.marks.is_empty() and t in book.tracks, "Rain clears marks while retaining the record")
 	check(book.valid(book.snapshot(book.slots)), "Ready record survives its trail")
 
 
@@ -260,9 +278,9 @@ func journal() -> void:
 		if i == 0:
 			first_xp = earned
 			first_id = t.item.id
-			check(earned == Trade.discovery_xp(H.RAT, tier), "First award after observation")
+			check(earned == Trade.discovery_xp(H.RAT, tier, t.item.grams), "First award after observation")
 		else:
-			check(earned == Trade.repeat_xp(H.RAT, tier), "Only the repeat award")
+			check(earned == Trade.repeat_xp(H.RAT, tier, t.item.grams), "Only the repeat award")
 			check(earned > 0 and earned < first_xp, "Smaller repeat award for same variant")
 		book.award(t.item, "encounter")
 		check(book.xp == before + earned, "No duplicate award")
@@ -291,6 +309,28 @@ func offscreen() -> void:
 	var a := resident(H.YELLOW_BACK)
 	game.attempt()
 	check(book.tracks.size() == before + 1, "Open trail before streaming")
+	var remaining: float = book.tracks.back().left
 	clear(a)
-	game._process(20.)
+	game._process(remaining + 1.)
 	check(book.tracks.size() == before and book.xp == xp, "No extra record after streaming")
+
+
+func mice() -> void:
+	var mice_count := 0
+	for k in H.NAMES.size():
+		if not H.NAMES[k].ends_with("mouse"):
+			continue
+		mice_count += 1
+		var required := Trade.max_health(H.MASS_MG[k] * .0013)
+		check(required <= 6., "Small health pool for " + H.NAMES[k])
+	check(mice_count == 11, "Entire mouse roster")
+	check(Trade.max_health(18000.) > Trade.max_health(1000.), "Duiker balance")
+	game._process(2.)
+	var a := resident(H.MOUSE)
+	a.position.z = -5.
+	var before := book.tracks.size()
+	game.primary(true)
+	game.primary(false)
+	check(a.dead and book.tracks.size() == before + 1 and book.tracks.back().ready,
+		"Single registered tap resolves a mouse encounter")
+	print("Mouse species with low health ", mice_count)

@@ -97,7 +97,10 @@ func trail_and_continue() -> void:
 		a.position = world.surface_point(path + Vector3(.15 * sin(i), 0., -.81 * i))
 		game._process(.22)
 	check(game._drops.multimesh.visible_instance_count > 0, "Active droplets")
-	check(t.points.size() >= 6 and game._mesh.get_surface_count(), "Ground trail")
+	var marks: Array = session.ledger.blood.marks
+	check(marks.size() >= 6 and game._stains.multimesh.visible_instance_count >= 6, "Ground trail")
+	check(marks[-1].left > marks[-6].left, "Later contacts last longer")
+	var mark_life: float = marks[-6].left
 	camera.fov = 53.
 	camera.position = path + Vector3(.04, 1.37, .8)
 	camera.look_at(path + Vector3.FORWARD * 1.7)
@@ -113,6 +116,7 @@ func trail_and_continue() -> void:
 		return
 	world.wildlife._stream(world.player.position, world.clock.day)
 	game = session.encounter
+	check(is_equal_approx(session.ledger.blood.marks[-6].left, mark_life), "Continue restores each mark")
 	game._process(.2)
 	var resident = game._players.get(id)
 	check(is_instance_valid(resident) and resident.tracked, "Reconnect placed animal")
