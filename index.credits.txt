@@ -16,13 +16,15 @@ The original trophy illustrations and cabinet reliefs draw on the wildlife catal
 
 The journal illustrations, wheelbarrow, arm and hand poses, animal falls, trail droplets, desk, cabin, props, trophy miniatures, tracks, icons and synthesized percussion were made for UNDERSTORY. Game weights derive from the project's 122-entry wildlife catalogue, with 35 provisional values. Equipment points, encounters, recovery, collectible sets, colour tiers, trade restrictions and prices are fictional.
 
-With inventory open, click Dev tools or use F2. Adjust the month, hour and temperature or choose any of 122 species. Select Places, then Travel to visit a named part of the forest. Six species marked Preview are available only by explicit placement. For aquatic species, stand near water. The Family or Young button includes a youngster. Grow +25% advances the animals you placed by 25% of their growth span. Close with I. Use F3 to fly or land, WASD to move, Shift for speed, Space to rise and C to descend. Disabling developer mode lands you and clears the animals you spawned.
+With inventory open, click Dev tools or use F2. Adjust the month, hour and temperature or choose any of 123 forest species. Select Places, then Travel to visit a named part of the forest. Six species marked Preview are available only by explicit placement. For aquatic species, stand near water. The Family or Young button includes a youngster. Grow +25% advances the animals you placed by 25% of their growth span. Close with I. Use F3 to fly or land, WASD to move, Shift for speed, Space to rise and C to descend. Disabling developer mode lands you and clears the animals you spawned.
+
+The river log opens with O then R. Its three fish, Nile crocodile and hippopotamus have original models, animation and field portraits. The grunts, snorts and hisses use original synthesized audio. The far river canopy and night glints are procedural. In Dev tools, H visits Reed Pool. On foot, R returns to camp.
 
 All runtime geometry, materials and shaders are original to this project, including the articulated walker in forest field gear, map, wind strokes and water reflections. The trees, ferns, broad leaves, roots, seeds, fallen leaves, stone shapes, lantern and boards are built in GDScript. The supplied River, Habitats and Plants illustrations guided the design. They are not included in the runtime.
 
 The expanded walk adds original models inspired by raffia palm (*Raphia laurentii*), papyrus (*Cyperus papyrus*) and African spiral ginger (*Costus afer*). Their distribution and growth forms are an artistic interpretation of Congo Basin habitats. The cascade, mist, backwater, ridge, footstep motion and individual leaf animation also use locally authored geometry and code.
 
-The 6 km × 6 km landscape adds oil palms, strangler figs, copper-coloured new growth, umbrella crowns, coffee, blue-fruited Pollia, strap ferns, Ensete, plume grass and flowering water lilies. The layout of the forest and the ponds is fictional.
+The 12 km × 12 km landscape adds oil palms, strangler figs, copper-coloured new growth, umbrella crowns, coffee, blue-fruited Pollia, strap ferns, Ensete, plume grass and flowering water lilies. The layout of the forest and the ponds is fictional.
 
 The ink mask was built with the repository's tools/brush.py using Pillow. The source includes the finished mask and sounds. No network service or Python installation is needed to play.
 
