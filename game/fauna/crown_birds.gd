@@ -349,28 +349,28 @@ func _posture(t: float, idle: float, alert: float, flight: float) -> void:
 		var u := fposmod(t * .392, 1.)
 		var ready := smoothstep(.08, .32, u) * (1. - smoothstep(.36, .51, u))
 		var toss := smoothstep(.356, .54, u) * (1. - smoothstep(.65, .89, u))
-		_neck.rotation.x += (-.572 * ready + .29 * toss) * nibble - .66 * flight
-		_head.rotation.x += (-.57 * ready + 1.07 * toss) * nibble
+		_neck_turn.x += (-.572 * ready + .29 * toss) * nibble - .66 * flight
+		_head_turn.x += (-.57 * ready + 1.07 * toss) * nibble
 		_bill.rotation.x = -.35 * nibble * smoothstep(.28, .38, u) * (1. - smoothstep(.564, .64, u))
 		_sac.rotation.x = -.24 * sin(3.71 * t) - .45 * nibble * toss
 		_fig.visible = nibble > .58 and u > .29 and u < .616
 		var f := smoothstep(.361, .604, u)
 		_fig.position = Vector3(0, -.052 + .012 * f - .053 * sin(f * PI), lerpf(-.238, -.039, f))
-		_tail.rotation.x += .124 * (1. - flight)
+		_tail_turn.x += .124 * (1. - flight)
 	elif _ibis:
 		var probe := nibble * smoothstep(-.26, .73, sin(t * 1.66)) * (.959 + .041 * cos(t * 12.4))
-		_chest.rotation.x -= .283 * probe
-		_neck.rotation.x -= (.871 + .054 * traits.z - .035 * traits.y) * probe + 1.26 * flight
-		_head.rotation.x -= .571 * probe
-		_head.rotation.y *= 1. - probe
+		_chest_turn.x -= .283 * probe
+		_neck_turn.x -= (.871 + .054 * traits.z - .035 * traits.y) * probe + 1.26 * flight
+		_head_turn.x -= .571 * probe
+		_head_turn.y *= 1. - probe
 		_bill.rotation.x = -.069 * probe * (.5 + .5 * sin(t * 15.))
 	else:
 		var peck := (
 			nibble * pow(.5 + .5 * cos(t * 7.92), 2.) * smoothstep(-.64, .124, sin(t * 2.68))
 		)
-		_chest.rotation.x -= .490 * peck
-		_neck.rotation.x -= (1.064 + .056 * traits.z - .036 * traits.y) * peck + .68 * flight
-		_head.rotation.x -= 1.184 * peck
-		_head.rotation.y *= 1. - peck
+		_chest_turn.x -= .490 * peck
+		_neck_turn.x -= (1.064 + .056 * traits.z - .036 * traits.y) * peck + .68 * flight
+		_head_turn.x -= 1.184 * peck
+		_head_turn.y *= 1. - peck
 		_crest.rotation.x = -.123 * alert + .146 * peck + .098 * sin(t * 9.) * (1. - idle)
 		_bill.rotation.x = -.144 * peck

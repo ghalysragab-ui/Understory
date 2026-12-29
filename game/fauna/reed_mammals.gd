@@ -206,24 +206,24 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 	_stride(time, phase, motion)
 	var nibble := sin(t * 16.86) * _feed
 	var rut := sin(_paw) * _feed
-	_neck.rotation = Vector3(.22 * alert - .11 * motion, .21 * sin(2.051 * t) * calm, 0.)
-	_face.rotation = Vector3(.031 * nibble, .26 * sin(t * 3.7) * alert, 0.)
+	var neck_turn := Vector3(.22 * alert - .11 * motion, .21 * sin(2.051 * t) * calm, 0.)
+	var face_turn := Vector3(.031 * nibble, .26 * sin(t * 3.7) * alert, 0.)
 	_jaw.rotation.x = -.108 * (_feed + nibble)
 	if _rat:
 		var bite := _feed * smoothstep(-.07, .92, cos(4.62 * t))
-		_neck.rotation.x -= .35 * _feed + .112 * bite
-		_face.rotation.x += .14 * _feed - .075 * bite
+		neck_turn.x -= .35 * _feed + .112 * bite
+		face_turn.x += .14 * _feed - .075 * bite
 		_reed.visible = _feed > .74
 		_reed.rotation.z = .22 * nibble
 		_reed.scale.x = 1. - .562 * bite
 	else:
-		_neck.rotation.x -= .281 * _feed
-		_neck.rotation.y += .242 * rut
-		_face.rotation.z = .12 * rut
+		neck_turn.x -= .281 * _feed
+		neck_turn.y += .242 * rut
+		face_turn.z = .12 * rut
 	for i in 2:
 		var twitch := pow(.5 + .5 * cos(t * 7.94 + PI * i), 9.)
-		_ears[i].rotation = Vector3(-.27 * motion, (1. if i else -1.) * (.087 + .397 * twitch), 0.)
-	_follow(time, phase, motion)
+		_ear_turns[i] = Vector3(-.27 * motion, (1. if i else -1.) * (.087 + .397 * twitch), 0.)
+	_follow(time, phase, motion, neck_turn, face_turn)
 	for i in LINKS:
 		var u := i / float(LINKS - 1)
 		var arc := (.41 if _rat else .32) * (1. - motion) - .48 * alert

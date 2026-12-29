@@ -592,15 +592,19 @@ func _reach(i: int, base: Vector3, goal: Vector3, spread: float):
 
 func _step(i: int, t: float, phase: float, walk: float, run: float):
 	var arm := i < 2
-	var lag := .0 if arm else lerpf(.19, .468, run)
-	if i % 2:
-		lag += lerpf(.50, .095, run)
-	var u := fposmod(phase / TAU + lag, 1.)
-	var contact := lerpf(.581, .337, run)
-	var swing := clampf((u - contact) / (1. - contact), 0., 1.)
-	var stride := _distance * contact * (.465 + .367 * run)
-	var reach := stride * ((1. - 2. * u / contact) if u < contact else -cos(swing * PI))
-	var lift := sin(swing * PI) * walk
+	var swing := 0.
+	var reach := 0.
+	var lift := 0.
+	if walk != 0.:
+		var lag := .0 if arm else lerpf(.19, .468, run)
+		if i % 2:
+			lag += lerpf(.50, .095, run)
+		var u := fposmod(phase / TAU + lag, 1.)
+		var contact := lerpf(.581, .337, run)
+		swing = clampf((u - contact) / (1. - contact), 0., 1.)
+		var stride := _distance * contact * (.465 + .367 * run)
+		reach = stride * ((1. - 2. * u / contact) if u < contact else -cos(swing * PI))
+		lift = sin(swing * PI) * walk
 	var stance := (.071 if i % 2 else -.071) * (1. if arm else -1.)
 	if _ape:
 		stance += .091 if arm else -.061
@@ -622,7 +626,7 @@ func _step(i: int, t: float, phase: float, walk: float, run: float):
 			goal.z -= .06 * walk
 		else:
 			goal.z += .021 * walk
-	if i == 0:
+	if i == 0 and (_groom != 0. or _grasp != 0.):
 		var mouth := _body.transform * _neck.transform * _face.transform
 		var p := mouth * (Vector3(-.046, -.13, -.172) if _ape else Vector3(-.019, -.056, -.076))
 		var groom := base + Vector3(.91, .09, .41) * _distance * .214
@@ -697,19 +701,21 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 		center.y += .007 * sin(t * 2.18) - .036 * walk * (1. - run)
 	_body.transform = Transform3D(shoulder, center - shoulder * pivot)
 	var look := .501 * sin(1.46 * t) * home
-	_neck.rotation = Vector3(
+	var neck_turn := Vector3(
 		.18 * alert - .151 * motion - .364 * reach, .286 * look + .051 * swing, .052 * swing
 	)
-	_face.rotation = Vector3(
+	var face_turn := Vector3(
 		-.19 * reach + .119 * _grasp + .112 * alert, look * (1. - reach) * (1. - display), .127 * _groom
 	)
 	if _ape:
-		_face.rotation.x -= tilt * .741 + .041 + .046 * walk * sin(phase * 2.)
-		_face.rotation.y *= .664
-		_face.rotation.z -= .06 * swing
-	_neck.rotation.x -= .11 * alert if _ape else 0.
-	_neck.rotation.y += .17 * steer
-	_face.rotation.z -= .065 * steer
+		face_turn.x -= tilt * .741 + .041 + .046 * walk * sin(phase * 2.)
+		face_turn.y *= .664
+		face_turn.z -= .06 * swing
+		neck_turn.x -= .11 * alert
+	neck_turn.y += .17 * steer
+	face_turn.z -= .065 * steer
+	_neck.rotation = neck_turn
+	_face.rotation = face_turn
 	_jaw.rotation.x = -.163 * (_grasp * (.61 + .39 * sin(14.9 * t)) + .29 * alert)
 	_pick.visible = (
 		reach > .54 and pick > .13 and pick < .81 and sin(t * (2.83 if _ape else 3.93)) > 0.

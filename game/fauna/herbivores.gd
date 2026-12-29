@@ -751,39 +751,42 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 	var toss := sin(3.71 * time) * pow(maxf(0., sin(time * 1.41)), 9.)
 	_jaw.rotation.x = -0.058 * (feed + chew)
 	_jaw.rotation.y = 0.039 * chew
-	_tail.rotation.z = 0.36 * toss + 0.13 * beat
-	_tail.rotation.x = -0.27 * alert - 0.24 * motion
-	_neck.rotation.y = calm * 0.128 * sin(1.53 * time) + 0.04 * beat
-	_face.rotation.y = 0.13 * alert * sin(time * 1.77)
+	var tail_turn := Vector3.ZERO
+	tail_turn.z = 0.36 * toss + 0.13 * beat
+	tail_turn.x = -0.27 * alert - 0.24 * motion
+	var neck_turn := Vector3.ZERO
+	neck_turn.y = calm * 0.128 * sin(1.53 * time) + 0.04 * beat
+	var face_turn := Vector3.ZERO
+	face_turn.y = 0.13 * alert * sin(time * 1.77)
 	for j in 2:
 		var side := 1. if j else -1.
 		var flick := pow(maxf(0., cos(time * 2.29 + 3.4 * j)), 17.)
 		var twitch := 0.2 * alert + 0.54 * flick
 		if _kind == OKAPI:
 			twitch += 0.33 * sin(time * 2.76 + j * 3.56)
-		_ears[j].rotation.y = side * (0.17 + twitch + 0.27 * motion)
-		_ears[j].rotation.x = -0.41 * motion - 0.14 * flick + 0.23 * alert
-		if _kind == BUFFALO:
-			_ears[j].rotation.z = side * (0.38 * sin(time * 28.) * flick + 0.07 * beat)
+		var roll := side * (0.38 * sin(time * 28.) * flick + 0.07 * beat) if _kind == BUFFALO else 0.
+		_ear_turns[j] = Vector3(
+			-0.41 * motion - 0.14 * flick + 0.23 * alert, side * (0.17 + twitch + 0.27 * motion), roll
+		)
 	match _kind:
 		YELLOW:
 			_neck.position = YELLOW_SOCKET + Vector3(0, -0.037, -0.07) * feed
-			_neck.rotation.x = -1.54 * feed + 0.16 * alert - 0.21 * motion + 0.093 * beat
-			_face.rotation.x = 0.52 * feed + 0.04 * chew
+			neck_turn.x = -1.54 * feed + 0.16 * alert - 0.21 * motion + 0.093 * beat
+			face_turn.x = 0.52 * feed + 0.04 * chew
 			_crest.rotation.x = -0.236 * alert - 0.044 * beat
-			_tail.rotation.x -= 0.92 * alert
+			tail_turn.x -= 0.92 * alert
 		BONGO:
-			_neck.rotation.x = -1.24 * feed + 0.087 * alert - 0.22 * motion + 0.063 * beat
-			_face.rotation.x = 0.51 * feed + 0.40 * motion + 0.049 * chew
-			_face.rotation.z = -0.15 * motion + 0.082 * toss
+			neck_turn.x = -1.24 * feed + 0.087 * alert - 0.22 * motion + 0.063 * beat
+			face_turn.x = 0.51 * feed + 0.40 * motion + 0.049 * chew
+			face_turn.z = -0.15 * motion + 0.082 * toss
 		BUFFALO:
-			_neck.rotation.x = -0.626 * feed + 0.16 * alert + 0.061 * beat
-			_face.rotation.x = 0.15 * feed + 0.064 * chew - 0.12 * motion
-			_face.rotation.z = 0.063 * toss
+			neck_turn.x = -0.626 * feed + 0.16 * alert + 0.061 * beat
+			face_turn.x = 0.15 * feed + 0.064 * chew - 0.12 * motion
+			face_turn.z = 0.063 * toss
 		OKAPI:
 			# Browse at shoulder height and reach sideways into foliage.
-			_neck.rotation.x = -0.674 * feed + 0.12 * alert - 0.18 * motion + 0.052 * beat
-			_neck.rotation.y += 0.47 * feed * sin(time * 1.24)
-			_face.rotation.x = 0.51 * feed + 0.085 * chew - 0.061 * alert
-			_face.rotation.y += 0.22 * feed * cos(time * 2.5)
-	_follow(time, phase, motion)
+			neck_turn.x = -0.674 * feed + 0.12 * alert - 0.18 * motion + 0.052 * beat
+			neck_turn.y += 0.47 * feed * sin(time * 1.24)
+			face_turn.x = 0.51 * feed + 0.085 * chew - 0.061 * alert
+			face_turn.y += 0.22 * feed * cos(time * 2.5)
+	_follow(time, phase, motion, neck_turn, face_turn, tail_turn)

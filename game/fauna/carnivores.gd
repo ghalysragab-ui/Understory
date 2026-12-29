@@ -520,31 +520,31 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 	var sniff := sin(time * 11.41) * _feed
 	var calm := (1. - motion) * (1. - alert)
 	var look := sin(time * 1.99 + traits.z)
-	_neck.rotation = Vector3(.092 * stride + .121 * alert, .17 * look * calm + .029 * stride, 0.)
-	_face.rotation = Vector3(.057 * sniff, .16 * alert * look, 0.)
+	var neck_turn := Vector3(.092 * stride + .121 * alert, .17 * look * calm + .029 * stride, 0.)
+	var face_turn := Vector3(.057 * sniff, .16 * alert * look, 0.)
 	_jaw.rotation.x = -.075 * _feed - .061 * sniff
 	for j in 2:
 		var side := 1. if j else -1.
 		var flick := pow(maxf(0., cos(time * 3.6 + j * 2.7)), 13.)
-		_ears[j].rotation = Vector3(
+		_ear_turns[j] = Vector3(
 			-.39 * motion + .27 * alert, side * (.172 + .51 * flick), -.29 * side * flick
 		)
 	match _kind:
 		CIVET:
-			_neck.rotation.x -= .631 * _feed
-			_neck.rotation.y += .201 * sin(time * 2.74) * _feed
+			neck_turn.x -= .631 * _feed
+			neck_turn.y += .201 * sin(time * 2.74) * _feed
 			_crest.rotation.x = -.036 * alert + .012 * stride
 		GENET:
-			_neck.rotation.x -= .64 * _feed + .15 * motion
-			_face.rotation.z = .107 * look * calm
+			neck_turn.x -= .64 * _feed + .15 * motion
+			face_turn.z = .107 * look * calm
 		MARSH:
-			_neck.rotation.x -= .47 * _feed
-			_neck.rotation.y += .27 * sin(_paw) * _feed
+			neck_turn.x -= .47 * _feed
+			neck_turn.y += .27 * sin(_paw) * _feed
 		CAT:
-			_neck.rotation.x -= 1.11 * _feed + .088 * motion
-			_face.rotation.y += .284 * calm * (1. - _feed) * sin(time * 1.39)
-			_face.rotation.x += .146 * _feed + .051 * alert
-	_follow(time, phase, motion)
+			neck_turn.x -= 1.11 * _feed + .088 * motion
+			face_turn.y += .284 * calm * (1. - _feed) * sin(time * 1.39)
+			face_turn.x += .146 * _feed + .051 * alert
+	_follow(time, phase, motion, neck_turn, face_turn)
 	# A travelling wave from root to tip, with a tight curl on the cat and
 	# a sweeping counterbalance on the long ringed tail of the genet.
 	for i in LINKS:

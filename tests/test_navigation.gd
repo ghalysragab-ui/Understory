@@ -62,6 +62,7 @@ func run():
 	detour(false)
 	detour(true)
 	clearance()
+	check_corridors()
 	flight()
 	if not failures:
 		print("PASS dead end, short route memory, swept clearance, growth, low branches and wings")
@@ -121,6 +122,34 @@ func clearance():
 	other.free()
 	hog.free()
 	bongo.free()
+
+
+# The original forward scan is the reference for every candidate path.
+# Each individual sweep must still move forward even when tested last.
+func forward_scan(a: Animal, start: Vector3, end: Vector3) -> bool:
+	var count := maxi(1, ceili(start.distance_to(end) / .48))
+	var prev := start
+	for i in count:
+		var next := a._floor(start.lerp(end, (i + 1.) / count))
+		var distance := Vector2(next.x - prev.x, next.z - prev.z).length()
+		if not a._step_clear(next, prev, distance):
+			return false
+		prev = next
+	return true
+
+
+func check_corridors():
+	for kind in [H.MOUSE, H.PORCUPINE, H.HOG, H.BONGO]:
+		var a := resident(kind, Vector3.ZERO)
+		for size in [.58, 1., .83]:
+			a.size = size
+			for x in [0., 1.05, 6., 10., 15., 18.]:
+				for z in [-2.35, -.55, .22, .97, 2.41]:
+					var start := Vector3(x, .30, z)
+					var end := Vector3(x, .30, -.77 * z)
+					var expected := forward_scan(a, start, end)
+					check(a.nav.corridor(a, start, end) == expected, "Changed path at %s" % start)
+		a.free()
 
 
 func flight():

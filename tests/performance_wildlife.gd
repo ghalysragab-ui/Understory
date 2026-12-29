@@ -36,6 +36,7 @@ func run():
 		var fleeing := 0
 		var streams := 0
 		var warm := 0.
+		var fingerprint := 0
 		var steps := 300 if part == "landing" else 900
 		for i in steps:
 			if part == "running":
@@ -60,10 +61,15 @@ func run():
 				streams += 1
 			active += wild.active.size()
 			for a in wild.active:
+				# Compare on the same platform and engine, outside the timed region.
+				fingerprint = hash([
+					fingerprint, a.life.individual, a.position, a._target, a.state, a._rng.state
+				])
 				if a.state == a.FLEE:
 					fleeing += 1
 			if i % 5 == 4:
 				await physics_frame
+		print("Wildlife fingerprint ", part, " ", fingerprint)
 		var total := 0.
 		for t in times:
 			total += t

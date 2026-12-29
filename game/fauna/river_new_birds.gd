@@ -685,19 +685,19 @@ func _claws(s: float):
 func _posture(t: float, idle: float, alert: float, flight: float):
 	var feeding := appetite * idle * smoothstep(-.51, .84, sin(t * 1.7))
 	var reach: float = 1.43 if _wader else .77
-	_chest.rotation.x -= feeding * (.146 if _wader else .22)
-	_neck.rotation.x += .056 * alert - feeding * reach
-	_neck.rotation.x -= flight * (.71 if _k in [GOLIATH, PURPLE] else 1.19 if _wader else .594)
-	_head.rotation.x -= feeding * (.94 if _wader else .711)
+	_chest_turn.x -= feeding * (.146 if _wader else .22)
+	_neck_turn.x += .056 * alert - feeding * reach
+	_neck_turn.x -= flight * (.71 if _k in [GOLIATH, PURPLE] else 1.19 if _wader else .594)
+	_head_turn.x -= feeding * (.94 if _wader else .711)
 	if _k == EAGLE:
-		_head.rotation.x += .532 * alert
+		_head_turn.x += .532 * alert
 	if _k == PURPLE:
-		_head.rotation.x += .79 * alert * (1. - flight)
+		_head_turn.x += .79 * alert * (1. - flight)
 	if _k == DARTER:
-		_neck.rotation.x += .21 * _water
-		_head.rotation.x += .19 * _water
+		_neck_turn.x += .21 * _water
+		_head_turn.x += .19 * _water
 	var call := smoothstep(.75, .99, sin(3. * t)) * alert
 	_jaw.rotation.x = -.19 * feeding - .227 * call
 	if _crest:
 		_crest.rotation.x = -.507 * alert + .11 * sin(t * 3.)
-	_tail.rotation.x += .126 * (1. - flight)
+	_tail_turn.x += .126 * (1. - flight)

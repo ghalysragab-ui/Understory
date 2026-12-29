@@ -21,6 +21,7 @@ var _mode := -1
 var _expires := -1.
 var _retry := -1.
 var _old_size := 0.
+var _short := false
 var _offset := Vector3.ZERO
 var _low_wood := PackedVector3Array()
 var _wood_origin := Vector3.INF
@@ -43,6 +44,9 @@ class Search:
 	var points: Dictionary[Vector2i, Vector3] = {}
 	var costs: Dictionary[Vector2i, float] = {Vector2i.ZERO: 0.}
 	var parent: Dictionary[Vector2i, Vector2i] = {}
+	# Keep insertion order in open for equal ranks. Only a better cost
+	# changes a point's priority during this search.
+	var ranks: Dictionary[Vector2i, float] = {Vector2i.ZERO: 0.}
 	var closed := {}
 	var open: Array[Vector2i] = [Vector2i.ZERO]
 	var best := Vector2i.ZERO
@@ -59,6 +63,7 @@ func _resize(a):
 	var radius: float = H.WIDTH[a.kind] * a.size
 	_shape.radius = radius
 	_shape.height = maxf(2. * radius, H.HEIGHT[a.kind] * a.size)
+	_short = _shape.height < 1.0
 	_offset = Vector3.UP * (_shape.height * 0.5 + radius * 0.16)
 	_wood_origin = Vector3.INF
 
@@ -66,16 +71,17 @@ func _resize(a):
 # For tall residents, include low limbs that have no physics bodies.
 # Cache a small neighbourhood, never references to streamed trees.
 func _low_branches(a, from: Vector3, to: Vector3) -> bool:
-	if _shape.height < 1.0 or not "boughs" in a.forest or not a.forest.boughs:
+	if _short or not "boughs" in a.forest or not a.forest.boughs:
 		return false
 	if _wood_origin.distance_squared_to(to) > 6.25 or a._age > _wood_refresh:
 		_wood_origin = to
 		_wood_refresh = a._age + 1.8
 		_low_wood.clear()
 		for tree in a.forest.boughs.nearby(to, 10.):
-			for limb in tree.segments.size():
-				var l: Vector3 = tree.sample(limb, 0.)
-				var r: Vector3 = tree.sample(limb, 1.)
+			var ends: PackedVector3Array = tree.endpoints()
+			for limb in range(0, ends.size(), 2):
+				var l := ends[limb]
+				var r := ends[limb + 1]
 				if minf(l.y, r.y) > to.y + _shape.height + 1.9:
 					continue
 				_low_wood.append(l)
@@ -126,11 +132,27 @@ func blocked(a, end: Vector3, start: Vector3 = Vector3.INF) -> bool:
 # protects a shortcut, an edge in the search and an old route after growth.
 func corridor(a, origin: Vector3, end: Vector3) -> bool:
 	var count := maxi(1, ceili(origin.distance_to(end) / 0.48))
+	# Short residents never refresh the branch neighbourhood. Their tests
+	# can short-circuit in either order. Keep the original order after growth
+	# until the capsule is resized, and always for taller residents.
+	var probe_toe: bool = _short and a.size == _old_size
+	if count > 1 and probe_toe:
+		# Pathfinding expands from a reachable point. The far end is more
+		# likely to be obstructed. Visit it first, still sweeping each segment
+		# in the direction of travel with exactly the same footing samples.
+		var next: Vector3 = a._floor(origin.lerp(end, 1.))
+		for i in range(count - 1, -1, -1):
+			var prev: Vector3 = origin if i == 0 else a._floor(origin.lerp(end, float(i) / count))
+			var length := Vector2(next.x - prev.x, next.z - prev.z).length()
+			if not a._step_clear(next, prev, length, true):
+				return false
+			next = prev
+		return true
 	var last := origin
 	for i in count:
 		var next: Vector3 = a._floor(origin.lerp(end, (i + 1.) / count))
 		var length := Vector2(next.x - last.x, next.z - last.z).length()
-		if not a._step_clear(next, last, length):
+		if not a._step_clear(next, last, length, probe_toe):
 			return false
 		last = next
 	return true
@@ -220,6 +242,7 @@ func _expand(a, allowance: int) -> Vector3:
 	var costs := pending.costs
 	var parent := pending.parent
 	var open := pending.open
+	var ranks := pending.ranks
 	var closed := pending.closed
 	var danger := minf(2.2, origin.distance_to(a._threat) * 0.58)
 	var limit := expanded + allowance
@@ -230,7 +253,7 @@ func _expand(a, allowance: int) -> Vector3:
 		var rank := INF
 		for i in open.size():
 			var node := open[i]
-			var score := costs[node] + 1.24 * points[node].distance_to(finish)
+			var score := ranks[node]
 			if score < rank:
 				rank = score
 				index = i
@@ -264,6 +287,7 @@ func _expand(a, allowance: int) -> Vector3:
 			parent[cell] = current
 			points[cell] = next
 			costs[cell] = cost
+			ranks[cell] = cost + 1.24 * next.distance_to(finish)
 	# Reconstruct only safe edges, then remove turns visible from here.
 	var best := pending.best
 	var distance := pending.length
@@ -304,6 +328,7 @@ func clears_wood(a, path: PackedVector3Array, span: float) -> bool:
 		# Stem points store the shaft centre, while perch endpoints are
 		# positions of the feet on the upper surface of the branch.
 		var n: int = tree.trunk.size() - 1
+		var ends: PackedVector3Array = tree.endpoints()
 		for segment in range(-n, tree.segments.size()):
 			var l: Vector3
 			var r: Vector3
@@ -314,8 +339,8 @@ func clears_wood(a, path: PackedVector3Array, span: float) -> bool:
 				r = tree.trunk[i + 1]
 				bark = tree.width * (0.96 - i * 0.16)
 			else:
-				l = tree.sample(segment, 0.)
-				r = tree.sample(segment, 1.)
+				l = ends[segment * 2]
+				r = ends[segment * 2 + 1]
 				if (
 					start.distance_squared_to(Geometry3D.get_closest_point_to_segment(start, l, r))
 					< 0.00001

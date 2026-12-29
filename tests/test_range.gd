@@ -254,7 +254,9 @@ func check_surface():
 func check_pursuit():
 	var a: Animal
 	for candidate in wild.active:
-		if not candidate.branches and candidate.group.size() == 1:
+		# Independent adults can have an empty social group. The site is
+		# what unloads and returns, so it must have exactly one resident.
+		if not candidate.branches and not candidate.swimmer and wild._homes[candidate].residents.size() == 1:
 			a = candidate
 			break
 	if not a:

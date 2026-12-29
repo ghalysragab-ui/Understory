@@ -254,19 +254,19 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 	var bite := appetite * idle * (1. - alert) * smoothstep(-.29, .62, sin(t * 1.82))
 	var tear := sin(t * 9.8) * bite
 	var beat := motion * sin(phase)
-	_neck.rotation = Vector3(
+	var neck_turn := Vector3(
 		-1.012 * bite + .077 * alert - .17 * motion + .091 * beat, .203 * idle * sin(1.26 * t), 0.
 	)
-	_face.rotation = Vector3(
+	var face_turn := Vector3(
 		.48 * bite + .067 * tear + .111 * motion, .218 * alert * sin(1.91 * t), .071 * tear
 	)
 	_jaw.rotation.x = -.17 * bite - .132 * tear
 	for i in 2:
 		var flick := pow(.5 + .5 * cos(t * 4.8 + 3.7 * i), 17.)
-		_ears[i].rotation = Vector3(
+		_ear_turns[i] = Vector3(
 			-.36 * motion + .084 * alert, (1. if i else -1.) * (.061 + .651 * flick), 0.
 		)
-	_follow(time, phase, motion)
+	_follow(time, phase, motion, neck_turn, face_turn)
 	for j in LINKS:
 		var u := j / float(LINKS - 1)
 		var lash := sin(t * (2.84 + 1.36 * alert) - 1.894 * u)

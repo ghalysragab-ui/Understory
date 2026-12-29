@@ -2,6 +2,30 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Wildlife performance
+
+This update stays in Godot 4.7.2 and GDScript. Short animals can rule out blocked routes earlier. Every accepted path still clears the original body and foot checks. A search reuses each candidate’s priority until its cost changes, and animals share the fixed endpoints of a tree’s branches. The rigs reuse wingbeat calculations and skip unused swing calculations for planted feet. Territory searches keep an ordered list of nearby sites, checking exact distances each time and accounting for returning groups, newly registered sites and the map boundary.
+
+The 12 km × 12 km forest, routes, graphics settings, controls and save format are unchanged. No new assets or runtime dependencies were added. The simulation keeps the same update rates, decisions, population limits and activation distances.
+
+### Browser measurements
+
+In three separate profiling runs per build, both versions made 14,420 pose updates during the timed part of the sprint. Full-body sweeps fell from 26,229 to 24,334 as ray checks rose from 38,864 to 40,622. The table shows the median of the three run averages in elapsed milliseconds per wildlife update. The terrain, rendering and time to create and place animals are outside these measurements.
+
+| Work during the sprint | Before | After | Time saved |
+|---|---:|---:|---:|
+| Body sweeps, overlaps and rays | 2.505 ms | 2.311 ms | 7.7% |
+| Animal poses | 1.932 ms | 1.570 ms | 18.8% |
+| Filtering nearby territories | 0.147 ms | 0.037 ms | 75.0% |
+
+### Verification
+
+The [performance replay and comparison tests](docs/VERIFY.md#verify-wildlife-optimizations) use the previous release as a reference. The native packs matched on active animals’ identities, positions, destinations, behaviour states and random sequences over 1,200 updates. The 30-second sprint averaged 40.8 active animals with 89 territory updates. A separate native test alternating the order of both path checks agreed on all 7,875 short-animal routes and took 6.08 seconds in the previous version and 3.48 seconds in the new one.
+
+Adult and young rigs for 123 species matched across 31,488 sampled poses, covering 666,624 joint transforms and visibility checks. All [15 staged animal portraits](docs/screens/wildlife-performance-poses.jpg) rendered from the two packs matched pixel for pixel before JPEG compression. All 86 comparisons with full territory scans passed. Other checks covered low branches, leaps, herd cohesion, breeding, alarm persistence, loading saves, river groups and fleeing around obstacles. The range test now picks a solitary ground animal by the residents at its home, since an independent animal can have an empty social group.
+
+Local Chromium 156 with software WebGL 2 resumed slot 3 from a previous version, captured the pointer and [saved back to slot 3](docs/screens/wildlife-performance-web.jpg). Slots 1 and 2 stayed byte-for-byte identical and no browser errors appeared. The source ZIP imported and booted in a fresh directory. The export verified all 5,208 packaged joints.
+
 ## Generations and ground trails
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/51873160032) of [Pages build b7ebe4a](https://github.com/ghalysragab-ui/Understory/commit/b7ebe4a4624490b54351f78414fe6690d1d06243) from [source e4595bb](https://github.com/ghalysragab-ui/Understory/commit/e4595bb05e7458ad4b96a91ff720715b240d1451). All 11 files fetched from the published branch matched the tested Web ZIP. The cloud network returned HTTP 403 on both direct public URL checks, so browser testing used a local server.

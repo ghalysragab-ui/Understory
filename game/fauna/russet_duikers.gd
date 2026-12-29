@@ -200,27 +200,27 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 	var turn := .36 * calm * sin(1.67 * t)
 	var flash := pow(.5 + .5 * cos(t * 4.), 15.)
 	var beat := sin(phase) * motion
-	_neck.rotation = Vector3(
+	var neck_turn := Vector3(
 		.217 * alert - .116 * motion + .092 * beat, turn * (.58 if _bay else .713), 0.
 	)
-	_face.rotation = Vector3(.026 * snip, .19 * alert * sin(t * 2.39), 0.)
+	var face_turn := Vector3(.026 * snip, .19 * alert * sin(t * 2.39), 0.)
 	_jaw.rotation.x = -.089 * (snip + dip)
-	_tail.rotation = Vector3(
+	var tail_turn := Vector3(
 		-.748 * flash - .82 * alert - .226 * motion, .281 * sin(3.7 * t), .135 * beat
 	)
 	if _bay:
-		_neck.rotation.x -= 1.194 * dip
-		_face.rotation.x += .524 * dip
-		_face.rotation.y += .17 * dip * sin(4.7 * t)
+		neck_turn.x -= 1.194 * dip
+		face_turn.x += .524 * dip
+		face_turn.y += .17 * dip * sin(4.7 * t)
 	else:
-		_neck.rotation.x -= 1.163 * dip
-		_face.rotation.x += .682 * dip
-		_neck.rotation.y += .19 * dip * sin(4.1 * t)
+		neck_turn.x -= 1.163 * dip
+		face_turn.x += .682 * dip
+		neck_turn.y += .19 * dip * sin(4.1 * t)
 	for i in 2:
 		var swivel := pow(.5 + .5 * sin(3.48 * t + 3.016 * i), 8.)
-		_ears[i].rotation = Vector3(
+		_ear_turns[i] = Vector3(
 			.241 * alert - .371 * motion,
 			(1. if i else -1.) * (.39 + .612 * swivel + .08 * snip),
 			0.
 		)
-	_follow(time, phase, motion)
+	_follow(time, phase, motion, neck_turn, face_turn, tail_turn)

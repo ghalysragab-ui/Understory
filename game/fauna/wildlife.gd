@@ -28,6 +28,13 @@ var voices := preload("res://fauna/voices.gd").new()
 var population_seed: int = randi()
 var sites: Array[Site] = []
 var _index := {}
+# A short walk can reuse the same ordered subset of each cell. Only the
+# candidate list is cached, never the result of a visibility or wake check.
+const WALK_BUFFER := 16.
+const WAKE_MARGIN := 4.
+var _nearby: Dictionary[Vector2i, Array] = {}
+var _scan_origin := Vector3.INF
+var _ranges := PackedFloat64Array()
 var _known: Dictionary[Vector2i, Site] = {}
 var _resuming := {}
 var _pending_trails := {}
@@ -44,6 +51,7 @@ const KEEP := 120.
 const ENCOUNTER := 84.
 var _seconds := 0.
 const Country := preload("res://forest/country.gd")
+const EDGE_START := Country.LIMIT - 65.
 var active: Array[Animal] = []
 var guests: Array[Animal] = []
 var guest_families: Array[Site] = []
@@ -74,6 +82,12 @@ class Site:
 	var knowledge: Party.Council
 	var encountered := false
 	var asleep := -1.
+
+
+func _init():
+	# Interior distances are fixed per species. Keep the original precision.
+	for kind in H.IDS.size():
+		_ranges.append(_range(kind, Vector3.ZERO))
 
 
 func setup(world):
@@ -191,6 +205,8 @@ func _register(site: Site):
 	if not _index.has(key):
 		_index[key] = []
 	_index[key].append(site)
+	# Exploring a neighbouring pond can append to an already scanned cell.
+	_nearby.erase(key)
 
 
 # The far forest uses deterministic cells. Candidates are only coordinates,
@@ -627,15 +643,36 @@ func _range(kind: int, eye: Vector3) -> float:
 	return lerpf(
 		radius,
 		58.,
-		smoothstep(Country.LIMIT - 65., Country.LIMIT - 10., maxf(absf(eye.x), absf(eye.z)))
+		smoothstep(EDGE_START, Country.LIMIT - 10., maxf(absf(eye.x), absf(eye.z)))
 	)
 
 
+func _near_sites(key: Vector2i, eye: Vector3) -> Array:
+	if maxf(absf(eye.x), absf(eye.z)) > EDGE_START:
+		return _index[key] # Radii expand near the edge of the forest.
+	if eye.distance_squared_to(_scan_origin) > WALK_BUFFER * WALK_BUFFER:
+		_nearby.clear()
+		_scan_origin = eye
+	if _nearby.has(key):
+		return _nearby[key]
+	var nearby: Array[Site] = []
+	for site: Site in _index[key]:
+		# A returning herd can be far from its anchor. Preserve its place
+		# in the list even if another cell also remembers its members.
+		# Pad the broad check by a centimetre for Vector3 rounding.
+		var radius := _ranges[site.kind] + WAKE_MARGIN + WALK_BUFFER + .01
+		if not site.remembered.is_empty() or _scan_origin.distance_to(site.anchor) <= radius:
+			nearby.append(site)
+	_nearby[key] = nearby
+	return nearby
+
+
 func _wake_near(candidates: Array, eye: Vector3, day: int):
+	var edge := maxf(absf(eye.x), absf(eye.z)) > EDGE_START
 	for site: Site in candidates:
 		if site.day >= 0:
 			continue
-		var radius := _range(site.kind, eye) + 4.
+		var radius := (_range(site.kind, eye) if edge else _ranges[site.kind]) + WAKE_MARGIN
 		var distance := eye.distance_to(site.anchor)
 		if day == site.last_seen and not site.remembered.is_empty():
 			var from_anchor := distance
@@ -805,6 +842,8 @@ func restore_state(data: Dictionary) -> void:
 	var had_layout := not sites.is_empty()
 	sites.clear()
 	_index.clear()
+	_nearby.clear()
+	_scan_origin = Vector3.INF
 	_known.clear()
 	_explored.clear()
 	population_seed = data.seed
@@ -943,6 +982,8 @@ func _stream(eye: Vector3, day: int):
 				site.snapshots[animal.life] = snapshot
 				_homes.erase(animal)
 				animal.queue_free()
+			if not site.remembered.is_empty():
+				_nearby.erase(Vector2i((Vector2(site.anchor.x, site.anchor.z) / CELL).floor()))
 			if day == site.day and not site.remembered.is_empty():
 				# A scattered herd can span a cell boundary. Any returning
 				# member can lead the player back to the same group.
@@ -960,9 +1001,10 @@ func _stream(eye: Vector3, day: int):
 		for i in range(-1, 2):
 			var key := center + Vector2i(i, j)
 			_explore(key)
-			_wake_near(_index[key], eye, day)
+			_wake_near(_near_sites(key, eye), eye, day)
 			if _wandered.has(key):
 				_wake_near(_wandered[key], eye, day)
+	var edge := maxf(absf(eye.x), absf(eye.z)) > EDGE_START
 	for site in _awake:
 		if site.residents.is_empty():
 			continue
@@ -977,7 +1019,9 @@ func _stream(eye: Vector3, day: int):
 				):
 					site.encountered = true
 					break
-		var reach := ENCOUNTER if site.encountered else _range(site.kind, eye)
+		var reach := ENCOUNTER
+		if not site.encountered:
+			reach = _range(site.kind, eye) if edge else _ranges[site.kind]
 		var awake := false
 		for animal in site.residents:
 			var d2 := eye.distance_squared_to(animal.position)

@@ -30,6 +30,7 @@ var _face: MeshInstance3D
 var _tail: MeshInstance3D
 var _tuft: MeshInstance3D
 var _ears: Array[MeshInstance3D] = []
+var _ear_turns: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _upper: Array[MeshInstance3D] = []
 var _lower: Array[MeshInstance3D] = []
 var _leg: float
@@ -615,10 +616,6 @@ func _chain(socket: Vector3):
 
 
 func _stride(time: float, phase: float, motion: float):
-	_face.rotation.z = 0.
-	_tail.rotation.z = 0.
-	for ear in _ears:
-		ear.rotation.z = 0.
 	var moving := smoothstep(0., 0.28, motion)
 	var run := smoothstep(0.41, 0.93, motion)
 	var pace := lerpf(0.57, 0.33, run)
@@ -648,6 +645,17 @@ func _stride(time: float, phase: float, motion: float):
 	_body.transform = Transform3D(
 		turn.scaled_local(Vector3(1., 1., _length)), center - turn * pivot
 	)
+	# Planted feet still follow the breathing torso and feeding motions.
+	# With zero stride the swing, lift and toe flex all vanish.
+	if moving == 0. and not in_air and _load == 0.:
+		for i in 4:
+			var socket := _sockets[i]
+			var rest := -.15 if i == 0 or i == 3 else .15
+			var reach := _leg * rest * (1. + signf(socket.x) * .21 * lean)
+			var hip := center + turn * (socket - pivot)
+			_place(i, hip, Vector3(socket.x, _foot, socket.z - reach), 0., 0.)
+		return
+	var sweep := minf(_distance * pace * (0.5 + 0.3 * run), _leg * (0.91 + 0.13 * run))
 	for i in 4:
 		var fore := i < 2
 		var alternate := i % 2 != 0
@@ -655,7 +663,6 @@ func _stride(time: float, phase: float, motion: float):
 		if alternate:
 			lag += lerpf(0.5, 0.07, bound)
 		var u := fposmod(phase / TAU + lag, 1.)
-		var sweep := minf(_distance * pace * (0.5 + 0.3 * run), _leg * (0.91 + 0.13 * run))
 		# A supporting foot travels backwards at walking speed. Lift, fold the
 		# wrist/hock, pass under the body, then open the toes before contact.
 		var swing := clampf((u - pace) / (1. - pace), 0., 1.)
@@ -711,38 +718,50 @@ func _place(i: int, hip: Vector3, goal: Vector3, fold: float, flex: float):
 	var joint := acos(clampf((distance * distance - 1. - length * length) / (2. * length), -1., 1.))
 	var a := forward + sign_leg * shoulder
 	var b := -sign_leg * joint - shin.angle()
-	_upper[i].position = hip
-	_upper[i].basis = Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, a)
-	_lower[i].rotation.x = b
-	_cannons[i].rotation.x = angle
-	_hooves[i].basis = (
-		Basis(Vector3.RIGHT, -(a + b + angle))
-		* Basis(Vector3.BACK, -roll)
-		* Basis(Vector3.RIGHT, flex)
-	)
+	var bank := Basis(Vector3.BACK, roll)
+	_upper[i].transform = Transform3D(bank * Basis(Vector3.RIGHT, a), hip)
+	_lower[i].rotation = Vector3(b, 0., 0.)
+	_cannons[i].rotation = Vector3(angle, 0., 0.)
+	var flat := Basis(Vector3.RIGHT, -(a + b + angle)) * bank.transposed()
+	_hooves[i].basis = flat if flex == 0. else flat * Basis(Vector3.RIGHT, flex)
 
 
-func _follow(time: float, phase: float, motion: float):
+# Combine each species' pose with the shared gait, writing each rotation
+# only once. Multi-link tails animate independently after this step.
+func _follow(
+	time: float, phase: float, motion: float, neck_turn: Vector3, face_turn: Vector3,
+	tail_turn := Vector3.INF
+):
 	var swing := sin(phase - 0.79) * motion
 	var lag := sin(phase * 2. - 1.21) * motion
 	var airborne := maxf(jump_phase, 0.)
 	var relaxed := 1. - appetite
-	_neck.rotation.x += (0.052 * lag + 0.045 * traits.z * relaxed - 0.097 * _load) * _spring
-	_face.rotation.x += 0.12 * _tuck - 0.11 * sin(TAU * airborne) - 0.044 * lag
-	_face.rotation.z += 0.037 * swing + 0.032 * sin(time * 1.94) * relaxed
-	_neck.rotation.y += .139 * steer
-	_face.rotation.z -= .067 * steer
-	_tail.rotation.z += .23 * swing - .24 * steer
-	_tail.rotation.x -= 0.15 * lag + 0.38 * _tuck
-	if _tuft:
-		var drift := sin(time * (3.7 + 0.24 * traits.z)) * 0.17
-		_tuft.rotation.z = drift + 0.31 * sin(phase - 1.47) * motion
-		_tuft.rotation.x = 0.19 * sin(phase * 2. - 2.4) * motion + 0.22 * _tuck
-		if _kind == BRUSH:
-			_tuft.rotation.y = 0.48 * cos(time * 44. - 0.57) * absf(_tail.rotation.x)
+	neck_turn.x += (0.052 * lag + 0.045 * traits.z * relaxed - 0.097 * _load) * _spring
+	face_turn.x += 0.12 * _tuck - 0.11 * sin(TAU * airborne) - 0.044 * lag
+	face_turn.z += 0.037 * swing + 0.032 * sin(time * 1.94) * relaxed
+	neck_turn.y += .139 * steer
+	face_turn.z -= .067 * steer
+	_neck.rotation = neck_turn
+	_face.rotation = face_turn
+	if tail_turn != Vector3.INF:
+		tail_turn.z += .23 * swing - .24 * steer
+		tail_turn.x -= 0.15 * lag + 0.38 * _tuck
+		_tail.rotation = tail_turn
+		if _tuft:
+			var drift := sin(time * (3.7 + 0.24 * traits.z)) * 0.17
+			var tuft_turn := _tuft.rotation
+			tuft_turn.z = drift + 0.31 * sin(phase - 1.47) * motion
+			tuft_turn.x = 0.19 * sin(phase * 2. - 2.4) * motion + 0.22 * _tuck
+			if _kind == BRUSH:
+				tuft_turn.y = 0.48 * cos(time * 44. - 0.57) * absf(tail_turn.x)
+			_tuft.rotation = tuft_turn
+	var pitch := 0.09 * lag + 0.31 * _tuck
+	var roll := 0.087 * traits.x + 0.077 * swing
 	for i in 2:
-		_ears[i].rotation.x += 0.09 * lag + 0.31 * _tuck
-		_ears[i].rotation.z += (-1. if i == 0 else 1.) * (0.087 * traits.x + 0.077 * swing)
+		var turn := _ear_turns[i]
+		turn.x += pitch
+		turn.z += -roll if i == 0 else roll
+		_ears[i].rotation = turn
 
 
 func animate(time: float, phase: float, motion: float, alert: float, _flight: float) -> void:
@@ -751,28 +770,34 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 	var down := appetite * smoothstep(-0.1, 0.63, sin(time * 1.32)) * calm
 	var rhythm := sin(phase) * motion
 	var nose := sin(time * 8.7) * down
-	_neck.rotation.y = calm * 0.18 * sin(time * 1.6) + 0.054 * rhythm
-	_face.rotation.y = alert * 0.176 * sin(time * 2.21)
+	var neck_turn := Vector3.ZERO
+	neck_turn.y = calm * 0.18 * sin(time * 1.6) + 0.054 * rhythm
+	var face_turn := Vector3.ZERO
+	face_turn.y = alert * 0.176 * sin(time * 2.21)
 	for j in 2:
 		var flick := pow(maxf(0., cos(time * 2.81 + j * 3.3)), 19.)
-		_ears[j].rotation.y = (1. if j == 0 else -1.) * (0.12 + 0.51 * flick + 0.15 * alert)
-		_ears[j].rotation.x = -0.31 * motion - 0.14 * flick + 0.21 * alert
+		_ear_turns[j] = Vector3(
+			-0.31 * motion - 0.14 * flick + 0.21 * alert,
+			(1. if j == 0 else -1.) * (0.12 + 0.51 * flick + 0.15 * alert),
+			0.
+		)
+	var tail_turn := Vector3.ZERO
 	match _kind:
 		DUIKER:
-			_neck.rotation.x = (
+			neck_turn.x = (
 				-1.64 * down + 0.041 * nose - 0.17 * motion + 0.11 * alert + 0.081 * rhythm
 			)
-			_face.rotation.x = 0.99 * down + 0.034 * nose - 0.06 * alert
-			_tail.rotation.x = -1.7 * alert - 0.13 * rhythm
-			_tail.rotation.z = 0.21 * sin(time * 4.5)
+			face_turn.x = 0.99 * down + 0.034 * nose - 0.06 * alert
+			tail_turn.x = -1.7 * alert - 0.13 * rhythm
+			tail_turn.z = 0.21 * sin(time * 4.5)
 		HOG:
-			_neck.rotation.x = -0.65 * down + 0.061 * nose + 0.24 * alert + 0.05 * rhythm
-			_face.rotation.x = -0.083 * down + 0.087 * nose + 0.04 * rhythm
-			_tail.rotation.z = 0.23 * sin(4. * time) + 0.23 * rhythm
-			_tail.rotation.x = -0.41 * alert
+			neck_turn.x = -0.65 * down + 0.061 * nose + 0.24 * alert + 0.05 * rhythm
+			face_turn.x = -0.083 * down + 0.087 * nose + 0.04 * rhythm
+			tail_turn.z = 0.23 * sin(4. * time) + 0.23 * rhythm
+			tail_turn.x = -0.41 * alert
 		BRUSH:
-			_neck.rotation.x = -0.20 * down + 0.029 * nose + 0.19 * alert + 0.052 * rhythm
-			_face.rotation.x = -0.046 * down + 0.045 * sin(time * 11.)
-			_tail.rotation.y = 0.44 * sin(time * 44.) * alert + 0.13 * sin(time * 3.5)
-			_tail.rotation.x = -0.54 * alert + 0.032 * rhythm
-	_follow(time, phase, motion)
+			neck_turn.x = -0.20 * down + 0.029 * nose + 0.19 * alert + 0.052 * rhythm
+			face_turn.x = -0.046 * down + 0.045 * sin(time * 11.)
+			tail_turn.y = 0.44 * sin(time * 44.) * alert + 0.13 * sin(time * 3.5)
+			tail_turn.x = -0.54 * alert + 0.032 * rhythm
+	_follow(time, phase, motion, neck_turn, face_turn, tail_turn)

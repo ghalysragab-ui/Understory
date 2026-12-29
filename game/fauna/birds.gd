@@ -25,6 +25,12 @@ var _horn := false
 var _ibis := false
 var _height: float
 var _half: float
+# Compose the species-specific posture with flight, breathing and head
+# compensation before submitting each joint's final rotation to Godot.
+var _chest_turn: Vector3
+var _neck_turn: Vector3
+var _head_turn: Vector3
+var _tail_turn: Vector3
 var _chest: MeshInstance3D
 var _neck: MeshInstance3D
 var _head: MeshInstance3D
@@ -339,10 +345,9 @@ func _leg(s: float) -> void:
 
 
 func _bone(node: MeshInstance3D, a: Vector3, b: Vector3) -> void:
-	node.position = a
-	node.basis = Basis(Quaternion(Vector3.DOWN, (b - a).normalized())).scaled_local(
-		Vector3(1, a.distance_to(b) * 10, 1)
-	)
+	var span := b - a
+	var axis := Basis(Quaternion(Vector3.DOWN, span.normalized()))
+	node.transform = Transform3D(axis.scaled_local(Vector3(1, span.length() * 10, 1)), a)
 
 
 # Each model reuses a species mesh, but not its stance, proportions or cadence.
@@ -405,7 +410,7 @@ func animate(time: float, phase: float, motion: float, alert: float, flight: flo
 		_height + 0.0024 * sin(t * 2.5) + rise - crouch * _height * 0.15,
 		0.
 	)
-	_chest.rotation = Vector3(
+	_chest_turn = Vector3(
 		(
 			0.05 * alert
 			- 0.125 * motion * walk
@@ -424,30 +429,34 @@ func animate(time: float, phase: float, motion: float, alert: float, flight: flo
 	_neck.position = (
 		_socket + Vector3(0., -0.75 * (rise - pitch * _socket.z), 0.014 * walk * thrust)
 	)
-	_neck.rotation = Vector3(
-		-0.16 * walk - 0.042 * walk * thrust + 0.064 * traits.z, -_chest.rotation.y * 0.78, 0.
+	_neck_turn = Vector3(
+		-0.16 * walk - 0.042 * walk * thrust + 0.064 * traits.z, -_chest_turn.y * 0.78, 0.
 	)
-	_head.rotation = Vector3(
+	_head_turn = Vector3(
 		-0.079 + 0.038 * sin(t * 2.37),
 		(0.35 * tanh(3. * sin(t * 1.63)) + 0.12 * sin(t * 3.27)) * idle,
 		0.067 * sin(t * 1.73) * idle
 	)
-	_tail.rotation = Vector3(
+	_tail_turn = Vector3(
 		(
 			lerpf(0.15 + walk * 0.071 * sin(phase * 2. - 0.9), 0.09 * stroke, air)
 			+ 0.11 * brake
 			+ traits.y * 0.052
 		),
 		.057 * sin(t * 2.58) - .08 * walk * cos(phase) - .32 * steer,
-		-_chest.rotation.z * 0.66
+		-_chest_turn.z * 0.66
 	)
 	_tail.scale.x = (1. + 0.074 * traits.z) * (1. + 0.24 * brake + 0.11 * lift)
 	_posture(t, idle, alert, flight)
-	_head.rotation.x -= _chest.rotation.x + _neck.rotation.x
-	_head.rotation.y += .26 * steer
-	_head.rotation.z -= _chest.rotation.z
+	_head_turn.x -= _chest_turn.x + _neck_turn.x
+	_head_turn.y += .26 * steer
+	_head_turn.z -= _chest_turn.z
+	_chest.rotation = _chest_turn
+	_neck.rotation = _neck_turn
+	_head.rotation = _head_turn
+	_tail.rotation = _tail_turn
+	_wing_pose(t, beat, stroke, strength, brake)
 	for i in 2:
-		_wing_pose(i, t, beat, stroke, strength, brake)
 		_plant(i, phase, walk, running, flight, brake, tuck)
 
 
@@ -455,29 +464,33 @@ func _posture(t: float, idle: float, _alert: float, flight: float) -> void:
 	var feed := (
 		smoothstep(-0.22, 0.81, sin(t * 1.36)) * appetite * idle * (0.91 + 0.09 * sin(t * 11.7))
 	)
-	_chest.rotation.x -= feed * (0.19 if _horn else (0.28 if _ibis else 0.53))
-	_neck.rotation.x -= (
+	_chest_turn.x -= feed * (0.19 if _horn else (0.28 if _ibis else 0.53))
+	_neck_turn.x -= (
 		feed * (0.56 if _horn else (1.2 if _ibis else 1.32)) + flight * (1.15 if _ibis else 0.66)
 	)
-	_head.rotation.x -= feed * (0.61 if _ibis else 1.04)
-	_head.rotation.y *= 1. - feed
-	_tail.rotation.x += (0.13 if _horn else 0.) * (1. - flight) - 0.12 * feed
+	_head_turn.x -= feed * (0.61 if _ibis else 1.04)
+	_head_turn.y *= 1. - feed
+	_tail_turn.x += (0.13 if _horn else 0.) * (1. - flight) - 0.12 * feed
 
 
 func _wing_pose(
-	i: int, t: float, beat: float, stroke: float, strength: float, brake: float
+	t: float, beat: float, stroke: float, strength: float, brake: float
 ) -> void:
-	var s := 2. * i - 1.
 	var unfurl := smoothstep(0., 1., _spread)
 	var cover := 1. - smoothstep(0., 0.68, _spread)
-	_fold[i].visible = cover > 0.03
-	if _fold[i].visible:
-		_fold[i].scale = Vector3(1., 1., 1. + 0.053 * traits.x) * (0.22 + cover * 0.78)
-		_fold[i].rotation = Vector3(
-			0., s * unfurl * 0.59, s * (0.029 * sin(2.9 * t) + unfurl * 0.72)
-		)
-	_arms[i].visible = _spread > 0.016
-	if not _arms[i].visible:
+	# Left and right sides use the same beat, with mirrored angles.
+	var folded := cover > 0.03
+	var open := _spread > 0.016
+	var size := Vector3(1., 1., 1. + 0.053 * traits.x) * (0.22 + cover * 0.78)
+	var tilt := 0.029 * sin(2.9 * t) + unfurl * 0.72
+	for i in 2:
+		_fold[i].visible = folded
+		if folded:
+			var side := 2. * i - 1.
+			_fold[i].scale = size
+			_fold[i].rotation = Vector3(0., side * unfurl * 0.59, side * tilt)
+		_arms[i].visible = open
+	if not open:
 		return
 	# Sweep back and flex through the wrist on recovery. On the downstroke
 	# the primaries lag behind the wrist, then extend into the airstream.
@@ -486,19 +499,18 @@ func _wing_pose(
 	var stroke_angle := lerpf(0.36, 0.18 + 0.89 * stroke, unfurl) + 0.41 * brake
 	if jump_phase >= 0.:
 		stroke_angle = maxf(stroke_angle, -0.35)
-	_arms[i].rotation = Vector3(
-		0.17 * recovery + 0.21 * brake,
-		-s * (1.26 * fan + 0.08 * recovery - 0.21 * brake),
-		s * stroke_angle
-	)
-	_arms[i].scale = Vector3(
+	var pitch := 0.17 * recovery + 0.21 * brake
+	var sweep := 1.26 * fan + 0.08 * recovery - 0.21 * brake
+	var extension := Vector3(
 		(0.21 + 0.79 * unfurl) * (1. - 0.13 * recovery), 0.45 + 0.55 * unfurl, 0.28 + 0.72 * unfurl
 	)
-	_hands[i].rotation = Vector3(
-		-0.24 * recovery,
-		-s * (0.43 * recovery + 0.29 * fan - 0.13 * brake),
-		s * (0.36 * sin(beat - 1.18) * strength - 0.24 * recovery + 0.12 * brake)
-	)
+	var wrist := 0.43 * recovery + 0.29 * fan - 0.13 * brake
+	var tip := 0.36 * sin(beat - 1.18) * strength - 0.24 * recovery + 0.12 * brake
+	for i in 2:
+		var s := 2. * i - 1.
+		_arms[i].rotation = Vector3(pitch, -s * sweep, s * stroke_angle)
+		_arms[i].scale = extension
+		_hands[i].rotation = Vector3(-0.24 * recovery, -s * wrist, s * tip)
 
 
 # Linear rearward travel in stance matches the distance advanced by the
@@ -507,27 +519,33 @@ func _plant(
 	i: int, phase: float, walk: float, run: float, flight: float, brake: float, tuck: float
 ) -> void:
 	var s := i * 2. - 1.
-	var cycle := fposmod(phase / TAU + i * 0.5, 1.)
-	var stance := lerpf(0.55, 0.32, run)
-	var swing := clampf((cycle - stance) / (1. - stance), 0., 1.)
-	var reach := cycle - stance * 0.5 - smoothstep(0., 1., swing)
-	var lift := sin(PI * swing) * walk
-	var toe := Vector3(s * _width, 0.006, reach * _stride * (1. + 0.6 * run) * walk)
-	toe.y += lift * (0.079 if _wader else 0.044 + run * 0.017)
-	var curl := -0.61 * lift * cos(swing * PI)
+	var toe := Vector3(s * _width, 0.006, 0.)
+	var curl := 0.
+	if walk != 0.:
+		var cycle := fposmod(phase / TAU + i * 0.5, 1.)
+		var stance := lerpf(0.55, 0.32, run)
+		var swing := clampf((cycle - stance) / (1. - stance), 0., 1.)
+		var reach := cycle - stance * 0.5 - smoothstep(0., 1., swing)
+		var lift := sin(PI * swing) * walk
+		toe.z = reach * _stride * (1. + 0.6 * run) * walk
+		toe.y += lift * (0.079 if _wader else 0.044 + run * 0.017)
+		curl = -0.61 * lift * cos(swing * PI)
 	# A hidden knee within the feathered thigh follows the breast. At full
 	# reach, move it within the body so that both lower bones stay rigid.
 	var knee := _chest.transform * Vector3(s * _joint.x, _joint.y, _joint.z)
 	var length := (_height + _joint.y) * 0.65
-	var tucked := knee + Vector3(0., -length * 0.46, 0.022 + s * 0.008)
-	if _wader:
-		tucked = knee + Vector3(0., -length * 0.35, length * 1.88)
 	var airborne := smoothstep(0.12, 0.94, flight)
-	toe = toe.lerp(tucked, airborne)
+	if airborne > 0.:
+		var tucked := knee + Vector3(0., -length * 0.46, 0.022 + s * 0.008)
+		if _wader:
+			tucked = knee + Vector3(0., -length * 0.35, length * 1.88)
+		toe = toe.lerp(tucked, airborne)
+		curl = lerpf(curl, -2.86 if _wader else -0.74, airborne)
 	toe.z -= 0.053 * brake * (1. - airborne)
-	toe = toe.lerp(knee + Vector3(0., -length * 0.60, (0.5 - jump_phase) * 0.17 + s * 0.017), tuck)
-	curl = lerpf(curl, -2.86 if _wader else -0.74, airborne)
-	curl = lerpf(curl, -0.91 + 1.21 * jump_phase, tuck)
+	if tuck > 0.:
+		var target := knee + Vector3(0., -length * 0.60, (0.5 - jump_phase) * 0.17 + s * 0.017)
+		toe = toe.lerp(target, tuck)
+		curl = lerpf(curl, -0.91 + 1.21 * jump_phase, tuck)
 	var line := toe - knee
 	if line.length_squared() > 3.96 * length * length:
 		line = line.normalized() * 1.99 * length

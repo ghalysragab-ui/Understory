@@ -374,18 +374,22 @@ func _stride(i: int, phase: float, drive: float, bound: float, air: float, scoop
 	var high := _wader and rear
 	var sole := 4.1 if high else 3.32
 	var toe := 28.5 if high else (16.6 if rear else 12.6)
-	var offset := 0.5 if rear else 0.0
-	if i >= 2:
-		offset += lerpf(0.5, 0.062, bound)
-	var step := fposmod(phase / TAU + offset, 1.0)
-	var stance := lerpf(0.46, 0.26, drive)
-	var swing := clampf((step - stance) / (1.0 - stance), 0, 1)
-	var sweep := 2.0 * minf(1.0, step / stance) - 1.0 - 2.0 * smoothstep(0, 1, swing)
-	var arc := sin(PI * swing)
-	var reach := (0.65 + 0.14 * bound) * root.y * drive
-	var forward := sweep * reach
-	var lift := arc * (5.2 + 4.4 * bound) * drive
-	var pitch := -sin(TAU * swing) * drive * (0.26 if rear else 0.36)
+	var forward := 0.
+	var lift := 0.
+	var pitch := 0.
+	if drive != 0.:
+		var offset := 0.5 if rear else 0.0
+		if i >= 2:
+			offset += lerpf(0.5, 0.062, bound)
+		var step := fposmod(phase / TAU + offset, 1.0)
+		var stance := lerpf(0.46, 0.26, drive)
+		var swing := clampf((step - stance) / (1.0 - stance), 0, 1)
+		var sweep := 2.0 * minf(1.0, step / stance) - 1.0 - 2.0 * smoothstep(0, 1, swing)
+		var arc := sin(PI * swing)
+		var reach := (0.65 + 0.14 * bound) * root.y * drive
+		forward = sweep * reach
+		lift = arc * (5.2 + 4.4 * bound) * drive
+		pitch = -sin(TAU * swing) * drive * (0.26 if rear else 0.36)
 	if air > 0:
 		# Hind feet finish the push, fold under the belly and come forward.
 		# Forepaws gather first and open out in anticipation of landing.
@@ -439,7 +443,7 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 	_body.rotation = Vector3(pitch, sway * .68 + .108*steer, sway + .074*steer)
 	_body.position = _unit * (center + Vector3.UP * bounce) - _body.basis * center
 	var dip := (0.052 if _shrew else 0.15) * appetite * absf(sniff)
-	_face.rotation.x = (
+	var pitch_head := (
 		0.25 * alert
 		+ (0.038 * sniff + 0.019 * breath - dip) * idle
 		+ 0.035 * traits.z
@@ -447,29 +451,36 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 		+ 0.035 * sin(pulse - 0.53) * effort
 		+ air * 0.11
 	)
-	_face.rotation.y = (sin(rhythm * 2.25) * 0.22 + 0.06 * sniff) * idle - sway * .4 + .166 * steer
-	_face.rotation.z = -sway * 0.77
+	var yaw_head := (sin(rhythm * 2.25) * 0.22 + 0.06 * sniff) * idle - sway * .4 + .166 * steer
+	_face.rotation = Vector3(pitch_head, yaw_head, -sway * 0.77)
 	for i in 2:
 		var twitch := pow(maxf(0., sin(rhythm * 2.17 + 1.86 * i)), 12.)
-		_ears[i].rotation.x = 0.19 * alert + 0.42 * motion + 0.28 * air - 0.35 * twitch
-		_ears[i].rotation.y = (1. if i == 0 else -1.) * (0.22 * alert + 0.46 * twitch)
+		var ear := _ears[i]
+		var turn := ear.rotation
+		turn.x = 0.19 * alert + 0.42 * motion + 0.28 * air - 0.35 * twitch
+		turn.y = (1. if i == 0 else -1.) * (0.22 * alert + 0.46 * twitch)
+		ear.rotation = turn
 	for i in 4:
 		var scoop := 0.
 		if _wader and i % 2 == 0:
 			scoop = appetite * pow(maxf(0, sin(time * 2.58 + i * PI * 0.5 + 0.8)), 5) * idle
 		_stride(i, phase, effort, bound, air, scoop)
+	var tail_turn := _tail.rotation
+	var tip_turn := _tip.rotation
 	if _squirrel:
 		var flick := pow(maxf(0., sin(2.7 * rhythm)), 8.)
-		_tail.rotation.x = 0.59 * motion + 0.14 * flick - 0.08 * alert + 0.14 * air - pitch * 0.88
-		_tip.rotation.x = (
+		tail_turn.x = 0.59 * motion + 0.14 * flick - 0.08 * alert + 0.14 * air - pitch * 0.88
+		tip_turn.x = (
 			motion * (0.38 + 0.19 * sin(pulse - 0.94)) + 0.23 * flick + 0.12 * traits.y + 0.27 * air
 		)
-		_tail.rotation.z = sin(2.9 * rhythm) * 0.18
-		_tip.rotation.y = sin(3.6 * rhythm) * .12 - .26 * steer
+		tail_turn.z = sin(2.9 * rhythm) * 0.18
+		tip_turn.y = sin(3.6 * rhythm) * .12 - .26 * steer
 	else:
-		_tail.rotation.y = sin(rhythm * 1.58) * .067 + cos(pulse) * motion * .135 - .36 * steer
-		_tip.rotation.y = (
+		tail_turn.y = sin(rhythm * 1.58) * .067 + cos(pulse) * motion * .135 - .36 * steer
+		tip_turn.y = (
 			sin(rhythm * 2.23 - 0.84) * 0.14 + sin(pulse) * motion * 0.19 + 0.076 * traits.y
 		)
-		_tail.rotation.x = -0.012 - 0.09 * motion - 0.05 * alert - pitch * 1.65 - compression * 0.09
-		_tip.rotation.x = -0.042 * motion * cos(pulse - 1.1) - 0.11 * air
+		tail_turn.x = -0.012 - 0.09 * motion - 0.05 * alert - pitch * 1.65 - compression * 0.09
+		tip_turn.x = -0.042 * motion * cos(pulse - 1.1) - 0.11 * air
+	_tail.rotation = tail_turn
+	_tip.rotation = tip_turn

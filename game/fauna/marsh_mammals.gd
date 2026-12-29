@@ -480,34 +480,37 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 	var feed := appetite * calm * smoothstep(-.18, .73, sin(time * 1.76 + traits.y))
 	var chew := sin(time * 8.2) * feed
 	var flash := pow(maxf(0., cos(time * 4.1 + traits.x)), 11.)
-	_tail.rotation.x = -.18 * alert - .23 * motion
-	_tail.rotation.z = .28 * sin(time * 3.5)
+	var tail_turn := Vector3.ZERO
+	tail_turn.x = -.18 * alert - .23 * motion
+	tail_turn.z = .28 * sin(time * 3.5)
 	_jaw.rotation.x = -.057 * (feed + chew)
 	_jaw.rotation.y = .046 * chew
-	_neck.rotation.y = .154 * calm * sin(time * 1.37) + .036 * beat
-	_face.rotation.y = .15 * alert * sin(time * 2.23)
+	var neck_turn := Vector3.ZERO
+	neck_turn.y = .154 * calm * sin(time * 1.37) + .036 * beat
+	var face_turn := Vector3.ZERO
+	face_turn.y = .15 * alert * sin(time * 2.23)
 	for j in 2:
 		var side := 1. if j else -1.
 		var flick := pow(maxf(0., sin(4.4 * time + 3.7 * j)), 13.)
-		_ears[j].rotation = Vector3(
+		_ear_turns[j] = Vector3(
 			.26 * alert - .32 * motion, side * (.23 + .19 * alert + .58 * flick), 0
 		)
 	match _kind:
 		BLUE:
-			_neck.rotation.x = -1.09 * feed + .19 * alert - .21 * motion + .11 * beat
-			_face.rotation.x = .63 * feed + .051 * chew - .07 * alert
-			_tail.rotation.x -= .55 * flash + 1.37 * alert
+			neck_turn.x = -1.09 * feed + .19 * alert - .21 * motion + .11 * beat
+			face_turn.x = .63 * feed + .051 * chew - .07 * alert
+			tail_turn.x -= .55 * flash + 1.37 * alert
 		WATER:
-			_neck.rotation.x = -.94 * feed + .11 * alert - .15 * motion + .084 * beat
-			_face.rotation.x = .52 * feed + .049 * chew
-			_tail.rotation.z += .26 * flash
+			neck_turn.x = -.94 * feed + .11 * alert - .15 * motion + .084 * beat
+			face_turn.x = .52 * feed + .049 * chew
+			tail_turn.z += .26 * flash
 		REED:
-			_neck.rotation.x = -1.39 * feed + .163 * alert - .11 * motion + .073 * beat
-			_face.rotation.x = .83 * feed + .042 * chew + .23 * motion
-			_face.rotation.z = .15 * feed * sin(time * 2.08)
+			neck_turn.x = -1.39 * feed + .163 * alert - .11 * motion + .073 * beat
+			face_turn.x = .83 * feed + .042 * chew + .23 * motion
+			face_turn.z = .15 * feed * sin(time * 2.08)
 		BOAR:
-			_neck.rotation.x = -.52 * feed + .19 * alert + .054 * beat
-			_neck.rotation.y += .22 * feed * sin(time * 3.73)
-			_face.rotation.x = -.06 * feed + .07 * chew + .053 * beat
+			neck_turn.x = -.52 * feed + .19 * alert + .054 * beat
+			neck_turn.y += .22 * feed * sin(time * 3.73)
+			face_turn.x = -.06 * feed + .07 * chew + .053 * beat
 			_crest.rotation.x = -.027 * alert + .014 * beat
-	_follow(time, phase, motion)
+	_follow(time, phase, motion, neck_turn, face_turn, tail_turn)

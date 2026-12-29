@@ -460,7 +460,7 @@ func _talons(s: float):
 func _posture(t: float, idle: float, alert: float, flight: float) -> void:
 	var watch := smoothstep(0.08, 0.94, sin(1.23 * t)) * idle
 	var lift := smoothstep(0.28, 0.92, cos(0.96 * t))
-	_head.rotation.y *= 1. - watch
+	_head_turn.y *= 1. - watch
 	if _crest:
 		_crest.scale = Vector3(1. + traits.y * 0.12, 1. + traits.x * 0.09, 1. + traits.z * 0.08)
 		if juvenile:
@@ -471,27 +471,27 @@ func _posture(t: float, idle: float, alert: float, flight: float) -> void:
 			var display := lift * idle
 			var peck := appetite * watch * (1. - lift) * (0.93 + 0.07 * sin(10 * t))
 			_tail.position.y = 0.028 + 0.027 * display
-			_tail.rotation.x -= 0.26 + 1.22 * display + 0.13 * peck
+			_tail_turn.x -= 0.26 + 1.22 * display + 0.13 * peck
 			_tail.scale.x *= 0.43 + 0.57 * display
-			_chest.rotation.x += 0.085 * display - 0.6 * peck
-			_neck.rotation.x -= 1.24 * peck
-			_head.rotation.x -= peck * 1.04
+			_chest_turn.x += 0.085 * display - 0.6 * peck
+			_neck_turn.x -= 1.24 * peck
+			_head_turn.x -= peck * 1.04
 			_crest.rotation.x = 0.09 * sin(4.4 * t) + 0.18 * peck - 0.17 * alert
 		TURACO:
-			_neck.rotation.x -= 0.55 * flight + watch * 0.5 * appetite
+			_neck_turn.x -= 0.55 * flight + watch * 0.5 * appetite
 			_crest.rotation.x = -0.47 + 0.49 * alert + 0.21 * sin(4. * t) + 0.34 * flight
-			_tail.rotation.x += 0.29 * (1. - flight) + 0.08 * sin(3.8 * t)
-			_head.rotation.x -= 0.52 * watch * appetite
+			_tail_turn.x += 0.29 * (1. - flight) + 0.08 * sin(3.8 * t)
+			_head_turn.x -= 0.52 * watch * appetite
 		OWL:
-			_neck.rotation.x -= watch * 0.17 + 1.23 * flight
-			_head.rotation.y = 1.52 * tanh(2.37 * sin(t * 0.86)) * idle
-			_head.rotation.z += 0.25 * watch
-			_head.rotation.x -= watch * 0.37
-			_tail.rotation.x += 0.59 * (1. - flight)
+			_neck_turn.x -= watch * 0.17 + 1.23 * flight
+			_head_turn.y = 1.52 * tanh(2.37 * sin(t * 0.86)) * idle
+			_head_turn.z += 0.25 * watch
+			_head_turn.x -= watch * 0.37
+			_tail_turn.x += 0.59 * (1. - flight)
 		HERON:
 			var strike := appetite * smoothstep(0.9, 1., sin(1.23 * t)) * idle
-			_chest.rotation.x -= 0.22 * strike
-			_neck.rotation.x += 0.15 - 1.62 * strike - 0.61 * flight
+			_chest_turn.x -= 0.22 * strike
+			_neck_turn.x += 0.15 - 1.62 * strike - 0.61 * flight
 			_elbow.rotation.x = -0.42 - 0.32 * strike + 0.39 * alert * (1. - flight) - 0.46 * flight
 			_crest.rotation.x = 0.46 * alert - 0.19 + 0.13 * strike
-			_head.rotation.x -= 0.29 * watch + 0.72 * strike + _elbow.rotation.x
+			_head_turn.x -= 0.29 * watch + 0.72 * strike + _elbow.rotation.x

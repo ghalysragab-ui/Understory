@@ -55,6 +55,19 @@ godot --headless --path "$PWD/build/web" --main-pack "$PWD/build/web/index.pck" 
 
 The test uses seed 61283, ten seconds at the landing and a 30-second sprint along the original trail at midday. It times the wildlife controller at 30 Hz and terrain requests at 60 Hz. The first update is reported separately. Check the mean, the slower 1% of updates and the number of active residents. Compare rendering separately with the performance scene below. The Web export also checks every packaged [joint mesh](appearance.md) against the procedural originals.
 
+### Verify wildlife optimizations
+
+Use the same editor and platform for both revisions. Run the current performance script against both packs and compare the two wildlife fingerprints. The script records each active animal's identity, position, destination, state and random sequence after timing the update. Browser and native fingerprints can differ.
+
+```sh
+godot --headless --path game --fixed-fps 60 --script ../tests/test_navigation.gd
+godot --headless --path game --fixed-fps 60 --script ../tests/test_territory_cache.gd
+godot --headless --path "$PREVIOUS_GAME" --script "$PWD/tests/test_pose_fingerprint.gd"
+godot --headless --path game --script ../tests/test_pose_fingerprint.gd -- --expect="$PREVIOUS_FINGERPRINT"
+```
+
+Set `PREVIOUS_GAME` to an imported copy of the previous game directory. Use the number printed after "Pose fingerprint" as `PREVIOUS_FINGERPRINT`. Append `--details` after the argument separator on both runs to locate a changed species or age. The test samples joint transforms and visibility through 128 poses per rig. Check actual renders separately for lighting and materials.
+
 ## Review one scene under controlled changes
 
 Save the seed, transform, field of view, resolution, weather, quality and engine version. Use an identical viewpoint for each comparison. Provide the actual images when rendering works. Otherwise mark visual review pending.

@@ -704,12 +704,16 @@ func _cover(p: Vector3) -> float:
 	return forest.flora.cover_at(p, head.y)
 
 
-func _step_clear(at: Vector3, from: Vector3, length: float) -> bool:
-	if not _acceptable(at) or absf(at.y - from.y) > length * 0.56 + 0.003 or _blocked(at, from):
+func _step_clear(at: Vector3, from: Vector3, length: float, probe_toe := false) -> bool:
+	if not _acceptable(at) or absf(at.y - from.y) > length * 0.56 + 0.003:
 		return false
 	# A low narrow root can slip underneath the chest sphere.
 	var toe := Vector3.UP * clampf(H.HEIGHT[kind] * size * 0.10, 0.005, 0.042)
-	return not _occluded(from + toe, at + toe)
+	# Path searches often test obstructed edges. On an ordinary stride the
+	# body usually clears the route and can reject a companion without a ray.
+	if probe_toe:
+		return not _occluded(from + toe, at + toe) and not _blocked(at, from)
+	return not _blocked(at, from) and not _occluded(from + toe, at + toe)
 
 
 # Prefer familiar habitat, but the cost is bounded and the refuge can
@@ -868,12 +872,13 @@ func _choose(flee: bool):
 		nav.invalidate()
 	var flip := -1.0 if _rng.randf() < 0.5 else 1.0
 	var danger := position.distance_to(_threat)
+	var facing := dir.normalized()
 	var steps := maxi(1, ceili(distance / clampf(H.WIDTH[kind] * 1.6, 0.12, 0.28)))
 	var step := distance / steps
 	for turn in [0.0, 0.54, -0.54, 1.08, -1.08, 1.55, -1.55, 1.94, -1.94, PI]:
 		if flee and absf(turn) > 1.6 and best > 0.:
 			break
-		var line := dir.normalized().rotated(Vector3.UP, turn * flip)
+		var line := facing.rotated(Vector3.UP, turn * flip)
 		var last := position
 		var candidate: Crossing
 		for i in steps:
@@ -998,6 +1003,7 @@ func _clear_flight(end: Vector3) -> bool:
 		wing *= clampf(H.WIDTH[kind] * 3., .06, .41)
 	var path := PackedVector3Array([position])
 	var previous_wing := Vector3.ZERO
+	var offset := Vector3.UP * clearance
 	for i in n:
 		var t := (i + 1.) / n
 		var next := _swoop(position, end, t)
@@ -1007,7 +1013,6 @@ func _clear_flight(end: Vector3) -> bool:
 			return false
 		# Check the chest and both wings against solid trunks and boulders.
 		for side in [-1., -0.5, 0.5, 1.]:
-			var offset: Vector3 = Vector3.UP * clearance
 			if _occluded(start + offset + previous_wing * side, next + offset + spread_now * side):
 				return false
 		path.append(next)
@@ -1301,6 +1306,10 @@ func _travel(delta: float):
 				_covered = false
 				_arrived()
 				return
+			# Any remaining substeps at the same destination would repeat
+			# this exact validated overlap in the same physics frame.
+			if next == position and next == _target:
+				break
 			position = next
 			remaining -= step
 		if state == FLEE:

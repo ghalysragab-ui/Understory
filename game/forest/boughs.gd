@@ -11,6 +11,16 @@ class Stem:
 	var segments: Array
 	var trunk: PackedVector3Array
 	var width: float
+	var _ends := PackedVector3Array()
+
+	# The rigid branch endpoints are shared by every passage through
+	# this tree. A random landing point still uses the original lerp.
+	func endpoints() -> PackedVector3Array:
+		if _ends.is_empty():
+			for limb in segments.size():
+				_ends.append(sample(limb, 0.))
+				_ends.append(sample(limb, 1.))
+		return _ends
 
 	func sample(branch: int, fraction: float) -> Vector3:
 		var span: PackedVector3Array = segments[branch]
