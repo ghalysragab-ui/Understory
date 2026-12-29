@@ -4,11 +4,22 @@
 
 ## Wildlife performance
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/52637396376) of [Pages build 48e743f](https://github.com/ghalysragab-ui/Understory/commit/48e743fbb7f5c5e800e9d1c899a93af34ee78881) at the play link above. All 11 files fetched from the Pages branch matched the tested Web ZIP. Direct requests to the public URL from this cloud environment returned HTTP 403, so the browser checks used the local export.
+
 This update stays in Godot 4.7.2 and GDScript. Short animals can rule out blocked routes earlier. Every accepted path still clears the original body and foot checks. A search reuses each candidate’s priority until its cost changes, and animals share the fixed endpoints of a tree’s branches. The rigs reuse wingbeat calculations and skip unused swing calculations for planted feet. Territory searches keep an ordered list of nearby sites, checking exact distances each time and accounting for returning groups, newly registered sites and the map boundary.
 
 The 12 km × 12 km forest, routes, graphics settings, controls and save format are unchanged. No new assets or runtime dependencies were added. The simulation keeps the same update rates, decisions, population limits and activation distances.
 
 ### Browser measurements
+
+Eight paired Chromium 156 runs compared [the previous source](https://github.com/ghalysragab-ui/Understory/commit/d06ec481206be27ec45c57d20c75e9c255e7cdda) with [the GDScript changes](https://github.com/ghalysragab-ui/Understory/commit/231d6edec749cea8aa1f1b47003e591ce6c73173). The Web builds repeated the same animal movements and reactions. On the sprint, mean elapsed time improved in seven pairs. At the landing it improved in all eight. For each column the table gives the median of the eight results per build, in milliseconds per wildlife update.
+
+| Replay section | Mean elapsed | 95th percentile elapsed | Mean renderer thread CPU |
+|---|---:|---:|---:|
+| At the landing | 8.99 → 7.43 | 37.60 → 31.00 | 8.68 → 6.92 |
+| Sprinting | 12.76 → 10.47 | 39.60 → 34.40 | 12.10 → 10.37 |
+
+Each pair ran concurrently with alternating CPU assignments. The clock included the wildlife controller and sprint footfalls. It excluded the first update of each section, rendering, terrain streaming and replay checks. Machine load varied between pairs. Individual updates can still run long, and the frame rate on Mac needs a separate playtest.
 
 In three separate profiling runs per build, both versions made 14,420 pose updates during the timed part of the sprint. Full-body sweeps fell from 26,229 to 24,334 as ray checks rose from 38,864 to 40,622. The table shows the median of the three run averages in elapsed milliseconds per wildlife update. The terrain, rendering and time to create and place animals are outside these measurements.
 
@@ -25,6 +36,8 @@ The [performance replay and comparison tests](docs/VERIFY.md#verify-wildlife-opt
 Adult and young rigs for 123 species matched across 31,488 sampled poses, covering 666,624 joint transforms and visibility checks. All [15 staged animal portraits](docs/screens/wildlife-performance-poses.jpg) rendered from the two packs matched pixel for pixel before JPEG compression. All 86 comparisons with full territory scans passed. Other checks covered low branches, leaps, herd cohesion, breeding, alarm persistence, loading saves, river groups and fleeing around obstacles. The range test now picks a solitary ground animal by the residents at its home, since an independent animal can have an empty social group.
 
 Local Chromium 156 with software WebGL 2 resumed slot 3 from a previous version, captured the pointer and [saved back to slot 3](docs/screens/wildlife-performance-web.jpg). Slots 1 and 2 stayed byte-for-byte identical and no browser errors appeared. The source ZIP imported and booted in a fresh directory. The export verified all 5,208 packaged joints.
+
+The full headless walk on the release pack passed the split-root detour, the 212 m inner loop and the 730 m outer route in both directions, recovery, clock and weather checks. All 162 water steps produced matching ripples. Next, check frame pacing and sound during a longer walk on Mac, especially around crowded riverbanks.
 
 ## Generations and ground trails
 
