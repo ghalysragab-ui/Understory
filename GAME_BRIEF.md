@@ -4,6 +4,8 @@
 
 ## Fieldwork and the first supply routes
 
+[Play this update](https://ghalysragab-ui.github.io/Understory/). [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/52765106433) of [Pages build 23e3c68](https://github.com/ghalysragab-ui/Understory/commit/23e3c688751c6b515c725bfce231da78b4137539) from [source 7e0023f](https://github.com/ghalysragab-ui/Understory/commit/7e0023fe5c375de806afa9f391422ff0e9acdde7). All 11 files retrieved from the Pages branch matched the tested Web ZIP. The cloud network returned HTTP 403 twice for the public URL. Chromium opened a clean copy of the published files served locally at the same `/Understory/` path. It started a new walk with keyboard input, captured the mouse, ran in a crouch and wrote both save generations with no console errors. A Web Audio meter measured output at the landing and during movement.
+
 ### On this walk
 
 Each new or existing walk gets a free **150 kg, four-place wheelbarrow**. Earlier purchases retain the reinforced cart, its position and its load. Press **Z** to take the handles or park. Walk at 2.55 m/s, hold **C** for a quieter 0.88 m/s crouch or add **Shift** for a low 2.05 m/s run. An upright sprint remains 6.30 m/s. All four gaits affect footfalls and wildlife hearing.
