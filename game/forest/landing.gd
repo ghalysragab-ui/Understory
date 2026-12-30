@@ -25,6 +25,7 @@ func setup(world: Node3D) -> void:
 	_post(LAMP, 1.685, 0.146)
 	_lantern()
 	var landing := MeshInstance3D.new()
+	_st.index()
 	landing.mesh = _st.commit()
 	_st.clear()
 	var mat := ShaderMaterial.new()

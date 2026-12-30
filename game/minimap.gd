@@ -9,6 +9,10 @@ const Country = preload("res://forest/country.gd")
 const METRES := Country.LIMIT * 2.304
 const START_Z := int(Country.LIMIT) + 4
 const LOCAL := 288.0
+# The local drawing scrolls for up to 63 m before a redraw. Keep room for
+# a landmark's outer rim and antialiasing beyond the full window at any zoom.
+const SCROLL := 63.
+const PAPER_MARGIN := LOCAL * .5 + SCROLL + 24.
 const ATLAS := 256
 const ZOOM := METRES / LOCAL
 const INK := Color("07192a")
@@ -157,7 +161,7 @@ func _process(delta: float) -> void:
 	_center = Vector2(p.x, p.z).clampf(-Country.LIMIT + 70., Country.LIMIT - 70.)
 	# Cache a detailed 432 m square for the local canvas instead of
 	# rebuilding the relief tint for all 144 km² at this resolution.
-	if _center.distance_squared_to(_tile) > 63. * 63.:
+	if _center.distance_squared_to(_tile) > SCROLL * SCROLL:
 		_tile = (_center / 9.).round() * 9.
 		_detail_map = _terrain(_world, 48, 432., _tile)
 		_paper.queue_redraw()
@@ -272,6 +276,11 @@ func _draw_paper() -> void:
 	draw_atlas(_paper, true)
 
 
+func _on_paper(point: Vector2) -> bool:
+	var offset := (point - _tile).abs()
+	return maxf(offset.x, offset.y) <= PAPER_MARGIN
+
+
 func draw_atlas(target: CanvasItem, local: bool) -> void:
 	var scale_factor := ZOOM if local else 1.
 	var atlas := Transform2D.IDENTITY.scaled(Vector2.ONE * scale_factor)
@@ -282,29 +291,11 @@ func draw_atlas(target: CanvasItem, local: bool) -> void:
 			atlas * _overview(_tile - Vector2.ONE * 216.), Vector2.ONE * (SIDE * 432. / LOCAL)
 		)
 		target.draw_texture_rect(_detail_map, bounds, false)
-		var corner := atlas * _overview(-Vector2.ONE * Country.LIMIT)
-		target.draw_rect(Rect2(corner, size * scale_factor - 2. * corner), BRASS, false, 1.)
+		if maxf(absf(_tile.x), absf(_tile.y)) >= Country.LIMIT - PAPER_MARGIN:
+			var corner := atlas * _overview(-Vector2.ONE * Country.LIMIT)
+			target.draw_rect(Rect2(corner, size * scale_factor - 2. * corner), BRASS, false, 1.)
 	# Exaggerate the width of waterways and tracks in the overview.
-	var river := atlas * _river
-	if local:
-		var middle := roundi((_tile.y + START_Z) / 3.)
-		river = river.slice(maxi(0, middle - 78), mini(middle + 79, river.size()))
-	target.draw_polyline(river, INK, 9. if local else 2.75, true)
-	target.draw_polyline(river, Color("5fdace"), 6.8 if local else 1.5, true)
-	if local:
-		# At walking scale use the real bank widths, including the pools.
-		var left := PackedVector2Array()
-		var right := PackedVector2Array()
-		var start := maxi(0, roundi((_tile.y + START_Z) / 3.) - 78)
-		for i in river.size():
-			var z := (i + start) * 3 - START_Z
-			var radius: Vector2 = Vector2.RIGHT * _world.half_width(z) * SIDE / LOCAL
-			left.append(river[i] - radius)
-			right.append(river[i] + radius)
-		target.draw_polyline(left, Color("5fdace"), 1.4, true)
-		target.draw_polyline(right, Color("5fdace"), 1.4, true)
-		right.reverse()
-		target.draw_colored_polygon(left + right, Color("1c90a4"))
+	_draw_river(target, atlas, local)
 	for path in _shores:
 		var shore := atlas * path
 		if local and shore[0].distance_to(atlas * _overview(_tile)) > 259.:
@@ -317,6 +308,8 @@ func draw_atlas(target: CanvasItem, local: bool) -> void:
 	if local:
 		# Show the three wooded knolls inside Palm Islands.
 		for d in [Vector2(-10, 4), Vector2(13, -3), Vector2(-24, -9)]:
+			if not _on_paper(Country.ISLANDS + d):
+				continue
 			target.draw_circle(
 				atlas * _overview(Country.ISLANDS + d), 2.36, Color("638663"), true, -1., true
 			)
@@ -326,6 +319,8 @@ func draw_atlas(target: CanvasItem, local: bool) -> void:
 	for line in roads:
 		target.draw_polyline(atlas * line, Color("f2c485"), 1.75 if local else .89, true)
 	for point: Vector2 in Country.LANDMARKS.values():
+		if local and not _on_paper(point):
+			continue
 		var pos := atlas * _overview(point)
 		var r := 5.6 if local else 2.2
 		target.draw_circle(pos, r + 1., INK, true, -1., true)
@@ -333,6 +328,33 @@ func draw_atlas(target: CanvasItem, local: bool) -> void:
 		target.draw_circle(pos, r * .53, Color("b24c29"), true, -1., true)
 	if not local:
 		_draw_pins(target, false)
+
+
+func _draw_river(target: CanvasItem, atlas: Transform2D, local: bool):
+	var start := 0
+	var river: PackedVector2Array
+	if local:
+		var middle := roundi((_tile.y + START_Z) / 3.)
+		start = maxi(0, middle - 78)
+		# Transform only the section on this sheet, retaining its end caps.
+		river = atlas * _river.slice(start, mini(middle + 79, _river.size()))
+	else:
+		river = atlas * _river
+	target.draw_polyline(river, INK, 9. if local else 2.75, true)
+	target.draw_polyline(river, Color("5fdace"), 6.8 if local else 1.5, true)
+	if local:
+		# At walking scale use the real bank widths, including the pools.
+		var left := PackedVector2Array()
+		var right := PackedVector2Array()
+		for i in river.size():
+			var z := (i + start) * 3 - START_Z
+			var radius: Vector2 = Vector2.RIGHT * _world.half_width(z) * SIDE / LOCAL
+			left.append(river[i] - radius)
+			right.append(river[i] + radius)
+		target.draw_polyline(left, Color("5fdace"), 1.4, true)
+		target.draw_polyline(right, Color("5fdace"), 1.4, true)
+		right.reverse()
+		target.draw_colored_polygon(left + right, Color("1c90a4"))
 
 
 func _map_point(p: Vector3, local: bool) -> Vector2:

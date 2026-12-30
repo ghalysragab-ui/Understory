@@ -86,6 +86,23 @@ Save the seed, transform, field of view, resolution, weather, quality and engine
 
 Compare Low and High at the same pose. Retain the silhouettes, paths and palette on Low. Reduce distant motion, shadow distance and extra light effects before thinning the nearby forest. Recheck the worst visible problem after fixing it.
 
+### Compare rendered frames
+
+Use Godot 4.7.2 and the same renderer on both revisions. Run these from the repository root. Set `PREVIOUS_GAME` to an imported copy of the earlier game directory. Compare the three expanded mesh fingerprints before checking the rendered images.
+
+```sh
+godot --headless --path "$PREVIOUS_GAME" --script "$PWD/tests/test_render_meshes.gd" -- --reference
+godot --headless --path game --script ../tests/test_render_meshes.gd
+godot --headless --path game --script ../tests/test_minimap.gd
+godot --headless --path game --script ../tests/test_glade_lights.gd
+godot --path "$PREVIOUS_GAME" --audio-driver Dummy --disable-vsync --resolution 960x540 --fixed-fps 30 --script "$PWD/tests/performance.gd" -- --samples=6 --capture-dir="$PWD/build/views-before"
+godot --path game --audio-driver Dummy --disable-vsync --resolution 960x540 --fixed-fps 30 --script ../tests/performance.gd -- --samples=6 --capture-dir="$PWD/build/views-after"
+```
+
+Compare corresponding PNGs at full resolution. Omit `--capture-dir` to time one warm-up lap and three measured laps without encoding images. Fixed FPS sets the simulation step. The test measures elapsed time between draws separately.
+
+The depth prepass change applies to Web only. Check the exported game in WebGL 2 as well. Compare identical viewpoints with High selected, including wind, close leaves and low sunlight. Check the minimap after scrolling and open the full map to confirm that distant landmarks remain visible. On a Mac press **H** while walking to see FPS, the quality setting and Godot’s draw count. A WebGL capture counts additional passes that Godot’s counter can omit.
+
 ## Expanded walk
 
 The trails test checks junctions and samples grade every 25 cm or less. The expeditions test checks every new trail segment against the path field. It walks the pond route, the start of each long branch and both remote fords with the real controller. The range test compares layout seeds, checks the empty landing buffer, tests the three footstep gains against a live listener and visits all four corners and a distant pond. It checks that old residents leave memory and the outer stands unload. The speeds test measures all 123 speed profiles on a clear test course. See [the field notes](speeds.md) for assumptions.

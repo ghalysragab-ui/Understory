@@ -34,6 +34,7 @@ func run() -> void:
 		for node in [map._paper, map._rim, map._cloud, map._marker, map._caption, map._nearby, map._pins]:
 			map.add_child(node)
 	map.ledger = book
+	check_paper()
 	player.position = Map.CAMP
 	map._center = Vector2(player.position.x, player.position.z)
 	check(map._places(true).size() == 1, "Camp alone before purchase")
@@ -79,6 +80,21 @@ func run() -> void:
 	if not failed:
 		print("PASS Camp, cart, loose records, atlas, clustering and 48 off-map bearings")
 	quit(1 if failed else 0)
+
+
+func check_paper() -> void:
+	var saved := map._tile
+	for place: Vector2 in Map.Country.LANDMARKS.values():
+		map._tile = place
+		# At maximum scroll a circle just beyond the window can still
+		# overlap its last pixel. Keep those fringe markers on the paper.
+		for direction in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN, Vector2.UP]:
+			var edge: Vector2 = direction * (Map.SCROLL + Map.LOCAL * .5 + 7. * Map.LOCAL / Map.SIDE)
+			check(map._on_paper(place + edge), "Marker retained at maximum scroll")
+			check(not map._on_paper(place + direction * 400.), "Distant marker omitted locally")
+	map._tile = Map.Country.ISLANDS
+	check(map._on_paper(map._tile + Vector2(-24., -9.)), "Local island marker")
+	map._tile = saved
 
 
 func mark(id: String, at: Vector3, ready := true, loaded := false) -> Dictionary:

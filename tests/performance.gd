@@ -1,6 +1,6 @@
 extends SceneTree
 ## godot --path game --audio-driver Dummy --disable-vsync --resolution 960x540 \
-##   --script ../tests/performance.gd -- --samples=120 [--low]
+##   --script ../tests/performance.gd -- --samples=120 [--low] [--capture-dir=DIR]
 ##
 ## Sample evenly spaced viewpoints on three laps, warming up on a fourth
 ## unmeasured lap first. This tests rendering cost, not walker physics or speed.
@@ -10,6 +10,7 @@ var forest
 var player
 var samples := 120
 var low := false
+var capture_dir := ""
 
 
 func _initialize() -> void:
@@ -18,6 +19,8 @@ func _initialize() -> void:
 			low = true
 		if arg.begins_with("--samples="):
 			samples = maxi(1, arg.get_slice("=", 1).to_int())
+		if arg.begins_with("--capture-dir="):
+			capture_dir = arg.trim_prefix("--capture-dir=")
 	run.call_deferred()
 
 
@@ -26,6 +29,11 @@ func run() -> void:
 		push_error("This test requires a real rendering device")
 		quit(1)
 		return
+	if capture_dir and DirAccess.make_dir_recursive_absolute(capture_dir) != OK:
+		push_error("Cannot create capture directory")
+		quit(1)
+		return
+	seed(61283)
 	forest = load("res://walk.tscn").instantiate()
 	forest.wildlife.population_seed = 61283  # Match the populations across both quality settings.
 	root.add_child(forest)
@@ -54,18 +62,33 @@ func run() -> void:
 		root.size, "Low" if low else "High", samples])
 	var elapsed := PackedFloat64Array()
 	var calls := PackedFloat64Array()
+	var capture_count := 0
 	await RenderingServer.frame_post_draw
 	var last := Time.get_ticks_usec()
-	for lap in range(4):
+	# Keep image readback and PNG encoding out of all timing runs.
+	for lap in range(1 if capture_dir else 4):
 		for pose in poses:
 			player.transform = pose
 			player.body.reset()
 			await RenderingServer.frame_post_draw
+			if capture_dir:
+				var path := capture_dir.path_join("view-%03d.png" % capture_count)
+				var image := root.get_texture().get_image()
+				if image.save_png(path) != OK:
+					push_error("Cannot save " + path)
+					quit(1)
+					return
+				capture_count += 1
+				continue
 			var now := Time.get_ticks_usec()
 			if lap > 0:
 				elapsed.append((now - last) / 1000.0)
 				calls.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 			last = now
+		if capture_dir:
+			print("Saved %d route views in %s" % [capture_count, capture_dir])
+			quit()
+			return
 		print("Lap %d (%s) Godot static memory %.2f MiB, render memory %.2f MiB" % [
 			lap, "warmup" if lap == 0 else "measured",
 			OS.get_static_memory_usage() / 1048576.0,

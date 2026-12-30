@@ -2,6 +2,31 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Web rendering
+
+The Web build skips a separate depth pass over opaque objects. The main pass still tests depth, and native builds retain their original settings. The minimap draws only marks that can reach the scrolling window and transforms the local section of the river. The full atlas is unchanged. The landing, trading desk and rain now share identical vertices within each mesh.
+
+The 12 km × 12 km forest, 212 m inner walk, 1.45 km core circuit and 138.9 km of expedition trails remain intact. The update keeps the same resolution, antialiasing, shadows, lighting, vegetation, weather, animal simulation, save format and controls. No new assets or dependencies were added.
+
+### Browser comparison
+
+Two pairs of instrumented Godot 4.7.2 Web builds ran the same [six trail views](docs/screens/rendering-web.jpg) at dusk. Each fresh Chromium 156 session ran one warm-up lap and three timed laps at 960 × 540 on High with seed 61283. The first pair started with [the previous version](https://github.com/ghalysragab-ui/Understory/commit/c483fcdf65a1a4ab3f639a038a540df1e7173ef0). The second reversed the order. Each measurement waited for a one-pixel readback after drawing. Full screenshots were taken outside the timed laps.
+
+| Across 36 frames per build | Previous | Updated | Change |
+|---|---:|---:|---:|
+| Median WebGL draw calls | 1,607.5 | 1,083 | −32.6% |
+| Median frame time | 2,758.65 ms | 2,089.45 ms | −24.3% |
+| 95th percentile frame time | 3,788.0 ms | 3,179.6 ms | −16.1% |
+| FPS from median frame time | 0.362 | 0.479 | +32.0% |
+
+The cloud host used Mesa llvmpipe on Linux, rendering on the CPU. Host load varied. Median frame time improved in five views and rose 3% on the sunlit trail, with only six measurements per view per build. The browser's draw counts include passes that Godot's counter can omit. These timings measure a sequence of camera poses. Mac GPU performance and continuous play still need a separate check. Press **H** while walking on High to see FPS and Godot's draw count.
+
+### Release checks
+
+The six WebGL images matched pixel for pixel. All 36 pairs of timed frames had identical visible and shadow primitive counts. [Mesh and capture checks](docs/VERIFY.md#compare-rendered-frames) confirmed the landing, desk and rain still have the same triangle data. Headless checks passed for the minimap, glow, clock, foliage interaction, wind, climate, surface lighting, title screen, weather edits and lodge. The export verified 5,208 joints. The source ZIP matched all 862 tracked game files and started from a clean import.
+
+Godot's desktop Compatibility renderer also compared the exported game packs with the Web depth setting applied to the updated build. All 15 comparisons matched pixel for pixel, including the six route views, dawn, noon, dusk, night, wind, bending leaves, river, heavy rain and Low. In the local browser the unmodified release resumed slot 3, locked the pointer, displayed the FPS overlay and saved again without changing either other slot or logging browser errors.
+
 ## Wildlife performance
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/52637396376) of [Pages build 48e743f](https://github.com/ghalysragab-ui/Understory/commit/48e743fbb7f5c5e800e9d1c899a93af34ee78881) at the play link above. All 11 files fetched from the Pages branch matched the tested Web ZIP. Direct requests to the public URL from this cloud environment returned HTTP 403, so the browser checks used the local export.

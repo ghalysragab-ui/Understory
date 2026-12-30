@@ -28,6 +28,7 @@ func setup(world: Node3D) -> void:
 	_ledger()
 	_lamp()
 	var stall := MeshInstance3D.new()
+	_st.index()
 	stall.mesh = _st.commit()
 	_st.clear()
 	var material := ShaderMaterial.new()

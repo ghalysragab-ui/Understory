@@ -96,4 +96,5 @@ func _build_drop() -> ArrayMesh:
 			st.set_uv(Vector2(3, 0))
 			for v in [a * 0.4, a * 0.9 + Vector3.UP, b * 0.61]:
 				st.add_vertex(v)
+	st.index()
 	return st.commit()
