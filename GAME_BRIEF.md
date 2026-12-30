@@ -4,6 +4,8 @@
 
 ## Web rendering
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/52754121276) of [Pages build 6b2cc7f](https://github.com/ghalysragab-ui/Understory/commit/6b2cc7fbc9ff42497c488064b3f3b850c31d6bc7) from [source ee3a6fe](https://github.com/ghalysragab-ui/Understory/commit/ee3a6fea3b75cbe9e738bfb7e504366b54e98eff). All 11 files fetched from the Pages branch matched the tested Web ZIP byte for byte. Direct requests to the public URL from this cloud environment returned HTTP 403, so browser playtesting used the local export.
+
 The Web build skips a separate depth pass over opaque objects. The main pass still tests depth, and native builds retain their original settings. The minimap draws only marks that can reach the scrolling window and transforms the local section of the river. The full atlas is unchanged. The landing, trading desk and rain now share identical vertices within each mesh.
 
 The 12 km × 12 km forest, 212 m inner walk, 1.45 km core circuit and 138.9 km of expedition trails remain intact. The update keeps the same resolution, antialiasing, shadows, lighting, vegetation, weather, animal simulation, save format and controls. No new assets or dependencies were added.
