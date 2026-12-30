@@ -84,6 +84,11 @@ func run() -> void:
 	var book: Trade = session.ledger
 	var haul = session.haul
 	var player = world.player
+	check(book.credits == 100 and not book.owns(Trade.REINFORCEMENT), "Free starter leaves wallet and upgrade unchanged")
+	check(haul.barrow.visible and haul.near_cart() and book.cart_at == Trade.CART_HOME, "Starter parked at spawn")
+	check("150 kg" in haul.hint(true, false), "Desk prompt shows starter capacity")
+	# Park out of reach to isolate dragging and hand pickup.
+	book.cart_at = player.position + Vector3.FORWARD * 10.
 	book.pack.append(light)
 	check(book.needs(heavy) != "" and book.can_drag(heavy), "Drag limit exceeds bag limit")
 	var trail := {
@@ -159,6 +164,9 @@ func run() -> void:
 	check_modals()
 	tap(KEY_F)
 	check(book.pack == [light] and not panel.trading, "Inventory blocks field input")
+	check(session.board.visible and not world.inventory.is_processing_input(), "Fieldwork opens over the bag")
+	tap(KEY_ESCAPE)
+	check(world.inventory.bag.shown and world.inventory.is_processing_input(), "Fieldwork returns to the bag")
 	tap(KEY_ENTER)
 	check(not book.pack and book.tracks.size() == 1, "Bag to ground")
 	check(haul.bodies.has(light.id) and haul.nearest().get("item") == light, "Dropped body reachable")

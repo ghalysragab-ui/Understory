@@ -14,6 +14,11 @@ var haul := preload("res://hauling.gd").new()
 var instruments := preload("res://ui/instruments.gd").new()
 var controls := preload("res://ui/controls.gd").new()
 var journal
+var camera := preload("res://ui/field_camera.gd").new()
+var board := preload("res://ui/fieldwork_board.gd").new()
+var gallery := preload("res://forest/photo_gallery.gd").new()
+var posts := preload("res://forest/trail_posts.gd").new()
+const Runs := Trade.Deliveries
 var _modal: Control
 var _recapture := false
 var _last_xp := 0
@@ -70,6 +75,14 @@ func _ready() -> void:
 	instruments.setup(self)
 	add_child(panel)
 	panel.setup(self)
+	lodge.add_child(gallery)
+	world.add_child(posts)
+	add_child(camera)
+	camera.setup(self)
+	add_child(board)
+	board.dismissed.connect(_dismiss)
+	board.changed.connect(_change_pin)
+	board.camera_requested.connect(_raise_camera)
 	add_child(controls)
 	controls.dismissed.connect(_dismiss)
 	previous = saves.read_title(world, ledger)
@@ -86,6 +99,7 @@ func begin(continuing: bool) -> void:
 	else:
 		world.minimap.show()
 		ledger.start(world.inventory.slots)
+		saves.album.restore({})
 	_aged_at = world.clock.elapsed_days
 	ledger.age_bodies(_aged_at)
 	world.wildlife.resume_trails(ledger.tracks)
@@ -94,6 +108,10 @@ func begin(continuing: bool) -> void:
 	_wear()
 	haul.start()
 	world.minimap.ledger = ledger
+	world.minimap.album = saves.album
+	posts.refresh(world, ledger.runs)
+	gallery.refresh(saves.album)
+	camera.show()
 	_last_xp = ledger.xp
 	_last_level = ledger.level()
 	_last_seen = ledger.journal.size()
@@ -112,7 +130,7 @@ func begin(continuing: bool) -> void:
 		_notice("Welcome back   ·   Previous collection at the desk   ·   / Controls")
 		save()
 	elif not continuing:
-		_notice("Trail bow   ·   E Aim   ·   F Trading desk   ·   / Controls")
+		_notice("Follow the gold camera to Mbau Hall   ·   /  Controls")
 		save()
 	elif saves.damaged:
 		_notice("Recovered the previous save")
@@ -222,7 +240,8 @@ func _process(delta: float) -> void:
 	var real_time := delta / Engine.time_scale
 	if (encounter.charge >= 0. or encounter.aiming) and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
 		_cancel_focus()
-	encounter.update_focus(real_time, world.player.keys.has(KEY_SHIFT))
+	if not camera.raised:
+		encounter.update_focus(real_time, world.player.keys.has(KEY_SHIFT))
 	world.player.focus_mode = encounter.aiming
 	world.player.steady = encounter.steady
 	# Elapsed forest time ignores the lighting and month previews.
@@ -366,6 +385,19 @@ func use_supply(id: int) -> bool:
 func _command(key: int) -> void:
 	if not active or _modal or panel.trading or world.inventory.visible:
 		return
+	if key in [KEY_ENTER, KEY_KP_ENTER]:
+		camera.toggle()
+		return
+	if camera.raised:
+		if key == KEY_F:
+			show_fieldwork(camera.last_print)
+			return
+		if key in [KEY_UP, KEY_DOWN]:
+			camera.zoom(1 if key == KEY_UP else -1)
+			return
+		if key in [KEY_E, KEY_X, KEY_Z, KEY_U, KEY_TAB, KEY_BRACKETLEFT, KEY_BRACKETRIGHT]:
+			camera.lower()
+			return
 	if _using_supply and key in [KEY_E, KEY_X, KEY_Z, KEY_U, KEY_F]:
 		return
 	match key:
@@ -428,14 +460,97 @@ func _command(key: int) -> void:
 
 func _interact() -> void:
 	_cancel_focus()
+	if _at_destination():
+		var id: int = ledger.runs.current
+		ledger.runs.built |= 1 << id
+		ledger.runs.current = -1
+		ledger.credits += Runs.FEES[id]
+		posts.refresh(world, ledger.runs)
+		haul.refresh()
+		_change_pin()
+		_notice("%s stocked   ·   +%d cr   ·   One bandage per day" % [Runs.NAMES[id], Runs.FEES[id]])
+		return
 	if haul.interact(nearby()):
+		return
+	var post := ledger.runs.rest_stop(world.player.position)
+	if post >= 0 and not world.player.flying:
+		if ledger.runs.last_visit[post] >= world.clock.day:
+			_notice("Restocks tomorrow")
+		elif ledger.supplies.count[Supplies.BANDAGE] >= Supplies.LIMIT[Supplies.BANDAGE]:
+			_notice("Bandage pouch full")
+		else:
+			ledger.runs.last_visit[post] = world.clock.day
+			ledger.supplies.count[Supplies.BANDAGE] += 1
+			_notice("Bandage packed   ·   Press [ to use")
+			save()
 		return
 	if nearby() or in_cabin():
 		if nearby():
 			haul.deliver_bag()
 		panel.open()
+		if at_desk():
+			var lens := saves.album.lens_limit()
+			var amount := saves.album.submit(world.clock.day)
+			if amount:
+				ledger.credits += amount
+				gallery.refresh(saves.album)
+				_change_pin()
+				var reward := saves.album.rank()
+				if lens < saves.album.lens_limit():
+					reward = "New %.1f× lens" % saves.album.LENSES[saves.album.lens_limit()]
+				_notice("Photos filed   ·   +%d cr   ·   %s" % [amount, reward])
 	else:
 		_notice("Move closer to interact   ·   R for camp   ·   / Controls")
+
+
+func _at_destination() -> bool:
+	return (not world.player.flying and not ledger.dragging and
+		ledger.runs.can_deliver(world.player.position, ledger.cart_at) and haul.near_cart())
+
+
+func post_hint() -> String:
+	if world.player.flying:
+		return ""
+	if _at_destination():
+		return "F   Stock %s   ·   %d kg crate" % [Runs.NAMES[ledger.runs.current], Runs.MASS[ledger.runs.current]]
+	if haul.busy():
+		return ""
+	var id := ledger.runs.rest_stop(world.player.position)
+	if id >= 0:
+		return "F   Collect bandage" if ledger.runs.last_visit[id] < world.clock.day else "Restocks tomorrow"
+	return ""
+
+
+# Desk-only dispatch. The crate reserves the entire bed and stays with
+# the cart even on recovery. Recall can never move a player's cargo.
+func dispatch(id: int) -> String:
+	if not at_desk() or panel.tab != panel.RUNS or id < -1 or id >= Runs.SITES.size():
+		return "Visit the trading desk"
+	if haul.busy() or ledger.cart_count():
+		return "Park and empty the wheelbarrow first"
+	var runs := ledger.runs
+	if id < 0:
+		if runs.current >= 0:
+			return "Cancel the delivery before recalling the cart"
+		ledger.cart_at = Trade.CART_HOME
+		ledger.cart_yaw = 0.
+	elif runs.current == id:
+		runs.current = -1
+	elif runs.current >= 0:
+		return "Finish or cancel the current delivery first"
+	elif runs.stocked(id):
+		return "Already stocked"
+	elif not haul._landing(ledger.cart_at):
+		return "Recall the empty wheelbarrow first"
+	else:
+		runs.current = id
+	haul.refresh()
+	_change_pin()
+	if id < 0:
+		return "Empty wheelbarrow returned to camp"
+	if runs.current < 0:
+		return "Supply run cancelled"
+	return "Crate loaded   ·   Z to push   ·   Follow the turquoise route and press F at the post"
 
 
 func _encounter_changed() -> void:
@@ -485,8 +600,29 @@ func show_journal() -> void:
 		journal.open(ledger)
 
 
+func show_fieldwork(focus := -1) -> void:
+	if active and not _modal and not panel.trading:
+		_open(board)
+		board.open(saves.album, world.clock, focus)
+
+
+func _change_pin() -> void:
+	camera.invalidate()
+	panel._refresh = 0.
+	world.minimap._refresh = 0.
+	world.minimap._pins.queue_redraw()
+	save()
+
+
+func _raise_camera() -> void:
+	if world.inventory.visible:
+		world.inventory.close(true)
+	camera.toggle()
+
+
 func _dismiss() -> void:
 	_modal = null
+	camera.queue_redraw()
 	world.inventory.set_process_input(world.inventory.visible)
 	world.player.set_process_input(not world.inventory.visible)
 	if _recapture and not world.inventory.visible:
@@ -495,6 +631,7 @@ func _dismiss() -> void:
 
 
 func _cancel_focus() -> void:
+	camera.lower()
 	encounter.cancel_input()
 	world.player.focus_mode = false
 	world.player.steady = false
@@ -573,6 +710,10 @@ func _refresh_shelves() -> void:
 
 
 func _hunt(pressed: bool) -> void:
+	if camera.raised:
+		if pressed and _on_foot():
+			camera.snap()
+		return
 	if active and not _modal and not panel.trading and not world.inventory.visible and not haul.busy() and not _using_supply:
 		encounter.primary(pressed)
 

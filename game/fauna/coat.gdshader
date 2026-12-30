@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "res://environment/paint.gdshaderinc"
+#include "res://fauna/eye.gdshaderinc"
 
 // All pieces of a resting animal move together with the wood underfoot.
 // Coat family, contrast, juvenile mix and a phase unique to the individual.
@@ -333,19 +334,10 @@ void fragment() {
 	// The iris, pupil and glint occupy separate painted regions in a
 	// single mesh. Keep the pupil readable even when the iris catches light.
 	if (ocular && weathering <= 0.) {
-		float glow = moon_mark.w > .5 ? strength : 0.;
-		vec3 under = ALBEDO;
-		vec3 iris = mix(COLOR.rgb,vec3(1.,.57,.115),.42);
-		if (UV2.y < 4.5) {
-			ALBEDO = iris*(.83 + .79*glow) + vec3(.29,.17,.06)*smoothstep(-.4,.61,-normal.y);
-			ALBEDO += glow*vec3(.18,.13,.045);
-		} else if (UV2.y < 5.5) {
-			ALBEDO = vec3(.019,.02,.055) + vec3(.22,.42,.55)*smoothstep(.42,.91,normal.y);
-			ALBEDO += vec3(.35,.67,.81)*pow(max(.0,dot(highlight,normal)),48.);
-		} else {
-			ALBEDO = vec3(1.,.996,.887);
-		}
-		ALBEDO = mix(under, ALBEDO, 1.-smoothstep(6.,19.,range_to_eye*visibility));
+		bool living = moon_mark.w > .5 && !journal_portrait && !display_lamp;
+		vec2 tag = vec2(living ? UV2.x : 0., UV2.y);
+		vec3 optic = eye_paint(UV, tag, COLOR.rgb, markings.w, living ? strength : 0., TIME, uv_width);
+		ALBEDO = mix(ALBEDO, optic, 1.-smoothstep(6.,19.,range_to_eye*visibility));
 	}
 	if (moon_mark.w > .5 && !journal_portrait && !display_lamp) {
 		if (field_vision > 1.5) {

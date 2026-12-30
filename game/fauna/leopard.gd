@@ -85,25 +85,25 @@ func _skull_cat():
 		12
 	)
 	_jaw = part(_face, Vector3(0, -.076, -.071))
-	ell(_jaw, Vector3(0, -.02, -.055), Vector3(.079, .042, .097), CREAM)
+	ell(_jaw, Vector3(0, -.025, -.047), Vector3(.078, .038, .087), CREAM, Vector3.ZERO, 12, 8)
 	ell(
 		_face,
 		Vector3(0, -.036, -.202),
 		Vector3(.051, .031, .022),
 		Color("652d34"),
-		Vector3(.21, 0, 0)
+		Vector3(.21, 0, 0), 14, 9
 	)
 	for s: float in [-1., 1.]:
 		_round_ear(s, .159, .069)
-		ell(_face, Vector3(s * .053, -.067, -.162), Vector3(.063, .051, .051), CREAM)
+		ell(_face, Vector3(s * .053, -.067, -.162), Vector3(.063, .051, .051), CREAM, Vector3.ZERO, 12, 8)
 		tube(
 			_face,
 			[
-				Vector3(.041 * s, -.043, -.215),
-				Vector3(.029 * s, -.052, -.222),
-				Vector3(.006 * s, -.067, -.208)
+				Vector3(.041 * s, -.042, -.214),
+				Vector3(.026 * s, -.052, -.219),
+				Vector3(.004 * s, -.065, -.214)
 			],
-			[.003, .009, .006],
+			[.001, .005, .003],
 			INK
 		)
 		tube(
@@ -126,22 +126,11 @@ func _skull_cat():
 			[.011, .014, .004],
 			CREAM
 		)
-		_eye(s, Vector3(.093 * s, .022, -.131), .021)
-		for i in 4:
-			for j in 3:
-				var a := -.23 + .202 * i + .069 * sin(j * 2. + i)
-				var b := -.37 + .29 * j
-				var n := Vector3(s * cos(b) * cos(a), sin(b), cos(b) * sin(a))
-				var p := Vector3(0, .006, -.021) + n * Vector3(.143, .13, .155)
-				ell(
-					_face,
-					p,
-					Vector3(.006, .013, .009 + .003 * cos(i + j)),
-					SOFT_BLACK,
-					Vector3(0, -s * a, 0),
-					6,
-					3
-				)
+		sculpt_eye(
+			_face, Vector3(.077 * s, .022, -.143), .0247, Vector3(.39 * s, .018, -.92),
+			Color("96ba58"), Vector3(1.19, .93, .13), Vector2(.562, .701)
+		)
+		_face_spots(s)
 		for i in 8:
 			var p := Vector3(s * (.118 + i * .002), .034 + .063 * sin(i * 3.89), -.278 + i * .024)
 			ell(
@@ -162,16 +151,27 @@ func _skull_cat():
 				p + Vector3(s * .018, -.041, .032),
 				CREAM if j % 3 else OCHRE
 			)
-		for i in 6:
-			var p := Vector3(.094 * s, -.053 - .006 * i, -.183 + .004 * i)
-			tri(
-				_face,
-				p,
-				p + Vector3.UP * .003,
-				p + Vector3(.124 * s, .022 - .013 * i, .021 * cos(i)),
-				PEARL
-			)
-			ell(_face, p, Vector3(.005, .004, .005), INK, Vector3.ZERO, 5, 3)
+		_cat_muzzle(s, Vector3(0, -.036, -.202), .144, Vector3(s * .053, -.067, -.162), Vector3(.063, .051, .051))
+
+
+# The bigger flank rosettes become close-set, solid flecks along the
+# forehead, breaking into a pair of lines down the bridge of the nose.
+func _face_spots(s: float):
+	if not _draft.has(_face):
+		return
+	var radii := Vector3(.144, .129, .156)
+	for row in 5:
+		var rise := -.39 + .285 * row
+		for j in (7 if row >= 3 else 4):
+			var theta := .3 - .254 * j + .048 * sin(j * 7. + row * 2.623)
+			var h := rise + .049 * sin(1.6 * j + row)
+			var u := Vector3(s * cos(h) * cos(theta), sin(h), cos(h) * sin(theta))
+			var p := Vector3(0, .006, -.021) + radii * u
+			var axes := Vector2(.008 + .0028 * sin(1.37 * j + row), .011 + .003 * cos(2.83 * row + j))
+			fleck(_face, p, u / radii, axes, SOFT_BLACK, s * (h * -.73 + sin(theta * 3.)))
+	for i in 3:
+		var p := Vector3(s * (.018 + .004 * i), .031 - .014 * i, -.175 - .007 * i)
+		fleck(_face, p, Vector3(s * .24, .41, -.86), Vector2(.004, .007), AMBER, s * .236)
 
 
 func _padded_feet():

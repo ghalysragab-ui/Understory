@@ -127,10 +127,11 @@ func test_controller() -> void:
 	check(player.is_on_floor(), "Ground contact")
 	check(is_equal_approx(player.camera.position.y, 1.65), "Standing eye height")
 	for trial in [
-		["Walk", {KEY_W: true}, 10, 2.30],
-		["Diagonal", {KEY_W: true, KEY_A: true}, 1, 2.30],
+		["Walk", {KEY_W: true}, 10, 2.55],
+		["Diagonal", {KEY_W: true, KEY_A: true}, 1, 2.55],
 		["Sprint", {KEY_D: true, KEY_SHIFT: true}, 1, 6.3],
-		["Crouch", {KEY_W: true, KEY_C: true}, 1, 0.75],
+		["Crouch", {KEY_W: true, KEY_C: true}, 1, 0.88],
+		["Crouch sprint", {KEY_W: true, KEY_C: true, KEY_SHIFT: true}, 1, 2.05],
 	]:
 		var start: Vector3 = player.position
 		player.keys = trial[1]
@@ -149,6 +150,10 @@ func test_controller() -> void:
 	check(still.distance_to(player.position) < 0.01, "No drift on focus loss")
 	check(player.camera.position.y < 1.26, "No standing under cover")
 	player.keys[KEY_W] = true
+	player.keys[KEY_SHIFT] = true
+	await frames(12)
+	check(is_equal_approx(player.velocity.length(), 2.05), "Ceiling keeps sprint crouched")
+	check(is_equal_approx(player.noise_gain(), .65), "Ceiling keeps footfalls low")
 	await frames(120)
 	player.clear_keys()
 	check(is_equal_approx(player.camera.position.y, 1.65), "Stands up in open space")

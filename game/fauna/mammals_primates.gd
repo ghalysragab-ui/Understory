@@ -174,7 +174,7 @@ func _portrait():
 	_jaw = part(_face, Vector3(0, -.041, -.036))
 	tube(
 		_face,
-		[Vector3(0, -.015, -.032), Vector3(0, -.029, -lip), lower],
+		[Vector3(0, -.021 if _dog else -.015, -.032), Vector3(0, -.029, -lip), lower],
 		[.045, .034, .023],
 		_mask,
 		12
@@ -220,14 +220,25 @@ func _portrait():
 	for s: float in [-1., 1.]:
 		var socket := Vector3(.023 * s, .012, -.069)
 		if _slow:
-			socket.x *= 1.115
+			socket.x *= 1.237
+		elif _dog:
+			socket = Vector3(.029 * s, .021, -.076)
 		ell(
 			_face,
 			socket + Vector3.BACK * .013,
 			Vector3(.027, .029, .014) if _slow else Vector3(.019, .015, .012),
 			DEEP_FOLD
 		)
-		_forward_eye(s, socket, .022 if _slow else .0126)
+		_forward_eye(s, socket, .0199 if _slow else .0126)
+		# Fold under the eye, turning into the cheek fur.
+		var depth_lid := .022 if _slow else .013
+		tube(
+			_face,
+			[socket + Vector3(0., -1.13, -.41) * depth_lid,
+			 socket + Vector3(.86 * s, -.97, -.08) * depth_lid,
+			 socket + Vector3(1.36 * s, -.25, .72) * depth_lid],
+			[.001, .0026, .0004], _mask.lerp(_tufts, .48), 5
+		)
 		var ear := part(_face, Vector3(.064 * s, .014, .0))
 		_ears.append(ear)
 		ell(ear, Vector3(.006 * s, 0, 0), Vector3(.017, .026, .019), _fur)
@@ -261,7 +272,9 @@ func _portrait():
 		_brows.append(brow)
 		tube(
 			brow,
-			[Vector3.ZERO, Vector3(.021 * s, .004, 0), Vector3(.049 * s, -.002, .026)],
+			[Vector3(0, .004 if _dog else .0, 0),
+			 Vector3(.024 * s, .014 if _dog else .004, -.009 if _dog else 0.),
+			 Vector3(.049 * s, -.002, .026)],
 			[.005, .009, .004],
 			_front
 		)

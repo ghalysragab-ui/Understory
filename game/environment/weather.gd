@@ -197,8 +197,8 @@ func enable_sound() -> void:
 	_ambience.start()
 
 
-func footstep(pos: Vector3, surface: String) -> void:
-	_ambience.step(pos, surface)
+func footstep(pos: Vector3, surface: String, gain := 1.) -> void:
+	_ambience.step(pos, surface, gain)
 
 
 func brush_contact(at: Vector3) -> void:

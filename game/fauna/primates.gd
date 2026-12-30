@@ -128,11 +128,12 @@ func _chimp():
 		tube(
 			_face,
 			[
-				Vector3(.023 * s, -.119, -.215),
+				Vector3(0, -.119, -.216),
+				Vector3(.028 * s, -.119, -.214),
 				Vector3(.063 * s, -.115, -.196),
 				Vector3(.075 * s, -.109, -.169)
 			],
-			[.0034, .004, .001],
+			[.0033, .0045, .004, .001],
 			EBONY
 		)
 		var brow := part(_face, Vector3(.004 * s, .061, -.17))
@@ -141,16 +142,26 @@ func _chimp():
 			brow,
 			[
 				Vector3(-s * .013, .004, 0),
-				Vector3(.041 * s, .009, -.014),
+				Vector3(.021 * s, .008, -.012),
+				Vector3(.049 * s, .01, -.013),
 				Vector3(.079 * s, .001, .009),
 				Vector3(.106 * s, -.022, .05)
 			],
-			[.019, .028, .023, .008],
+			[.016, .024, .026, .023, .008],
 			skin,
 			11
 		)
 		ell(_face, Vector3(.048 * s, .026, -.162), Vector3(.044, .031, .018), EBONY)
-		_forward_eye(s, Vector3(.045 * s, .021, -.176), .0147)
+		_forward_eye(s, Vector3(.045 * s, .021, -.178), .0152)
+		_ape_folds(s, Vector3(0, -.026, -.207), .099, skin, muzzle)
+		# Small wiry hairs outside the receding temple.
+		for i in 9:
+			var p := Vector3(.095 * s, .068 - i * .014, -.103 + .008 * sin(i * 1.72))
+			tri(
+				_face, p, p + Vector3(.016 * s, .019, .007),
+				p + Vector3(.043 * s, -.045 - .009 * sin(i), .019),
+				CHEEK if i % 3 == 0 else EBONY
+			)
 		tube(
 			_face,
 			[
@@ -349,23 +360,31 @@ func _lhoest():
 	_tail.scale.z = 1. + traits.y * .076
 
 
-func _forward_eye(s: float, p: Vector3, r: float):
-	ell(_face, p, Vector3(1.13, 1., .79) * r, INK)
-	eye_layer(Eye.IRIS,
+# Fine vertical grooves between nose and lip and a few pale whisker roots.
+# Positions follow each ape's own muzzle depth and width.
+func _ape_folds(s: float, nose: Vector3, w: float, dark: Color, light: Color):
+	if not _draft.has(_face):
+		return
+	tube(
 		_face,
-		p + Vector3.FORWARD * r * .359,
-		Vector3(.84, .79, .58) * r,
-		Color("c4803e") if _ape else Color("e6782d")
+		[nose + Vector3(.093 * s, -.117, .028) * w,
+		 nose + Vector3(.053 * s, -.351, -.059) * w,
+		 nose + Vector3(.124 * s, -.673, -.024) * w],
+		[.009 * w, .02 * w, .004 * w], dark, 5
 	)
-	eye_layer(Eye.PUPIL, _face, p + Vector3.FORWARD * r * .76, Vector3(.59, .61, .34) * r, BLACK)
-	eye_layer(Eye.GLINT,
-		_face,
-		p + Vector3(-s * .111, .274, -1.06) * r,
-		Vector3.ONE * .192 * r,
-		PEARL,
-		Vector3.ZERO,
-		6,
-		4
+	for i in 5:
+		var x := .213 + .094 * (i % 3) + .031 * (i / 3)
+		var y := -.524 - .114 * (i / 3) + x * .15
+		var p := nose + Vector3(s * x, y, -.074 + x * x * .51) * w
+		fleck(_face, p, Vector3(.45 * s, 0., -.87), Vector2(.022, .017) * w, light.lerp(BIB, .53))
+
+
+func _forward_eye(s: float, p: Vector3, r: float):
+	var profile := Vector3(1.43, .92, .111) if _ape else Vector3(1.12, .97, .097)
+	var pupil := Vector2(.426, .652) if _ape else Vector2(.551, .615)
+	sculpt_eye(
+		_face, p, r, Vector3(.12 * s, .056, -.99), Color("b35928") if _ape else Color("ce7b31"),
+		profile, pupil
 	)
 
 

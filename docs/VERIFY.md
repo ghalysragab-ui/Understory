@@ -43,6 +43,28 @@ python3 -m http.server 4182 --bind 127.0.0.1 --directory build/web
 
 Read the logs for script, shader and resource errors. Open the served index.html from a browser on the same host or use the environment's supported preview. A remote loopback address will not open on a different Mac. Keep all export companions together. A source ZIP should have project.godot at its root, include all runtime files and exclude .godot caches, reference art and credentials.
 
+## Fieldwork and supply routes
+
+```sh
+for check in controls minimap fieldwork fieldwork_slots camera photo_safari starter_barrow deliveries expedition lodge
+do
+  godot --headless --path game --fixed-fps 30 --script "../tests/test_${check}.gd" || exit 1
+done
+```
+
+The slots test fills three albums with detailed images, saves both generations and truncates one in memory to verify recovery. The photo safari stages a gorilla and hornbill, streams the Reed Pool pod, sets the weather and time and visits all six sites. It checks both zoom rewards and loads a full gallery. The delivery test pushes all three loaded carts at normal walking speeds and resumes one mid-route. It checks the credit balance, parking, cargo limits, changed markers and restocking after midnight. The lodge test traverses both directions behind the furnished cabin. Check that C and Shift together keep the character below a low ceiling, including when C is released.
+
+Run the next commands with a display. The camera test uses a real framebuffer here. The supply run captures stage each destination to keep rendering time short. The headless route test above verifies the drive itself. The face portraits use fixed poses, times and camera positions for comparison.
+
+```sh
+godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_camera.gd -- --capture
+godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_photo_safari.gd -- --capture
+godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_deliveries.gd -- --capture
+godot --path game --resolution 800x600 --fixed-fps 30 --script ../tests/capture_faces.gd
+```
+
+In a served Web export, continue an older walk. Press Enter, zoom with the wheel or arrow keys and click. Press F with the camera raised to view the print. Download it and check the 480 × 270 JPG contains no HUD. Return to the walk and save. Reopen the same slot. Check the photo, other save slots and credit balance. Verify a second visit to the trading desk pays nothing for previously filed prints.
+
 ## Check pursuit and pauses during a sprint
 
 Run the retreat, range and navigation tests above. The first uses an open clearing, a runner moving at 6.3 m/s and a quiet period. The second checks the same individual at 76, 112 and 128 m, including the remaining alarm on return. The third compares a single search with a search spread over multiple ticks. Both routes must leave the same pocket safely.
@@ -79,7 +101,7 @@ Save the seed, transform, field of view, resolution, weather, quality and engine
 | Walk away and return | Visible parallax, no backdrop tricks, crawling texture, detached shadow, obvious disappearing plant or flat rear of a root. |
 | Ford before, during and after rain | Current moves downstream at every time. Rings occur at contact. Drips and wet patches persist after the rain. |
 | Wind and canopy | A gust reaches the crown and undergrowth at different times. Root bases remain fixed. Touch a fern and wait for it to settle. |
-| Movement | Traverse the loop both ways, leave the trail and recover to the landing. No stuck keys after focus loss. No snag on soft plants, sinking through rocks or standing into a low branch. Ten seconds of steady walking on level ground covers 23 m within 2%. |
+| Movement | Traverse the loop both ways, leave the trail and recover to the landing. No stuck keys after focus loss. No snag on soft plants, sinking through rocks or standing into a low branch. Ten seconds of steady walking on level ground covers 25.5 m within 2%. |
 | Clock | Hold sunset for an entire walk. Change time during a blend, cross midnight, then pause. Confirm rain and water motion continue. |
 | Browser | In a WebGL 2 browser verify loading, click capture, mouse movement, click-enabled sound, Esc release and recapture. Record browser, resolution, device or software renderer and any console errors. |
 | Performance | After warm-up, walk the same loop three times. Record median FPS, 95th percentile frame time, draw calls and memory trend. Aim for 60 FPS, with 30 on Low as a fallback. Give actual measurements. Never infer Mac performance from a cloud renderer. |
@@ -105,9 +127,9 @@ The depth prepass change applies to Web only. Check the exported game in WebGL 2
 
 ## Expanded walk
 
-The trails test checks junctions and samples grade every 25 cm or less. The expeditions test checks every new trail segment against the path field. It walks the pond route, the start of each long branch and both remote fords with the real controller. The range test compares layout seeds, checks the empty landing buffer, tests the three footstep gains against a live listener and visits all four corners and a distant pond. It checks that old residents leave memory and the outer stands unload. The speeds test measures all 123 speed profiles on a clear test course. See [the field notes](speeds.md) for assumptions.
+The trails test checks junctions and samples grade every 25 cm or less. The expeditions test checks every new trail segment against the path field. It walks the pond route, the start of each long branch and both remote fords with the real controller. The range test compares layout seeds, checks the empty landing buffer, tests the four footstep gains against a live listener and visits all four corners and a distant pond. It checks that old residents leave memory and the outer stands unload. The speeds test measures all 123 speed profiles on a clear test course. See [the field notes](speeds.md) for assumptions.
 
-At the fork in Mbau Hall take the path with the ginger flowers. Walk the outer loop in both directions and verify both new fords, the wetland, the cascade view and the ridge. Return to the landing with R after walking beyond the original boundary. Try walking through a drift and turning back. Only the contacted leaves should move. Crouch, walk and run with the camera movement enabled, then compare with B. Check the level of both the main footfall and the occasional step rustle.
+At the fork in Mbau Hall take the path with the ginger flowers. Walk the outer loop in both directions and verify both new fords, the wetland, the cascade view and the ridge. Return to the landing with R after walking beyond the original boundary. Try walking through a drift and turning back. Only the contacted leaves should move. Crouch, sprint while crouched, walk and run with the camera movement enabled, then compare with B. Check the level of both the main footfall and the occasional step rustle.
 
 Go west from the flooded grove to reach the 1.45 km circuit. Check the muddy clearing, granite summit, broadleaf thicket, ravine, raffia swamp and both crossings in either direction. Look down and check that the foot landing in view agrees with the ripple, leaf movement and sound. Walk through a bush and wait for the fronds to settle. Stop and listen for stray footsteps or repeated brush sounds. Compare sand, dry and wet leaves, soil, water and timber.
 
@@ -236,7 +258,7 @@ Use an isolated profile with the same local URL on both runs. Choose New Game an
 
 Look at a visible animal briefly. Open O to check Seen and zero XP, then try turning the model and searching for it. A completed hunt should show Hunted · 1 even before pickup. Check that an escape never increments the count. A second successful encounter with the same species must pay the smaller rate for its own variant. Check I then B and /, then interrupt focus with the inventory and verify normal time resumes.
 
-The expedition test stages a herd, checks both journal states, buys a wheelbarrow, stages the approach on the path, loads two bodies and pushes them onto the landing. It also exercises both buyers, item preservation and the cabin. In a rendered run it clicks the controls and writes to `build/shots/haul/`. The hauling test checks range, obstacles, dragging, release and two saved transitions. To capture the pull and release in `build/haul/`, run `tests/test_hauling.gd` with a display and `-- --capture`. For detailed tracks in `build/lodge/`, run `tests/test_footprints.gd` with the same display arguments. Walk, jump, water, boards and a test relocation must leave no marks. A full-speed retreat on exposed sand or soil should make subtle prints that weather away.
+The expedition test stages a herd, checks both journal states, reinforces the starter wheelbarrow, stages the approach on the path, loads two bodies and pushes them onto the landing. It also exercises both buyers, item preservation and the cabin. In a rendered run it clicks the controls and writes to `build/shots/haul/`. The hauling test checks range, obstacles, dragging, release and two saved transitions. To capture the pull and release in `build/haul/`, run `tests/test_hauling.gd` with a display and `-- --capture`. For detailed tracks in `build/lodge/`, run `tests/test_footprints.gd` with the same display arguments. Walk, jump, water, boards and a test relocation must leave no marks. A full-speed retreat on exposed sand or soil should make subtle prints that weather away.
 
 Check falls in `build/fall/` and the live canopy in `build/shots/fall/`. The 244 age and species cases must preserve the first pose and settle into the same geometry used on Continue. Compare ground contact, folding wings, the last bounce and the final shadow. No gold marker or pickup should be available midair. Check the hand while running and looking down, then switch to the cart. With level 1 steady focus, check 40% speed through 2.99 real seconds and normal speed at three.
 

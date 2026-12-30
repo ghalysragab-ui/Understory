@@ -5,6 +5,14 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
+### First trip into the forest
+
+Follow the gold camera on the map to Mbau Hall. Press **Enter** to raise the camera and click when the frame says **Ready**. Press **Enter** again to put it away. Back at camp, press **F** at the desk to collect 30 credits. Your first print goes on the cabinet in the cabin.
+
+* **I then F** opens your [photo album](docs/screens/fieldwork.jpg). Pin a commission, browse your prints or click a photo to download it. Three permanent prints unlock a 4.5× lens and all six unlock 6×. The daily walk rotates each forest day.
+* **F** at the desk opens the shop. Choose **Runs** to take a supply crate. Every player gets a free **150 kg wheelbarrow**. Press **Z** to push, follow the green line and press **F** to deliver. Each [stocked post](docs/screens/supply-run.jpg) supplies one bandage per day. Park with **Z** and walk up to collect it.
+* Hold **C + Shift** to run low through the undergrowth. Wildlife can hear it more easily than a quiet crouch. Try getting a closer look at the [new wildlife faces](docs/screens/forest-faces.jpg). Press **/** for the field guide.
+
 ### Growing families
 
 ![A newborn Grauer’s gorilla beside the adults at camp, staged in Godot](docs/screens/generations-gorilla.jpg)
@@ -65,7 +73,7 @@ The [Longview](docs/screens/guard-longview.jpg), [Lowland](docs/screens/guard-lo
 
 ![Trophy cabin and shop at the landing](docs/screens/cabin-porch.jpg)
 
-On a new walk, you begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and follow the copper leaves to Mbau Hall. Keep right for the 212 m walk, or turn left at the ginger flowers for the flooded grove. The 1.45 km circuit takes you through a mineral clearing, granite summit, broadleaf thicket, ravine and raffia swamp.
+On a new walk, you begin on a timber landing at dusk on 1 January, Year 1. Walk under the arch and follow the copper leaves to Mbau Hall. Keep right for the 215 m walk, or turn left at the ginger flowers for the flooded grove. The 1.45 km circuit takes you through a mineral clearing, granite summit, broadleaf thicket, ravine and raffia swamp.
 
 The walk now covers **12 km × 12 km**, with [sixteen landmarks and about 139 km of expedition trails](docs/expansion.md). To find the nearest pond, turn around on the landing. At the south end, take the west fork towards the palms. Press **I** for a map of the whole forest.
 
@@ -106,7 +114,7 @@ godot --headless --path game --import
 godot --path game
 ```
 
-Selecting the map enables sound and mouse look. Follow the trail with WASD at 2.30 m/s. Hold Shift to sprint or C to sneak, Space jumps and R returns to the landing. Look down to see your [field gear and wristwatch](docs/screens/hunter.jpg). Brush past a fern or step into the litter to see the leaves move. I opens your inventory. Drag the trail map or use the arrow keys and Enter to move it. N hides the minimap, B toggles the camera dip and Y advances to the next month. See [the handoff](GAME_BRIEF.md) for all controls, measured performance and Web packaging.
+Selecting the map enables sound and mouse look. Follow the trail with WASD at 2.55 m/s. Hold Shift to sprint, C to sneak or both to run low. Space jumps and R returns to the landing. Look down to see your [field gear and wristwatch](docs/screens/hunter.jpg). Brush past a fern or step into the litter to see the leaves move. I opens your inventory. Drag the trail map or use the arrow keys and Enter to move it. N hides the minimap, B toggles the camera dip and Y advances to the next month. See [the handoff](GAME_BRIEF.md) for all controls, measured performance and Web packaging.
 
 Low roots and rocks are automatic steps. Approach taller ones upright and use Space before the edge. Follow the taper away from a trunk to find a lower crossing.
 

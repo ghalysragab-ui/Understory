@@ -87,18 +87,36 @@ func build(id: String) -> void:
 	_configure(id, size, 19.5 if _horn else (24.2 if _ibis else 32.0))
 
 
-func _eye(s: float, at: Vector3, r: float, iris: Color) -> void:
-	for layer in 4:
-		var radius: float = r * [1.23, 1.0, 0.65, 0.24][layer]
-		var col: Color = [INK, iris, Color("0c0914"), IVORY][layer]
-		var c := at + Vector3(s * layer * 0.22 * r, 0, 0)
-		if layer == 3:
-			c += Vector3(0, 0.32, -0.22) * r
-		var size := Vector3(0.35 * radius, radius, radius)
-		if layer == 0:
-			ell(_head, c, size, col, Vector3.ZERO, 9, 5)
-		else:
-			eye_layer(Eye.IRIS + layer - 1, _head, c, size, col)
+func _eye(s: float, at: Vector3, r: float, iris: Color, raptor := false) -> void:
+	var gaze := Vector3(.67 * s, .045, -.74) if raptor else Vector3(.87 * s, .03, -.47)
+	var profile := Vector3(1.15, .965, .148) if raptor else Vector3(1.06, 1., .08)
+	sculpt_eye(
+		_head, at - Vector3.RIGHT * s * r * .12, r, gaze, iris, profile,
+		Vector2(.512, .61) if raptor else Vector2(.59, .63)
+	)
+	if not _draft.has(_head):
+		return
+	# A cream hairline above the iris tapers into a few short feathers
+	# behind the eye. They turn back around the skull with the cheek.
+	var arc := Vector3(-gaze.z * s, 0., absf(gaze.x)) * r
+	var paint := iris.lerp(IVORY, .64)
+	tube(
+		_head,
+		[at - arc * 1.02 + Vector3.UP * .71 * r,
+		 at - arc * .46 + Vector3.UP * 1.296 * r,
+		 at + arc * .29 + Vector3.UP * 1.355 * r,
+		 at + arc * 1.39 + Vector3.UP * .97 * r - gaze * .22 * r],
+		[.055 * r, .119 * r, .18 * r, .043 * r], paint, 5
+	)
+	for i in 5:
+		var a := .71 - i * .31
+		var axis := arc * cos(a) + Vector3.UP * sin(a) * r
+		var root := at + axis * 1.14
+		var tip := root + arc * (.975 - i * .07) + Vector3.UP * sin(a) * r * .67
+		tri(
+			_head, root + gaze * r * .22, root + Vector3.DOWN * .29 * r,
+			tip - gaze * r * .226, paint if i % 2 else INK.lerp(iris, .33)
+		)
 
 
 func _hornbill(c: Vector3) -> void:
@@ -154,6 +172,7 @@ func _hornbill(c: Vector3) -> void:
 			Color("100d1d")
 		)
 		ell(_head, Vector3(s * 0.043, 0.003, -0.008), Vector3(0.006, 0.016, 0.021), Color("708095"))
+		fleck(_head, Vector3(.021 * s, .012, -.068), Vector3(s, .37, -.08), Vector2(.006, .0024), INK)
 		_eye(s, Vector3(s * 0.048, 0.009, -0.01), 0.0085, Color("d56735"))
 		for j in 4:
 			tri(
@@ -216,6 +235,7 @@ func _hadada(c: Vector3) -> void:
 			[0.002, 0.004, 0.004, 0.001],
 			IVORY
 		)
+		fleck(_head, Vector3(.012 * s, .006, -.055), Vector3(s, .26, -.17), Vector2(.004, .0016), SLATE)
 		_eye(s, Vector3(s * 0.033, 0.006, -0.017), 0.006, Color("ef884f"))
 
 
@@ -231,6 +251,12 @@ func _guineafowl(c: Vector3) -> void:
 	)
 	for s in [-1, 1]:
 		ell(_head, Vector3(s * 0.019, -0.026, -0.014), Vector3(0.008, 0.018, 0.011), Color("bb2531"))
+		fleck(_head, Vector3(.011 * s, .0035, -.04), Vector3(s, .46, -.27), Vector2(.0025, .0014), INK)
+		tube(
+			_head,
+			[Vector3(.014 * s, -.002, -.031), Vector3(.009 * s, -.005, -.047), Vector3(.001 * s, -.012, -.061)],
+			[.0003, .00094, .00014], INK, 5
+		)
 		_eye(s, Vector3(s * 0.029, 0.007, -0.011), 0.0068, GOLD)
 		for i in 3:
 			tri(

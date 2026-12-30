@@ -105,7 +105,19 @@ func build(id: String):
 			side.lightened(.344),
 			5
 		)
-		eye(_head, Vector3(w * .82 * s, h * .193, -n * .626), .032, HONEY)
+		# Paired nasal openings and the reflective lower edge of the gill cover.
+		fleck(
+			_head, Vector3(w * .535 * s, h * .034, -n * .838), Vector3(s * .65, .61, -.29),
+			Vector2(.01, .005), DARK
+		)
+		for i in 4:
+			var a := .236 * i
+			var spot := Vector3(s * (.022 - a * a * .014), -.064 * a, .027 - a * .06)
+			fleck(g, spot, Vector3(s, -.24 * a, -.2), Vector2(.007, .0046), BONE, -.53 * s)
+		sculpt_eye(
+			_head, Vector3(w * .82 * s, h * .193, -n * .626), .031,
+			Vector3(.94 * s, .09, -.327), HONEY, Vector3(.97, .97, 0), Vector2(.66, .66), false
+		)
 		tube(
 			_jaw,
 			[

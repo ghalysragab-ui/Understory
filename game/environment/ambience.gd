@@ -9,6 +9,7 @@ const STEPS := {
 	"boards": preload("res://environment/audio/boards.wav"),
 	"litter": preload("res://environment/audio/litter.wav"),
 }
+const STEP_DB := -12.5
 var _world: Node3D
 var _camera: Camera3D
 var _river := AudioStreamPlayer3D.new()
@@ -54,8 +55,8 @@ func setup(world: Node3D, camera: Camera3D) -> void:
 	for i in 2:
 		var foot := AudioStreamPlayer3D.new()
 		foot.unit_size = 1.65
-		foot.volume_db = -12.5
-		foot.max_db = -12.5
+		foot.volume_db = STEP_DB
+		foot.max_db = STEP_DB
 		add_child(foot)
 		_steps.append(foot)
 
@@ -154,13 +155,17 @@ func thunder() -> void:
 		_thunder.play()
 
 
-func step(pos: Vector3, surface: String) -> void:
+func step(pos: Vector3, surface: String, gain := 1.) -> void:
 	if not _playing:
 		return
 	var foot := _steps[_step_index]
 	_step_index = 1 - _step_index
 	foot.stream = STEPS.get(surface, STEPS.soil)
 	foot.global_position = pos
+	# A lowered ear is closer to the boots. Cap the near-field gain as
+	# well, so the quieter cadence stays audible below a normal stride.
+	foot.volume_db = STEP_DB - 8. * (1. - minf(gain, 1.))
+	foot.max_db = foot.volume_db
 	# Keep the two footfalls subtly distinct without choosing random sounds.
 	foot.pitch_scale = 0.99 if _step_index == 0 else 1.015
 	foot.play()

@@ -6,7 +6,7 @@ const COAT := preload("res://fauna/coat.gdshader")
 const BAKED := "res://fauna/baked/"
 # Eye layers occupy separate UV2 regions of the existing face surface.
 # The coat shader can light an iris while preserving a dark pupil.
-enum Eye { IRIS = 4, PUPIL, GLINT }
+const Eye := preload("res://fauna/eye.gd")
 var _material: ShaderMaterial
 static var _library := {}
 var _meshes: Array = []
@@ -34,6 +34,7 @@ class Piece:
 	var pigment := PackedColorArray()
 	var indices := PackedInt32Array()
 	var eye_ranges: Array[Vector3i] = []
+	var eye_uv := PackedVector3Array()
 
 	func vertex(v: Vector3, n: Vector3, c: Color):
 		points.append(v)
@@ -63,9 +64,13 @@ class Piece:
 				var q: Vector3 = (v - box.position) / span
 				uv.append(Vector2(q.z, q.y))
 				side.append(Vector2(q.x, float(region)))
+			var cursor := 0
 			for mark in eye_ranges:
 				for i in range(mark.x, mark.y):
-					side[i].y = float(mark.z)
+					var eye := eye_uv[cursor]
+					uv[i] = Vector2(eye.x, eye.y)
+					side[i] = Vector2(eye.z, float(mark.z))
+					cursor += 1
 			data[Mesh.ARRAY_TEX_UV] = uv
 			data[Mesh.ARRAY_TEX_UV2] = side
 		data[Mesh.ARRAY_NORMAL] = normals
@@ -129,16 +134,34 @@ func part(parent: Node3D, at: Vector3) -> MeshInstance3D:
 	return node
 
 
-func eye_layer(
-	layer: int, p: MeshInstance3D, center: Vector3, radii: Vector3, color: Color,
-	rotation := Vector3.ZERO, sides := 12, rings := 8
+func sculpt_eye(
+	node: MeshInstance3D, at: Vector3, radius: float, gaze: Vector3, iris: Color,
+	shape: Vector3, pupil: Vector2, blinks := true
 ):
-	if not _draft.has(p):
+	if _draft.has(node):
+		Eye.build(_draft[node], at, radius, gaze, iris, shape, pupil, blinks)
+
+
+# A little oval of pigment, recessed at the edges. Compared with a
+# complete ellipsoid this costs nine vertices and sits against the skin.
+func fleck(
+	node: MeshInstance3D, at: Vector3, normal: Vector3, axes: Vector2, colour: Color, roll := 0., recess := .22
+):
+	if not _draft.has(node):
 		return
-	var piece: Piece = _draft[p]
-	var first := piece.points.size()
-	ell(p, center, radii, color, rotation, sides, rings)
-	piece.eye_ranges.append(Vector3i(first, piece.points.size(), layer))
+	var piece: Piece = _draft[node]
+	var n := normal.normalized()
+	var axis := Vector3.BACK if absf(n.y) > .95 else Vector3.UP
+	var x := n.cross(axis).normalized().rotated(n, roll)
+	var y := x.cross(n)
+	var width := minf(axes.x, axes.y)
+	var start := piece.points.size()
+	piece.vertex(at + n * width * .31, n, colour)
+	for i in 8:
+		var q := Vector2.from_angle(i * TAU / 8.)
+		var offset := x * axes.x * q.x + y * axes.y * q.y
+		piece.vertex(at + offset - n * width * recess, n, colour)
+		piece.indices.append_array([start, start + 1 + i, start + 1 + (i + 1) % 8])
 
 
 func ell(

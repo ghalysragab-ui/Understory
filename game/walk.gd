@@ -88,7 +88,7 @@ func _step(at: Vector3):
 		if litter.footfall(at, player.velocity, player.body.foot_forward, damp):
 			kind = "wet_litter" if damp > 0.24 else "litter"
 	last_surface = kind
-	weather.footstep(at, kind)
+	weather.footstep(at, kind, player.noise_gain())
 	wildlife.footfall(at, kind)
 
 

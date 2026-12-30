@@ -175,20 +175,25 @@ func _portrait():
 		var eye := Vector3((.089 if hammer else .109) * s, .044, -.104)
 		var radius := .029 if hammer else .049 if _kind == ROUS else .041
 		var axis := Vector3(s * .6, .12, -.84)
-		eye_layer(Eye.IRIS, _face, eye, Vector3.ONE * radius * 1.17, GOLD)
-		eye_layer(Eye.PUPIL, _face, eye + axis * .006, Vector3.ONE * radius * 1.08, INK)
-		eye_layer(Eye.GLINT,
+		sculpt_eye(
+			_face, eye, radius * 1.13, axis, GOLD, Vector3(1., 1., .016), Vector2(.82, .82)
+		)
+		tube(
 			_face,
-			eye + axis * radius + Vector3.UP * .01,
-			Vector3.ONE * radius * .235,
-			GLINT,
-			Vector3.ZERO,
-			7,
-			5
+			[eye + Vector3(-.41 * s, 1.09, -.93) * radius,
+			 eye + Vector3(.071 * s, 1.48, -.32) * radius,
+			 eye + Vector3(.54 * s, 1.1, .61) * radius],
+			[.001, .005, .001], _fur.lerp(_bib, .41), 5
 		)
 		var hole := nose + Vector3(s * (.047 if hammer else .023), 0, -.024)
 		ell(_face, hole, Vector3(.032, .023, .012) if hammer else Vector3(.012, .009, .008), INK)
 		if hammer:
+			tube(
+				_face,
+				[Vector3(0, -.065, -.335), Vector3(.044 * s, -.068, -.327),
+				 Vector3(.093 * s, -.054, -.302)],
+				[.004, .005, .001], INK, 5
+			)
 			tube(
 				_face,
 				[

@@ -197,9 +197,26 @@ func build(id: String):
 			_orbs.append(globe)
 			ell(globe, Vector3.ZERO, Vector3.ONE * r * .531, dark)
 			ell(globe, Vector3(s * r * .133, 0, 0), Vector3.ONE * r * .48, light)
-			eye(globe, Vector3(s * r * .573, 0, -.008), r * .209, base)
+			# Painted scale rays move with each independent turret.
+			for i in 12:
+				var angle := TAU * i / 12.
+				var axis := Vector3(0, cos(angle), sin(angle)) * r
+				var root := Vector3(.556 * s, 0., 0.) * r + axis * .234
+				var tip := Vector3(.337 * s, 0., 0.) * r + axis * .441
+				tri(globe, root, root + axis.cross(Vector3.RIGHT) * .081, tip, dark if i % 3 else back)
+			sculpt_eye(
+				globe, Vector3(s * r * .573, 0, -.008), r * .209, Vector3(.97 * s, 0, -.24),
+				base, Vector3(.951, .951, .0), Vector2(.64, .64), false
+			)
 		else:
-			eye(_head, Vector3(s * r * .85, r * .347, -.044), r * .264, HONEY)
+			sculpt_eye(
+				_head, Vector3(s * r * .85, r * .347, -.044), r * .264,
+				Vector3(.82 * s, .263, -.48), HONEY, Vector3(1.07, .96, .07), Vector2(.611, .673)
+			)
+		fleck(
+			_head, Vector3(s * r * .57, r * .255 - .006, -.085), Vector3(.65 * s, .55, -.51),
+			Vector2(.087, .053) * r, INK
+		)
 		if _kind in [SKINK, MONITOR]:
 			tube(
 				_head,

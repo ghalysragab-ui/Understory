@@ -74,6 +74,15 @@ func run() -> void:
 	check(is_zero_approx(frame.rotation.x), "Handles lowered")
 	cart.load_records([])
 	check(cargo.get_child_count() == 0, "Unload")
+	var starter := body.mesh
+	cart.reinforce(true)
+	var heavy := body.mesh
+	check(heavy.get_aabb().end.y > starter.get_aabb().end.y, "Reinforced rails above the original rim")
+	check(heavy.get_surface_count() == 1, "Reinforcement shares the frame draw")
+	cart.reinforce(true)
+	check(body.mesh == heavy, "Reuse reinforced frame")
+	cart.reinforce(false)
+	check(body.mesh.get_aabb() == starter.get_aabb(), "Starter frame restored")
 	if "--capture" in OS.get_cmdline_user_args():
 		await render()
 	if not failures:
@@ -101,6 +110,8 @@ func render() -> void:
 	lens.near = .04
 	lens.fov = 46.
 	await view(lens, "empty", Vector3(.61, 1.81, 31.29))
+	cart.reinforce(true)
+	await view(lens, "reinforced", Vector3(.61, 1.81, 31.29))
 	await view(lens, "wheel", Vector3(-.25, 1., 31.33), -.37)
 	cart.load_records(samples.slice(0,1))
 	await view(lens, "one", Vector3(.51, 1.97, 33.90))

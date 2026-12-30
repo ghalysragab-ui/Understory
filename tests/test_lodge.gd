@@ -108,8 +108,32 @@ func walk() -> void:
 	await step_to(Vector2(0., 31.))
 	check(not lodge.inside(player.position), "Return to start")
 	await step_to(Vector2(4.90, 34.5))
+	await walk_behind_cabin()
 	if failures == 0:
-		print("PASS cabin entrance and return, floor, mounts, furniture placement and collisions")
+		print("PASS cabin entrance and return, floor, mounts, furniture, rear path and collisions")
+
+
+# The standalone terrain scene omits the building. A trail can pass there
+# but run into the actual south wall when starting from the title screen.
+func walk_behind_cabin() -> void:
+	var path: PackedVector2Array = world.route.slice(world.route.find(Vector2(13., 35.)))
+	path.reverse()
+	player.recover()
+	for direction in 2:
+		player.keys[KEY_W] = true
+		for point in path:
+			for tick in Engine.physics_ticks_per_second * 6:
+				var to_point: Vector2 = point - Vector2(player.position.x, player.position.z)
+				if to_point.length() <= .2:
+					break
+				player.rotation.y = atan2(-to_point.x, -to_point.y)
+				await physics_frame
+			if point.distance_to(Vector2(player.position.x, player.position.z)) > .2:
+				check(false, "Rear path stopped at %s on the way to %s" % [player.position, point])
+				player.clear_keys()
+				return
+		player.clear_keys()
+		path.reverse()
 
 
 func step_to(goal: Vector2) -> void:

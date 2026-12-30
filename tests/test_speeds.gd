@@ -65,8 +65,8 @@ func run():
 			if a.state != Animal.FLEE:
 				break
 		check(absf(fastest - H.BURST[k]) < 0.002, "Incorrect escape speed " + id)
-		if k == H.PANGOLIN:
-			check(fastest * 1.04 < Walker.WALK, "Giant pangolin outpaces walk")
+		if k in [H.PANGOLIN, H.SHREW]:
+			check(fastest * 1.04 < Walker.WALK, "Outpaces walk on a clear course " + id)
 		elif k < H.WHITE_BELLY:
 			check(fastest * 0.94 > Walker.WALK, "Walk overtakes smallest individual " + id)
 		check(H.RETURN_PACE[k] <= H.PACE[k] and H.PACE[k] < Walker.WALK, "Forage pace " + id)

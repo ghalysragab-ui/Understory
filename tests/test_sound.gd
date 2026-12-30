@@ -73,6 +73,11 @@ func run() -> void:
 		check(not mix._brush.playing, "Footsteps alone cannot trigger a brush sound")
 		check(mix.STEPS[surface].get_length() < 0.23, "Step fits a brisk stride")
 	var at := camera.position - Vector3.UP
+	for gait in [[.22, -18.74], [.65, -15.3], [1., -12.5], [2.25, -12.5]]:
+		var next := mix._steps[mix._step_index]
+		mix.step(at, "soil", gait[0])
+		check(is_equal_approx(next.volume_db, gait[1]), "Footfall loudness for gain %s" % gait[0])
+		check(next.max_db == next.volume_db, "Lowering the ear cannot amplify a soft stride")
 	mix.brush_contact(at)
 	await physics_frame
 	mix.brush_contact(at + Vector3.RIGHT)

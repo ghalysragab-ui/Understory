@@ -4,9 +4,10 @@ const Focus := preload("res://ui/focus_art.gd")
 const Lodge := preload("res://forest/lodge.gd")
 const Loot := Trade.Loot
 const FRAME := Vector2(820, 548)
-enum { WEAPONS, TOOLS, MARKET, PRIVATE, TROPHIES, FURNITURE, KIT, SURVIVAL }
-const SHOP := [WEAPONS, TOOLS, MARKET, PRIVATE, SURVIVAL, KIT]
-const TABS := ["Weapons", "Tools", "Market", "Black market", "Trophies", "Furniture", "Field kit", "Survival"]
+enum { WEAPONS, TOOLS, MARKET, PRIVATE, TROPHIES, FURNITURE, KIT, SURVIVAL, RUNS }
+const SHOP := [WEAPONS, TOOLS, MARKET, PRIVATE, SURVIVAL, KIT, RUNS]
+const SHOP_WIDTHS := [108, 98, 104, 128, 110, 108, 102]
+const TABS := ["Weapons", "Tools", "Market", "Black market", "Trophies", "Furniture", "Field kit", "Survival", "Runs"]
 const TINT := {"Common": MUTED, "Uncommon": AQUA, "Rare": Color("b6b0ff"), "Legendary": GOLD}
 var session
 var book: Trade
@@ -149,6 +150,11 @@ func _process(dt: float) -> void:
 	var elapsed := minf(.25, .085 - _refresh)
 	_refresh = .085
 	_pickup = session.haul.hint(session.nearby(), session.in_cabin())
+	var post: String = session.post_hint()
+	if post and (not _pickup or book.runs.current >= 0 or _pickup.begins_with("Z ")):
+		_pickup = post
+	if session.nearby() and session.saves.album.due() and not session.haul.busy() and not book.cart_count() and "desk" in _pickup.to_lower():
+		_pickup = "F   File photos at desk     ·     +%d cr" % session.saves.album.due()
 	_target = {}
 	var animal = encounter.target(1., true)
 	encounter.observe(animal, elapsed)
@@ -163,7 +169,7 @@ func _process(dt: float) -> void:
 			session.save()
 	_in_ring = false
 	if animal:
-		if book.equipped:
+		if book.equipped and not session.camera.raised:
 			var strength: float = encounter.charge if encounter.charge >= 0. else 1.
 			_in_ring = encounter.target(strength) == animal
 		_target = Trade.Value.describe(animal)
@@ -225,6 +231,8 @@ func _activate(action: String, id := -1) -> void:
 			if tab in [MARKET, PRIVATE] and detail >= 0:
 				_detail_id = book.records[detail].id
 			_duration = 0.
+		"dispatch":
+			notice(session.dispatch(id))
 		"supply":
 			if id not in Supplies.ALL or tab != SURVIVAL:
 				return
@@ -241,8 +249,8 @@ func _activate(action: String, id := -1) -> void:
 			if session.purchase(id):
 				if id in Trade.KIT:
 					notice(Trade.NAMES[id] + "   ·   " + _shortcut(id))
-				elif id == 6:
-					notice("Wheelbarrow parked behind you on the landing   ·   Z to push")
+				elif id == Trade.REINFORCEMENT:
+					notice("Wheelbarrow reinforced   ·   Four places, no weight limit")
 				else:
 					notice(Trade.NAMES[id] + (" equipped" if id in Trade.GEAR else " added to your pack"))
 			else:
@@ -373,6 +381,74 @@ func _field_kit(list: Array) -> void:
 	_hint = "Your kit stays with this walk   ·   %d of %d owned" % [book.kit.size(), list.size()]
 
 
+# The seals match the lacquer and brass of the strapped freight.
+func _parcel(at: Vector2, id: int, stocked: bool) -> void:
+	var brass := Color("f3c575")
+	var dark := Color("824334")
+	draw_circle(at, 25., Color("11373c"), true, -1., true)
+	draw_circle(at, 25., AQUA if stocked else BRASS, false, 1.3, true)
+	if stocked:
+		draw_rect(Rect2(at - Vector2(4, 13), Vector2(8, 26)), AQUA)
+		draw_rect(Rect2(at - Vector2(13, 4), Vector2(26, 8)), AQUA)
+		return
+	match id:
+		0:
+			# A folded linen bundle with a contrasting wrap.
+			for i in 3:
+				var origin := at + Vector2(-14 + i % 2 * 2, 5 - i * 7)
+				_panel(Rect2(origin, Vector2(28, 8)), PAPER, dark, 2.)
+			draw_rect(Rect2(at + Vector2(-4, -10), Vector2(9, 23)), Color("d87055"))
+			draw_line(at + Vector2(-2, -10), at + Vector2(-2, 12), GOLD, 1.5)
+		1:
+			# Canvas roll with a coiled line.
+			for i in 2:
+				var p := at + Vector2(-13, -13 + i * 12)
+				_panel(Rect2(p, Vector2(24, 12)), Color("42948c"), INK, 3.)
+				draw_circle(p + Vector2(2, 6), 5., AQUA, true, -1., true)
+			for i in 3:
+				draw_circle(at + Vector2(7, 6), 10. - 3. * i, dark, false, 4., true)
+				draw_circle(at + Vector2(7, 6), 10. - 3. * i, brass, false, 2., true)
+		2:
+			# A stack of slanted roofing boards tied together.
+			for i in 4:
+				var p := at + Vector2(-14, 8 - i * 5)
+				draw_line(p, p + Vector2(27, -5), dark, 6., true)
+				draw_line(p, p + Vector2(27, -5), Color("df8747"), 3., true)
+			for x in [-8, 7]:
+				draw_line(at + Vector2(x, -10 - x * .18), at + Vector2(x, 11 - x * .18), brass, 3., true)
+
+
+func _runs() -> void:
+	var active := book.runs.current
+	var full := book.cart_count() > 0
+	for id in Trade.Deliveries.SITES.size():
+		var y := 157 + id * 86
+		var ready := book.runs.stocked(id)
+		_stripe(y, 79, active == id)
+		_parcel(Vector2(74, y + 39), id, ready)
+		_text(Vector2(116, y + 33), Trade.Deliveries.NAMES[id], 20, PAPER)
+		var label := "%s   ·   %d kg" % [Trade.Deliveries.GOODS[id], Trade.Deliveries.MASS[id]]
+		_text(Vector2(312, y + 33), label, 16, AQUA)
+		_text(Vector2(116, y + 58), Trade.Deliveries.DETAILS[id], 15, MUTED)
+		if ready:
+			var available: bool = book.runs.last_visit[id] < session.world.clock.day
+			_text(Vector2(580, y + 34), "Stocked", 17, AQUA, 188)
+			_text(Vector2(580, y + 58), "Bandage ready" if available else "Refills tomorrow", 14, MUTED, 188)
+		else:
+			var idle := active < 0 and not full
+			_text(Vector2(557, y + 46), "+%d cr" % Trade.Deliveries.FEES[id], 17, GOLD, 82)
+			var job := "Cancel" if active == id else "Load"
+			_button(Rect2(651, y + 18, 116, 43), job, "dispatch", id, idle, not idle and active != id)
+	_text(Vector2(40, 444), "Stocked posts offer one free bandage per day.", 17, PAPER)
+	_text(Vector2(40, 468), "Take a crate to its marker. Press F there to deliver.", 15, MUTED)
+	_button(Rect2(570, 422, 213, 44), "Recall empty cart", "dispatch", -1, false, active >= 0 or full)
+	_hint = "Use your free wheelbarrow   ·   A supply crate needs the whole bed"
+	if book.runs.built == (1 << Trade.Deliveries.SITES.size()) - 1:
+		_hint = "All posts open   ·   A green cross on the map means a bandage is ready"
+	elif active >= 0:
+		_hint = "En route to %s    ·    Follow the turquoise trail    ·    Z to push or park" % Trade.Deliveries.NAMES[active]
+
+
 func _survival() -> void:
 	var supplies: Supplies = book.supplies
 	var uses := ["[   Bandage", "]   First aid", "Arms", "Torso", "Tab   Slice Back"]
@@ -428,7 +504,10 @@ func _stock(list: Array) -> void:
 			var cost: int = Trade.COST[id]
 			_text(Vector2(536, mid + 6), "%d cr" % cost, 18, GOLD, 108)
 			_button(Rect2(655, mid - 20, 112, 40), "Buy", "buy", id, cost <= book.credits, cost > book.credits)
-	_hint = "Field bag adds 12 slots   ·   Wheelbarrow carries four" if tools else "X cycles gear   ·   The trophy cabin is across the pier"
+	_hint = "X cycles gear   ·   The trophy cabin is across the pier"
+	if tools:
+		var capacity := "any weight" if book.owns(Trade.REINFORCEMENT) else "150 kg total"
+		_hint = "Your wheelbarrow   ·   4 places, %s   ·   Z to push or park" % capacity
 
 
 func _workshop() -> void:
@@ -645,6 +724,10 @@ func _hud() -> void:
 	var center := size * .5
 	var hp = session.world.player.health
 	_hit_fade(hp)
+	if session.camera.raised:
+		if hp.remaining > 0.:
+			_pill(Vector2(center.x, 115), hp.message, Color("ffb085"))
+		return
 	var e = session.encounter
 	if not session._using_supply and book.equipped:
 		Focus.paint(self, center, book.equipped, e.zoom, e.charge, e.cooldown / e.DELAY,
@@ -706,10 +789,12 @@ func _draw() -> void:
 	_text(Vector2(282, 51), "ITURI    /    LANDING", 14, BRASS)
 	_text(Vector2(555, 50), "%d credits" % book.credits, 20, GOLD, 178)
 	_button(Rect2(745, 19, 46, 46), "×", "close")
+	var tab_x := 34
 	for i in (2 if decorating else SHOP.size()):
 		var id: int = i + TROPHIES if decorating else SHOP[i]
-		var pitch := 152 if decorating else 126
-		_button(Rect2(34 + i * pitch, 92, pitch - 6, 45), TABS[id], "tab", id, id == tab)
+		var pitch: int = 152 if decorating else SHOP_WIDTHS[i]
+		_button(Rect2(tab_x, 92, pitch - 6, 45), TABS[id], "tab", id, id == tab)
+		tab_x += pitch
 	var info := "%d trophies" % book.trophies.size() if decorating else "At camp   %d" % book.records.size()
 	if decorating:
 		_text(Vector2(622, 121), info, 16, MUTED, 166)
@@ -718,6 +803,8 @@ func _draw() -> void:
 	var list := _entries()
 	if tab == WEAPONS and detail != -1:
 		_workshop()
+	elif tab == RUNS:
+		_runs()
 	elif tab == SURVIVAL:
 		_survival()
 	elif tab == KIT:

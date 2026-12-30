@@ -6,6 +6,8 @@ const Bleeding := preload("res://fauna/bleeding.gd")
 const River := preload("res://fauna/river_notes.gd")
 const Supplies := preload("res://supplies.gd")
 var supplies := Supplies.new()
+const Deliveries := preload("res://deliveries.gd")
+var runs := Deliveries.new()
 const Decay := preload("res://fauna/decay.gd")
 const Value := preload("res://fauna/valuation.gd")
 const Loot := preload("res://fauna/yields.gd")
@@ -20,13 +22,13 @@ const ITEMS := [&"", &"trail_bow", &"ridge_bow", &"longview", &"stormdrum",
 	&"night_goggles", &"thermal_goggles", &"compass", &"weather_meter",
 	&"marker", &"loupe", &"pack_frame", &"price_guide"]
 const NAMES := ["Free hands", "Trail bow", "Ridge bow", "Longview", "Lowland",
-	"Field bag", "Wheelbarrow", "Skinning kit", "Shears", "Pliers", "Copperwood", "Nightjar",
+	"Field bag", "Barrow upgrade", "Skinning kit", "Shears", "Pliers", "Copperwood", "Nightjar",
 	"Night goggles", "Thermal goggles", "Pocket compass", "Weather meter",
 	"Trail flag", "Field loupe", "Pack frame", "Price guide"]
 const COST := [0, 0, 240, 650, 980, 65, 210, 35, 40, 50, 420, 800, 80, 280, 30, 40, 25, 60, 120, 95]
 const DESCRIPTIONS := [
 	"", "Bow & arrows", "Upgraded bow & arrows", "Sporting rifle", "Field shotgun",
-	"+12 game bag slots", "Physical cart  ·  4 places", "Unlock field dressing",
+	"+12 game bag slots", "Remove weight limit", "Unlock field dressing",
 	"Unlock clipped trophies", "Unlock hard trophies",
 	"Carved bow", "Hunting rifle", "Green low-light view", "Warm wildlife in violet shade",
 	"Heading and distance to camp", "Local rain, wind and temperature",
@@ -48,6 +50,10 @@ const PRESERVE := 15
 const KEEP := 5
 const CART_HOME := Vector3(-1.2, .55, 32.35)
 const CART_SLOTS := 4
+const STARTER_GRAMS := 150000.
+# The old paid cart slot now marks reinforcement. The starter stays in the
+# world without using a pack slot, even when opening an earlier walk.
+const REINFORCEMENT := 6
 const MAX_LEVEL := 31
 # Piecewise linear game curves for the measured individual. Growth already
 # affects weight. Never apply a second age or species multiplier to size.
@@ -295,6 +301,46 @@ func cargo() -> Array:
 	return items
 
 
+func cart_count() -> int:
+	var count := 0
+	for trail in tracks:
+		if trail.get("loaded", false):
+			count += 1
+	return count
+
+
+func cart_mass() -> float:
+	if runs.current >= 0:
+		return float(Deliveries.MASS[runs.current]) * 1000.
+	var total := 0.
+	for trail in tracks:
+		if trail.get("loaded", false):
+			total += trail.item.grams
+	return snappedf(total, .01)
+
+
+static func _overloaded(grams: float, gear: Array) -> bool:
+	return grams > STARTER_GRAMS + .001 and ITEMS[REINFORCEMENT] not in gear
+
+
+func fits_empty_cart(item: Dictionary) -> bool:
+	return not _overloaded(item.grams, slots)
+
+
+func cart_needs(item: Dictionary) -> String:
+	# Slot and weight limits are independent of the player's pack.
+	if runs.current >= 0:
+		return "Deliver the supply crate first"
+	if not fits_empty_cart(item):
+		return "Over 150 kg   ·   Upgrade at the desk"
+	if cart_count() >= CART_SLOTS:
+		return "Wheelbarrow full   ·   U to unload one"
+	var mass := cart_mass()
+	if _overloaded(mass + item.grams, slots):
+		return "%s free   ·   U to unload one" % weight(STARTER_GRAMS - mass)
+	return ""
+
+
 func deposit(item: Dictionary) -> void:
 	records.push_front(item)
 	award(item, "delivery")
@@ -441,7 +487,7 @@ func buy_supply(id: int) -> bool:
 func snapshot(gear: Array) -> Dictionary:
 	return {"version": 3, "supplies": supplies.snapshot(), "kit": kit, "vision": vision, "instruments": instruments, "flag": flag,
 		"slots": gear.duplicate(), "pack": pack, "xp": xp, "journal": journal, "sightings": sightings,
-		"river_seen": river_seen,
+		"river_seen": river_seen, "runs": runs.snapshot(),
 		"cart_at": cart_at, "cart_yaw": cart_yaw, "pushing": pushing, "dragging": dragging, "equipped": equipped, "credits": credits,
 		"blood_marks": blood.snapshot(),
 		"records": records, "tracks": tracks, "trophies": trophies, "mounts": mounts, "furniture": furniture,
@@ -479,6 +525,8 @@ func _valid_kit(data: Dictionary) -> bool:
 
 
 func valid(data: Dictionary) -> bool:
+	if data.has("runs") and not Deliveries.valid(data.runs):
+		return false
 	if data.has("blood_marks") and not BloodMarks.valid(data.blood_marks):
 		return false
 	if not River.valid(data.get("river_seen", {})):
@@ -535,6 +583,7 @@ func valid(data: Dictionary) -> bool:
 	if not current and data.tracks.size() > 12:
 		return false
 	var loaded := 0
+	var payload := 0.
 	var active := 0
 	var attached := false
 	for t in data.tracks:
@@ -552,9 +601,12 @@ func valid(data: Dictionary) -> bool:
 		if not t.get("loaded", false) is bool or not t.get("yaw", 0.) is float or not is_finite(t.get("yaw", 0.)):
 			return false
 		if t.get("loaded", false):
-			if not t.ready or not current or ITEMS[6] not in data.slots:
+			if not t.ready or not current or data.get("runs", {}).get("job", -1) >= 0:
 				return false
 			loaded += 1
+			payload += t.item.grams
+			if loaded > CART_SLOTS or _overloaded(payload, data.slots):
+				return false
 		if not t.ready:
 			active += 1
 		if current and data.dragging == t.item.id:
@@ -576,7 +628,7 @@ func valid(data: Dictionary) -> bool:
 		for key in ["left", "wear", "progress"]:
 			if not t.get(key) is float or not is_finite(t[key]):
 				return false
-	if loaded > CART_SLOTS or active > 12 or (current and data.dragging != "" and not attached):
+	if active > 12 or (current and data.dragging != "" and not attached):
 		return false
 	var kept := {}
 	for row in data.trophies:
@@ -627,7 +679,7 @@ func _valid_haul(data: Dictionary, ids: Dictionary) -> bool:
 			return false
 	if not data.get("xp") is int or data.xp < 0 or not data.get("dragging") is String:
 		return false
-	if not data.get("pushing") is bool or (data.pushing and ITEMS[6] not in data.slots):
+	if not data.get("pushing") is bool:
 		return false
 	if not data.get("cart_at") is Vector3 or not data.cart_at.is_finite():
 		return false
@@ -702,6 +754,7 @@ func restore(data: Dictionary, gear: Array) -> void:
 			if not counted.has(old.id):
 				sightings[old.kind].count += 1
 				counted[old.id] = true
+	runs.restore(data.get("runs", {}))
 	cart_at = data.get("cart_at", CART_HOME)
 	cart_yaw = data.get("cart_yaw", 0.)
 	pushing = data.get("pushing", false)

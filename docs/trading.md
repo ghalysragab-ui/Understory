@@ -71,7 +71,8 @@ The [desk](screens/guard-shop.jpg) uses original game designs. Stormdrum is now 
 | [Copperwood](screens/guard-copperwood.jpg) | 420 | Carved wooden bow |
 | [Nightjar](screens/guard-nightjar.jpg) | 800 | Chestnut hunting rifle |
 | Field bag | 65 | 12 extra slots |
-| Wheelbarrow | 210 | A physical barrow with four places |
+| Wheelbarrow | Included | Four places, 150 kg in total |
+| Barrow upgrade | 210 | Reinforce the rails to carry four loads of any weight |
 | Skinning kit | 35 | Pelt, skin, scales, shell or pattern |
 | Shears | 40 | Fur, plume, bristle, quill or fin |
 | Pliers | 50 | Tooth, claw, horn or casque |
@@ -111,13 +112,48 @@ Buy accessories on the two [Field kit pages at the landing](screens/field-desk.j
 | Pack frame | 120 | Add eight slots. With the field bag you have 32 slots. |
 | Price guide | 95 | Show today’s pristine estimate for an animal in view and the buyer who accepts it. |
 
+## Fieldwork at the landing
+
+The [field guide](screens/field-guide.jpg) opens with **/**. Select **Fieldwork** for camera, album and delivery controls. Both activities use the existing credits and save slots.
+
+### Photograph the forest
+
+Press **Enter** to raise the camera with your hands free. Use the wheel or the up and down arrows to zoom. Click once when the top of the frame reads **Ready**. A photo can fill one assignment. If several qualify, the pinned assignment takes priority. The latest unassigned shot replaces your free frame.
+
+**F** opens the [album](screens/fieldwork.jpg) with the camera raised. You can also use **I then F**. Browse with the arrows. Press **F** on a job to pin or unpin it. In a browser, click a saved print to download its 480 × 270 JPEG. None of your photos are uploaded.
+
+| Commission | What to photograph | Credits |
+| --- | --- | ---: |
+| Copper path | The forest at Mbau Hall, beyond the split root | 30 |
+| Eye level | A forest animal while crouching | 45 |
+| Breaking rain | Rain falling locally in Storm Gap | 50 |
+| Above the leaves | A bird, including a perched one | 65 |
+| Moon water | The pond southwest of camp from 20:00 until 05:00 | 55 |
+| A pod surfaces | A hippo at any pool. Look towards Reed Pool to start | 90 |
+| Daily walk | The marked stop, rotating through eight locations | 45 |
+
+Put the camera away with **Enter**. Back at camp, **F** at the desk files all waiting prints. The six permanent commissions fill the [cabinet](screens/field-cabinet.jpg) in the cabin. The third filed print unlocks a 4.5× lens and the sixth unlocks 6×. The daily walk pays separately. A waiting daily print stays safe across midnight. A new destination becomes available once you hand in the old photo. Look through the [six sample photographs](screens/photo-safari.jpg).
+
+### Supply runs
+
+At the desk choose **Runs**. Park an empty wheelbarrow on the landing or use **Recall empty cart**. Select **Load** and follow the green line to the [lantern marker](screens/supply-run.jpg). Each crate needs the whole cart. You can park and resume a delivery or cancel at the desk without payment. Only an empty cart can return remotely.
+
+| Route | Cargo | Mass | Credits |
+| --- | --- | ---: | ---: |
+| Split root | Dressings and linen | 45 kg | 25 |
+| Ginger trail | Canvas and rope | 92 kg | 45 |
+| Storm gap | Roofing and tools | 138 kg | 70 |
+
+Bring the wheelbarrow to the marker and press **F**. The post opens and pays once. To collect a bandage, park with **Z**, walk over to the shelter and press **F**. A green cross on the local map means the daily refill is available. A muted cross means the post will restock at midnight.
+
 ## Bringing animals back
 
-You can finish a hunt before owning a wheelbarrow. The gold diamond marks a body awaiting collection. Your [game bag](screens/haul-bag.jpg) starts at 12 slots and 70 kg total. The field bag adds 12 slots. You still need the capacity for the weight. Animals up to 1, 5, 15 and 30 kg cost 1, 2, 3 and 5 slots respectively. Anything larger takes 8. Use **I then B** to select a packed animal and drop it on nearby ground.
+Every walk starts with a free **150 kg wheelbarrow** on the landing just behind you. Its four places and weight allowance are separate from your bag. The gold diamond marks a body awaiting collection. Your [game bag](screens/haul-bag.jpg) starts at 12 slots and 70 kg total. The field bag adds 12 slots. You still need the capacity for the weight. Animals up to 1, 5, 15 and 30 kg cost 1, 2, 3 and 5 slots respectively. Anything larger takes 8. Use **I then B** to select a packed animal and drop it on nearby ground.
 
 * Stand close and use **F** to pack a body. Take it to the desk and press **F** to transfer your bag into camp stock and start trading.
 * Press **Z** to take hold and back up to [drag](screens/haul-drag.jpg). Press **Z** again to release it. Your bag and the dragged animal together may exceed the usual weight limit by up to 10 kg, starting at 80 kg and reaching 120 kg at level 31. At level 1, 77 kg plus a 2 kg bag works. An 80 kg animal requires an empty bag.
-* Buy the wheelbarrow at the desk. It starts on the landing behind you. **Z** takes the handles or parks it. Bring it alongside a body and press **F** to load. The cart holds four animals of any size. **U** takes one out. Push the loaded [wheelbarrow](screens/haul-delivery.jpg) onto the landing and press **F** to deliver. Deliver a dragged body there the same way.
+* Take the handles with **Z** and press **Z** again to park. Bring the barrow alongside a body and press **F** to load it. **U** takes one out. Two 75 kg loads fill the starter even with two places open. Push the loaded [wheelbarrow](screens/haul-delivery.jpg) onto the landing and press **F** to deliver. Deliver a dragged body there the same way.
+* For heavier loads, buy the **Barrow upgrade** under **Tools** at the trading desk for 210 credits. The reinforced barrow keeps four places and removes the weight limit. It stays wherever you parked it.
 * **R** returns you and your packed items to the landing. The barrow and any body you were pulling stay behind. Look for the turquoise wheelbarrow and gold camp hut on your map. Arrows at the edge point to them when they are far away.
 
 ## Sell, preserve or separate
@@ -165,6 +201,8 @@ Press **P** to save, or open **I** and choose **Save** or **Save & title**. Auto
 
 Choose one of [three local walks](screens/field-slots.jpg), each with two alternating generations for recovery. The most recently saved walk is selected when you return. Existing single-save games use slot 1. Return in the same browser on the same device. Private browsing, blocked storage or clearing site data can prevent recovery. The native Godot version uses its own local user data folder. Starting a new walk asks for confirmation if the selected slot contains a save. Other slots remain intact.
 
+Walks saved before the free wheelbarrow update receive the starter at camp. A previously purchased barrow already has the reinforced rails and keeps its position and cargo.
+
 When opening a walk from the cabin release, unsold animals move to camp. Previous trophies, stock and ready bodies count as Hunted without retroactive XP. A pending chase counts as Seen. Sold animals that left no saved record cannot be reconstructed.
 
-When opening a walk from the imprint release, the game keeps the wallet and converts old equipment to the new gear. Echo Bloom becomes the starter bow and Sunvine becomes the Ridge bow. The folio becomes a wheelbarrow parked on the landing. Unsold imprints are credited once at the old ledger’s last recorded daily rate. The original animals remain alive.
+When opening a walk from the imprint release, the game keeps the wallet and converts old equipment to the new gear. Echo Bloom becomes the starter bow and Sunvine becomes the Ridge bow. The folio becomes a reinforced wheelbarrow parked on the landing. Unsold imprints are credited once at the old ledger’s last recorded daily rate. The original animals remain alive.

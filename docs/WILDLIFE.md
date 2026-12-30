@@ -42,7 +42,7 @@ The buffer keeps a distant animal ready without having to draw or simulate it on
 
 ## Footfalls and site occupancy
 
-Sprinting carries a footstep farther. At the same point on the same surface, crouching applies 0.22 times the walking gain and sprinting applies 2.25 times. Rain, wind, obstructions and temperament affect detection. See the [speed comparison](speeds.md) for estimated bursts relative to a player on foot.
+On the same surface in the same conditions, a crouched step carries 22% as far as a walking step. Holding **C + Shift** keeps the player low but increases that range to 65%. An upright sprint reaches 225%. Both crouched gaits soften the sound in the player's ears. Rain, wind, obstructions and temperament affect detection. See the [speed comparison](speeds.md) for estimated bursts relative to a player on foot.
 
 The rates below describe the **chance that one suitable site is occupied for a game day**. A site may be empty, have no safe space, or have a resident hidden in the undergrowth. Eighteen species start in [travelling groups](parties.md).
 

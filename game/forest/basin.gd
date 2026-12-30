@@ -27,7 +27,9 @@ var route := PackedVector2Array(
 		Vector2(21, 21),
 		Vector2(16, 26),
 		Vector2(13, 35),
-		Vector2(7, 37),
+		# Skirt the south wall of the cabin and its submerged foundation.
+		Vector2(10.9, 39.1),
+		Vector2(4, 39.1),
 		Vector2(0, 36),
 		Vector2(0, 31)
 	]

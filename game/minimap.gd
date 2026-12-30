@@ -21,7 +21,8 @@ const PAPER := Color("fff0bc")
 const CAMP := preload("res://walker.gd").START
 const JADE := Color("75f4d1")
 const GOLD := Color("ffca51")
-enum { HOME, CART, FIELD, FLAG }
+enum { HOME, CART, FIELD, FLAG, PHOTO, POST }
+var album
 
 var ledger:
 	set(value):
@@ -38,6 +39,8 @@ var _trails: Array[PackedVector2Array] = []
 var _river := PackedVector2Array()
 var _shores: Array[PackedVector2Array] = []
 var _paper := Node2D.new()
+var _freight := Node2D.new()
+var _mapped_run := -1
 var _pins := Node2D.new()
 var _rim := Node2D.new()
 var _center := Vector2.ZERO
@@ -103,6 +106,9 @@ func setup(world) -> void:
 	add_child(window)
 	window.add_child(_paper)
 	_paper.draw.connect(_draw_paper)
+	# Scroll with the existing atlas and clip even if the cart is left far away.
+	_paper.add_child(_freight)
+	_freight.draw.connect(_draw_run)
 	# Tint the mapped footprint of a shower, including one the player
 	# can't yet see. The marker remains clear above the weather.
 	add_child(_cloud)
@@ -166,6 +172,10 @@ func _process(delta: float) -> void:
 		_detail_map = _terrain(_world, 48, 432., _tile)
 		_paper.queue_redraw()
 	_paper.position = Vector2.ONE * (HALF - 4.) - _overview(_center) * ZOOM
+	var active_run: int = ledger.runs.current if ledger else -1
+	if active_run != _mapped_run:
+		_mapped_run = active_run
+		_freight.queue_redraw()
 	_marker.position = _project(Vector2(p.x, p.z))
 	_marker.rotation = -_player.rotation.y
 	_caption.text = (
@@ -382,7 +392,7 @@ func _slot(p: Vector2, kind: int, local: bool, occupied: Array[Vector2]) -> Vect
 	for i in 17:
 		var q := origin
 		if i:
-			var a: float = [-2.35, -.79, .79, 2.35][kind] + (i - 1) * TAU / 8.
+			var a: float = [-2.35, -.79, .79, 2.35, -PI * .5, PI * .5][kind] + (i - 1) * TAU / 8.
 			q += Vector2.from_angle(a) * (22. if i <= 8 else 41.)
 			q = q.clampf(pad, SIDE - pad)
 		if q.x < 39. and q.y < 42. or (local and q.x < 60. and q.y > 144.):
@@ -403,7 +413,7 @@ func _places(local: bool) -> Array[Dictionary]:
 	var places: Array[Dictionary] = []
 	var bounds := Rect2(10., 10., SIDE - 20., SIDE - 20.)
 	var fixed := [CAMP]
-	if ledger and ledger.owns(6) and not ledger.pushing:
+	if ledger and not ledger.pushing:
 		fixed.append(ledger.cart_at)
 	for kind in fixed.size():
 		var p := _map_point(fixed[kind], local)
@@ -413,6 +423,34 @@ func _places(local: bool) -> Array[Dictionary]:
 		occupied.append(at)
 	if not ledger:
 		return places
+	if ledger.runs.current >= 0:
+		var site: Vector2 = ledger.runs.SITES[ledger.runs.current]
+		var point := _map_point(Vector3(site.x, 0., site.y), local)
+		var distant := local and not bounds.has_point(point)
+		var mark := _slot(_edge(player, point) if distant else point, POST, local, occupied)
+		places.append({"kind": POST, "point": point, "at": mark, "distant": distant})
+		occupied.append(mark)
+	elif album:
+		var site = album.waypoint(_clock.day)
+		if site != null:
+			var point := _map_point(Vector3(site.x, 0., site.y), local)
+			var distant := local and not bounds.has_point(point)
+			var mark := _slot(_edge(player, point) if distant else point, PHOTO, local, occupied)
+			places.append({"kind": PHOTO, "point": point, "at": mark, "distant": distant})
+			occupied.append(mark)
+	# Show a small cross only on the local map. A muted cross means
+	# today's refill has already been taken.
+	if local:
+		for i in ledger.runs.SITES.size():
+			if not ledger.runs.stocked(i):
+				continue
+			var point: Vector2 = _project(ledger.runs.SITES[i])
+			if not bounds.has_point(point):
+				continue
+			var mark := _slot(point, POST, true, occupied)
+			places.append({"kind": POST, "point": point, "at": mark, "distant": false,
+				"refill": ledger.runs.last_visit[i] < _clock.day})
+			occupied.append(mark)
 	if ledger.flag != null:
 		var point := _map_point(ledger.flag, local)
 		var distant := local and not bounds.has_point(point)
@@ -438,6 +476,16 @@ func _places(local: bool) -> Array[Dictionary]:
 	return places
 
 
+func _draw_run() -> void:
+	if _mapped_run < 0:
+		return
+	var route: PackedVector2Array = ledger.runs.route(_world)
+	for i in route.size():
+		route[i] = _overview(route[i]) * ZOOM
+	_freight.draw_polyline(route, INK, 4., true)
+	_freight.draw_polyline(route, JADE, 2.5, true)
+
+
 func _draw_pins(c: CanvasItem, local: bool) -> void:
 	var places := _places(local)
 	for pin in places:
@@ -451,7 +499,13 @@ func _draw_pins(c: CanvasItem, local: bool) -> void:
 				_diamond(c, at + Vector2(4, -2))
 			_diamond(c, at)
 			continue
-		var tint := JADE if pin.kind == CART else PAPER
+		var tint := GOLD if pin.kind == PHOTO else (JADE if pin.kind in [CART, POST] else PAPER)
+		if pin.has("refill"):
+			var cross := JADE if pin.refill else Color("a4a698")
+			c.draw_circle(at, 7., INK, true, -1, true)
+			c.draw_rect(Rect2(at - Vector2(1.5, 5), Vector2(3, 10)), cross)
+			c.draw_rect(Rect2(at - Vector2(5, 1.5), Vector2(10, 3)), cross)
+			continue
 		if pin.distant:
 			var out := _map_point(_player.position, true).direction_to(pin.point)
 			var side := out.orthogonal() * 6.
@@ -459,7 +513,15 @@ func _draw_pins(c: CanvasItem, local: bool) -> void:
 			c.draw_colored_polygon([at + out * 13., at + side * .8, at - side * .8], tint)
 		c.draw_circle(at, 8., INK, true, -1, true)
 		c.draw_circle(at, 8., tint, false, 1., true)
-		if pin.kind == FLAG:
+		if pin.kind == POST:
+			c.draw_rect(Rect2(at - Vector2(5, 5), Vector2(10, 10)), JADE)
+			c.draw_rect(Rect2(at - Vector2(1, 5), Vector2(2, 10)), INK)
+			c.draw_rect(Rect2(at - Vector2(5, 2), Vector2(10, 2)), INK)
+		elif pin.kind == PHOTO:
+			c.draw_rect(Rect2(at + Vector2(-5, -3), Vector2(10, 7)), GOLD)
+			c.draw_rect(Rect2(at + Vector2(-3, -5), Vector2(4, 3)), GOLD)
+			c.draw_circle(at, 2.35, INK, true, -1, true)
+		elif pin.kind == FLAG:
 			c.draw_line(at + Vector2(-3, -5), at + Vector2(-3, 5), PAPER, 1.5, true)
 			c.draw_colored_polygon([at + Vector2(-3, -5), at + Vector2(6, -2), at + Vector2(-3, 1)], Color("ff855f"))
 		elif pin.kind == HOME:

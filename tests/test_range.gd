@@ -139,7 +139,7 @@ func living() -> Array[int]:
 
 # Find dry unobstructed footfall positions. Use a live resident, its own
 # hearing sensitivity, actual key events and the normal footfall dispatcher.
-# No visual scans or scent samples occur between the three trials.
+# No visual scans or scent samples occur between the four trials.
 func test_hearing() -> void:
 	var listener: Animal
 	var points := PackedVector3Array()
@@ -148,7 +148,7 @@ func test_hearing() -> void:
 			continue
 		points.clear()
 		var radius: float = wild.STEP_GAIN.soil * H.HEAR[animal.kind] * animal.temper
-		for fraction in [0.12, 0.55, 1.45]:
+		for fraction in [0.12, 0.45, 0.78, 1.45]:
 			for i in 32:
 				var offset := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 32.) * radius * float(fraction)
 				var p := animal._floor(animal.position + offset)
@@ -157,27 +157,32 @@ func test_hearing() -> void:
 				if animal.position.distance_to(p) < radius * fraction * 1.24:
 					points.append(p)
 					break
-		if points.size() == 3:
+		if points.size() == 4:
 			listener = animal
 			break
 	if not listener:
 		check(false, "No controlled hearing site")
 		return
-	for gait in 3:
+	for gait in 4:
 		player.clear_keys()
 		key(KEY_W)
-		if gait == 0:
+		if gait < 2:
 			key(KEY_C)
-		if gait == 2:
+		if gait in [1, 3]:
 			key(KEY_SHIFT)
 		var heard := 0
 		for i in points.size():
 			listener._rest()
+			listener.awareness.clear()
 			wild.footfall(points[i], "soil")
-			var noticed := listener.state == Animal.WATCH
+			# At the outer edge of walking range one isolated step only
+			# prompts a glance. Reset that cue before the next sample.
+			var glance := listener.awareness.pausing(listener)
+			var noticed := listener.state == Animal.WATCH or glance
+			check(glance == (gait == 2 and i == 2), "Unexpected weak footfall")
 			heard += int(noticed)
 			check(noticed == (i <= gait), "Gait %s at distance band %s" % [gait, i])
-		print(H.IDS[listener.kind], " heard ", heard, " of 3 steps at gain ", player.noise_gain())
+		print(H.IDS[listener.kind], " heard ", heard, " of 4 steps at gain ", player.noise_gain())
 	player.clear_keys()
 
 

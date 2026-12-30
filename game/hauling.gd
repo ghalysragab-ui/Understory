@@ -64,9 +64,11 @@ func busy() -> bool:
 
 
 func refresh() -> void:
-	barrow.visible = book.owns(6) and player.position.distance_squared_to(book.cart_at) < 100. * 100.
+	barrow.visible = player.position.distance_squared_to(book.cart_at) < 100. * 100.
 	if barrow.visible:
+		barrow.reinforce(book.owns(Trade.REINFORCEMENT))
 		barrow.load_records(book.cargo())
+		barrow.carry_crate(book.runs.current >= 0)
 		if not book.pushing:
 			_place_cart()
 	var keep := {}
@@ -225,25 +227,50 @@ func nearest() -> Dictionary:
 
 
 func near_cart() -> bool:
-	return book.owns(6) and (book.pushing or _reachable(book.cart_at, 2.24))
+	return book.pushing or _reachable(book.cart_at, 2.24)
 
 
 func _landing(at: Vector3) -> bool:
 	return absf(at.x) <= 2.65 and at.z > 27.65 and at.z < 34.75 and at.y > -.10 and at.y < 1.65
 
 
-func _can_load(t: Dictionary) -> bool:
-	if t.is_empty() or not near_cart() or t.at.distance_to(book.cart_at) > 2.95:
+func _beside_cart(t: Dictionary) -> bool:
+	if t.at.distance_to(book.cart_at) > 2.95:
 		return false
 	_ray.from = book.cart_at + Vector3.UP * .75
 	_ray.to = t.at + Vector3.UP * .46
 	return get_world_3d().direct_space_state.intersect_ray(_ray).is_empty()
 
 
-func _at_delivery() -> bool:
-	if book.pushing or near_cart() and not book.cargo().is_empty():
-		return _landing(book.cart_at)
-	return _landing(player.position)
+func _load_reason(t: Dictionary, cart: bool) -> String:
+	# Use the same gate for the field prompt and F. Avoid sending players
+	# back for the starter if this individual could never fit inside.
+	if not cart:
+		return "Bring wheelbarrow" if book.fits_empty_cart(t.item) else "Upgrade wheelbarrow at desk"
+	if not _beside_cart(t):
+		return "Move the wheelbarrow closer"
+	return book.cart_needs(t.item)
+
+
+func _cart_status() -> String:
+	if book.runs.current >= 0:
+		return "Crate   ·   %d kg" % Trade.Deliveries.MASS[book.runs.current]
+	var count := book.cart_count()
+	var reinforced := book.owns(Trade.REINFORCEMENT)
+	if not count:
+		return "Reinforced" if reinforced else "150 kg"
+	var places := "%d/%d" % [count, Trade.CART_SLOTS]
+	var mass := book.cart_mass()
+	if reinforced:
+		return "%s   ·   %s" % [places, Trade.weight(mass)]
+	var amount := String.num(mass / 1000., 2).trim_suffix(".0") if mass >= 1000. else Trade.weight(mass)
+	return "%s   ·   %s / 150 kg" % [places, amount]
+
+
+func _deliver_first(cart: bool, can_load: bool) -> bool:
+	# Always let the player deliver on the landing if a nearby pickup
+	# won't fit. It may be blocking the desk that sells the upgrade.
+	return cart and not can_load and _landing(book.cart_at) and book.cart_count() > 0
 
 
 func hint(by_desk: bool, cabin: bool) -> String:
@@ -252,23 +279,26 @@ func hint(by_desk: bool, cabin: bool) -> String:
 	if _drag:
 		if _landing(player.position):
 			return "F   Deliver to camp     ·     Z   Drop"
-		if _can_load(_drag):
+		if near_cart() and _beside_cart(_drag):
+			if book.cart_needs(_drag.item):
+				return "No room in wheelbarrow   ·   Z   Drop, then U   Unload"
 			return "F   Load wheelbarrow     ·     Z   Drop"
 		return "Pulling   ·   %s     ·     Z   Drop" % Trade.weight(_drag.item.grams)
 	var t := nearest()
 	var cart := near_cart()
-	var load_count := book.cargo().size()
-	if cart and load_count == Trade.CART_SLOTS and _at_delivery():
-		return "F   Deliver full wheelbarrow"
+	var need := _load_reason(t, cart) if t else ""
+	if _deliver_first(cart, t and not need):
+		var other := "Drag" if t and book.can_drag(t.item) else "Push"
+		return "F   Deliver   ·   %s     Z   %s" % [_cart_status(), "Park" if book.pushing else other]
 	if t:
 		var label := "%s   ·   %s" % [t.item.name, Trade.weight(t.item.grams)]
 		if Trade.Decay.progress(t.item) > 0.:
 			label += "   ·   " + Trade.Decay.status(t.item)
-		if _can_load(t) and load_count < Trade.CART_SLOTS:
+		if not need:
 			var action := "Drag" if book.can_drag(t.item) else "Push"
 			return label + "     F   Load     Z   " + ("Park" if book.pushing else action)
 		if book.pushing:
-			return "Z   Park     ·     U   Unload one" if load_count == 4 else "Move the wheelbarrow closer     ·     Z   Park"
+			return need + "     ·     Z   Park"
 		if not book.needs(t.item):
 			label += "     F   Pack (%d)" % Trade.space(t.item)
 		elif by_desk:
@@ -277,18 +307,16 @@ func hint(by_desk: bool, cabin: bool) -> String:
 			return label + "     Z   Drag"
 		if t.item.grams <= book.drag_limit():
 			return label + "     ·     I   Lighten bag"
-		return label + "     ·     Bring wheelbarrow"
-	if cart and load_count and _at_delivery():
-		return "F   Deliver %d to camp     ·     Z   %s" % [load_count, "Park" if book.pushing else "Push"]
+		return label + "     ·     " + need
 	if book.pushing:
-		return "Wheelbarrow   %d / 4     ·     Z   Park" % load_count + ("     U   Unload one" if load_count else "")
+		return "Wheelbarrow   ·   %s     Z   Park" % _cart_status() + ("     U   Unload one" if book.cart_count() else "")
 	if by_desk:
 		var label := "F   Trading desk" if book.pack.is_empty() else "F   Deliver bag & trade"
-		return label + ("     ·     Z   Push wheelbarrow" if cart else "")
+		return label + ("     ·     Z   Push wheelbarrow   ·   " + _cart_status() if cart else "")
 	if cabin:
 		return "F   Decorate cabin"
 	if cart:
-		return "Z   Push wheelbarrow   ·   %d / 4" % load_count + ("     U   Unload one" if load_count else "")
+		return "Z   Push wheelbarrow   ·   " + _cart_status() + ("     U   Unload one" if book.cart_count() else "")
 	return ""
 
 
@@ -306,15 +334,16 @@ func _retire(t: Dictionary) -> void:
 
 
 func _load(t: Dictionary) -> void:
-	if book.cargo().size() >= Trade.CART_SLOTS:
-		feedback.emit("Wheelbarrow full   ·   U to unload one")
+	var need := book.cart_needs(t.item)
+	if need:
+		feedback.emit("No room in wheelbarrow   ·   Z to drop first" if _drag else need)
 		return
 	t.loaded = true
 	t.points.clear()
 	book.award(t.item, "load")
 	_drag = {}
 	book.dragging = ""
-	_done("Loaded %s   ·   %d / 4" % [t.item.name, book.cargo().size()])
+	_done("Loaded %s   ·   %s" % [t.item.name, _cart_status()])
 
 
 func _deliver_cart() -> void:
@@ -347,30 +376,30 @@ func interact(by_desk := false) -> bool:
 			_retire(_drag)
 			book.deposit(row)
 			_done("Delivered " + row.name)
-		elif _can_load(_drag):
+		elif near_cart() and _beside_cart(_drag):
 			_load(_drag)
 		else:
 			feedback.emit("Drag to the landing or beside your wheelbarrow")
 		return true
 	var t := nearest()
-	var has_load := not book.cargo().is_empty()
-	if near_cart() and has_load and _at_delivery() and (not t or book.cargo().size() == Trade.CART_SLOTS):
+	var cart := near_cart()
+	var need := _load_reason(t, cart) if t else ""
+	if _deliver_first(cart, t and not need):
 		_deliver_cart()
 		return true
 	if t:
-		if _can_load(t) and book.cargo().size() < Trade.CART_SLOTS:
+		if not need:
 			_load(t)
 		elif book.pushing:
-			feedback.emit("Z to park the wheelbarrow first")
+			feedback.emit(need)
 		else:
-			var need := book.needs(t.item)
-			if need:
+			var bag_need := book.needs(t.item)
+			if bag_need:
 				if by_desk:
 					# An oversized body beside the desk must never block
 					# the purchase of transport or a bag delivery.
 					return false
-				var next := "Z to drag" if book.can_drag(t.item) else "Bring the wheelbarrow"
-				feedback.emit(need + "   ·   " + next)
+				feedback.emit(bag_need + "   ·   Z to drag" if book.can_drag(t.item) else need)
 			else:
 				_retire(t)
 				book.award(t.item, "pack")
@@ -378,7 +407,10 @@ func interact(by_desk := false) -> bool:
 				_done("Packed %s   ·   %s" % [t.item.name, Trade.weight(t.item.grams)])
 		return true
 	if book.pushing:
-		feedback.emit("Z to park   ·   Bring loads onto the landing")
+		if book.runs.current >= 0:
+			feedback.emit("Follow the marked route   ·   F to deliver at " + book.runs.NAMES[book.runs.current])
+		else:
+			feedback.emit("Z to park   ·   Bring loads onto the landing")
 		return true
 	return false
 
@@ -403,6 +435,10 @@ func toggle() -> void:
 	elif near_cart():
 		var approach: Vector3 = book.cart_at - player.position
 		approach.y = 0.
+		# At the starting mooring, take the handles facing out along the
+		# pier. Swinging all the way around would catch the lantern post.
+		if book.cart_at == Trade.CART_HOME and player.position.distance_squared_to(player.START) < .16:
+			approach = Vector3.FORWARD
 		if approach.length_squared() < .21:
 			feedback.emit("Step back to reach the handles")
 			return
@@ -417,10 +453,10 @@ func toggle() -> void:
 		book.cart_at = _ground(center)
 		_place_cart()
 		_start_work()
-		_done("Pushing wheelbarrow   ·   Z to park")
+		_done("Pushing wheelbarrow   ·   %s   ·   Z to park" % _cart_status())
 	elif t:
 		var extra: float = book.mass() + t.item.grams - book.drag_limit()
-		feedback.emit("Drop %s from the bag first" % Trade.weight(extra) if t.item.grams <= book.drag_limit() else "Bring your wheelbarrow")
+		feedback.emit("Drop %s from the bag first" % Trade.weight(extra) if t.item.grams <= book.drag_limit() else _load_reason(t, false))
 	else:
 		feedback.emit("Move beside a body or your wheelbarrow")
 
@@ -443,7 +479,7 @@ func disconnect_load() -> void:
 func _drop_point() -> Vector3:
 	for side in [0., .9, -.9, 1.8, -1.8, PI]:
 		var p: Vector3 = player.position - player.basis.z.rotated(Vector3.UP, side) * 1.35
-		if book.owns(6) and p.distance_squared_to(book.cart_at) < 1.25:
+		if p.distance_squared_to(book.cart_at) < 1.25:
 			continue
 		if _clear(p, .22) and _reachable(_ground(p), REACH):
 			return _ground(p)
@@ -464,6 +500,9 @@ func drop_item(index: int) -> bool:
 
 
 func unload() -> void:
+	if near_cart() and book.runs.current >= 0:
+		feedback.emit("Use F at the post or cancel at the desk")
+		return
 	if player.flying or not near_cart() or _drag:
 		return
 	var at := _drop_point()
@@ -483,7 +522,9 @@ func unload() -> void:
 
 func speed_limit() -> float:
 	if book.pushing:
-		return 3.45 - .26 * book.cargo().size()
+		if book.runs.current >= 0:
+			return 2.55 - .0025 * Trade.Deliveries.MASS[book.runs.current]
+		return 3.45 - .26 * book.cart_count()
 	if _drag:
 		return clampf(1.34 - .78 * _drag.item.grams / book.drag_limit(), .53, 1.25)
 	return INF

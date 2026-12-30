@@ -16,7 +16,7 @@ Author the view by hand. Use three-dimensional branching forms, bold curved leav
 
 ![Habitats in reading order, shaded mbau stand, mixed forest, storm gap and river](art/Habitats.png)
 
-Build a winding 180–220 m route. The 212 m route takes about 92 seconds at 2.30 m/s on level ground. Keep lateral space to explore. Place landmarks in this core independently of the archived map coordinates.
+Build a winding 180–220 m route. The 215 m route takes about 84 seconds at 2.55 m/s on level ground. Keep the return path clear behind the cabin. Keep lateral space to explore. Place landmarks in this core independently of the archived map coordinates.
 
 | Segment | What the player notices | Detail at their feet |
 |---|---|---|
@@ -68,7 +68,7 @@ Use the calendar to set seasonal tendencies and the movement of weather across t
 
 ## 5 · Controls and limits
 
-WASD move, mouse look, hold Shift to sprint, C crouch, Space small grounded jump, R recover to landing. Eye heights 1.65 m and 1.05 m. Speeds 2.30, 6.30 and 0.75 m/s for walk, sprint and crouch. Normalise diagonals and check head clearance. Add a slight vertical dip on foot contact. B toggles it off or on. Keep the horizon level. First click captures the pointer and enables sound, Esc releases, click resumes. Clear input on focus loss. Use browser-safe keys H for optional statistics, G for wind intensity, Q for quality and M for mute. Show a compact north-up map with a heading marker, date and time in the upper right. N toggles it. Keep statistics hidden by default.
+WASD move, mouse look, hold Shift to sprint, C crouch, C and Shift together to run low, Space small grounded jump, R recover to landing. Eye heights 1.65 m and 1.05 m. Speeds are 2.55, 6.30, 0.88 and 2.05 m/s for walk, sprint, crouch and crouch sprint. Normalise diagonals and check head clearance. Add a slight vertical dip on foot contact. B toggles it off or on. Keep the horizon level. First click captures the pointer and enables sound, Esc releases, click resumes. Clear input on focus loss. Use browser-safe keys H for optional statistics, G for wind intensity, Q for quality and M for mute. Show a compact north-up map with a heading marker, date and time in the upper right. N toggles it. Keep statistics hidden by default.
 
 Looking down reveals a hunter in field clothes with a wristwatch, moving hands, trouser legs and boots. Plant the feet on the terrain and use each sole to move only the leaves under it. Preserve their size and let them settle back on the ground. Nearby soft plants bend under contact and spring back.
 
@@ -102,7 +102,7 @@ Give the cabin beside the desk six trophy spaces and four furnishing spots. Keep
 
 On foot or in flight, a clear look unlocks the animal’s journal page as Seen for zero XP. Only a completed hunt changes the page to Hunted. Award the large bonus once per species. Subsequent hunts have a smaller award, with species and colour rarity affecting both. Keep the portrait, count, XP and level benefits on Continue. O opens the book. The slash key opens the controls.
 
-Start the game bag at 70 kg and reach 110 kg at level 31. Weight and space both matter. Allow another 10 kg for a single dragged animal. The combined limit grows from 80 to 120 kg. Leave completed animals in the world until collected or decomposed. Show the hands pulling or pushing. Let the player buy a physical wheelbarrow on the landing, take it to a load and push several bodies back. Keep the bag, the cart, the ground and the desk as separate locations. See the [transport rules](trading.md#bringing-animals-back).
+Start the game bag at 70 kg and reach 110 kg at level 31. Weight and space both matter. Allow another 10 kg for a single dragged animal. The combined limit grows from 80 to 120 kg. Leave completed animals in the world until collected or decomposed. Show the hands pulling or pushing. Start each walk with a physical 150 kg wheelbarrow at the landing. Allow four loads within that weight. Keep existing upgraded carts and offer reinforcement at the desk. Keep the bag, the cart, the ground and the desk as separate locations. See the [transport rules](trading.md#bringing-animals-back).
 
 ## 10 · Movement and decomposition
 
@@ -145,5 +145,11 @@ Extend the journal with a river log. Keep old saves readable. Add a restrained b
 Draw each wild group from the local habitat. Let eligible adults have young of their species with individual markings, sex and a modest inherited variation in adult size. Each animal reaches its own peak at adulthood. A large adolescent can outweigh a smaller adult. Preserve forest families through travel and Continue. Keep river populations bounded. Support a temporary family preview without advancing wild time.
 
 Base health and XP on the individual’s weight. Retain scarcity, coat and first discovery bonuses. Let every print and drop weather independently where it landed. Keep active animals present until recovery or collapse and let the player follow the last marks to the body.
+
+## 17 · Field photography and supply runs
+
+Offer six permanent photo assignments and a daily destination. Let the player take a photo at any time on foot. Award credits at the desk, display filed prints in the cabin and unlock longer camera lenses with progress. Keep photography separate from journal XP. Save the album locally with the walk.
+
+Offer three supply routes at the trading desk. A crate occupies the whole cart. Show its destination and mark a clear route. Deliver in person to open a rest stop and earn the fee once. Each stocked post supplies one bandage per forest day. Allow empty carts to return to the landing from the Runs tab. Keep old saves playable.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

@@ -367,14 +367,18 @@ func _skull(socket: Vector3, end: Vector3, width: float, r: float, length: float
 			Vector3(.734 * side, .156, -.805) * r if cat else Vector3(.799 * side, .066, -.691) * r
 		)
 		if masked:
-			eye.x *= 1.138
-		_eye(side, eye, r * (.204 if cat else .179))
-		for i in 5:
-			var p := pad + Vector3(.199 * side, .071 * i - .147, -.14) * r
-			var q := (
-				p + Vector3(side * (.99 + .16 * cos(i * 2.6)), .18 * i - .41, (i - 2) * .21) * r
-			)
-			tri(_face, p, p + Vector3.UP * r * .028, q, PALE if i % 2 else PEARL)
+			eye.x *= 1.035
+			eye.z -= r * .094
+		elif cat:
+			eye.x *= .907
+			eye.z -= r * .113
+		var gaze := Vector3(side * (.41 if cat else .666), .07, -.82)
+		var iris := Color("d2b357") if cat else Color("cc8246")
+		sculpt_eye(
+			_face, eye, r * (.244 if cat else .211), gaze, iris, Vector3(1.12, .94, .136),
+			Vector2(.459, .772) if cat or _kind == GENET else Vector2(.681, .72)
+		)
+		_cat_muzzle(side, nose, r, pad, Vector3(.34 if cat else .218, .28, .34) * r)
 	ell(
 		_face,
 		nose,
@@ -384,6 +388,42 @@ func _skull(socket: Vector3, end: Vector3, width: float, r: float, length: float
 		8,
 		5
 	)
+
+
+# Root each long whisker at a pore on the curved pad. A line separates
+# the cheeks from the jaw even as the latter opens to feed.
+func _cat_muzzle(s: float, nose: Vector3, r: float, pad: Vector3, size: Vector3):
+	if not _draft.has(_face):
+		return
+	var wide := size.x > .39 * r
+	var mid := nose + Vector3(0, -.18, -.11) * r
+	var lip := Vector3(pad.x * .251, pad.y - size.y * .52, pad.z - size.z * .657)
+	var cleft := Vector3(0, lip.y + .083 * r, nose.z - r * .022)
+	if s > 0.:
+		tube(
+			_face, [nose + Vector3(0, .001, -.148) * r, mid, cleft],
+			[.006 * r, .036 * r, .024 * r], INK, 5
+		)
+	tube(
+		_face,
+		[cleft, lip, pad + size * Vector3(s * .058, -.794, -.621),
+		 pad + size * Vector3(s * .59, -.717, -.379), pad + size * Vector3(s * .86, -.28, .212)],
+		[.021 * r, .035 * r, .038 * r, .031 * r, .008 * r], INK, 5
+	)
+	var nostril := nose + Vector3(s * .163, -.024, -.133) * r
+	fleck(_face, nostril, Vector3(.3 * s, 0., -.95), Vector2(.089, .04) * r, BLACK, s * -.37)
+	for i in 6:
+		var yaw := .226 + (i % 3) * .247
+		var rise := .213 - .297 * (i / 3) - .032 * (i % 3)
+		var n := Vector3(s * sin(yaw), rise, -cos(yaw)).normalized()
+		var p := pad + size * n
+		fleck(_face, p, n / size, Vector2(.025, .019) * r, INK)
+		var arc := Vector3(s * .506, .103 - i * .034, -.043 + .068 * (i % 3)) * r
+		var end := Vector3(
+			s * ((.896 if wide else 1.191) + .078 * cos(i * 1.31)),
+			.138 - i * .082, .151 * sin(i * 1.38)
+		) * r
+		tube(_face, [p, p + arc, p + end], [.007 * r, .004 * r, .0007 * r], PEARL, 3)
 
 
 func _round_ear(side: float, r: float, width: float):

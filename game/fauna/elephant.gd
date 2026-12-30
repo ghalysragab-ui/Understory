@@ -59,6 +59,15 @@ func _brow():
 	)
 	ell(_face, Vector3(0, .24, -.293), Vector3(.431, .361, .39), HIDE, Vector3.ZERO, 13, 9)
 	ell(_face, Vector3(0, -.248, -.341), Vector3(.342, .337, .246), DUST)
+	# The folds above the trunk are arcs on the forehead ellipsoid.
+	for row in 3:
+		var fold := []
+		for i in range(-4, 5):
+			var x := i * (.063 + row * .009)
+			var y := .171 + .069 * row + .031 * cos(i * .94 + row * .6)
+			var z := -.296 - .39 * sqrt(1. - x * x / .186 - (y - .24) * (y - .24) / .13)
+			fold.append(Vector3(x, y, z))
+		tube(_face, fold, [.001, .006, .008, .007, .009, .007, .006, .004, .001], HIDE.lerp(FOLD, .52), 5)
 	for s in [-1., 1.]:
 		_ear_fan(s)
 		ell(_face, Vector3(.343 * s, -.202, -.355), Vector3(.153, .265, .179), HIDE)
@@ -84,6 +93,14 @@ func _brow():
 			[.003, .018, .006],
 			FOLD
 		)
+		for i in 3:
+			var rise := .049 - .027 * i
+			tube(
+				_face,
+				[Vector3(s * .424, rise, -.416), Vector3(s * .454, rise - .014, -.375),
+				 Vector3(s * .468, rise + .018 * (1 - i), -.326)],
+				[.002, .007, .001], FOLD, 5
+			)
 		var tusk := part(_face, Vector3(s * .335, -.298, -.413))
 		_tusks.append(tusk)
 		tusk.scale.y = 1. + .154 * traits.y

@@ -269,15 +269,6 @@ func _features():
 				INK,
 				9
 			)
-			ell(
-				_face,
-				Vector3(s * 12.96, 3.41, -17.3),
-				Vector3(.83, .856, .893),
-				GLINT,
-				Vector3.ZERO,
-				7,
-				4
-			)
 		if _rust and s > 0.:
 			tube(
 				_face,

@@ -130,7 +130,7 @@ func _gorilla_head():
 	ell(_face, Vector3(0, .002, -.231), Vector3(.046, .009, .021), IRON)
 	_jaw = part(_face, Vector3(0, -.081, -.095))
 	ell(_jaw, Vector3(0, -.059, -.065), Vector3(.104, .067, .076), SLATE)
-	ell(_jaw, Vector3(0, -.05, -.116), Vector3(.078, .022, .032), IRON, Vector3.ZERO, 13)
+	ell(_jaw, Vector3(0, -.047, -.116), Vector3(.084, .027, .032), IRON, Vector3.ZERO, 13)
 	tube(
 		_face,
 		[
@@ -144,6 +144,7 @@ func _gorilla_head():
 		BLACK
 	)
 	for s: float in [-1., 1.]:
+		_ape_folds(s, Vector3(0, -.015, -.226), .123, COAL, SLATE)
 		ell(_face, Vector3(s * .039, -.024, -.236), Vector3(.032, .029, .021), COAL)
 		ell(
 			_face,
@@ -168,11 +169,12 @@ func _gorilla_head():
 			brow,
 			[
 				Vector3(s * -.009, 0, 0),
-				Vector3(s * .045, .007, -.009),
+				Vector3(s * .025, .007, -.008),
+				Vector3(s * .061, .011, -.004),
 				Vector3(s * .099, .009, .024),
 				Vector3(s * .144, -.019, .093)
 			],
-			[.027, .041, .039, .019],
+			[.026, .036, .039, .036, .019],
 			SLATE,
 			13
 		)
@@ -180,24 +182,25 @@ func _gorilla_head():
 			brow,
 			[
 				Vector3(0, .021, -.019),
-				Vector3(s * .061, .028, -.028),
+				Vector3(s * .046, .031, -.036),
+				Vector3(s * .083, .033, -.018),
 				Vector3(s * .128, .019, .039)
 			],
-			[.004, .011, .003],
+			[.002, .005, .005, .002],
 			HIGHLIGHT
 		)
 		ell(_face, Vector3(.063 * s, .029, -.186), Vector3(.054, .031, .026), NOSE)
-		_forward_eye(s, Vector3(s * .06, .027, -.204), .0189 if not juvenile else .0224)
+		_forward_eye(s, Vector3(s * .06, .025, -.208), .02 if not juvenile else .0224)
 		# Deep-set eyes under a low upper lid.
 		tube(
 			_face,
 			[
 				Vector3(.034 * s, .03, -.214),
-				Vector3(.055 * s, .044, -.22),
-				Vector3(.074 * s, .042, -.218),
+				Vector3(.055 * s, .046, -.22),
+				Vector3(.074 * s, .045, -.218),
 				Vector3(.105 * s, .02, -.191)
 			],
-			[.003, .007, .008, .003],
+			[.003, .006, .006, .003],
 			SLATE
 		)
 		tube(

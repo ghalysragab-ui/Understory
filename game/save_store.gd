@@ -1,6 +1,8 @@
 extends RefCounted
 ## Two alternating generations. A failed write or damaged newest record leaves
 ## the last good expedition available. Only plain Variants cross this boundary.
+const Album := preload("res://fieldwork.gd")
+var album := Album.new()
 const VERSION := 1
 const SLOTS := 3
 var selected := 0
@@ -145,6 +147,7 @@ func save(world, ledger) -> bool:
 		"muted": world.weather.muted, "high": world.palette.high,
 		"clock": _fields(world.clock, CLOCK), "sky": _fields(world.weather, SKY),
 		"wildlife": world.wildlife.save_state(),
+		"album": album.snapshot(),
 		"trade": ledger.snapshot(world.inventory.slots)
 	}
 	var bytes := var_to_bytes(data)
@@ -180,6 +183,8 @@ func _matches(data, source, names: Array) -> bool:
 
 func _valid(data: Dictionary, world, ledger) -> bool:
 	if data.get("version") != VERSION or not data.get("revision") is int or data.revision < 1:
+		return false
+	if data.has("album") and not Album.valid(data.album):
 		return false
 	var health = data.get("health", world.player.health.MAX_HP)
 	if not health is int or health < 1 or health > world.player.health.MAX_HP:
@@ -235,5 +240,6 @@ func restore(data: Dictionary, world, ledger) -> void:
 	world.stream_ground(player.position)
 	world.wildlife.restore_state(data.wildlife)
 	ledger.restore(data.trade, world.inventory.slots)
+	album.restore(data.get("album", {}))
 	world.weather._process(0.)
 	world._process(0.)

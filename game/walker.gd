@@ -9,9 +9,10 @@ const STEP_UP := 0.38
 const CROUCH_STEP := 0.22
 const WALKABLE := 0.643
 const STEP_DURATION := 0.22
-const WALK := 2.30
+const WALK := 2.55
 const SPRINT := 6.3
-const STEALTH := 0.75
+const STEALTH := 0.88
+const CROUCH_SPRINT := 2.05
 const FLIGHT_EDGE := preload("res://forest/country.gd").LIMIT
 const START := Vector3(0, 0.55, 31)
 var health := preload("res://player_health.gd").new()
@@ -80,6 +81,11 @@ func set_height(eye: float):
 	hull.position.y = hull.shape.height * 0.5
 
 
+# Keep the eye inside the capsule but ahead of the chest when looking down.
+func _lean_camera(low: float):
+	camera.position.z = -(0.267 + low * 0.008) * smoothstep(0.35, 1.35, -camera.rotation.x)
+
+
 func clear_keys():
 	action_cancelled.emit()
 	keys.clear()
@@ -126,6 +132,9 @@ func _input(e):
 		var gain := .0022 * camera.fov / 67. * (.72 if steady else 1.)
 		rotate_y(-e.screen_relative.x * gain)
 		camera.rotation.x = clampf(camera.rotation.x - e.screen_relative.y * gain, -1.53, 1.53)
+		# Mouse look can draw a new frame before the next physics update.
+		if not flying:
+			_lean_camera(inverse_lerp(EYE, LOW, camera.position.y))
 	if e is InputEventKey and not e.echo:
 		var k = e.physical_keycode if e.physical_keycode else e.keycode
 		if not e.pressed:
@@ -296,7 +305,7 @@ func _fly(delta: float):
 # A low ceiling can keep the body crouched even after releasing C.
 func noise_gain() -> float:
 	if keys.has(KEY_C) or _low_ceiling:
-		return 0.22
+		return 0.65 if _sprint() else 0.22
 	return 2.25 if _sprint() else 1.0
 
 
@@ -321,7 +330,10 @@ func _physics_process(delta):
 	var dir := Vector3(
 		int(keys.has(KEY_D)) - int(keys.has(KEY_A)), 0, int(keys.has(KEY_S)) - int(keys.has(KEY_W))
 	)
-	var speed := STEALTH if crouch else (SPRINT if _sprint() else WALK)
+	var sprint := _sprint()
+	var speed := SPRINT if sprint else WALK
+	if crouch:
+		speed = CROUCH_SPRINT if sprint else STEALTH
 	_ground_grace = .08 if is_on_floor() else maxf(0., _ground_grace - delta)
 	pending_jump = pending_jump or (_jump_wait > 0. and _ground_grace > 0.)
 	_jump_wait = maxf(0., _jump_wait - delta)
@@ -354,10 +366,9 @@ func _physics_process(delta):
 	if supported and is_on_floor() and absf(position.y - before.y) > .004:
 		_eye_lag = clampf(_eye_lag + before.y - position.y, -.37, .36)
 	_eye_lag = move_toward(_eye_lag, 0., delta * clampf(absf(_eye_lag) * 10., .15, 2.05))
-	# Lean the viewpoint forward within the capsule to see past the chest.
 	var low := inverse_lerp(EYE, LOW, camera.position.y)
-	camera.position.z = -(0.267 + low * 0.008) * smoothstep(0.35, 1.35, -camera.rotation.x)
-	var contact := body.advance(delta, position - before, is_on_floor(), low, speed == SPRINT)
+	_lean_camera(low)
+	var contact := body.advance(delta, position - before, is_on_floor(), low, sprint, crouch)
 	# A small weight transfer follows the planted foot. Keep the horizon
 	# steady and the focus view still. The existing motion switch covers both.
 	var sway := 0.
@@ -367,7 +378,9 @@ func _physics_process(delta):
 	camera.h_offset = move_toward(camera.h_offset, sway, delta * .16)
 	if contact >= 0:
 		if step_motion:
-			_impact = 0.0035 if crouch else (0.017 if speed == SPRINT else 0.011)
+			_impact = 0.017 if sprint else 0.011
+			if crouch:
+				_impact = 0.0065 if sprint else 0.0035
 			_settle = STEP_DURATION
 		step.emit(body.joints[contact])
 	camera.v_offset = 0.

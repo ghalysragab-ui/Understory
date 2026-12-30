@@ -205,12 +205,22 @@ func build(id: String):
 			[.0006, .0014, .0008],
 			ink
 		)
-		eye(
+		# Scales along the cream upper lip and a tapered stripe past the eye.
+		for i in 5:
+			var p := Vector3(x * (.74 + .052 * i), -.109 * h, -.043 + .006 * i)
+			fleck(_head, p, Vector3(.95 * s, -.16, -.24), Vector2(.002, .0016), gold)
+		tube(
+			_head,
+			[Vector3(.774 * x, .39 * h, -.04), Vector3(.88 * x, .369 * h, -.029),
+			 Vector3(.983 * x, .327 * h, -.013)],
+			[.0008, .0018, .0003], ink, 5
+		)
+		sculpt_eye(
 			_head,
 			Vector3(x * .738, h * .45, -.042),
 			.006 if _kind in [VIPER, GREEN] else .0043,
-			HONEY,
-			Vector2(.21, .82) if _kind in [VIPER, PYTHON] else Vector2(.74, .74)
+			Vector3(.75 * s, .28, -.61), HONEY, Vector3(.98, .96, .06),
+			Vector2(.21, .82) if _kind in [VIPER, PYTHON] else Vector2(.74, .74), false
 		)
 		ell(_head, Vector3(x * .43, .341 * h, -.063), Vector3.ONE * .00163, ink, Vector3.ZERO, 6, 4)
 		if _kind == VIPER:

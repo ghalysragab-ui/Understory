@@ -18,6 +18,7 @@ func check(ok: bool, msg: String) -> void:
 func _initialize() -> void:
 	test_gear()
 	test_carry_limits()
+	test_cart_limits()
 	test_progress()
 	test_weight()
 	test_quotes()
@@ -106,6 +107,54 @@ func test_carry_limits() -> void:
 	for n in 36:
 		book.records.append({"grams": 90000.})
 	check(book.mass() == 0. and book.used() == 0, "Camp stock stays at the landing")
+
+
+func cargo_row(item: Dictionary) -> Dictionary:
+	return {"item": item, "at": Trade.CART_HOME, "loaded": true,
+		"ready": true, "points": PackedVector3Array(), "progress": 1., "wear": 0., "left": 0.}
+
+
+func test_cart_limits() -> void:
+	var book := ledger()
+	var original := book.snapshot(book.slots)
+	book.restore(original, book.slots)
+	check(book.credits == original.credits and book.slots == original.slots, "Starter without purchase or pack changes")
+	check(book.cart_at == Trade.CART_HOME and book.cart_count() == 0, "Existing walk has an empty starter")
+	book.pack.append(row(H.RAT))
+	var a := row(H.HOG)
+	var b := row(H.HOG, 2008)
+	for r in [a, b]:
+		r.grams = 75000.
+		r.price = Trade.Value.price(r.kind, r.grams, Trade.Value.VARIANT.find(r.variant))
+	book.tracks.append(cargo_row(a))
+	check(not book.cart_needs(b) and book.cart_mass() == 75000., "Exact 150 kg independent of bag")
+	check(not book.cart_needs({"grams": 75000.01}).is_empty(), "Reject 10 mg over the weight limit")
+	book.tracks.append(cargo_row(b))
+	book.cart_at = Vector3(40., 1.35, 12.)
+	book.cart_yaw = -.35
+	book.pushing = true
+	var saved := book.snapshot(book.slots)
+	check(book.valid(saved) and book.cart_mass() == Trade.STARTER_GRAMS, "Save the full starter while pushing")
+	var copy := ledger()
+	copy.restore(saved, copy.slots)
+	check(copy.snapshot(copy.slots) == saved, "Restore position, motion and exact loads")
+	book.tracks.append(cargo_row(row(H.MOUSE)))
+	check(not book.valid(book.snapshot(book.slots)), "Reject overweight starter save")
+	book.credits = Trade.COST[Trade.REINFORCEMENT]
+	check(book.buy(Trade.REINFORCEMENT) and book.credits == 0, "Reinforce once")
+	saved = book.snapshot(book.slots)
+	check(book.valid(saved), "Older paid barrows accept all previous loads")
+	copy.restore(saved, copy.slots)
+	check(copy.snapshot(copy.slots) == saved and copy.cart_mass() > Trade.STARTER_GRAMS, "Retain paid cargo on Continue")
+	check(not copy.cart_needs(row(H.ELEPHANT)), "Large body fits the reinforced barrow")
+	for candidate in [ledger(), copy]:
+		candidate.tracks.clear()
+		for i in 4:
+			candidate.tracks.append(cargo_row(row(H.MOUSE, i + 1)))
+		check(candidate.valid(candidate.snapshot(candidate.slots)), "Four small bodies accepted")
+		check(not candidate.cart_needs(a).is_empty(), "Place count limits a light load too")
+		candidate.tracks.append(cargo_row(a))
+		check(not candidate.valid(candidate.snapshot(candidate.slots)), "Reject oversized save")
 
 
 func test_progress() -> void:
@@ -321,6 +370,7 @@ func test_version_two() -> void:
 	var book := ledger()
 	check(book.valid(v2), "Historical v2 save accepted")
 	book.restore(v2, book.slots)
+	check(book.cart_at == Trade.CART_HOME and not book.pushing, "Starter on the landing for pre-transport saves")
 	check(book.xp == 0 and book.pack.is_empty(), "Historical finds are not new XP or bag weight")
 	check(book.sightings[H.RAT].count == 2, "Two individuals count twice")
 	check(book.sightings[H.HORNBILL].count == 1, "Partial and preserved part count only once")

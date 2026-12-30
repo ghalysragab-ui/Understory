@@ -11,10 +11,13 @@ const CAPACITY := 4
 const GRIP_START := Vector3(.29, .575, .58)
 const GRIP_END := Vector3(.29, .778, 1.12)
 var _frame := Node3D.new()
+var _timber := MeshInstance3D.new()
+var _reinforced := false
 var _wheel := MeshInstance3D.new()
 var _load := Node3D.new()
 var _material := ShaderMaterial.new()
 var _items: Array[String] = []
+var _crate: MeshInstance3D
 
 
 func setup() -> void:
@@ -30,14 +33,11 @@ func setup() -> void:
 	_frame.name = "Frame"
 	_frame.position = AXLE
 	add_child(_frame)
-	var body := Joinery.new()
-	body.frame()
-	var timber := MeshInstance3D.new()
-	timber.name = "Timber"
-	timber.mesh = body.finish()
-	timber.material_override = _material
-	timber.position = -AXLE
-	_frame.add_child(timber)
+	_timber.name = "Timber"
+	_timber.material_override = _material
+	_timber.position = -AXLE
+	_frame.add_child(_timber)
+	reinforce(false)
 	_load.name = "Cargo"
 	_load.position = Vector3.UP * FLOOR - AXLE
 	_frame.add_child(_load)
@@ -52,6 +52,19 @@ func setup() -> void:
 	add_child(shadow)
 
 
+func reinforce(enabled: bool) -> void:
+	# Bake the braces into the same draw as the timbers. The cargo and
+	# moving handles stay attached when upgrading a parked barrow.
+	if _timber.mesh and _reinforced == enabled:
+		return
+	_reinforced = enabled
+	var body := Joinery.new()
+	body.frame()
+	if enabled:
+		body.braces()
+	_timber.mesh = body.finish()
+
+
 func roll(distance: float, pushed: bool) -> void:
 	if not is_zero_approx(distance):
 		_wheel.rotation.x = wrapf(_wheel.rotation.x - distance / RADIUS, -PI, PI)
@@ -64,6 +77,16 @@ func grip(side: float) -> Vector3:
 	var local := GRIP_START.lerp(GRIP_END, .7475)
 	local.x *= side
 	return _frame.to_global(local - AXLE)
+
+
+func carry_crate(on: bool) -> void:
+	if on and not _crate:
+		_crate = preload("res://forest/post_art.gd").crate()
+		_frame.add_child(_crate)
+		_crate.position = _load.position
+	if _crate and _crate.visible != on:
+		_crate.visible = on
+	_material.set_shader_parameter("loaded", on or not _items.is_empty())
 
 
 func load_records(items: Array) -> void:
@@ -210,3 +233,21 @@ class Joinery:
 		for i in 15:
 			var knot := Vector3((i - 7.) * .02, .58, .585)
 			_tube(knot, knot - Vector3.UP * (.052 + .012 * cos(i)), .008, .004, GOLD, 0, 4)
+
+	# Raise the rails above the woven mat. The brass collars line up
+	# with the three existing straps along each side.
+	func braces() -> void:
+		for s in SIDES:
+			var x: float = s * .417
+			_box(Vector3(x, .92, 0), Vector3(.063, .066, 1.22), JADE, WOOD)
+			_box(Vector3(x, .952, 0), Vector3(.054, .011, 1.21), GOLD, BRASS)
+			for z in [-.516, 0., .516]:
+				_box(Vector3(x, .874, z), Vector3(.068, .162, .07), INK)
+				_box(Vector3(x, .923, z), Vector3(.078, .08, .09), GOLD, BRASS)
+				_box(Vector3(x, .966, z), Vector3(.05, .013, .05), TEAL, 0, Basis(Vector3.UP, PI * .25))
+				var stud := Vector3(x + s * .04, .923, z)
+				var twist := Basis(Vector3.RIGHT, PI * .25)
+				_box(stud, Vector3(.008, .044, .044), INK, 0, twist)
+				_box(stud + Vector3.RIGHT * s * .006, Vector3(.008, .024, .024), EDGE, BRASS, twist)
+			for end in SIDES:
+				_beam(Vector3(x, .799, 0), Vector3(x, .904, end * .504), .044, .043, RIM)

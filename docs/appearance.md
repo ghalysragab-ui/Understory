@@ -2,6 +2,12 @@
 
 [Compare the original and enlarged troop](screens/chimp-scale.jpg). The two Godot captures use the same player camera, trail, poses, light and age mix. The player's eye is 1.65 m above the trail. In the forest, the typical adult chimpanzee now stands about **1.85 m to the crown** and **1.55 m to the top of the shoulders** while walking on its knuckles. Look for the steep slope from shoulders to hips, a deep brow, a projecting muzzle, long forearms and curled fingers. On the base model the adult’s two arm bones total 75 cm on each side, against 56 cm for the two leg bones. At a walk the ape shifts its chest over the supporting side and swings its free hand out around the body. The much smaller L’Hoest’s monkey plants an open palm, wears a pale bib and carries a long balancing tail.
 
+## Eyes and faces
+
+[Matched views in the forest](screens/forest-faces.jpg) show the gorilla, leopard, baboon, duiker and mouse before and after the facial pass. See [the second comparison](screens/river-and-canopy-faces.jpg) for the chimpanzee, civet, red river hog and birds. These are staged shots made with the game renderer.
+
+The [eye mesh](../game/fauna/eye.gd) curves the pupil and iris over the same surface. A small reflection and [staggered blinks](../game/fauna/eye.gdshaderinc) use the existing material. Animals without movable eyelids keep their eyes open. Brow lines, cheek pads, nostrils, beak shapes and markings vary between species. Both age stages use the same joints as the old models.
+
 ## Scale in the forest
 
 The [species settings](../game/fauna/habitats.gd) apply these deliberate exaggerations to adult and juvenile bodies in the forest. Unlisted species retain their former sizes, including all rodents, birds, bats, the potto and the elephant.

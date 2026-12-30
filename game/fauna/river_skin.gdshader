@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "res://environment/paint.gdshaderinc"
+#include "res://fauna/eye.gdshaderinc"
 global uniform float field_vision;
 // Hippo, juvenile, individual skin pattern, warmth.
 uniform vec4 animal;
@@ -36,6 +37,7 @@ void fragment() {
 	vec2 tile = vec2(joint.z+.42*across,joint.y-.81*across)*20.;
 	tile.x += .14*sin(phase);
 	vec2 footprint = fwidth(tile);
+	vec2 uv_width = fwidth(UV);
 	if (close > 0. && ink > 0.) {
 		if (animal.x < .5) {
 			tile.x += .5 * mod(floor(tile.y),2.);
@@ -79,9 +81,8 @@ void fragment() {
 	ALBEDO = journal_portrait ? c*1.08+vec3(.06,.034,.02)*top : paint(c,p,normal);
 	ALBEDO += (mark*.78+.36*rim)*night*opal*ink;
 	if (UV2.y > 3.5) {
-		vec3 eye = mix(vec3(1.,.64,.08),vec3(.76,.34,.11),animal.x) * (1.+night*.76);
-		if (UV2.y > 4.5) eye = vec3(.021,.014,.057) + vec3(.27,.47,.71)*shine;
-		if (UV2.y > 5.5) eye = vec3(1.,.99,.89);
+		vec2 tag = vec2(journal_portrait ? 0. : UV2.x, UV2.y);
+		vec3 eye = eye_paint(UV, tag, COLOR.rgb, animal.z, night, TIME, uv_width);
 		ALBEDO = mix(ALBEDO,eye,close);
 	}
 	if (!journal_portrait && field_vision > 1.5) {

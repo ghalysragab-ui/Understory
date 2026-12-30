@@ -173,6 +173,18 @@ func _head() -> void:
 			6,
 			4
 		)
+		if not _shrew:
+			# A cleft lip turns under each whisker pad.
+			tube(
+				_face,
+				[nose + Vector3(0., -1.2, -.62), nose + Vector3(0., -3., .92),
+				 nose + Vector3(2.8 * side, -3.18, 1.98),
+				 nose + Vector3(5.83 * side, -2.06, 5.17)],
+				[.09, .24, .27, .061], INK, 5
+			)
+			for i in 4:
+				var p := Vector3(side * (3.71 + i * .788), -1.19 + .542 * (i % 2), 2. + 1.39 * i)
+				fleck(_face, nose + p, Vector3(side, .05, -.54), Vector2(.223, .175), INK)
 		if _rat:
 			ell(_face, Vector3(side * 7.1, -3.4, -9), Vector3(6.4, 7.5, 10), _flank)
 			ell(_face, Vector3(side * 7, -6.1, -10), Vector3(5.9, 5.7, 10), _bib)
@@ -189,26 +201,22 @@ func _eye(side: float) -> void:
 	var size := 1.52 if _shrew else (2.75 if _rat else (3.62 if _mouse else 3.3))
 	var at := Vector3(side * (8.0 if _shrew else (9.6 if _rat else 10.2)), 2.8, -15.2)
 	var gaze := Vector3(side * 0.84, 0.1, -0.52)
-	var tilt := Vector3(0, side * 0.54, 0.0)
 	if not _shrew:
 		var temple := Vector3(side * 10.1, 2.1, -4)
-		tube(_face, [at - Vector3(0, 0, 6), at, temple], [0.1, 1.9, 0.3], _back)
 		tube(
 			_face,
-			[at + Vector3(-2.4 * side, 1.2, -5), at + Vector3.UP * 4.1, temple + Vector3.UP * 3.3],
-			[0.2, 1.3, 0.3],
+			[at - Vector3(3.5 * side, .3, 5.5), at - gaze * 1.29, temple],
+			[.076, 1.74, .19], _back
+		)
+		tube(
+			_face,
+			[at + Vector3(-2.4 * side, 1.2, -5), at + Vector3(-.39 * side, 3.82, -1.69),
+			 at + Vector3(.25 * side, 4.27, 1.95), temple + Vector3.UP * 3.3],
+			[0.2, .92, 1.12, 0.3],
 			_bib
 		)
-	ell(_face, at, Vector3(0.66, 1.13, 1.2) * size, _back, tilt)
-	eye_layer(Eye.PUPIL, _face, at + gaze * (size * 0.38), Vector3(0.68, 0.98, 1.06) * size, INK, tilt)
-	eye_layer(Eye.GLINT,
-		_face,
-		at + (gaze * 1.04 + Vector3(-side * 0.1, 0.29, -0.24)) * size,
-		Vector3.ONE * size * 0.27,
-		GLINT,
-		Vector3.ZERO,
-		7,
-		5
+	sculpt_eye(
+		_face, at, size * 1.03, gaze, Color("7a462f"), Vector3(1.05, 1., .098), Vector2(.81, .83)
 	)
 
 

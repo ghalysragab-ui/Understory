@@ -545,7 +545,13 @@ func _profile(s: float):
 		)
 	if _k in [PALM, EAGLE, THIGH, TRUMPET, SADDLE]:
 		at.x = s * h * 1.031
-	_eye(s, at, h * (.199 if _k in [SADDLE, GOLIATH] else .231), iris)
+	var raptor := _k in [CROWN, PALM, EAGLE]
+	if raptor:
+		at.z -= h * .175
+		at.y -= h * .048
+		var cere := Vector3(0, .081, -.777) * h + Vector3(.348 * s, .189, -.137) * _reach
+		fleck(_head, cere, Vector3(.89 * s, .19, -.41), Vector2(.095, .045) * _reach, INK)
+	_eye(s, at, h * (.199 if _k in [SADDLE, GOLIATH] else .231), iris, raptor)
 	if _k == THIGH:
 		ell(
 			_chest,

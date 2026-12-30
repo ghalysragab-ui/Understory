@@ -1,10 +1,10 @@
 extends Node3D
-## World-space sole anchors remain planted until toe-off. A sprint includes
+## World-space sole anchors remain planted until toe-off. An upright sprint includes
 ## a short airborne phase. The same pose drives the meshes and the forest.
 const Meshes := preload("res://player_mesh.gd")
 const ANKLE := Vector3(0, 0.084, 0.059)
 const STANCE := 0.123
-const WALK_STEP := 0.82  # About 2.8 footfalls per second at 2.30 m/s.
+const WALK_STEP := 0.86  # Just under three footfalls per second at 2.55 m/s.
 var joints := PackedVector3Array()
 var foot_forward := Vector3.FORWARD
 var _torso: MeshInstance3D
@@ -88,15 +88,21 @@ func _ground(p: Vector3, foot := -1, blend := 1.) -> Vector3:
 
 
 # Returns the index of the foot that just took the weight, or -1.
-func advance(delta: float, travel: Vector3, grounded: bool, crouch: float, brisk: bool) -> int:
+func advance(
+	delta: float, travel: Vector3, grounded: bool, lowered: float, sprint: bool, crouched := false
+) -> int:
 	if global_position.distance_squared_to(joints[6]) > 2.25:
 		reset()
 	var contact := -1
 	travel.y = 0
 	_breath = fmod(_breath + delta * (2.08 + 1.7 * _run), TAU)
-	_run = move_toward(
-		_run, 1.0 if brisk and travel.length_squared() > 0.0005 else 0.0, delta * 8.0
-	)
+	# A low run has a shorter arm pump and never breaks ground contact.
+	# Use the gait, not the delayed eye height, to time sprint contacts.
+	var brisk := sprint and not crouched
+	var effort := 0.
+	if sprint and travel.length_squared() > 1.8 * delta * delta:
+		effort = 1. if brisk else .45
+	_run = move_toward(_run, effort, delta * 8.0)
 	# Turn the hips into a diagonal or side step while the view keeps its
 	# bearing. Backpedalling uses the same gait in reverse.
 	var local: Vector3 = get_parent().global_basis.inverse() * travel
@@ -126,7 +132,9 @@ func advance(delta: float, travel: Vector3, grounded: bool, crouch: float, brisk
 	else:
 		var dir := travel.normalized()
 		var lateral := dir.dot(get_parent().global_basis.x)
-		var stride := lerpf(1.39 if brisk else WALK_STEP, 0.43, crouch)
+		var stride := lerpf(WALK_STEP, .45, lowered)
+		if sprint:
+			stride = 1.39 if brisk else .62
 		# At speed a shorter ground-contact time puts the heel down under
 		# the body, then lifts the trailing foot before the next impact.
 		var stance := 0.56 if brisk else 1.0
@@ -144,7 +152,7 @@ func advance(delta: float, travel: Vector3, grounded: bool, crouch: float, brisk
 			smoothstep(.31, 1., t))
 		var lift := sin(PI * t)
 		joints[_moving] = _start.lerp(goal, smoothstep(0.0, 1.0, t))
-		joints[_moving].y += lift * (0.13 if brisk else 0.101) * (1.0 - 0.38 * crouch)
+		joints[_moving].y += lift * (0.13 if brisk else 0.101) * (1.0 - 0.38 * lowered)
 		if brisk and t > stance:
 			var other := 1 - _moving
 			var push := smoothstep(stance, 1.0, t)
@@ -167,7 +175,7 @@ func advance(delta: float, travel: Vector3, grounded: bool, crouch: float, brisk
 			_start = joints[_moving]
 			_phase -= 1.0
 			_first = false
-	_pose(crouch)
+	_pose(lowered)
 	if contact >= 0:
 		foot_forward = -_parts[contact].foot.global_basis.z
 	return contact
@@ -194,7 +202,10 @@ func _pose(crouch: float) -> void:
 	var feet := [to_local(joints[0]), to_local(joints[1])]
 	var split := clampf((feet[0].z - feet[1].z) * 0.5, -0.43, 0.43)
 	var dip := 0.36 * split * split + 0.046 * _run * sin(PI * _phase)
-	var pelvis := Vector3(-0.016 * split, 0.936 - 0.498 * crouch - dip, 0.014 + 0.167 * crouch)
+	# Leave space for the trailing knee during the longer low stride.
+	var low_run := crouch * _run
+	var height := 0.936 - 0.498 * crouch - dip + .05 * low_run
+	var pelvis := Vector3(-0.016 * split, height, 0.014 + 0.167 * crouch)
 	var lean := -0.54 * crouch - 0.19 * _run + 0.006 * sin(_breath)
 	var spine := Basis(Vector3.RIGHT, lean) * Basis(Vector3.UP, -0.31 * split)
 	_torso.transform = Transform3D(spine, pelvis)
@@ -211,7 +222,11 @@ func _pose(crouch: float) -> void:
 		parts.foot.transform = Transform3D(sole, feet[i])
 		var ankle: Vector3 = feet[i] + sole * ANKLE
 		var hip := pelvis + Vector3(s * 0.091, 0, 0)
-		var knee := _bend(hip, ankle, Vector3(s * (0.14 + 0.19 * crouch), 0, -1), 0.432)
+		# Dropping from a full sprint can leave the rear boot well behind
+		# the hips. Open that knee out until the foot catches up.
+		var trail := smoothstep(.12, .29, ankle.z - hip.z) * crouch
+		var pole := Vector3(s * (0.14 + 0.19 * crouch + .72 * trail), 0, -1)
+		var knee := _bend(hip, ankle, pole, 0.432)
 		_span(parts.thigh, knee, hip)
 		_span(parts.shin, ankle, knee)
 		joints[2 + i] = to_global(knee)
@@ -230,6 +245,8 @@ func _pose(crouch: float) -> void:
 				-0.167 + swing * (0.69 - 0.28 * crouch) - 0.204 * crouch + breathe
 			)
 		)
+		# Tuck the arms back in as the crouched walk quickens.
+		wrist += Vector3(0., -.13, .19) * low_run
 		wrist.y += (swing * swing * 0.78 - swing * 0.105) * (1. - _run * 0.72)
 		var elbow := _bend(shoulder, wrist, Vector3(s * 0.32, 0, 1), 0.308)
 		_span(parts.arm, elbow, shoulder)

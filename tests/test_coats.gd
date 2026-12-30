@@ -3,6 +3,8 @@ extends SceneTree
 const Primate := preload("res://fauna/primates.gd")
 const Animal := preload("res://fauna/animal.gd")
 const Appearance := preload("res://fauna/appearance.gd")
+const Giant := preload("res://fauna/river_giants.gd")
+const Eye := preload("res://fauna/eye.gd")
 const H := preload("res://fauna/habitats.gd")
 var failures := 0
 
@@ -20,7 +22,7 @@ func _initialize():
 		test_ape(H.GORILLA, juvenile)
 		test_ape(H.CHIMP, juvenile)
 	if failures == 0:
-		print("PASS tapered normals, deterministic locks, bare skin, shared ape meshes, mantle and 246 eye masks")
+		print("PASS tapered normals, deterministic locks, bare skin, shared ape meshes, mantle and 250 pairs of eyes")
 	quit(1 if failures else 0)
 
 
@@ -75,26 +77,57 @@ func test_ape(kind: int, juvenile: bool):
 	twin.free()
 
 
-# Catch accidentally illuminated pupils and missing highlights, including on
-# the independently moving eyes of the chameleons and the owls' flat faces.
+# Check both lids and all pigments, including on independent turrets.
 func test_eyes(juvenile: bool):
 	for kind in H.IDS.size():
 		var id: String = H.IDS[kind]
 		var rig := Animal.model(kind, Vector3.ZERO, juvenile)
-		var seen := 0
-		for part in rig.find_children("*", "MeshInstance3D", true, false):
-			var mesh: ArrayMesh = part.mesh
-			if not mesh or not (mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2):
-				continue
-			var tags = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
-			for tag in tags:
-				if tag.y > 3.5:
-					seen |= 1 << roundi(tag.y)
-		check(seen & (1 << Primate.Eye.PUPIL) != 0, "Pupil missing on " + id)
-		check(seen & (1 << Primate.Eye.GLINT) != 0, "Eye glint missing on " + id)
-		if kind in [H.GORILLA, H.CHIMP, H.LEOPARD, H.HOG, H.OWL, H.HORNBILL, H.PYTHON]:
-			check(seen & (1 << Primate.Eye.IRIS) != 0, "Iris missing on " + id)
+		var mobile := kind not in H.FISH and kind not in H.SNAKES and kind not in [
+			H.OWEN, H.BOULENGER, H.DWARF_CLAW, H.PETERS_CLAW, H.CONGO_CLAW
+		]
+		check_eyes(rig, id, mobile)
 		var swatch := Appearance.moonlight(kind)
 		var peak := maxf(swatch.x, maxf(swatch.y, swatch.z))
 		check(peak > .5 and peak <= 1., "Invalid luminous colour on " + id)
 		rig.free()
+	for hippo in [false, true]:
+		var giant := Giant.new()
+		giant.setup(hippo, juvenile, 209)
+		check_eyes(giant, "hippopotamus" if hippo else "crocodile", true)
+		giant.free()
+
+
+func check_eyes(rig: Node3D, id: String, mobile: bool):
+	var eyes := 0
+	for part in rig.find_children("*", "MeshInstance3D", true, false):
+		var mesh: ArrayMesh = part.mesh
+		if not mesh or not (mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2):
+			continue
+		var data := mesh.surface_get_arrays(0)
+		var tags: PackedVector2Array = data[Mesh.ARRAY_TEX_UV2]
+		var uv: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+		var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		var pigments := 0
+		var last := -1
+		for i in tags.size():
+			if tags[i].y < Eye.IRIS:
+				continue
+			var region := roundi(tags[i].y)
+			check(tags[i].x == float(mobile), "Incorrect lid movement on " + id)
+			check(uv[i].length_squared() <= 1.001, "Eye UV outside lens on " + id)
+			if region == last:
+				continue
+			last = region
+			pigments |= 1 << region
+			if region == Eye.PUPIL:
+				# No gap between the iris and its pupil, even for slit pupils.
+				for step in Eye.SIDES:
+					var j := i + step
+					check(points[j] == points[j - Eye.SIDES], "Split iris on " + id)
+					check(uv[j] == uv[j - Eye.SIDES], "UV seam on " + id)
+			if region == Eye.GLINT:
+				check(pigments == (1 << Eye.IRIS | 1 << Eye.PUPIL | 1 << Eye.GLINT), "Missing pigment on " + id)
+				pigments = 0
+				eyes += 1
+		check(not pigments, "Incomplete eye on " + id)
+	check(eyes == 2, "Expected two eyes on " + id)

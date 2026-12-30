@@ -7,6 +7,17 @@ var anchor := Vector3.ZERO
 var steps := 0
 
 
+class Load:
+	func busy() -> bool:
+		return true
+
+	func speed_limit() -> float:
+		return .72
+
+	func can_step(_motion: Vector3) -> bool:
+		return true
+
+
 func check(ok: bool, label: String) -> void:
 	if not ok:
 		failed = true
@@ -59,14 +70,19 @@ func run() -> void:
 		{KEY_S: true},
 		{KEY_C: true, KEY_W: true},
 		{KEY_C: true, KEY_W: true, KEY_SHIFT: true},
+		{KEY_C: true, KEY_D: true, KEY_S: true, KEY_SHIFT: true},
 		{KEY_D: true},
 		{KEY_A: true, KEY_W: true}
 	]:
 		var high := 0.0
 		player.keys = keys
 		var sprint: bool = keys.has(KEY_SHIFT) and not keys.has(KEY_C)
-		var expected_gain := 0.22 if keys.has(KEY_C) else (2.25 if sprint else 1.0)
-		var speed := 0.75 if keys.has(KEY_C) else (6.3 if sprint else 2.30)
+		var low_run: bool = keys.has(KEY_C) and keys.has(KEY_SHIFT)
+		var expected_gain := 2.25 if sprint else 1.0
+		var speed := 6.3 if sprint else 2.55
+		if keys.has(KEY_C):
+			expected_gain = .65 if low_run else .22
+			speed = 2.05 if low_run else .88
 		var airborne := false
 		var start := steps
 		planted = -1
@@ -89,6 +105,11 @@ func run() -> void:
 				check(player.body.joints[planted] == anchor, "Planted foot slid")
 			high = maxf(high, player.body.joints[1 - planted].y)
 		check(steps - start >= 3 and steps - start <= 10, "Step cadence")
+		if low_run:
+			check(steps - start == 7, "Short strides during a crouch sprint")
+			check(is_equal_approx(player.body._run, .45), "Lowered arm pump")
+			check(is_equal_approx(player.camera.position.y, player.LOW), "Low running stance")
+			check(is_equal_approx(player._impact, .0065), "Reduced running dip")
 		if not sprint and not keys.has(KEY_C):
 			check(steps - start in [5, 6], "Walk cadence over two seconds")
 		check(airborne == sprint, "Only running has a flight phase")
@@ -119,10 +140,66 @@ func run() -> void:
 	for i in 2:
 		check(player.body.joints[i].distance_to(player.START) < 0.18, "Reset body with player")
 	player.step.disconnect(land)
+	await check_low_run()
 	await check_footing()
 	if not failed:
-		print("PASS foot locking, visible hands and feet, seven gaits, jump, stop and reset")
+		print("PASS foot locking, visible hands and feet, eight gaits, transitions, jump, stop and reset")
 	quit(1 if failed else 0)
+
+
+func check_low_run() -> void:
+	player.keys = {KEY_W: true, KEY_C: true, KEY_SHIFT: true}
+	for frame in 30:
+		await physics_frame
+	if DisplayServer.get_name() != "headless":
+		# Both mouse events land before physics updates. The camera must
+		# already be clear of the chest when looking straight down.
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		var look := InputEventMouseMotion.new()
+		look.screen_relative = Vector2.DOWN * 650.
+		player._input(look)
+		check(player.camera.position.z < -.26, "Lean over the jacket immediately")
+		look.screen_relative = Vector2.UP * 650.
+		player._input(look)
+		check(is_zero_approx(player.camera.position.z), "Return to level view immediately")
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	player.keys.erase(KEY_SHIFT)
+	await physics_frame
+	check(is_equal_approx(player.velocity.length(), .88), "Release Shift to sneak")
+	player.focus_mode = true
+	player.keys[KEY_SHIFT] = true
+	await physics_frame
+	check(is_equal_approx(player.velocity.length(), .88), "No sprint during focus")
+	check(is_equal_approx(player.noise_gain(), .22), "No sprint gain during focus")
+	player.focus_mode = false
+	player.porter = Load.new()
+	player.pending_jump = true
+	await physics_frame
+	check(is_equal_approx(player.velocity.length(), .72), "Load overrides crouch sprint")
+	check(player.is_on_floor() and not player.pending_jump, "No jump with load")
+	check(is_equal_approx(player.noise_gain(), .22), "Loaded step is not a sprint")
+	player.porter = null
+	await physics_frame
+	check(is_equal_approx(player.velocity.length(), 2.05), "Low run resumes after unloading")
+	player.keys.erase(KEY_C)
+	for frame in 30:
+		await physics_frame
+	check(is_equal_approx(player.velocity.length(), 6.3), "Release C to sprint")
+	check(is_equal_approx(player.camera.position.y, player.EYE), "Stand while sprinting")
+	# Enter the low run from each part of a full sprint stride. The
+	# trailing knee must not intersect the floor while the hips lower.
+	for offset in 14:
+		player.recover()
+		player.position.y = 0.
+		player.keys = {KEY_W: true, KEY_SHIFT: true}
+		for frame in 30 + offset:
+			await physics_frame
+		player.keys[KEY_C] = true
+		for frame in 24:
+			await physics_frame
+			var knees := player.body.joints
+			check(minf(knees[2].y, knees[3].y) > .085, "Knee clipped during crouch sprint")
+	player.clear_keys()
 
 
 func check_footing() -> void:

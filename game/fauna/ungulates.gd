@@ -55,29 +55,55 @@ func build(id: String) -> void:
 			_proportions(0.74, 0.17)
 
 
-func _eye(side: float, at: Vector3, r: float) -> void:
-	var x := Vector3.RIGHT * side * r
-	var y := Vector3.UP * r
-	var f := Vector3.FORWARD * r
-	ell(_face, at, Vector3(0.65, 1.12, 1.43) * r, INK, Vector3(-0.19, 0, 0), 8, 5)
-	eye_layer(Eye.IRIS,
+func _eye(side: float, at: Vector3, r: float, grazer := false) -> void:
+	# A wide horizontal pupil for the forest browsers. Sink the back of
+	# each orbital ridge into the cheek and turn the gaze slightly forward.
+	var pupil := Vector2(.81, .576) if grazer else Vector2(.69, .76)
+	var look := Vector3(.74 * side, .046, -.67)
+	var shape := Vector3(1.25, .988, .112) if grazer else Vector3(1.076, .956, .09)
+	sculpt_eye(_face, at - look * r * .24, r * 1.18, look, Color("bd7439"), shape, pupil)
+
+
+# Fit the nostril folds, philtrum and mouth seam to the muzzle so they
+# follow both the long taper of a duiker and a buffalo's broad nose.
+func _muzzle(nose: Vector3, radii: Vector3, pitch: float, pigment: Color, boar := false):
+	ell(_face, nose, radii, pigment, Vector3(pitch, 0, 0), 14, 9)
+	if not _draft.has(_face):
+		return
+	var turn := Basis(Vector3.RIGHT, pitch)
+	var depth := radii.y
+	var line := pigment.lerp(PALE, .36 if boar else .25)
+	for side: float in [-1., 1.]:
+		var x := radii.x * side
+		var n := nose + turn * Vector3(x * .49, depth * .104, -radii.z * .89)
+		var facing := turn * (Vector3(side * .49, .104, -.89) / radii)
+		var scale2 := Vector2(.225 * radii.x, depth * .395)
+		fleck(_face, n, facing, scale2, Color("070a18"), -.41 * side, .078)
+		tube(
+			_face,
+			[n + turn * Vector3(-x * .17, depth * .022, -radii.z * .092),
+			 n + turn * Vector3(x * .042, depth * .346, -radii.z * .004),
+			 n + turn * Vector3(x * .248, depth * .213, radii.z * .224)],
+			[.022 * depth, .062 * depth, .009 * depth], line, 5
+		)
+		# Taper to the cheeks, keeping the centre of the lip in shade.
+		tube(
+			_face,
+			[nose + turn * Vector3(0., -depth * .883, -radii.z * .49),
+			 nose + turn * Vector3(x * .451, -depth * .787, -radii.z * .43),
+			 nose + turn * Vector3(x * .796, -depth * .64, radii.z * .019),
+			 nose + turn * Vector3(x * 1.047, -depth * .34, radii.z * 1.27)],
+			[.062 * depth, .089 * depth, .069 * depth, .02 * depth], BLACK, 5
+		)
+		for j in 3:
+			var q := Vector3(side * (.36 + .151 * j), -.51 + .076 * j, -.8).normalized()
+			fleck(_face, nose + turn * (q * radii), turn * q, Vector2(.048, .069) * depth, line)
+	tube(
 		_face,
-		at + 0.38 * x + 0.05 * f,
-		Vector3(0.55, 0.87, 0.98) * r,
-		Color("ee9b32"),
-		Vector3.ZERO,
-		8,
-		5
-	)
-	eye_layer(Eye.PUPIL, _face, at + 0.62 * x + 0.18 * f, Vector3(0.43, 0.72, 0.80) * r, BLACK, Vector3.ZERO, 8, 5)
-	eye_layer(Eye.GLINT,
-		_face,
-		at + 0.98 * x + 0.33 * y + 0.27 * f,
-		Vector3.ONE * 0.245 * r,
-		PEARL,
-		Vector3.ZERO,
-		6,
-		4
+		[nose + turn * Vector3(0., -depth * .204, -radii.z * .973),
+		 nose + turn * Vector3(0., -depth * .627, -radii.z * .792),
+		 nose + turn * Vector3(0., -depth * .883, -radii.z * .477)],
+		[.025 * depth, .053 * depth, .041 * depth], BLACK, 5
 	)
 
 
@@ -86,21 +112,29 @@ func _pinna(side: float, root: Vector3, span: Vector3, w: float, tassel: bool) -
 	var pin := part(_face, root)
 	_ears.append(pin)
 	var r := Vector3(-side * span.y, absf(span.x), 0).normalized() * w
-	var a := span * 0.41 + r
-	var b := span * 0.46 - r
-	var c := span * 0.56 + Vector3.BACK * w * 0.64
+	# Vary the height and curvature across the cup. The pale rolled lip
+	# and the dark back meet at one point beside the ear tassel.
 	var tip := span
-	for edge in [[Vector3.ZERO, a], [a, tip], [tip, b], [b, Vector3.ZERO]]:
-		tri(pin, edge[0], edge[1], c, INK)
-		tri(
-			pin,
-			edge[0],
-			edge[1],
-			c * 0.87 + Vector3.FORWARD * w * 0.63,
-			EAR if not tassel else Color("43213b")
-		)
-	tube(pin, [Vector3.ZERO, a, tip], [w * 0.24, w * 0.16, w * 0.07], PEARL, 5)
-	tube(pin, [Vector3.ZERO, b, tip], [w * 0.19, w * 0.16, w * 0.08], INK, 5)
+	var rim: Array = []
+	var rim_width: Array = []
+	var bowl := span * .49 + Vector3.BACK * w * .069
+	var back := span * .46 + Vector3.BACK * w * .69
+	for i in 17:
+		var a := TAU * i / 16.
+		var t := .5 + .5 * cos(a)
+		var profile := sin(a) * (.97 - .376 * smoothstep(.54, 1., t))
+		var p := span * t + r * profile + Vector3.FORWARD * w * (.36 * sin(a) * sin(a))
+		rim.append(p)
+		rim_width.append(w * (.067 + .066 * absf(sin(a))))
+		if i:
+			var previous: Vector3 = rim[i - 1]
+			tri(pin, previous, p, back, INK)
+			tri(pin, previous, p, bowl, (EAR if not tassel else Color("43213b")).darkened(.38 * t))
+	tube(pin, rim.slice(0, 9), rim_width.slice(0, 9), PALE, 5)
+	tube(pin, rim.slice(8), rim_width.slice(8), INK, 5)
+	for j in 4:
+		var p: Vector3 = rim[j + 3]
+		tri(pin, p, p.lerp(rim[j + 4], .64), bowl.lerp(p, .27) + Vector3.FORWARD * w * .156, PALE)
 	if tassel:
 		for i in 5:
 			var end := (
@@ -189,18 +223,9 @@ func _duiker() -> void:
 		9
 	)
 	tube(_face, [Vector3(0, -0.055, -0.072), Vector3(0, -0.118, -0.135)], [0.041, 0.025], PALE)
-	ell(_face, Vector3(0, -0.098, -0.15), Vector3(0.038, 0.023, 0.027), INK)
+	_muzzle(Vector3(0, -.098, -.15), Vector3(.038, .023, .027), -.14, INK)
 	for side: float in [-1., 1.]:
-		ell(
-			_face,
-			Vector3(side * 0.021, -0.097, -0.17),
-			Vector3(0.011, 0.006, 0.007),
-			BLACK,
-			Vector3.ZERO,
-			6,
-			4
-		)
-		_eye(side, Vector3(side * 0.066, -0.003, -0.057), 0.016)
+		_eye(side, Vector3(side * .064, -.003, -.057), .016, true)
 		tube(
 			_face,
 			[
@@ -349,13 +374,7 @@ func _hog() -> void:
 		Color("402034"),
 		12
 	)
-	ell(
-		_face,
-		Vector3(0, -0.122, -0.253),
-		Vector3(0.082, 0.061, 0.031),
-		Color("9f525a"),
-		Vector3(-0.21, 0, 0)
-	)
+	_muzzle(Vector3(0, -.122, -.253), Vector3(.082, .061, .031), -.21, Color("9f525a"), true)
 	tube(
 		_face,
 		[Vector3(0, -0.1, -0.083), Vector3(0, -0.164, -0.189), Vector3(0, -0.161, -0.222)],
@@ -363,16 +382,7 @@ func _hog() -> void:
 		Color("743344")
 	)
 	for side: float in [-1., 1.]:
-		ell(
-			_face,
-			Vector3(side * 0.033, -0.115, -0.281),
-			Vector3(0.017, 0.023, 0.006),
-			BLACK,
-			Vector3.ZERO,
-			7,
-			4
-		)
-		_eye(side, Vector3(side * 0.118, 0.03, -0.098), 0.015)
+		_eye(side, Vector3(side * .118, .03, -.099), .019)
 		tube(
 			_face,
 			[

@@ -16,7 +16,8 @@ const BAG := Rect2(571, 21, 113, 42)
 var kit_open := false
 var supplies_open := false
 var _supply_cursor := 0
-const CONTROLS := Rect2(488, 429, 108, 36)
+const CONTROLS := Rect2(485, 429, 108, 36)
+const FIELDWORK := Rect2(604, 429, 128, 36)
 const JOURNAL := Rect2(367, 429, 108, 36)
 const ACTION := Rect2(494, 358, 232, 42)
 const SAVE := Rect2(394, 488, 142, 42)
@@ -170,6 +171,10 @@ func _input(event: InputEvent) -> void:
 		if expedition and key in [KEY_SLASH, KEY_QUESTION, KEY_O]:
 			_open_guide(key == KEY_O)
 			return
+		if expedition and key == KEY_F:
+			_cancel()
+			expedition.show_fieldwork()
+			return
 		if expedition and key == KEY_V:
 			_toggle_supplies()
 		elif expedition and key == KEY_K:
@@ -232,7 +237,7 @@ func _input(event: InputEvent) -> void:
 	if visible:
 		var button := CLOSE.has_point(_pointer) or DEVELOPER.has_point(_pointer)
 		if expedition:
-			for area in [SAVE, TITLE, BAG, KIT, SUPPLIES, CONTROLS, JOURNAL]:
+			for area in [SAVE, TITLE, BAG, KIT, SUPPLIES, CONTROLS, JOURNAL, FIELDWORK]:
 				if area.has_point(_pointer):
 					button = true
 		if supplies_open:
@@ -305,6 +310,9 @@ func _press(index: int) -> void:
 		supplies_open = false
 		kit_open = false
 		bag.toggle()
+	elif expedition and FIELDWORK.has_point(_pointer):
+		_cancel()
+		expedition.show_fieldwork()
 	elif expedition and (CONTROLS.has_point(_pointer) or JOURNAL.has_point(_pointer)):
 		_open_guide(JOURNAL.has_point(_pointer))
 	elif supplies_open:
@@ -492,14 +500,15 @@ func _draw() -> void:
 			action = "Use / wear"
 		_text(Vector2(274, 452), "Drop" if bag.shown else action, 16, MUTED)
 	if expedition:
-		for area in [JOURNAL, CONTROLS]:
+		for area in [JOURNAL, CONTROLS, FIELDWORK]:
 			var hot: bool = area.has_point(_pointer)
 			_panel(area, Color("22594f") if hot else INK, AQUA if hot else Color("49717a"), 5)
-			_text(area.position + Vector2(0, 23), "Journal  O" if area == JOURNAL else "Controls  ?", 15, PAPER, area.size.x)
+			var title := "Journal  O" if area == JOURNAL else ("Fieldwork  F" if area == FIELDWORK else "Controls  ?")
+			_text(area.position + Vector2(0, 23), title, 15, GOLD if area == FIELDWORK else PAPER, area.size.x)
 	else:
 		_text(Vector2(369, 452), "Drag to move", 16, MUTED)
-	_key(Vector2(608, 434), 48, "Esc")
-	_text(Vector2(667, 452), "Close", 16, MUTED)
+		_key(Vector2(608, 434), 48, "Esc")
+		_text(Vector2(667, 452), "Close", 16, MUTED)
 	if expedition:
 		_panel(Rect2(0, 476, FRAME.x, 66), Color("0b2636"), BRASS, 12)
 		var book: Trade = expedition.ledger

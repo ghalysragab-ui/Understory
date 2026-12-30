@@ -2,9 +2,16 @@
 
 A [pursuing hunter](hunting.md) moves slowly while stalking, then accelerates towards 97% of the species’ escape speed for a short, limited chase.
 
-The [player](../game/walker.gd) crouch-walks at **0.75 m/s**, walks at **2.30 m/s** and sprints at **6.30 m/s**. On level ground a walk covers 23 m in ten seconds, with about 2.8 [footfalls](../game/player_body.gd) per second.
+The [player](../game/walker.gd) covers 25.5 m in ten seconds of level walking. Hold **C** for quiet steps, then add **Shift** to hurry without standing up. Release Shift to return to a quiet walk. Both low gaits keep the same 1.05 m eye height on dry ground and can step over 22 cm roots. Hauling and focus prevent sprinting.
 
-On a clear course, 99 of the 122 standard adult profiles can outpace a walk in a short burst and 52 can outpace a sprint. Of the 40 species in the table below, only the giant pangolin moves more slowly than a walking player, even at its largest adult size. A mouse can still evade a faster runner by disappearing into nearby plants.
+| Gait | Hold while moving | Speed | [Steps per second](../game/player_body.gd) | [Hearing range](WILDLIFE.md#footfalls-and-site-occupancy) |
+|---|---|---:|---:|---:|
+| Crouch walk | C | 0.88 m/s | 2.0 | 0.22× |
+| Crouch sprint | C + Shift | 2.05 m/s | 3.3 | 0.65× |
+| Walk | — | 2.55 m/s | 3.0 | 1× |
+| Sprint | Shift | 6.30 m/s | 4.5 | 2.25× |
+
+On a clear course, 94 of the 123 standard adult profiles can outpace a walk in a short burst and 53 can outpace a sprint. Of the 40 species in the table below, the giant pangolin and African giant shrew move more slowly than a walking player. A mouse can still evade a faster runner by disappearing into nearby plants.
 
 ## How to read the table
 

@@ -2,6 +2,37 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Fieldwork and the first supply routes
+
+### On this walk
+
+Each new or existing walk gets a free **150 kg, four-place wheelbarrow**. Earlier purchases retain the reinforced cart, its position and its load. Press **Z** to take the handles or park. Walk at 2.55 m/s, hold **C** for a quieter 0.88 m/s crouch or add **Shift** for a low 2.05 m/s run. An upright sprint remains 6.30 m/s. All four gaits affect footfalls and wildlife hearing.
+
+The forest still covers 12 km × 12 km with about 138.9 km of trails. The copper path now goes around the cabin’s south wall. It measures 214.79 m in plan. In a controller run on the terrain it took 84.52 s forward and 84.53 s in reverse. The outer loop measured 730.4–730.6 m on foot. The 1.45 km circuit and 30-minute calendar remain available.
+
+* Choose **Runs** at the desk for three [supply deliveries](docs/screens/supply-run.jpg). Move the cart to each lantern and press **F**. The routes carry 45, 92 and 138 kg and award a total of 140 credits. A stocked post gives one free bandage per forest day. The local map shows whether a refill is ready. The desk can recall an empty cart.
+* Follow the gold camera to Mbau Hall. **Enter** raises the camera, the wheel and arrow keys control zoom and a click takes the picture. Press **F** with the camera raised to see your last print. Put it away with **Enter**. **I then F** opens the [album](docs/screens/fieldwork.jpg). Press **F** at the trading desk to file prints.
+* [Six permanent assignments](docs/screens/photo-safari.jpg) pay 335 credits in total and fill the [cabin cabinet](docs/screens/field-cabinet.jpg). Filing the third print unlocks 4.5× magnification and the sixth unlocks 6×. A daily walk rotates among eight destinations. One additional free frame holds the latest unassigned photo. Each save keeps up to eight 480 × 270 JPGs capped at 40 KiB each. Click a print in a Web browser to download it. Only the shutter reads the framebuffer. Photos do not award journal XP.
+* The [wildlife portraits](docs/appearance.md#eyes-and-faces) show new eyes, lids, highlights, ear contours, muzzles and bill markings. The pass covers adult and young models of 123 species and the two large river species. No new external assets or placeholder art were added.
+
+See [the controls](docs/screens/field-guide.jpg) or press **/** in the game. [The fieldwork guide](docs/trading.md#fieldwork-at-the-landing) lists fees, the two types of assignments and the rules for parking and restocking.
+
+### Verification
+
+Godot 4.7.2 Compatibility passed the [fieldwork and supply route checks](docs/VERIFY.md#fieldwork-and-supply-routes). The controller pushed loaded carts from the landing in 11.4, 31.1 and 58.7 simulated seconds. Tests checked pickup and delivery distances, cancellation, a mid-route save, daily supplies, backup saves, the cabin entrance and return path, old purchases and a full new album. The route was adjusted around a rocky shoulder on Ginger Trail. The headless walk completed both loops in both directions, including the clock and weather checks.
+
+Rendered tests used the actual game cameras. Staged portraits and supply stops show the artwork. The separate driving test uses movement and collisions. The photo test uses a staged gorilla and hornbill, the resident Reed Pool pod, two location views and local rain. The two new camera lenses, all six payments and the full cabinet persisted on Continue. The wildlife pose fingerprint matched across 31,488 poses and 666,624 joint samples. Across both age stages together, vertex count fell 3.7% and triangle count fell 6.2%. Some individual models gained geometry. These counts measure model complexity. Frame rates depend on the device.
+
+The release export checked 246 forest figures and all 5,208 packaged joints. A clean extraction of the source ZIP imported and booted. Its 882 tracked game files and the 11 Web ZIP files matched the working game and tested export. Chromium 156 with WebGL 2 opened a copied three-slot save at 640 × 360. Slot three took a photo and downloaded a 480 × 270 JPG while both earlier slots remained byte-identical. With zero credits, the player loaded a free 45 kg crate through the Runs tab. [After restarting the browser](docs/screens/fieldwork-browser.jpg) the job, route and crate returned. The downloaded photo matched the original bytes and neither session reported console errors.
+
+A separate recovery test against the clean source ZIP filled all eight album entries in three walks and kept two generations per walk. The six encoded records used 2,155,808 characters in this test. Truncating the newest record in the middle slot restored its previous balance, delivery and unpaid pictures. Actual storage needs depend on the player's collection and world state.
+
+A continuous headless walk during development traversed 4,011 m in one 1,800-second forest day, using all four gaits. It registered 5,152 steps, 405 water contacts, 12 visits to fieldwork and 126 in-memory saves with no stalls or errors. This run used the corrected cabin route and preceded the final delivery and portrait edits. The final release data passed seven checks run directly against the packaged `index.pck`, including all three delivery routes, six photo assignments, starter cart and slot recovery.
+
+### Review
+
+The Linux cloud renderer cannot establish Mac frame rate or Safari compatibility. The next review is the existing save in the player’s usual Mac browser, with attention to crouch movement, route markers, portraits and the first delivery. The source branch is `codex/first-walk`. No merge to `main` is included.
+
 ## Web rendering
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/52754121276) of [Pages build 6b2cc7f](https://github.com/ghalysragab-ui/Understory/commit/6b2cc7fbc9ff42497c488064b3f3b850c31d6bc7) from [source ee3a6fe](https://github.com/ghalysragab-ui/Understory/commit/ee3a6fea3b75cbe9e738bfb7e504366b54e98eff). All 11 files fetched from the Pages branch matched the tested Web ZIP byte for byte. Direct requests to the public URL from this cloud environment returned HTTP 403, so browser playtesting used the local export.

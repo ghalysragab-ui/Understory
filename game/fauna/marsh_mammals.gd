@@ -397,7 +397,7 @@ func _giant_hog():
 		Color("442f38"),
 		14
 	)
-	ell(_face, Vector3(0, -.19, -.42), Vector3(.153, .106, .059), SNOUT, Vector3(-.16, 0, 0))
+	_muzzle(Vector3(0, -.19, -.42), Vector3(.153, .106, .059), -.16, SNOUT, true)
 	_jaw = part(_face, Vector3(0, -.147, -.102))
 	ell(
 		_jaw,
@@ -408,15 +408,6 @@ func _giant_hog():
 	)
 	for side: float in [-1., 1.]:
 		_leaf_ear(side, .219, Vector3(.191, .166, .024), .104)
-		ell(
-			_face,
-			Vector3(.076 * side, -.184, -.473),
-			Vector3(.029, .036, .011),
-			BLACK,
-			Vector3(-.18, 0, .34 * side),
-			8,
-			5
-		)
 		ell(_face, Vector3(.205 * side, -.069, -.148), Vector3(.112, .101, .124), Color("322335"))
 		ell(
 			_face,
@@ -425,7 +416,7 @@ func _giant_hog():
 			Color("6b4343"),
 			Vector3(-.15, .12 * side, 0)
 		)
-		_eye(side, Vector3(.233 * side, .036, -.169), .022)
+		_eye(side, Vector3(.239 * side, .042, -.184), .0247)
 		if juvenile:
 			tube(
 				_face,

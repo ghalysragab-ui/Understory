@@ -104,13 +104,23 @@ func build(id: String):
 			ell(_head, Vector3(x * .936, .029, -.017), Vector3(.022, .052, .053), trim)
 			ell(_head, Vector3(x * .965, .032, -.019), Vector3(.021, .045, .045), side)
 		ell(_head, socket, Vector3(.96, 1.21, 1.29) * r, back)
-		eye(
+		sculpt_eye(
 			_head,
 			socket + Vector3(.47 * s, .209, -.13) * r,
 			r,
-			Color("de9d46") if index % 3 else Color("dcca94"),
-			Vector2(.36, .84) if index in [4, 5, 6, 10, 11] else Vector2(.86, .43)
+			Vector3(.48 * s, .782, -.34) if _water else Vector3(.79 * s, .28, -.52),
+			Color("de9d46") if index % 3 else Color("dcca94"), Vector3(.97, .97, .0),
+			Vector2(.36, .84) if index in [4, 5, 6, 10, 11] else Vector2(.86, .43), not _water
 		)
+		if not _water:
+			tube(
+				_head,
+				[socket + Vector3(.99 * s, .44, .65) * r,
+				 socket + Vector3(.54 * s, 1.31, .29) * r,
+				 socket + Vector3(.074 * s, 1.23, -.58) * r,
+				 socket + Vector3(.14 * s, .68, -1.07) * r],
+				[.04 * r, .134 * r, .116 * r, .024 * r], trim.lerp(back, .42), 5
+			)
 		if pattern in [MASK, LINES, MIRROR, SADDLE]:
 			tube(
 				_head,

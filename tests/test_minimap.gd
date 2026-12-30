@@ -31,13 +31,15 @@ func run() -> void:
 		map = Map.new()
 		map._player = player
 		# The renderer-free fixture uses only the projection and layout code.
-		for node in [map._paper, map._rim, map._cloud, map._marker, map._caption, map._nearby, map._pins]:
+		for node in [map._paper, map._freight, map._rim, map._cloud, map._marker, map._caption, map._nearby, map._pins]:
 			map.add_child(node)
 	map.ledger = book
 	check_paper()
 	player.position = Map.CAMP
 	map._center = Vector2(player.position.x, player.position.z)
-	check(map._places(true).size() == 1, "Camp alone before purchase")
+	for local in [true, false]:
+		var starter := map._places(local)
+		check(starter.size() == 2 and starter[1].kind == Map.CART, "Starter wheelbarrow next to camp")
 	book.slots = [Trade.ITEMS[6]]
 	book.tracks = [
 		mark("waiting", Map.CAMP, false), mark("loaded", Map.CAMP, true, true),

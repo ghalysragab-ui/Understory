@@ -168,6 +168,13 @@ func _turaco():
 	)
 	_crest = part(_head, Vector3(0, 0.025, 0.006))
 	for s in [-1.0, 1.0]:
+		fleck(_head, Vector3(.019 * s, .008, -.055), Vector3(s, .37, -.2), Vector2(.0045, .0025), INK)
+		tube(
+			_head,
+			[Vector3(.019 * s, -.007, -.036), Vector3(.019 * s, -.006, -.059),
+			 Vector3(.0136 * s, -.011, -.076), Vector3(.002 * s, -.022, -.091)],
+			[.0003, .0015, .001, .00021], Color("823038"), 5
+		)
 		_eye(s, Vector3(s * 0.04, 0.006, -0.017), 0.009, Color("892937"))
 		for j in 7:
 			var a := Vector3(s * 0.011, 0, -0.027 + j * 0.008)
@@ -191,19 +198,29 @@ func _fishing_owl():
 	for s in [-1.0, 1.0]:
 		var eye := Vector3(s * 0.049, 0.008, -0.096)
 		ell(_head, eye + Vector3(0, -0.007, 0.033), Vector3(0.063, 0.072, 0.043), Color("e2a163"))
-		eye_layer(Eye.IRIS, _head, eye, Vector3(0.029, 0.031, 0.012), Color("653731"))
-		eye_layer(Eye.PUPIL, _head, eye + Vector3(0, 0, -0.01), Vector3(0.023, 0.024, 0.012), Color("110e20"))
-		eye_layer(Eye.GLINT, _head, eye + Vector3(-0.006, 0.009, -0.021), Vector3(0.005, 0.005, 0.002), IVORY)
+		sculpt_eye(
+			_head, eye + Vector3.BACK * .004, .029, Vector3(s * .11, 0., -.97),
+			Color("935637"), Vector3(1., 1., .06), Vector2(.79, .79)
+		)
 		tube(
 			_head,
 			[
 				Vector3(s * 0.009, 0.016, -0.097),
-				Vector3(s * 0.053, 0.042, -0.105),
+				Vector3(s * .035, .041, -.107),
+				Vector3(s * .066, .046, -.097),
 				Vector3(s * 0.097, 0.038, -0.078)
 			],
-			[0.007, 0.011, 0.002],
+			[.005, .0086, .009, .002],
 			BUFF
 		)
+		# Russet flecks radiate across the owl's broad facial disc.
+		for j in 11:
+			var a := -1.895 + .257 * j
+			var ray := Vector3(s * cos(a), sin(a), 0.)
+			var start := eye + ray * .038 + Vector3.FORWARD * .003
+			var tip := eye + ray * (.055 + .003 * cos(3.1 * j))
+			tri(_head, start, start + ray.cross(Vector3.FORWARD) * .008, tip,
+				HONEY if j % 3 == 0 else BUFF)
 		for j in 6:
 			var angle: float = -1.03 + j * 0.33
 			var ray := Vector3(s * cos(angle), sin(angle), 0)

@@ -104,23 +104,11 @@ func _hide(
 
 
 func _eye(side: float, eye: Vector3, r: float):
-	var look := Vector3(.72 * side, .04, -.7)
-	var turn := Vector3(0, -.8 * side, 0)
-	ell(_head, eye, Vector3.ONE * r * 1.27, INK, Vector3.ZERO, 12, 8)
-	eye_layer(
-		Eye.IRIS, _head, eye + look * (.73 * r), Vector3(1., 1., .76) * r, Color("ffac36"), turn
-	)
-	var width := .85 if _hippo else .28
-	eye_layer(Eye.PUPIL, _head, eye + look * (1.27 * r), Vector3(width, .83, .36) * r, INK, turn)
-	eye_layer(
-		Eye.GLINT,
-		_head,
-		eye + (look * 1.45 + Vector3(.04, .45, -.14)) * r,
-		Vector3.ONE * r * .19,
-		Color.WHITE,
-		turn,
-		7,
-		4
+	var look := Vector3(.79 * side, .19, -.59) if _hippo else Vector3(.72 * side, .044, -.70)
+	var pupil := Vector2(.76, .71) if _hippo else Vector2(.242, .866)
+	sculpt_eye(
+		_head, eye + look * (r * .39), r * 1.23, look,
+		Color("c17a3f") if _hippo else Color("f9be47"), Vector3(1.165, .972, .064), pupil
 	)
 
 
@@ -238,6 +226,21 @@ func _hippopotamus():
 			Vector3(.08, .036, .079),
 			INK,
 			Vector3(-.71, 0, -.16 * s)
+		)
+		# Rolled upper lip curves around the muzzle and meets the jaw hinge.
+		tube(
+			_head,
+			[Vector3(.052 * s, -.075, -1.191), Vector3(.216 * s, -.063, -1.183),
+			 Vector3(.333 * s, -.044, -1.111), Vector3(.386 * s, -.019, -.944),
+			 Vector3(.411 * s, .064, -.758), Vector3(.408 * s, .099, -.597),
+			 Vector3(.438 * s, .103, -.399)],
+			[.002, .012, .015, .019, .016, .015, .004], INK, 6
+		)
+		tube(
+			_head,
+			[snout + Vector3(-.069 * s, .073, -.075), snout + Vector3(-.048 * s, .111, -.03),
+			 snout + Vector3(.047 * s, .114, -.005), snout + Vector3(.106 * s, .059, -.049)],
+			[.003, .011, .016, .002], RUSSET.lightened(.17), 6
 		)
 		var ear := part(_head, Vector3(.379 * s, .481, -.023))
 		_ears.append(ear)
@@ -466,7 +469,10 @@ func _crocodile():
 	for s: float in [-1., 1.]:
 		var brow := Vector3(.118 * s, .164, -.194)
 		ell(_head, brow, Vector3(.081, .081, .117), MOSS)
-		_eye(s, brow + Vector3(.041 * s, .018, -.069), .026)
+		_eye(s, brow + Vector3(.045 * s, .019, -.074), .0266)
+		for i in 5:
+			var p := brow + Vector3(s * (.063 + .004 * i), .006 - .004 * i, -.066 + .021 * i)
+			fleck(_head, p, Vector3(.86 * s, -.13, -.53), Vector2(.007, .004), SAND)
 		tube(
 			_head,
 			[

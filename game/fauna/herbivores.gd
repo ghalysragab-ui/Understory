@@ -512,7 +512,7 @@ func _okapi() -> void:
 				Vector3(side * 0.099, -0.151, -0.215),
 				Vector3(side * 0.068, -0.231, -0.321)
 			],
-			[0.03, 0.063, 0.05, 0.024],
+			[0.03, 0.055, 0.047, 0.008],
 			Color("e9ceb3"),
 			9
 		)
@@ -527,10 +527,10 @@ func _okapi() -> void:
 			INK,
 			7
 		)
-		_eye(side, Vector3(side * 0.163, -0.023, -0.113), 0.025)
+		_eye(side, Vector3(side * .161, -.02, -.138), .028, true)
 	tube(
 		_jaw,
-		[Vector3(0, 0, -0.166), Vector3(0, -0.018, -0.249), Vector3(0, 0.015, -0.277)],
+		[Vector3(0, -.093, -.166), Vector3(0, -.157, -.239), Vector3(0, -.163, -.26)],
 		[0.017, 0.013, 0.008],
 		Color("64314f"),
 		6
@@ -560,13 +560,7 @@ func _head(socket: Vector3, end: Vector3, breadth: float, nose: Vector3, r: floa
 		13
 	)
 	var width := r * (0.76 if _kind == BUFFALO else 0.52)
-	ell(
-		_face,
-		nose,
-		Vector3(width, 0.44 * r, 0.41 * r),
-		mask if _kind == YELLOW else INK,
-		Vector3(-0.26, 0, 0)
-	)
+	_muzzle(nose, Vector3(width, r * .44, r * .41), -.26, mask if _kind == YELLOW else INK)
 	_jaw = part(_face, nose * 0.33 - Vector3.UP * r * 0.51)
 	var chin := nose - _jaw.position - Vector3(0, 0.38 * r, -0.031)
 	tube(
@@ -577,21 +571,10 @@ func _head(socket: Vector3, end: Vector3, breadth: float, nose: Vector3, r: floa
 		9
 	)
 	for side: float in [-1., 1.]:
-		var nostril := nose + Vector3(width * 0.48 * side, r * 0.052, -0.343 * r)
-		ell(
-			_face,
-			nostril,
-			Vector3(0.14 * r, 0.192 * r, 0.062 * r),
-			BLACK,
-			Vector3(-0.4, 0, 0.33 * side),
-			8,
-			5
-		)
 		if _kind != OKAPI:
 			_eye(
-				side,
-				Vector3(side * r * 0.933, -0.047 * r, nose.z * 0.347),
-				r * (0.135 if _kind == BUFFALO else 0.177)
+				side, Vector3(side * r * .914, -.047 * r, nose.z * .364),
+				r * (.146 if _kind == BUFFALO else .177), true
 			)
 
 

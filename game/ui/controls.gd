@@ -5,15 +5,15 @@ signal dismissed
 
 const FERN := preload("res://ui/fern.svg")
 const TITLE := preload("res://ui/Cinzel.ttf")
-const TABS := ["Walking & gear", "Forest & tools"]
+const TABS := ["Walking & gear", "Forest & tools", "Fieldwork"]
 const PAGES := [
 	[
 		["On foot",
 			["W A S D", "Walk · Move the mouse to look"],
 			["O", "Journal · R inside for the river log"],
 			["Shift", "Hold to sprint"],
-			["C", "Hold to crouch and move quietly"],
-			["Space", "Jump"],
+			["C", "Crouch quietly · Add Shift to run low"],
+			["Space", "Jump    ·    Enter   Field camera"],
 			["Esc", "Release the pointer · Click to resume"]],
 		["Field gear",
 			["X", "Cycle gear and free hands"],
@@ -22,7 +22,7 @@ const PAGES := [
 			["Left click", "Bows · Hold and release. Others · Click"]],
 		["Pack & camp",
 			["I", "Open or close the inventory"],
-			["I then B", "Open the bag to drop an item"],
+			["I then B", "Game bag · I then F for fieldwork"],
 			["P", "Save this walk"],
 			["F", "Open the desk or decorate the cabin"],
 			["Tab", "Switch desk or cabin sections"],
@@ -30,7 +30,7 @@ const PAGES := [
 		["Hauling",
 			["F", "Pick up, load or deliver"],
 			["Z", "Drag or release a body"],
-			["Z", "Push or park the wheelbarrow"],
+			["Z", "Push / park cart · 150 kg to start"],
 			["U", "Unload one item"]]
 	],
 	[
@@ -58,11 +58,38 @@ const PAGES := [
 			["Space / C", "Rise / descend in flight"],
 			["Tab", "Move between controls"],
 			["Arrows", "Change a value · Enter to select"]]
+	],
+	[
+		["Field camera",
+			["Enter", "Raise or put away the camera"],
+			["Scroll", "Zoom · File 3 or 6 prints for new lenses"],
+			["Up / Down", "Zoom in or out without a mouse"],
+			["Click", "Take a photo when the frame is ready"],
+			["F", "Browse fieldwork with camera raised"]],
+		["Photo album",
+			["I then F", "Open the album from your inventory"],
+			["Arrows", "Browse assignments and saved prints"],
+			["F", "Pin or unpin a job on the map"],
+			["Click print", "Download a JPG in the browser"],
+			["F at desk", "File all ready prints for credits"]],
+		["Supply runs",
+			["F", "Open the trading desk at camp"],
+			["Runs", "Pick a job with an empty cart"],
+			["Load", "Strap the crate into the cart"],
+			["Z", "Push the cart along the green route"],
+			["F at post", "Deliver the crate and open the post"]],
+		["After delivery",
+			["Z", "Park the wheelbarrow"],
+			["F", "Take one bandage per post each day"],
+			["R", "Return to camp without the cart"],
+			["Recall", "Bring an empty cart back from Runs"],
+			["Cancel", "Give up a run at the desk for no pay"]]
 	]
 ]
 const NOTE := [
 	["I then V   Supplies    ·    Tab or right-click   Slice Back", "[  Bandage     ]  First aid kit     ·     Wear protection in Supplies"],
-	["Field kit    ·    K  Goggles    ,  Flag    .  Instruments", "A day lasts 30 minutes. After a time preset, press T to restart."]
+	["Field kit    ·    K  Goggles    ,  Flag    .  Instruments", "A day lasts 30 minutes. After a time preset, press T to restart."],
+	["Look for a new daily walk each forest day.", "Your six permanent commissions fill the cabin gallery."]
 ]
 const PAGE := Vector2(920, 574)
 const NARROW := Vector2(470, 1040)
@@ -112,8 +139,8 @@ func _dismiss() -> void:
 
 func _tab(index: int) -> Rect2:
 	if _stack:
-		return Rect2(22 + 217 * index, 66, 210, 37)
-	return Rect2(488 + 177 * index, 22, 169, 38)
+		return Rect2(19 + 146 * index, 66, 140, 37)
+	return Rect2(330 + 171 * index, 22, 163, 38)
 
 
 func _close_box() -> Rect2:
@@ -129,12 +156,12 @@ func _input(event: InputEvent) -> void:
 		if key in [KEY_SLASH, KEY_QUESTION, KEY_ESCAPE] or event.unicode in [47, 63]:
 			_dismiss()
 		elif key in [KEY_TAB, KEY_RIGHT, KEY_LEFT]:
-			page = 1 - page
+			page = posmod(page + (-1 if key == KEY_LEFT or event.shift_pressed else 1), PAGES.size())
 			queue_redraw()
 	elif event is InputEventMouse:
 		var point: Vector2 = (event.position - _origin) / _zoom
-		var hit := 2 if _close_box().has_point(point) else -1
-		for i in 2:
+		var hit := TABS.size() if _close_box().has_point(point) else -1
+		for i in TABS.size():
 			if _tab(i).has_point(point):
 				hit = i
 		if _hover != hit:
@@ -142,7 +169,7 @@ func _input(event: InputEvent) -> void:
 			mouse_default_cursor_shape = CURSOR_POINTING_HAND if hit >= 0 else CURSOR_ARROW
 			queue_redraw()
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			if hit == 2:
+			if hit == TABS.size():
 				_dismiss()
 			elif hit >= 0:
 				page = hit
@@ -159,7 +186,7 @@ func _draw() -> void:
 	_panel(Rect2(2, 2, _frame.x - 4, top - 3), Color("103742"), Color.TRANSPARENT, 16)
 	draw_texture_rect(FERN, Rect2(21, 21, 66, 38), false)
 	draw_string(TITLE, Vector2(98, 51), "Field guide", HORIZONTAL_ALIGNMENT_LEFT, -1, 31, PAPER)
-	for i in 2:
+	for i in TABS.size():
 		var box := _tab(i)
 		var selected := i == page
 		_panel(box, ACTIVE if selected else INK, AQUA if selected or _hover == i else RULE, 6)
@@ -167,7 +194,7 @@ func _draw() -> void:
 	var cross := _close_box().get_center()
 	for side in [-1., 1.]:
 		var d := Vector2(8, 8 * side)
-		draw_line(cross - d, cross + d, GOLD if _hover == 2 else MUTED, 2.4, true)
+		draw_line(cross - d, cross + d, GOLD if _hover == TABS.size() else MUTED, 2.4, true)
 	if not _stack:
 		draw_line(Vector2(460, top + 22), Vector2(460, 472), RULE)
 	for col in 2:
