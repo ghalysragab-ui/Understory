@@ -12,6 +12,8 @@ uniform vec4 morph = vec4(0.0);
 uniform vec3 colouring = vec3(0.0);
 uniform vec4 support = vec4(0.0);
 uniform float weathering = 0.;
+uniform vec4 coat_stamp = vec4(0.);
+uniform vec3 coat_units = vec3(1.);
 uniform bool display_lamp = false;
 uniform bool journal_portrait = false;
 global uniform float field_vision;
@@ -116,7 +118,7 @@ void vertex(){
 	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (support.w > 0.0) {
 		float effort = 1.0 - (1.0 - detail) * smoothstep(9.0, 36.0, length(support.xyz - walker));
-		p.xz += gust_direction * gust(support.xyz, TIME) * effort * 0.32 * support.w;
+		p.xz += gust_direction * gust(support.xyz) * effort * 0.32 * support.w;
 		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
 	} else {
 		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
@@ -364,6 +366,19 @@ void fragment() {
 			vec3 aura = (.17*hue_shift + .22*prism) * rim * ink;
 			ALBEDO += (aura + hot * mask) * strength;
 		}
+	}
+	// A small irregular wash in joint coordinates. Retain the painted nap
+	// below the red and let the existing weathering mute the colour.
+	if (coat_stamp.w > 0. && field_vision < 1.5) {
+		vec3 offset = (joint / joint_scale - coat_stamp.xyz) * coat_units / coat_stamp.w;
+		float ripple = sin(dot(offset,vec3(7.,4.,9.)) + markings.w);
+		offset.y += .11*ripple + .17*offset.z;
+		float d = length(offset * vec3(1.06,1.4,1.12));
+		float fringe = .08*sin(dot(offset,vec3(9.,-8.,5.))) + .22*comb;
+		float wash = 1. - smoothstep(.53,1.,d + fringe);
+		vec3 ink_red = mix(vec3(.85,.09,.145),vec3(.35,.016,.06),smoothstep(.17,.9,d));
+		ink_red *= (.55 + .45*sky_tint.r) * (1. + .48*comb + .08*ripple);
+		ALBEDO = mix(ALBEDO,ink_red,wash * (.91 - .68*weathering));
 	}
 	EMISSION = ALBEDO;
 }

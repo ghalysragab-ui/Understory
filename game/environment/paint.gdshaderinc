@@ -1,6 +1,7 @@
 // Palette values are authored in display space for Compatibility.
 global uniform vec3 walker;
 global uniform float gust_strength;
+global uniform float gust_phase;
 global uniform vec2 gust_direction;
 global uniform float wetness;
 global uniform float detail;
@@ -14,7 +15,9 @@ global uniform float daylight;
 varying float shade;
 
 // Pockets of faster air pass along the bearing. Never bend against it.
-float gust(vec3 p, float t) {
+// Use the same phase as the perch displacement in palette.gd.
+float gust(vec3 p) {
+	float t = gust_phase;
 	float wave = dot(p.xz, gust_direction) * 0.33 - 1.84 * t + 0.11 * p.y;
 	return gust_strength * (0.67 + 0.24*sin(wave) + 0.09*sin(1.7*wave + 0.42*t));
 }

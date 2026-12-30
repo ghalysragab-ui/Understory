@@ -236,6 +236,25 @@ godot --path game --resolution 1440x810 --fixed-fps 30 --script ../tests/capture
 
 Compare the two PNGs in `build/shots/scale/`. Feet should stay on the trail and contact shadows should grow with the animals. The camera and poses stay fixed. In the browser, enable developer mode, select the chimpanzee on page 8 and choose **Family**. Compare the young chimp with the adults, then try **Grow +25%**.
 
+## Check animated trail marks
+
+Use Godot 4.7.2 from the repository root. The last two commands need a rendering display.
+
+```sh
+for check in coat_marks field_paint blood_marks encounter field_falls falling_body resting_body decay canopy_water shoals breeze climate
+do
+  godot --headless --path game --fixed-fps 60 --script "../tests/test_${check}.gd" || exit 1
+done
+godot --path game --resolution 480x320 --fixed-fps 30 --script ../tests/test_coat_marks.gd -- --render
+godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_field_paint.gd -- --capture
+```
+
+The roster test compares clean and marked pixels near the centre of a posed model, once for each adult and young forest figure. It checks attachment after movement, the origin and landing of each drop, marks on separate individuals, wing folding, save reconstruction and the transition to a single resting mesh. It also checks that a fast drop landing between two slower ones releases the correct stain.
+
+The field test uses a red-tailed monkey on a swaying branch and a red river hog on the landing path. It stages their poses in the main scene with in-memory save slots. Inspect `build/shots/paint/` for the coat texture, the gap between a falling bead and the ground, and occlusion by leaves. Continue should restore the mark to the same individual. Recovery should clear its coat while previous stains remain.
+
+To check exported meshes, substitute `--path build/web --main-pack "$PWD/build/web/index.pck" --script "$PWD/tests/test_coat_marks.gd"` for the source path and script arguments after the strict export. This runs Godot against the Web assets on the host. Check the WebAssembly game separately in a browser.
+
 ## Check encounters, trails, trade and the cabin
 
 Run these tests with the imported project. The expedition test uses isolated memory and exercises the same save encoding as the browser. The capture commands require a display.

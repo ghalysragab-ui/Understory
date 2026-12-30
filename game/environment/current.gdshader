@@ -41,7 +41,7 @@ void fragment() {
 	float range = max(0.01, distance(walker, p));
 	vec2 ray = normalize(p.xz - walker.xz + vec2(0.0001));
 	float grazing = 1.0 - clamp(walker.y / range, 0.0, 1.0);
-	float breeze = gust(p,TIME) * gust_direction.x;
+	float breeze = gust(p) * gust_direction.x;
 	float chop = 0.035 * breeze;
 	float shine = 0.0;
 	float trough = 0.0;

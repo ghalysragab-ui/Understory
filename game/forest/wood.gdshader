@@ -24,7 +24,7 @@ void vertex(){
 	if (gust_strength > 0.0 && (VERTEX.y > 3.8 || vine)) {
 		float effort = detail > 0.5 ? 1.0 : 1.0 - smoothstep(9.,36.,length(p-walker));
 		float flex = smoothstep(3.8,16.0,VERTEX.y);
-		float movement = gust(p,TIME) * effort;
+		float movement = gust(p) * effort;
 		float liana = vine ? sin(UV.x*3.14159)*0.22 : 0.;
 		p.xz += gust_direction * movement * (0.32 * flex + liana);
 	}

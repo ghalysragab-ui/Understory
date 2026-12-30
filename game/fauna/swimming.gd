@@ -256,10 +256,13 @@ func advance(a, dt: float):
 		var depth := .79 if a.state == a.FLEE else stratum + .05 * sin(a._age * 1.8)
 		p.y = move_toward(p.y, lerpf(-_margin(a), bed + _margin(a), depth), .46 * length / steps)
 		if not fits(a, p) or a._blocked(p, a.position):
-			snag = -a.basis.z
-			snag_until = a._age + .75
+			# Remember the obstructed direction while turning away. Overwriting
+			# it every tick can make a swimmer reverse the same turn repeatedly.
+			if a._age >= snag_until or bearing.dot(-a.basis.z) > .99:
+				snag = -a.basis.z
+				snag_until = a._age + .75
+				reconsider = 0.
 			a.speed = 0.
-			reconsider = 0.
 			break
 		if a.state == a.FLEE:
 			a._retreat += a.position.distance_to(p)

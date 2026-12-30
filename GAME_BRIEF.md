@@ -2,6 +2,20 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Animated trail marks
+
+A small red mark stays on the moving coat, scales with the figure and follows it into a resting pose. A folded wing carries the colour until it opens again. Nearby drops fall from that spot and leave a stain on landing. The canopy, perched wildlife and the drop source now use the same wind phase. Existing trail lifetimes and the encounter score, health and recovery rules are unchanged.
+
+[Watch a red river hog walk past the landing](docs/screens/animated-trail.webp). This staged clip uses the exported meshes in Godot’s Compatibility renderer. The camera follows the animal to make it easier to see when each drop separates.
+
+The current trail stores one spot per animal. A later mark replaces it. If the centre of the view falls into a gap in an already selected silhouette, the colour goes on a nearby visible piece. Older saves without a stored location keep their trails and use a central fallback. Recovery clears the coat but leaves each ground mark to age independently.
+
+The [automated visual checks](docs/VERIFY.md#check-animated-trail-marks) cover all 123 species in the forest encounter system at both ages. The separate river residents and background shoals do not participate in this system. The tests compare two rendered frames per model, move each figure and check its drop path, save data, independent copy, fall and resting mesh. All 50 bird and bat figures also fold and reopen their wings. A separate test stages a red-tailed monkey and a red river hog in the main forest scene and continues an in-memory save. These checks sample poses and views. They cannot cover every combination of motion, vegetation and lighting.
+
+The submerged-root test also exposed a swimmer repeatedly reversing a turn in the previous release. Swimmers now remember the obstacle while turning. The original test passes without changing its threshold. The 12 km × 12 km map, about 138.9 km of trails, controls and assets are unchanged. No new third-party content is needed.
+
+Godot 4.7.2 Compatibility passed the 246 clean and marked framebuffer comparisons on the source and again on the packed Web meshes. The packaged scene passed the trail, save, fall, recovery and submerged-root tests. The strict export verified 5,208 joints. The 884 tracked source files and all 11 Web files matched the packages. A clean source extraction imported and booted. Chromium on Linux started the Web ZIP under `/Understory/`, entered the forest, captured the pointer, played audio, moved and saved two generations with no console errors. Mac and Safari playtesting remains open.
+
 ## Fieldwork and the first supply routes
 
 [Play this update](https://ghalysragab-ui.github.io/Understory/). [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/52765106433) of [Pages build 23e3c68](https://github.com/ghalysragab-ui/Understory/commit/23e3c688751c6b515c725bfce231da78b4137539) from [source 7e0023f](https://github.com/ghalysragab-ui/Understory/commit/7e0023fe5c375de806afa9f391422ff0e9acdde7). All 11 files retrieved from the Pages branch matched the tested Web ZIP. The cloud network returned HTTP 403 twice for the public URL. Chromium opened a clean copy of the published files served locally at the same `/Understory/` path. It started a new walk with keyboard input, captured the mouse, ran in a crouch and wrote both save generations with no console errors. A Web Audio meter measured output at the landing and during movement.

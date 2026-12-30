@@ -105,6 +105,8 @@ func begin(a: Animal, landing, record: Dictionary) -> void:
 	duration = impact + _settle_time
 	_dynamics()
 	_pose_at_start()
+	if record.has("coat_mark"):
+		Paint.apply(_rig, record.coat_mark)
 	_cast_shade(0.)
 
 
@@ -258,6 +260,8 @@ func advance(dt: float) -> bool:
 		_rig.follow_branch(Vector3(_support.x, _support.y, _support.z),
 			_support.w * (1. - smoothstep(0., .14, elapsed)))
 	_fall(t, after, recoil)
+	if _rig.coat_mark:
+		Paint.origin(_rig)
 	_cast_shade(t)
 	return false
 

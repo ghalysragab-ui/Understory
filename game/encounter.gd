@@ -7,6 +7,7 @@ signal falling(animal, trail: Dictionary)
 const Trade := preload("res://trade.gd")
 const Animal := preload("res://fauna/animal.gd")
 const H := Animal.H
+const Paint := preload("res://fauna/coat_mark.gd")
 const Bleeding := Trade.Bleeding
 const DELAY := .82
 const MAX_TRAILS := 12
@@ -250,6 +251,13 @@ func attempt(energy := 1.) -> void:
 	a.tracked = true
 	trail.guest = a.staged
 	trail.yaw = a.rotation.y
+	# Stamp the current pose before the reaction starts. The visual sample
+	# never enters the encounter score, condition or recovery calculation.
+	var paint := Paint.stamp(a.rig, _camera, _sway(a))
+	if not paint.is_empty():
+		trail.item.coat_mark = paint
+		Paint.apply(a.rig, paint)
+		trail.drip = 0.
 	a.react_to_encounter(_camera.global_position, trail.left)
 	_mark(trail, a, 0.)
 	if trail.health <= 0.:
@@ -265,7 +273,17 @@ func _surface(p: Vector3) -> Vector3:
 	return at
 
 
+func _sway(a: Animal) -> Vector3:
+	if a.rig._contact.w > 0. and "palette" in world:
+		return world.palette.branch_sway(a.rig._contact)
+	return Vector3.ZERO
+
+
 func _mark(trail: Dictionary, a: Animal, elapsed: float) -> void:
+	# Rebind after Continue or a rig rebuild at maturity.
+	if not a.rig.coat_mark and trail.item.has("coat_mark"):
+		Paint.apply(a.rig, trail.item.coat_mark)
+	var origin := Paint.origin(a.rig) + _sway(a)
 	var at := _surface(a.position)
 	trail.at = at
 	var minor: bool = trail.progress < .57
@@ -282,13 +300,15 @@ func _mark(trail: Dictionary, a: Animal, elapsed: float) -> void:
 	var seed_id: int = trail.get("serial", trail.item.kind)
 	trail.serial = (seed_id + 1) % 65536
 	var trace: float = trail.get("trace", .5)
-	var side: float = minf(.20, .34 * H.WIDTH[a.kind] * a.size) * sin(2.4 * seed_id)
-	var origin := a.position + a.basis.x * side
+	if not origin.is_finite():
+		# Legacy saves have no recorded surface point.
+		origin = a.position + Vector3.UP * (.48 * H.HEIGHT[a.kind] * a.size)
 	var contact := _surface(origin)
-	book.blood.deposit(contact, step, minor, trace, seed_id)
+	var impression := book.blood.deposit(contact, step, minor, trace, seed_id)
 	if origin.distance_squared_to(world.player.position) < 36. * 36.:
-		origin.y += .48 * H.HEIGHT[a.kind] * a.size
-		_drops.shed(origin, contact.y, trace)
+		var floor_y: float = contact.y if impression.is_empty() else impression.at.y
+		var radius: float = trail.item.get("coat_mark", {}).get("radius", .074)
+		_drops.shed(origin, floor_y, trace, impression, radius)
 
 
 func _finish(trail: Dictionary, a: Animal) -> void:
@@ -354,6 +374,7 @@ func _release(trail: Dictionary) -> void:
 	var a = _players.get(trail.item.id)
 	if is_instance_valid(a):
 		a.tracked = false
+		Paint.clear(a.rig)
 	_players.erase(trail.item.id)
 	book.tracks.erase(trail)
 	feedback.emit(trail.item.name + "   ·   No fresh drops")

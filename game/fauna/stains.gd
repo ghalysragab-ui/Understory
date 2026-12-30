@@ -77,6 +77,12 @@ func sync(marks: Array, eye: Vector3) -> void:
 	_slots.resize(count)
 	for i in count:
 		var mark: Dictionary = marks[int(_near[i].y)]
+		# Keep the reserved slot invisible while its droplet falls. A new
+		# slot assignment on landing will refresh the transform and colour.
+		if mark.has("airborne"):
+			_slots[i] = {}
+			multimesh.set_instance_custom_data(i, Color.TRANSPARENT)
+			continue
 		# Skip GPU writes while a stationary impression occupies the same
 		# slot at full opacity. Only its colour changes during the fade.
 		if is_same(mark, _slots[i]):

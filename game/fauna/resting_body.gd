@@ -1,6 +1,7 @@
 extends Node3D
 ## A motionless field pose reconstructed from the saved individual. The parent
 ## owns terrain alignment. Local Y is up and Z spans the longest footprint.
+const Paint := preload("res://fauna/coat_mark.gd")
 const Animal := preload("res://fauna/animal.gd")
 const H := Animal.H
 const Primates := preload("res://fauna/primates.gd")
@@ -33,6 +34,8 @@ func setup(record: Dictionary, keep_joints := false) -> Node3D:
 		size = pow(record.grams / (H.MASS_MG[k] * .001 * condition), 1. / 3.)
 	size *= H.presentation_scale(k)
 	_body.scale = Vector3.ONE * size
+	if record.has("coat_mark"):
+		Paint.rest(rig, _body, _seat * Transform3D(pose, Vector3.ZERO), record.coat_mark)
 	dimensions *= size
 	add_child(_body)
 	_shade.scale = Vector3.ONE * size

@@ -18,7 +18,7 @@ void vertex() {
 	if (gust_strength > 0.0) {
 		float motion = detail > 0.5 ? 1.0 : 1.0 - smoothstep(8.0, 27.0, distance(walker, world));
 		float flutter = sin((species == 3 || species == 5 ? 6.2 : 3.0) * TIME + world.z*3.7 + world.x*2.6);
-		float air = (species==12 ? 0.15 : 1.) * (0.12 + 0.035 * flutter) * gust(world, TIME) * COLOR.g * motion;
+		float air = (species==12 ? 0.15 : 1.) * (0.12 + 0.035 * flutter) * gust(world) * COLOR.g * motion;
 		world.xz += gust_direction * air;
 		world.y += 0.29 * flutter * air;
 	}

@@ -16,6 +16,8 @@ const KEYS := {
 var sun := DirectionalLight3D.new()
 var high := true
 var level := 0.0
+var _gust := Vector4.ZERO
+var _eye := Vector3.ZERO
 
 
 func _ready():
@@ -51,6 +53,18 @@ func quality(h: bool):
 	RenderingServer.global_shader_parameter_set("detail", 1.0 if h else 0.0)
 
 
+# Read the wind sample that was actually sent to the renderer. The next
+# weather update can change it before a drop leaves a perched animal.
+func branch_sway(support: Vector4) -> Vector3:
+	var at := Vector3(support.x, support.y, support.z)
+	var direction := Vector3(_gust.x, 0., _gust.y)
+	var t := _gust.w
+	var wave := at.dot(direction) * .33 - 1.84 * t + .11 * at.y
+	var gust := _gust.z * (.67 + .24 * sin(wave) + .09 * sin(1.7 * wave + .42 * t))
+	var effort := 1. if high else 1. - smoothstep(9., 36., at.distance_to(_eye))
+	return direction * (gust * effort * .32 * support.w)
+
+
 func apply(clock, eye: Vector3, weather):
 	var interval: Dictionary = clock.lighting_interval()
 	var a: Array = KEYS[interval.from_hour]
@@ -60,6 +74,8 @@ func apply(clock, eye: Vector3, weather):
 	var flash: float = weather.flash if weather else 0
 	var wind: float = weather.breeze.strength if weather else 0.0
 	var direction: Vector2 = weather.breeze.direction if weather else Vector2.RIGHT
+	_eye = eye
+	_gust = Vector4(direction.x, direction.y, wind, weather.breeze.wave_phase if weather else 0.)
 	var mist: float = weather.mist if weather else 0
 	var rain: float = weather.rain if weather else 0
 	var params := {}
@@ -89,6 +105,7 @@ func apply(clock, eye: Vector3, weather):
 			"daylight": level,
 			"clouds": cover,
 			"gust_strength": wind,
+			"gust_phase": _gust.w,
 			"gust_direction": direction,
 			"season_moisture": weather.moisture if weather else 0.2,
 			"wetness": weather.wetness if weather else 0.0,

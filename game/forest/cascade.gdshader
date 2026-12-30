@@ -13,7 +13,7 @@ void vertex() {
 		float tail = UV.y * (0.65 + 0.35 * sin(phase));
 		pos.x += 0.047 * tail * cos(43.0 * pos.z + phase);
 		pos.z += tail * 0.034 * sin(phase);
-		pos.xz += gust_direction * tail * gust(pos, TIME) * 0.024;
+		pos.xz += gust_direction * tail * gust(pos) * 0.024;
 	}
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(pos, 1.0);
 }

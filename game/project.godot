@@ -33,6 +33,10 @@ gust_direction={
 "type": "vec2",
 "value": Vector2(1, 0)
 }
+gust_phase={
+"type": "float",
+"value": 0
+}
 gust_strength={
 "type": "float",
 "value": 0

@@ -6,12 +6,12 @@ const LIMIT := 4096
 var marks: Array = []
 
 
-func deposit(at: Vector3, direction: Vector3, minor: bool, trace: float, seed_id: int, remaining := LIFETIME) -> void:
+func deposit(at: Vector3, direction: Vector3, minor: bool, trace: float, seed_id: int, remaining := LIFETIME) -> Dictionary:
 	var boards := absf(at.x) < 2.25 and absf(at.z - 31.25) < 3.25
 	if boards:
 		at.y = .56
 	elif at.y <= .017:
-		return
+		return {}
 	var variation := .82 + .24 * sin(37. * seed_id)
 	var radius := (.034 if minor else .071) * variation * (.74 + clampf(trace, .12, 1.))
 	var forward := Vector3(direction.x, 0., direction.z).normalized()
@@ -19,6 +19,7 @@ func deposit(at: Vector3, direction: Vector3, minor: bool, trace: float, seed_id
 		marks.pop_front()
 	marks.append({"at": at, "direction": forward if forward != Vector3.ZERO else Vector3.FORWARD,
 		"radius": radius, "minor": minor, "seed": seed_id, "left": remaining})
+	return marks.back()
 
 
 func age(weather, dt: float) -> void:

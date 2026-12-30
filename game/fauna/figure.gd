@@ -8,6 +8,7 @@ const BAKED := "res://fauna/baked/"
 # The coat shader can light an iris while preserving a dark pupil.
 const Eye := preload("res://fauna/eye.gd")
 var _material: ShaderMaterial
+var coat_mark
 static var _library := {}
 var _meshes: Array = []
 var _parts: Array[MeshInstance3D] = []
@@ -267,3 +268,5 @@ func follow_branch(at: Vector3, flex: float):
 		return
 	_contact = contact
 	_material.set_shader_parameter("support", contact)
+	if coat_mark and coat_mark.part:
+		coat_mark.part.material_override.set_shader_parameter("support", contact)

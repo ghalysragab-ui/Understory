@@ -42,6 +42,8 @@ A bleeding animal stays active beyond normal viewing distance. A partial score c
 
 ![Marks behind a moving red river hog in a staged Godot scene](screens/generations-drops.jpg)
 
+The latest mark follows the coat as the animal moves. Look for a drop leaving the same spot each time, even when the animal turns. Nearby drops land before their ground stains appear. The mark on the animal clears on recovery. Older saves without a recorded spot retain their previous ground trail.
+
 Every drop has its own six-minute lifetime during play. Sustained heavy rain at that spot cuts it to three minutes. Only the final quarter fades. Recovery, collapse and collection leave existing marks in place. Continue restores each drop and its remaining time. The oldest marks eventually make room for new ones at 4,096 drops.
 
 Some ground animals favour one foot until they recover. Recovery lasts up to 14 elapsed game days. **T** resumes the calendar if you have held the time of day.

@@ -44,6 +44,8 @@ static func describe(animal) -> Dictionary:
 
 
 static func valid(record: Dictionary) -> bool:
+	if record.has("coat_mark") and not preload("res://fauna/coat_mark.gd").valid(record.coat_mark):
+		return false
 	if not record.get("id") is String or not record.get("kind") is int:
 		return false
 	for field in ["name", "variant", "rarity"]:

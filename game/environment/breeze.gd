@@ -3,6 +3,8 @@ extends Node3D
 ## biases each new gust, but holding the sky never freezes air in motion.
 
 var strength := 0.0
+# The visible wave travels with the existing breeze, even between gusts.
+var wave_phase := 0.
 var direction := Vector2.RIGHT
 
 var _rng := RandomNumberGenerator.new()
@@ -49,6 +51,7 @@ func advance(delta: float, prevailing: float, hour: float, month: int) -> void:
 	if delta <= 0.0:
 		return
 	_age += delta
+	wave_phase = fmod(wave_phase + delta, 3600.)
 	_cooldown -= delta
 	if _age >= _duration:
 		_front = false
