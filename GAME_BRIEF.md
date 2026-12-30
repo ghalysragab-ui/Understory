@@ -4,6 +4,8 @@
 
 ## Animated trail marks
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/52856281341) of [Pages build 76b01be](https://github.com/ghalysragab-ui/Understory/commit/76b01bec9b21a860052c11455186a03b0a40b5f7) from [source 2093c62](https://github.com/ghalysragab-ui/Understory/commit/2093c62) on `codex/first-walk`. All 11 files fetched from the published branch matched the tested Web ZIP byte for byte. Two requests to the public URL returned HTTP 403 from the cloud environment. The browser test used the same files served locally under the Pages path.
+
 A small red mark stays on the moving coat, scales with the figure and follows it into a resting pose. A folded wing carries the colour until it opens again. Nearby drops fall from that spot and leave a stain on landing. The canopy, perched wildlife and the drop source now use the same wind phase. Existing trail lifetimes and the encounter score, health and recovery rules are unchanged.
 
 [Watch a red river hog walk past the landing](docs/screens/animated-trail.webp). This staged clip uses the exported meshes in Godot’s Compatibility renderer. The camera follows the animal to make it easier to see when each drop separates.
