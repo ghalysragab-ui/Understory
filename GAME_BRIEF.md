@@ -4,6 +4,8 @@
 
 ## Field atlas and six wheelbarrow tiers
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/52958348413) of [Pages build 3b7fbf7](https://github.com/ghalysragab-ui/Understory/commit/3b7fbf7d4a3f239a2ca4650c83629b0812ca936c) from [source 36c67e1](https://github.com/ghalysragab-ui/Understory/commit/36c67e1829667e1b3cc558e6e0f01e1ffd14d702). All 11 remote Web files matched the tested ZIP. The public URL returned HTTP 403 twice from the cloud environment. Browser verification used the matching package served locally.
+
 Start at the landing with **I → A** or **F1**. The [field atlas](docs/screens/atlas-trails.jpg) has eight walks and 26 observations on the existing 12 km square map. The first three [Copper loop markers](docs/screens/atlas-walk.jpg) cover about 35 m from camp in straight lines. The final Crown traverse extends about 3.1 km via Amber Gorge. Each observation saves separately. Pause or switch routes to come back later. A delivery takes precedence until the crate reaches the post. Night, dawn and shower observations use the shared clock and the weather at the player.
 
 Completing a route adds an enamel medal [above the cabin trophies](docs/screens/atlas-medals.jpg). Repeat walks on later dates pay 40%. All three posts now accept one order a day with a rotating resupply bonus. Six [Folio assignments and four-species Light sets](docs/screens/atlas-lights.jpg) extend the album. Only the original six Walk prints appear on the cabin cabinet. Each new set reuses four frames. Save favourite JPEGs before replacing them.
