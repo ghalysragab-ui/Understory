@@ -4,6 +4,8 @@
 
 ## Observe and hunt every species
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/52951728111) of [Pages build c90518c](https://github.com/ghalysragab-ui/Understory/commit/c90518c9785a6fc62d8727ac9f3f81b29a19ef37) from [source b6125b3](https://github.com/ghalysragab-ui/Understory/commit/b6125b36532e181324f36c7c21bfb1c125626c43) on `codex/first-walk`. The 11 retrieved branch files matched the tested Web archive byte for byte. Two direct requests to the public address returned HTTP 403 from the cloud environment. The browser check used those files served locally at the Pages path.
+
 Open **O** and search all 128 species together. Each page now says **Observe & hunt**. An uninterrupted look reveals the notes for zero XP. A completed hunt adds the species to **Hunted** and keeps it in **Seen**. The six **Preview** species still need developer placement. Both actions work once they are present.
 
 [The complete journal](docs/screens/journal-every-species.jpg) · [Hunted river entries](docs/screens/river-journal-hunted.jpg) · [River hunt in progress](docs/screens/river-pursuit.jpg) · [Five cabin miniatures](docs/screens/river-specimens.jpg)
