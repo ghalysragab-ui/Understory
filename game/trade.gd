@@ -22,13 +22,13 @@ const ITEMS := [&"", &"trail_bow", &"ridge_bow", &"longview", &"stormdrum",
 	&"night_goggles", &"thermal_goggles", &"compass", &"weather_meter",
 	&"marker", &"loupe", &"pack_frame", &"price_guide"]
 const NAMES := ["Free hands", "Trail bow", "Ridge bow", "Longview", "Lowland",
-	"Field bag", "Barrow upgrade", "Skinning kit", "Shears", "Pliers", "Copperwood", "Nightjar",
+	"Field bag", "Wheelbarrow", "Skinning kit", "Shears", "Pliers", "Copperwood", "Nightjar",
 	"Night goggles", "Thermal goggles", "Pocket compass", "Weather meter",
 	"Trail flag", "Field loupe", "Pack frame", "Price guide"]
 const COST := [0, 0, 240, 650, 980, 65, 210, 35, 40, 50, 420, 800, 80, 280, 30, 40, 25, 60, 120, 95]
 const DESCRIPTIONS := [
 	"", "Bow & arrows", "Upgraded bow & arrows", "Sporting rifle", "Field shotgun",
-	"+12 game bag slots", "Remove weight limit", "Unlock field dressing",
+	"+12 game bag slots", "Increase wheelbarrow capacity", "Unlock field dressing",
 	"Unlock clipped trophies", "Unlock hard trophies",
 	"Carved bow", "Hunting rifle", "Green low-light view", "Warm wildlife in violet shade",
 	"Heading and distance to camp", "Local rain, wind and temperature",
@@ -38,7 +38,10 @@ const DESCRIPTIONS := [
 const MOTIF := ["Copper trim", "Green trim", "Dark walnut", "Brown oak", "Carved wood", "Chestnut"]
 const MODE := ["Balanced", "Reach", "Steady"]
 const AMMO := ["Standard", "Silk", "Tempest"]
-const FINISH := ["Timber", "Jade", "Amber"]
+const Atlas := preload("res://atlas.gd")
+const Finishes := Atlas.Finishes
+const FINISH := Finishes.NAMES
+var atlas := Atlas.new()
 # Game points for range, stability, power, and condition loss.
 const BASE := [[], [24, 62, 39, 6], [34, 79, 56, 4], [54, 83, 75, 15], [30, 65, 108, 39],
 	[], [], [], [], [], [40, 74, 65, 8], [43, 90, 82, 12]]
@@ -50,11 +53,14 @@ const PRESERVE := 15
 const KEEP := 5
 const CART_HOME := Vector3(-1.2, .55, 32.35)
 const CART_SLOTS := 4
-const STARTER_GRAMS := 150000.
-# The old paid cart slot now marks reinforcement. The starter stays in the
-# world without using a pack slot, even when opening an earlier walk.
+# The starter lives in the world. All five upgrades share the original
+# paid cart slot, so a full inventory never blocks a further upgrade.
 const REINFORCEMENT := 6
-const MAX_LEVEL := 31
+const CART_KG := [150, 300, 600, 1200, 2200, 5000]
+const CART_COST := [COST[REINFORCEMENT], 370, 620, 950, 1450]
+const STARTER_GRAMS := CART_KG[0] * 1000.
+const MAX_LEVEL := Atlas.CAP
+const CARRY_CAP := 31
 # Piecewise linear game curves for the measured individual. Growth already
 # affects weight. Never apply a second age or species multiplier to size.
 const GRAMS := [100., 1000., 5000., 20000., 65000., 95000., 250000., 600000., 3000000.]
@@ -72,7 +78,7 @@ var equipped := 1
 var slots: Array = []
 var capacity: int:
 	get:
-		return (24 if owns(5) else 12) + (8 if owns(FRAME) else 0)
+		return (24 if owns(5) else 12) + (8 if owns(FRAME) else 0) + Atlas.pockets(level())
 
 # Market stock is kept on the landing. It has no effect on what the
 # player can pick up on the next walk.
@@ -86,6 +92,10 @@ var last_kind := -1
 var river_taken := {}
 var cart_at := CART_HOME
 var cart_yaw := 0.
+var _cart_tier := 1
+# Only for a pre-tier save with several large passengers already aboard.
+# The original IDs and weights never increase the actual loading limit.
+var _legacy_cart := {}
 var pushing := false
 var dragging := ""
 var trophies: Array = []
@@ -190,17 +200,30 @@ static func _threshold(n: int) -> int:
 	return 150 * n + 20 * n * (n - 1)
 
 
+func claim_levels() -> int:
+	var n := level()
+	var payment := atlas.due(n)
+	if payment:
+		credits += payment
+		atlas.claimed = n
+	return payment
+
+
 func next_xp() -> int:
 	var n := level()
 	return _threshold(n) if n < MAX_LEVEL else 0
 
 
 func breath_max() -> float:
-	return 3. + .15 * (level() - 1)
+	return 3. + .15 * (mini(CARRY_CAP, level()) - 1)
+
+
+static func carry_kg(n: int) -> int:
+	return 70 + floori(40. * (mini(CARRY_CAP, n) - 1) / (CARRY_CAP - 1))
 
 
 func limit() -> float:
-	return 70000. + 1000. * floorf(40. * (level() - 1) / (MAX_LEVEL - 1))
+	return 1000. * carry_kg(level())
 
 
 func river_item(family) -> Dictionary:
@@ -350,12 +373,33 @@ func cart_mass() -> float:
 	return snappedf(total, .01)
 
 
-static func _overloaded(grams: float, gear: Array) -> bool:
-	return grams > STARTER_GRAMS + .001 and ITEMS[REINFORCEMENT] not in gear
+func cart_tier() -> int:
+	return _cart_tier
+
+
+func cart_limit() -> float:
+	return CART_KG[_cart_tier - 1] * 1000.
+
+
+func cart_upgrade_cost() -> int:
+	return CART_COST[_cart_tier - 1] if _cart_tier < CART_KG.size() else 0
+
+
+func cart_load_label() -> String:
+	var mass := cart_mass()
+	var amount := String.num(mass / 1000., 2).trim_suffix(".0") if mass >= 1000. else weight(mass)
+	return "%s / %d kg" % [amount, CART_KG[_cart_tier - 1]]
 
 
 func fits_empty_cart(item: Dictionary) -> bool:
-	return not _overloaded(item.grams, slots)
+	return item.grams <= cart_limit() + .001
+
+
+func cart_requirement(item: Dictionary) -> String:
+	for kg in CART_KG:
+		if item.grams <= kg * 1000. + .001:
+			return "Upgrade to %d kg at the desk" % kg
+	return "Too heavy for any wheelbarrow"
 
 
 func cart_needs(item: Dictionary) -> String:
@@ -363,12 +407,14 @@ func cart_needs(item: Dictionary) -> String:
 	if runs.current >= 0:
 		return "Deliver the supply crate first"
 	if not fits_empty_cart(item):
-		return "Over 150 kg   ·   Upgrade at the desk"
+		return cart_requirement(item)
+	var remaining := cart_limit() - cart_mass()
+	if remaining < -.001:
+		return "Old load over limit   ·   Deliver first"
 	if cart_count() >= CART_SLOTS:
 		return "Wheelbarrow full   ·   U to unload one"
-	var mass := cart_mass()
-	if _overloaded(mass + item.grams, slots):
-		return "%s free   ·   U to unload one" % weight(STARTER_GRAMS - mass)
+	if item.grams > remaining + .001:
+		return "%s free   ·   U to unload one" % weight(maxf(remaining, 0.))
 	return ""
 
 
@@ -382,6 +428,18 @@ func owns(id: int) -> bool:
 
 
 func buy(id: int) -> bool:
+	if id == REINFORCEMENT:
+		var price := cart_upgrade_cost()
+		if not price or credits < price:
+			return false
+		if not owns(id):
+			var index := slots.find(&"")
+			if index < 0:
+				return false
+			slots[index] = ITEMS[id]
+		credits -= price
+		_cart_tier += 1
+		return true
 	if id <= 1 or id >= ITEMS.size() or credits < COST[id] or owns(id):
 		return false
 	if id in KIT:
@@ -427,6 +485,22 @@ func upgrade_cost(id: int) -> int:
 	return 60 + 90 * ranks[id] + 25 * GEAR.find(id)
 
 
+func finish_count() -> int:
+	var unlocked := 0
+	var n := level()
+	for threshold in Finishes.LEVELS:
+		if n >= threshold:
+			unlocked += 1
+	return unlocked
+
+
+func set_finish(id: int, index: int) -> bool:
+	if id not in GEAR or not owns(id) or index < 0 or index >= finish_count():
+		return false
+	finishes[id] = index
+	return true
+
+
 func customise(id: int, action: String) -> bool:
 	if not owns(id) or id not in GEAR:
 		return false
@@ -441,7 +515,7 @@ func customise(id: int, action: String) -> bool:
 		"ammo":
 			ammo[id] = (ammo[id] + 1) % AMMO.size()
 		"finish":
-			finishes[id] = (finishes[id] + 1) % FINISH.size()
+			return set_finish(id, (finishes[id] + 1) % finish_count())
 		_:
 			return false
 	return true
@@ -515,12 +589,24 @@ func buy_supply(id: int) -> bool:
 	return true
 
 
+func _remaining_cargo() -> Dictionary:
+	# Keep only the original, still loaded passengers. Unloading, delivering
+	# or decay reduces the exception. It expires at the normal weight limit.
+	var remaining := {}
+	if not _legacy_cart.is_empty() and cart_mass() > cart_limit() + .001:
+		for item in cargo():
+			if _legacy_cart.has(item.id):
+				remaining[item.id] = _legacy_cart[item.id]
+	return remaining
+
+
 func snapshot(gear: Array) -> Dictionary:
-	return {"version": 3, "supplies": supplies.snapshot(), "kit": kit, "vision": vision, "instruments": instruments, "flag": flag,
+	return {"version": 4, "supplies": supplies.snapshot(), "kit": kit, "vision": vision, "instruments": instruments, "flag": flag,
 		"slots": gear.duplicate(), "pack": pack, "xp": xp, "journal": journal, "sightings": sightings,
 		"river_seen": river_seen, "last_kind": last_kind, "river_taken": river_taken, "runs": runs.snapshot(),
 		"cart_at": cart_at, "cart_yaw": cart_yaw, "pushing": pushing, "dragging": dragging, "equipped": equipped, "credits": credits,
-		"blood_marks": blood.snapshot(),
+		"cart_tier": _cart_tier, "legacy_cart": _remaining_cargo(),
+		"atlas": atlas.snapshot(), "blood_marks": blood.snapshot(),
 		"records": records, "tracks": tracks, "trophies": trophies, "mounts": mounts, "furniture": furniture,
 		"unlocked": unlocked, "ranks": ranks, "modes": modes, "ammo": ammo, "finishes": finishes}.duplicate(true)
 
@@ -555,8 +641,27 @@ func _valid_kit(data: Dictionary) -> bool:
 	return true
 
 
+static func _valid_cart(data: Dictionary, payload: float, loaded: Dictionary) -> bool:
+	var paid: bool = data.slots.has(ITEMS[REINFORCEMENT])
+	if data.version < 4:
+		return paid or payload <= STARTER_GRAMS + .001
+	var tier = data.get("cart_tier")
+	if not tier is int or tier < 1 or tier > CART_KG.size() or paid != (tier > 1):
+		return false
+	var prior = data.get("legacy_cart")
+	if not prior is Dictionary:
+		return false
+	if payload <= CART_KG[tier - 1] * 1000. + .001:
+		return prior.is_empty()
+	# A prior unlimited load may make one last trip. No spare allowance,
+	# altered masses, extra passengers or intermediate tiers qualify.
+	return tier == CART_KG.size() and prior == loaded
+
+
 func valid(data: Dictionary) -> bool:
 	if data.has("runs") and not Deliveries.valid(data.runs):
+		return false
+	if data.has("atlas") and not Atlas.valid(data.atlas):
 		return false
 	if data.has("blood_marks") and not BloodMarks.valid(data.blood_marks):
 		return false
@@ -574,7 +679,9 @@ func valid(data: Dictionary) -> bool:
 	if data.has("supplies") and not Supplies.valid(data.supplies):
 		return false
 	var legacy := not data.has("version")
-	if not legacy and data.version not in [2, 3]:
+	if not legacy and (not data.version is int or data.version not in [2, 3, 4]):
+		return false
+	if data.get("version", 1) < 4 and (data.has("cart_tier") or data.has("legacy_cart")):
 		return false
 	if not data.get("slots") is Array or data.slots.size() != 12 or data.slots.count(&"trail_map") != 1:
 		return false
@@ -615,14 +722,14 @@ func valid(data: Dictionary) -> bool:
 		return false
 	if ITEMS[1] not in data.slots or not data.get("trophies") is Array:
 		return false
-	var current: bool = data.version == 3
+	var current: bool = data.version >= 3
 	if not data.get("tracks") is Array:
 		return false
 	if current and not _valid_haul(data, ids):
 		return false
 	if not current and data.tracks.size() > 12:
 		return false
-	var loaded := 0
+	var loaded := {}
 	var payload := 0.
 	var active := 0
 	var attached := false
@@ -643,9 +750,9 @@ func valid(data: Dictionary) -> bool:
 		if t.get("loaded", false):
 			if not t.ready or not current or data.get("runs", {}).get("job", -1) >= 0:
 				return false
-			loaded += 1
+			loaded[t.item.id] = t.item.grams
 			payload += t.item.grams
-			if loaded > CART_SLOTS or _overloaded(payload, data.slots):
+			if loaded.size() > CART_SLOTS:
 				return false
 		if not t.ready:
 			if t.item.kind >= River.BASE:
@@ -670,6 +777,8 @@ func valid(data: Dictionary) -> bool:
 		for key in ["left", "wear", "progress"]:
 			if not t.get(key) is float or not is_finite(t[key]):
 				return false
+	if not _valid_cart(data, payload, loaded):
+		return false
 	if active > 12 or (current and data.dragging != "" and not attached):
 		return false
 	var kept := {}
@@ -699,13 +808,20 @@ func valid(data: Dictionary) -> bool:
 		if not data.unlocked[id]:
 			return false
 	for key in ["ranks", "modes", "ammo", "finishes"]:
-		if not _numbers(data.get(key), 12 if data.has("kit") else 5, 0, 3 if key == "ranks" else 2):
+		var maximum := 3 if key == "ranks" else 2
+		if key == "finishes":
+			maximum = FINISH.size() - 1
+		if not _numbers(data.get(key), 12 if data.has("kit") else 5, 0, maximum):
 			return false
+	if current:
+		for finish in data.finishes:
+			if data.xp < _threshold(Finishes.LEVELS[finish] - 1):
+				return false
 	return true
 
 
 func _valid_haul(data: Dictionary, ids: Dictionary) -> bool:
-	if not data.get("pack") is Array or data.pack.size() > 32:
+	if not data.get("pack") is Array or data.pack.size() > 32 + Atlas.pockets(MAX_LEVEL):
 		return false
 	if not data.get("journal") is Array or data.journal.size() > Value.H.IDS.size():
 		return false
@@ -731,6 +847,8 @@ func _valid_haul(data: Dictionary, ids: Dictionary) -> bool:
 	candidate.slots = data.slots
 	candidate.kit = data.get("kit", [])
 	candidate.xp = data.xp
+	if data.get("atlas", {}).get("claimed", 1) > candidate.level():
+		return false
 	for row in data.pack:
 		if not row is Dictionary or not Value.valid(row) or not _condition(row) or ids.has(row.id):
 			return false
@@ -782,6 +900,7 @@ func restore(data: Dictionary, gear: Array) -> void:
 	river_seen = data.get("river_seen", {}).duplicate(true)
 	last_kind = data.get("last_kind", -1)
 	river_taken = data.get("river_taken", {}).duplicate(true)
+	atlas.restore(data.get("atlas", {}))
 	blood.restore(data.get("blood_marks", PackedVector4Array()))
 	if not data.has("blood_marks"):
 		blood.import_legacy(tracks)
@@ -801,6 +920,11 @@ func restore(data: Dictionary, gear: Array) -> void:
 	runs.restore(data.get("runs", {}))
 	cart_at = data.get("cart_at", CART_HOME)
 	cart_yaw = data.get("cart_yaw", 0.)
+	_cart_tier = data.get("cart_tier", CART_KG.size() if ITEMS[REINFORCEMENT] in gear else 1)
+	_legacy_cart = data.get("legacy_cart", {}).duplicate()
+	if data.get("version", 1) == 3 and _cart_tier == CART_KG.size() and cart_mass() > cart_limit() + .001:
+		for item in cargo():
+			_legacy_cart[item.id] = item.grams
 	pushing = data.get("pushing", false)
 	dragging = data.get("dragging", "")
 	start(gear)

@@ -16,9 +16,10 @@ const BAG := Rect2(571, 21, 113, 42)
 var kit_open := false
 var supplies_open := false
 var _supply_cursor := 0
-const CONTROLS := Rect2(485, 429, 108, 36)
-const FIELDWORK := Rect2(604, 429, 128, 36)
-const JOURNAL := Rect2(367, 429, 108, 36)
+const ATLAS := Rect2(662, 429, 72, 36)
+const CONTROLS := Rect2(462, 429, 91, 36)
+const FIELDWORK := Rect2(559, 429, 97, 36)
+const JOURNAL := Rect2(367, 429, 89, 36)
 const ACTION := Rect2(494, 358, 232, 42)
 const SAVE := Rect2(394, 488, 142, 42)
 const TITLE := Rect2(552, 488, 180, 42)
@@ -171,6 +172,10 @@ func _input(event: InputEvent) -> void:
 		if expedition and key in [KEY_SLASH, KEY_QUESTION, KEY_O]:
 			_open_guide(key == KEY_O)
 			return
+		if expedition and key == KEY_A:
+			_cancel()
+			expedition.show_atlas()
+			return
 		if expedition and key == KEY_F:
 			_cancel()
 			expedition.show_fieldwork()
@@ -237,7 +242,7 @@ func _input(event: InputEvent) -> void:
 	if visible:
 		var button := CLOSE.has_point(_pointer) or DEVELOPER.has_point(_pointer)
 		if expedition:
-			for area in [SAVE, TITLE, BAG, KIT, SUPPLIES, CONTROLS, JOURNAL, FIELDWORK]:
+			for area in [SAVE, TITLE, BAG, KIT, SUPPLIES, CONTROLS, JOURNAL, FIELDWORK, ATLAS]:
 				if area.has_point(_pointer):
 					button = true
 		if supplies_open:
@@ -310,6 +315,9 @@ func _press(index: int) -> void:
 		supplies_open = false
 		kit_open = false
 		bag.toggle()
+	elif expedition and ATLAS.has_point(_pointer):
+		_cancel()
+		expedition.show_atlas()
 	elif expedition and FIELDWORK.has_point(_pointer):
 		_cancel()
 		expedition.show_fieldwork()
@@ -500,11 +508,13 @@ func _draw() -> void:
 			action = "Use / wear"
 		_text(Vector2(274, 452), "Drop" if bag.shown else action, 16, MUTED)
 	if expedition:
-		for area in [JOURNAL, CONTROLS, FIELDWORK]:
+		for area in [JOURNAL, CONTROLS, FIELDWORK, ATLAS]:
 			var hot: bool = area.has_point(_pointer)
 			_panel(area, Color("22594f") if hot else INK, AQUA if hot else Color("49717a"), 5)
 			var title := "Journal  O" if area == JOURNAL else ("Fieldwork  F" if area == FIELDWORK else "Controls  ?")
-			_text(area.position + Vector2(0, 23), title, 15, GOLD if area == FIELDWORK else PAPER, area.size.x)
+			if area == ATLAS:
+				title = "Atlas  A"
+			_text(area.position + Vector2(0, 23), title, 14, GOLD if area in [FIELDWORK, ATLAS] else PAPER, area.size.x)
 	else:
 		_text(Vector2(369, 452), "Drag to move", 16, MUTED)
 		_key(Vector2(608, 434), 48, "Esc")
@@ -539,8 +549,14 @@ func _draw_gear() -> void:
 		_text(Vector2(494, 128), Trade.NAMES[item], 23, PAPER, 232)
 		_badge(item, Vector2(610, 213), 1.6)
 		var description: String = Trade.DESCRIPTIONS[item]
+		if item == Trade.REINFORCEMENT:
+			description = "Tier %d / %d   ·   %s" % [expedition.ledger.cart_tier(), Trade.CART_KG.size(),
+				expedition.ledger.cart_load_label()]
 		_text(Vector2(472, 293), description, 16, MUTED, 272)
-		if item > 0 and item not in Trade.GEAR:
+		if item == Trade.REINFORCEMENT:
+			var fee: int = expedition.ledger.cart_upgrade_cost()
+			_text(Vector2(494, 327), "Upgrade at desk   ·   %d cr" % fee if fee else "Fully upgraded", 16, GOLD, 232)
+		elif item > 0 and item not in Trade.GEAR:
 			_text(Vector2(494, 327), "Always active", 16, GOLD, 232)
 		else:
 			_text(Vector2(494, 327), "%s  ·  %s" % [Trade.MODE[expedition.ledger.modes[item]], Trade.AMMO[expedition.ledger.ammo[item]]], 16, AQUA, 232)

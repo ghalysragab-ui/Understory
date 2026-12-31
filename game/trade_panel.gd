@@ -170,7 +170,7 @@ func _process(dt: float) -> void:
 func progress(amount: int, increased: bool) -> void:
 	_gain = "+%d XP" % amount
 	if increased:
-		_gain += "    ·    Level %d    ·    %s capacity" % [book.level(), Trade.weight(book.limit())]
+		_gain += "    ·    Level %d    ·    F1   Claim rewards" % book.level()
 	_gain_time = 3.3
 	queue_redraw()
 
@@ -241,14 +241,32 @@ func _activate(action: String, id := -1) -> void:
 				if id in Trade.KIT:
 					notice(Trade.NAMES[id] + "   ·   " + _shortcut(id))
 				elif id == Trade.REINFORCEMENT:
-					notice("Wheelbarrow reinforced   ·   Four places, no weight limit")
+					notice("Wheelbarrow upgraded   ·   Tier %d   ·   %d kg total" % [
+						book.cart_tier(), Trade.CART_KG[book.cart_tier() - 1]])
 				else:
 					notice(Trade.NAMES[id] + (" equipped" if id in Trade.GEAR else " added to your pack"))
+			elif id == Trade.REINFORCEMENT:
+				var cost := book.cart_upgrade_cost()
+				if not cost:
+					notice("Wheelbarrow fully upgraded")
+				elif cost > book.credits:
+					notice("You need %d more credits" % (cost - book.credits))
+				else:
+					notice("Visit the trading desk to upgrade your wheelbarrow")
 			else:
 				notice("You need %d more credits" % (Trade.COST[id] - book.credits))
 		"equip":
 			session.equip(0 if book.equipped == id else id)
 			notice(Trade.NAMES[book.equipped])
+		"apply_finish":
+			if tab != WEAPONS or detail not in Trade.GEAR or id < 0 or id >= Trade.FINISH.size():
+				return
+			if id >= book.finish_count():
+				notice("%s unlocks at level %d   ·   You’re level %d" % [
+					Trade.FINISH[id], Trade.Finishes.LEVELS[id], book.level()])
+			elif session.apply_finish(detail, id):
+				notice("%s   ·   %s   ·   %s" % [
+					Trade.NAMES[detail], Trade.FINISH[id], Trade.Finishes.MOTIFS[id]])
 		"upgrade", "mode", "ammo", "finish":
 			if session.customise(detail, action):
 				notice("Changes saved to " + Trade.NAMES[detail])
@@ -410,34 +428,38 @@ func _parcel(at: Vector2, id: int, stocked: bool) -> void:
 
 
 func _runs() -> void:
-	var active := book.runs.current
+	var runs := book.runs
+	var active := runs.current
+	var day: int = session.world.clock.day
 	var full := book.cart_count() > 0
 	for id in Trade.Deliveries.SITES.size():
 		var y := 157 + id * 86
-		var ready := book.runs.stocked(id)
+		var ready := runs.stocked(id)
+		var pay := runs.quote(id, day)
+		var can_ship := runs.available(id, day)
 		_stripe(y, 79, active == id)
 		_parcel(Vector2(74, y + 39), id, ready)
-		_text(Vector2(116, y + 33), Trade.Deliveries.NAMES[id], 20, PAPER)
-		var label := "%s   ·   %d kg" % [Trade.Deliveries.GOODS[id], Trade.Deliveries.MASS[id]]
-		_text(Vector2(312, y + 33), label, 16, AQUA)
-		_text(Vector2(116, y + 58), Trade.Deliveries.DETAILS[id], 15, MUTED)
-		if ready:
-			var available: bool = book.runs.last_visit[id] < session.world.clock.day
-			_text(Vector2(580, y + 34), "Stocked", 17, AQUA, 188)
-			_text(Vector2(580, y + 58), "Bandage ready" if available else "Refills tomorrow", 14, MUTED, 188)
+		_text(Vector2(116, y + 33), runs.NAMES[id], 20, PAPER)
+		var goods: String = runs.RETURN_GOODS[id] if ready else runs.GOODS[id]
+		_text(Vector2(298, y + 33), "%s   ·   %d kg" % [goods, runs.MASS[id]], 15, AQUA)
+		if not can_ship and id != active:
+			_text(Vector2(116, y + 58), "New order tomorrow", 15, MUTED)
+			_text(Vector2(570, y + 34), "Stocked", 17, AQUA, 196)
+			_text(Vector2(570, y + 58), "Bandage ready" if runs.last_visit[id] < day else "Refills tomorrow", 14, MUTED, 196)
 		else:
 			var idle := active < 0 and not full
-			_text(Vector2(557, y + 46), "+%d cr" % Trade.Deliveries.FEES[id], 17, GOLD, 82)
-			var job := "Cancel" if active == id else "Load"
+			var bonus: bool = pay.x > runs.FEES[id]
+			_text(Vector2(116, y + 58), "Priority delivery   ·   Bonus included" if bonus else runs.DETAILS[id], 15, GOLD if bonus else MUTED)
+			_text(Vector2(540, y + 33), "+%d cr" % pay.x, 17, GOLD, 99)
+			_text(Vector2(540, y + 56), "+%d XP" % pay.y, 15, AQUA, 99)
+			var job := "Cancel" if active == id else ("Resupply" if ready else "Load")
 			_button(Rect2(651, y + 18, 116, 43), job, "dispatch", id, idle, not idle and active != id)
-	_text(Vector2(40, 444), "Stocked posts offer one free bandage per day.", 17, PAPER)
-	_text(Vector2(40, 468), "Take a crate to its marker. Press F there to deliver.", 15, MUTED)
+	_text(Vector2(40, 444), "One delivery and one free bandage per post per day.", 16, PAPER)
+	_text(Vector2(40, 468), "Priority pay rotates daily. Press F at the post to deliver.", 15, MUTED)
 	_button(Rect2(570, 422, 213, 44), "Recall empty cart", "dispatch", -1, false, active >= 0 or full)
-	_hint = "Use your free wheelbarrow   ·   A supply crate needs the whole bed"
-	if book.runs.built == (1 << Trade.Deliveries.SITES.size()) - 1:
-		_hint = "All posts open   ·   A green cross on the map means a bandage is ready"
-	elif active >= 0:
-		_hint = "En route to %s    ·    Follow the turquoise trail    ·    Z to push or park" % Trade.Deliveries.NAMES[active]
+	_hint = "Supply crates take the whole bed   ·   Rewards use the delivery date"
+	if active >= 0:
+		_hint = "En route to %s    ·    Follow the turquoise trail    ·    Z to push or park" % runs.NAMES[active]
 
 
 func _survival() -> void:
@@ -465,6 +487,24 @@ func _survival() -> void:
 		supplies.protection(), session.world.player.health.points]
 
 
+func _cart_offer(mid: float) -> void:
+	var tier := book.cart_tier()
+	var cost := book.cart_upgrade_cost()
+	_text(Vector2(118, mid - 2), "Wheelbarrow", 20, PAPER)
+	for i in Trade.CART_KG.size():
+		draw_rect(Rect2(119 + i * 21, mid + 10, 17, 4), GOLD if i < tier else Color("315361"))
+	_text(Vector2(310, mid - 3), "Tier %d / %d   ·   %d kg" % [tier, Trade.CART_KG.size(),
+		Trade.CART_KG[tier - 1]], 16, AQUA)
+	if cost:
+		_text(Vector2(310, mid + 18), "Next capacity   %d kg" % Trade.CART_KG[tier], 15, MUTED)
+		_text(Vector2(536, mid + 6), "%d cr" % cost, 18, GOLD, 108)
+		_button(Rect2(655, mid - 20, 112, 40), "Upgrade", "buy", Trade.REINFORCEMENT,
+			cost <= book.credits, cost > book.credits)
+	else:
+		_text(Vector2(310, mid + 18), "Maximum capacity", 15, MUTED)
+		_text(Vector2(565, mid + 6), "Fully upgraded", 16, AQUA, 212)
+
+
 func _stock(list: Array) -> void:
 	var tools := tab == TOOLS
 	var pitch := 64 if tools else 106
@@ -476,6 +516,9 @@ func _stock(list: Array) -> void:
 		var mid := y + (pitch - 6) * .5
 		_stripe(y, pitch - 6, book.equipped == id)
 		_badge(id, Vector2(75, mid), .80 if tools else .98)
+		if id == Trade.REINFORCEMENT:
+			_cart_offer(mid)
+			continue
 		_text(Vector2(118, mid + (6 if tools else -4)), Trade.NAMES[id], 20, PAPER)
 		if tools:
 			_text(Vector2(310, mid + 6), Trade.DESCRIPTIONS[id], 16, MUTED)
@@ -497,8 +540,9 @@ func _stock(list: Array) -> void:
 			_button(Rect2(655, mid - 20, 112, 40), "Buy", "buy", id, cost <= book.credits, cost > book.credits)
 	_hint = "X cycles gear   ·   The trophy cabin is across the pier"
 	if tools:
-		var capacity := "any weight" if book.owns(Trade.REINFORCEMENT) else "150 kg total"
-		_hint = "Your wheelbarrow   ·   4 places, %s   ·   Z to push or park" % capacity
+		var places := "Supply crate" if book.runs.current >= 0 else "%d / %d places" % [
+			book.cart_count(), Trade.CART_SLOTS]
+		_hint = "Wheelbarrow   ·   %s   ·   %s   ·   Z to push or park" % [places, book.cart_load_label()]
 
 
 func _workshop() -> void:
@@ -526,9 +570,37 @@ func _workshop() -> void:
 		var value: String = [Trade.MODE[book.modes[id]], Trade.AMMO[book.ammo[id]], Trade.FINISH[book.finishes[id]]][i]
 		_text(Vector2(x, 347), ["PROFILE", "AMMO", "FINISH"][i], 14, BRASS, 242)
 		_button(Rect2(x, 359, 242, 48), value + "    ›", ["mode", "ammo", "finish"][i])
-	_text(Vector2(0, 444), "Reach trades power for range. Steady widens the scoring ring.", 17, PAPER, FRAME.x)
-	_text(Vector2(0, 470), "Silk protects the trophy. Tempest adds power and wear.", 17, MUTED, FRAME.x)
-	_hint = "Click to cycle   ·   Each weapon remembers its settings"
+	_finish_swatches(book.finishes[id])
+
+
+func _finish_swatches(selected: int) -> void:
+	var unlocked := book.finish_count()
+	var preview := selected
+	for i in Trade.FINISH.size():
+		var current := i == selected
+		var locked := i >= unlocked
+		var rect := Rect2(34. + 95. * i, 418., 87., 67.)
+		if rect.has_point(_pointer) or _cursor == _buttons.size():
+			preview = i
+		_button(rect, "", "apply_finish", i, current, locked)
+		# Use the same three pigments on each inlaid sample as on the painted art.
+		var dye := Trade.Finishes.colors(i)
+		var p := rect.position
+		draw_rect(Rect2(p + Vector2(7., 7.), Vector2(73., 15.)), INK)
+		for j in 3:
+			var a := p + Vector2(13. + 22. * j, 8.)
+			draw_colored_polygon(PackedVector2Array([a, a + Vector2(22., 0.),
+				a + Vector2(17., 13.), a + Vector2(-5., 13.)]), dye[j])
+		_text(p + Vector2(0, 40), Trade.FINISH[i], 14, INK if current else PAPER, rect.size.x)
+		var caption := "Applied" if current else "Available"
+		if locked:
+			caption = "Level %d" % Trade.Finishes.LEVELS[i]
+		_text(p + Vector2(0, 58), caption, 13, INK if current else (BRASS if locked else AQUA), rect.size.x)
+	var status := "%d of %d finishes" % [unlocked, Trade.FINISH.size()]
+	if preview >= unlocked:
+		status = "Unlocks at level %d" % Trade.Finishes.LEVELS[preview]
+	_hint = "Level %d   ·   %s   ·   %s   ·   %s" % [
+		book.level(), status, Trade.FINISH[preview], Trade.Finishes.MOTIFS[preview]]
 
 
 func _study(kind: int, part: int, center: Vector2) -> void:
@@ -742,7 +814,11 @@ func _hud() -> void:
 	_health_bar(base, w, hp)
 	_supply_status(base, w)
 	_text(base + Vector2(0, 54), line, 16, PAPER, w)
-	_text(base + Vector2(0, 78), "O  Journal     /  Controls     I  Inventory", 14, AQUA, w)
+	var due := book.atlas.claimed < book.level()
+	var footer := "O  Log     /  Help     I  Pack     F1  " + ("Rewards" if due else "Atlas")
+	_text(base + Vector2(0, 78), footer, 14, GOLD if due else AQUA, w)
+	if book.atlas.active >= 0 and book.runs.current < 0 and not e.aiming:
+		_trail()
 	var river_label: String = session.river.prompt(session)
 	if river_label:
 		_pill(center + Vector2(0, 92), river_label, AQUA)
@@ -821,3 +897,50 @@ func _draw() -> void:
 		_button(Rect2(740, 486, 46, 38), "›", "page" if page + 1 < pages else "", page + 1, false, page + 1 == pages)
 		_text(Vector2(654, 511), "%d / %d" % [page + 1, pages], 16, PAPER, 86)
 	_fit_label(Vector2(36, 511), _note if _duration > 0. else _hint, 556. if pages > 1 else 747., 16, AQUA)
+
+
+func _trail() -> void:
+	var world = session.world
+	var m = world.minimap
+	if not m.visible:
+		return
+	var trail := book.atlas
+	var id := trail.active
+	var stop := trail.current()
+	var actor = world.player
+	var here := Vector2(actor.position.x, actor.position.z)
+	var dest: Vector2 = stop[1]
+	var diff := dest - here
+	var metres := diff.length()
+	var tint := Color("ffa87f")
+	if metres < 48. and metres > stop[3]:
+		var camera: Camera3D = actor.camera
+		var point: Vector3 = world.surface_point(Vector3(dest.x, 0., dest.y))
+		point.y = maxf(point.y, .1) + 1.55
+		if not camera.is_position_behind(point):
+			var p := camera.unproject_position(point)
+			if Rect2(Vector2(24, 100), size - Vector2(48, 240)).has_point(p):
+				draw_circle(p, 11., Color("0a172bd1"), true, -1., true)
+				draw_arc(p, 11., 0., TAU, 32, tint, 1.5, true)
+				draw_colored_polygon([p + Vector2(-7,4), p + Vector2(0,-7), p + Vector2(7,4)], tint)
+				draw_circle(p + Vector2(0, 1), 2., INK)
+				draw_line(p + Vector2(0,12), p + Vector2(0,22), tint, 1.5, true)
+	draw_set_transform(m.position + m.scale * Vector2(0,244), 0., m.scale)
+	_panel(Rect2(-12,0,202,86), Color("06192be6"), tint, 8.)
+	_text(Vector2(-7,21), "%s    %d/%d" % [trail.ROUTES[id], trail.step[id]+1, trail.STOPS[id].size()], 14, tint, 192)
+	_text(Vector2(-7,43), stop[0], 16, PAPER, 192)
+	var action: int = stop[2]
+	if session.haul.busy() or actor.flying:
+		_text(Vector2(-7,65), "Continue on foot", 14, GOLD, 192)
+	elif metres > stop[3]:
+		var f := Vector2.UP.rotated(atan2(diff.x, -diff.y) + actor.rotation.y)
+		var b := f.orthogonal()
+		var a := Vector2(48,61)
+		draw_colored_polygon([a + f*9., a - f*6. + b*5., a - f*3., a - f*6. - b*5.], AQUA)
+		_text(Vector2(68,66), "%d m" % ceili(metres), 15, AQUA)
+	else:
+		_text(Vector2(-7,65), trail.ACTION[action], 14, AQUA, 192)
+	var progress: float = (trail.step[id] + trail.dwell / trail.DWELL[action]) / trail.STOPS[id].size()
+	draw_rect(Rect2(4,74,170,4), Color("31515b"))
+	draw_rect(Rect2(4,74,170*progress,4), AQUA)
+	draw_set_transform(Vector2.ZERO, 0., Vector2.ONE)

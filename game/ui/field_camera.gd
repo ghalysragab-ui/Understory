@@ -100,7 +100,7 @@ func _frame() -> void:
 	var player = world.player
 	var clock = world.clock
 	var species := -1
-	var hippo := false
+	var river := -1
 	_subject = ""
 	var animal = session.encounter.target(1., true)
 	if animal:
@@ -109,14 +109,13 @@ func _frame() -> void:
 	else:
 		var giant = _river._visible_giant(player.camera, world.river_life.active)
 		if giant:
-			hippo = giant.hippo
-			_subject = "Hippopotamus" if hippo else "Nile crocodile"
+			river = Trade.River.HIPPO if giant.hippo else Trade.River.NILE
 		else:
-			var fish: int = world.shoals.observe(player.camera)
-			if fish >= 0:
-				_subject = Trade.River.NAMES[fish]
+			river = world.shoals.observe(player.camera)
+		if river >= 0:
+			_subject = Trade.River.NAMES[river]
 	_job = album.match_frame(clock.day, _position(), clock.hour, world.weather.rain,
-		player.camera.position.y <= player.LOW + .06, species, hippo)
+		player.camera.position.y <= player.LOW + .06, species, river == Trade.River.HIPPO, LENSES[_lens], river)
 
 
 func invalidate() -> void:
@@ -131,7 +130,9 @@ func _process(dt: float) -> void:
 	_delay = maxf(0., _delay - elapsed)
 	var covered: bool = session._modal != null or session.panel.trading or session.world.inventory.visible
 	var runs = session.ledger.runs
-	var task: bool = not covered and (album.pinned >= 0 or runs.current >= 0) and session.world.minimap.visible and not session.encounter.aiming
+	var atlas = session.ledger.get("atlas")
+	var photo_task: bool = album.pinned >= 0 and (not atlas or atlas.active < 0)
+	var task: bool = not covered and (photo_task or runs.current >= 0) and session.world.minimap.visible and not session.encounter.aiming
 	if _show_task != task:
 		_show_task = task
 		queue_redraw()
@@ -149,7 +150,7 @@ func _process(dt: float) -> void:
 	var world = session.world
 	var here := _position()
 	var day: int = world.clock.day
-	var next := album.hint(album.pinned, day, here, world.clock.hour, world.weather.rain)
+	var next := album.hint(album.pinned, day, here, world.clock.hour, world.weather.rain, LENSES[_lens])
 	var arrow := INF
 	var site = album.waypoint(day)
 	if not raised and runs.current >= 0:
@@ -208,7 +209,7 @@ func _expose() -> void:
 	viewport.canvas_cull_mask = 0
 	await RenderingServer.frame_post_draw
 	viewport.canvas_cull_mask = mask
-	var jpeg := Album.develop(viewport.get_texture().get_image())
+	var jpeg := Album.develop(viewport.get_texture().get_image(), id)
 	if jpeg.is_empty():
 		_feedback = "Photo unavailable"
 		_hold = 2.
@@ -298,6 +299,8 @@ func _viewfinder() -> void:
 			draw_texture_rect(_image, box, false)
 	else:
 		var job: String = "Ready   ·   " + Album.TITLES[_job] if _job != Album.FREE else _hint
+		if _job == Album.FREE and album.pinned >= Album.DAWN and album.available(album.pinned, session.world.clock.day) and album.used(_subject):
+			job = "Already in this set   ·   Find a different species"
 		_strip(top, "ITURI     /     %.1f×     ·     %s" % [LENSES[_lens], job], color, _job == Album.FREE and _bearing != INF)
 	if _subject:
 		_strip(center + Vector2(0, 76), _subject, AQUA)

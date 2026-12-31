@@ -102,7 +102,7 @@ Give the cabin beside the desk six trophy spaces and four furnishing spots. Keep
 
 On foot or in flight, a clear look unlocks the animal’s journal page as Seen for zero XP. All 128 species support both observing and hunting. A completed hunt adds the animal to Hunted and keeps it in Seen. Award the large bonus once per species. Subsequent hunts have a smaller award, with species and colour rarity affecting both. Keep the portrait, count, XP and level benefits on Continue. O opens the book. The slash key opens the controls.
 
-Start the game bag at 70 kg and reach 110 kg at level 31. Weight and space both matter. Allow another 10 kg for a single dragged animal. The combined limit grows from 80 to 120 kg. Leave completed animals in the world until collected or decomposed. Show the hands pulling or pushing. Start each walk with a physical 150 kg wheelbarrow at the landing. Allow four loads within that weight. Keep existing upgraded carts and offer reinforcement at the desk. Keep the bag, the cart, the ground and the desk as separate locations. See the [transport rules](trading.md#bringing-animals-back).
+Start the game bag at 70 kg and reach 110 kg at level 31. Weight and space both matter. Allow another 10 kg for a single dragged animal. The combined limit grows from 80 to 120 kg. Leave completed animals in the world until collected or decomposed. Show the hands pulling or pushing. Start each walk with a physical 150 kg wheelbarrow at the landing. Allow four loads within that weight. Keep four places and offer 300, 600, 1,200, 2,200 and 5,000 kg tiers at the desk. Convert older unrestricted carts to the final tier and let any existing overweight cargo finish its trip. Keep the bag, the cart, the ground and the desk as separate locations. See the [transport rules](trading.md#bringing-animals-back).
 
 ## 10 · Movement and decomposition
 
@@ -148,8 +148,12 @@ Base health and XP on the individual’s weight. Retain scarcity, coat and first
 
 ## 17 · Field photography and supply runs
 
-Offer six permanent photo assignments and a daily destination. Let the player take a photo at any time on foot. Award credits at the desk, display filed prints in the cabin and unlock longer camera lenses with progress. Keep photography separate from journal XP. Save the album locally with the walk.
+Offer six Walk assignments, six specialist Folio commissions, repeatable four-species Light sets and a daily destination. Let the player take a photo at any time on foot. Award credits and XP at the desk, display the six Walk prints in the cabin and unlock lenses through 10×. Keep photography separate from journal XP. Save the album locally with the walk.
 
-Offer three supply routes at the trading desk. A crate occupies the whole cart. Show its destination and mark a clear route. Deliver in person to open a rest stop and earn the fee once. Each stocked post supplies one bandage per forest day. Allow empty carts to return to the landing from the Runs tab. Keep old saves playable.
+Offer three supply routes at the trading desk. A crate occupies the whole cart. Show its destination and mark a clear route. Deliver in person to open a rest stop and earn credits and XP. Allow one order per post per forest day with a rotating priority bonus on resupply. Each stocked post supplies one bandage per forest day. Allow empty carts to return to the landing from the Runs tab. Keep old saves playable.
+
+## 18 · Field atlas
+
+Track eight routes across the basin with 26 observations. Save each stop and a separate first-completion medal on the cabin rail. Use local weather, the shared clock and the player’s stance for observations. Retain partial walks when switching objectives. Follow the [atlas rules](trading.md#field-atlas) for repeat rewards, level grants through 50, new bag slots and painted finishes. Keep the earlier progression and health values.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

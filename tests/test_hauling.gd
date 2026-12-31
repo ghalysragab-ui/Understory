@@ -85,6 +85,7 @@ func run() -> void:
 	var haul = session.haul
 	var player = world.player
 	check(book.credits == 100 and not book.owns(Trade.REINFORCEMENT), "Free starter leaves wallet and upgrade unchanged")
+	check(book.cart_limit() == 150000. and book.cart_tier() == 1 and haul.barrow.tier == 1, "Starter tier")
 	check(haul.barrow.visible and haul.near_cart() and book.cart_at == Trade.CART_HOME, "Starter parked at spawn")
 	check("150 kg" in haul.hint(true, false), "Desk prompt shows starter capacity")
 	# Park out of reach to isolate dragging and hand pickup.

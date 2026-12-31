@@ -1,6 +1,6 @@
 extends Node3D
 ## Local -Z points down the trail. Both the body and the load pivot at
-## the axle when the player lifts the handles. Only the wheel spins.
+## the axle when the player lifts the handles. Only the wheels spin.
 const Decay := preload("res://fauna/decay.gd")
 const Resting := preload("res://fauna/resting_body.gd")
 const RADIUS := .28
@@ -12,7 +12,7 @@ const GRIP_START := Vector3(.29, .575, .58)
 const GRIP_END := Vector3(.29, .778, 1.12)
 var _frame := Node3D.new()
 var _timber := MeshInstance3D.new()
-var _reinforced := false
+var tier := 0
 var _wheel := MeshInstance3D.new()
 var _load := Node3D.new()
 var _material := ShaderMaterial.new()
@@ -23,10 +23,7 @@ var _crate: MeshInstance3D
 func setup() -> void:
 	_material.shader = preload("res://forest/wheelbarrow.gdshader")
 	_material.set_shader_parameter("ink", preload("res://forest/ink.png"))
-	var wheel := Joinery.new()
-	wheel.wheel()
 	_wheel.name = "Wheel"
-	_wheel.mesh = wheel.finish()
 	_wheel.material_override = _material
 	_wheel.position = AXLE
 	add_child(_wheel)
@@ -37,7 +34,7 @@ func setup() -> void:
 	_timber.material_override = _material
 	_timber.position = -AXLE
 	_frame.add_child(_timber)
-	reinforce(false)
+	set_tier(1)
 	_load.name = "Cargo"
 	_load.position = Vector3.UP * FLOOR - AXLE
 	_frame.add_child(_load)
@@ -52,16 +49,25 @@ func setup() -> void:
 	add_child(shadow)
 
 
-func reinforce(enabled: bool) -> void:
-	# Bake the braces into the same draw as the timbers. The cargo and
-	# moving handles stay attached when upgrading a parked barrow.
-	if _timber.mesh and _reinforced == enabled:
+func set_tier(level: int) -> void:
+	# Always two meshes, including the twin wheels. Retain the cargo,
+	# handles, wheel rotation and ground clearance when fitting new parts.
+	if tier == level:
 		return
-	_reinforced = enabled
+	var wheel := Joinery.new()
+	if level >= 4:
+		wheel.wheel(-.205)
+		wheel.wheel(.205)
+	else:
+		wheel.wheel()
+	_wheel.mesh = wheel.finish()
+	tier = level
 	var body := Joinery.new()
-	body.frame()
-	if enabled:
-		body.braces()
+	body.frame(tier)
+	if tier >= 2:
+		body.braces(tier)
+	if tier >= 3:
+		body.gates(tier)
 	_timber.mesh = body.finish()
 
 
@@ -131,18 +137,22 @@ class Joinery:
 	const RUBBER := Color("23213a")
 	const RUST := Color("b94829")
 	const HEMP := Color("cf8c48")
+	const LACQUER := [TEAL, JADE, Color("20655e"), Color("327aa4"), Color("ac452d"), Color("59417d")]
+	var _hub := Vector3.ZERO
 
 	# Revolution around X keeps the tire, metal bands, recessed sidewall
 	# and hubs concentric. Each profile runs from the left rim to the right.
 	func _turn(x0: float, r0: float, x1: float, r1: float, tint: Color, part := 0) -> void:
+		var a := _hub + Vector3.RIGHT * x0
+		var b := _hub + Vector3.RIGHT * x1
 		var u := Vector3.UP
 		for i in 24:
 			var v := Vector3.UP.rotated(Vector3.RIGHT, (i + 1.) * TAU / 24.)
-			_face(Vector3.RIGHT * x0 + u * r0, Vector3.RIGHT * x0 + v * r0,
-				Vector3.RIGHT * x1 + v * r1, Vector3.RIGHT * x1 + u * r1, tint, part)
+			_face(a + u * r0, a + v * r0, b + v * r1, b + u * r1, tint, part)
 			u = v
 
-	func wheel() -> void:
+	func wheel(offset := 0.) -> void:
+		_hub = Vector3.RIGHT * offset
 		_turn(-.047, RADIUS, .047, RADIUS, RUBBER)
 		_turn(.035, .182, -.035, .182, OAK, WOOD)
 		_turn(-.071, .062, .071, .062, CEDAR, WOOD)
@@ -154,15 +164,15 @@ class Joinery:
 			_turn(.071 * s, .062, .087 * s, .047, GOLD, BRASS)
 		for i in 10:
 			var spoke := Basis(Vector3.RIGHT, i * TAU / 10.)
-			_box(spoke.y * .121, Vector3(.049, .14, .029), RIM, WOOD, spoke)
-			_box(spoke.y * .159, Vector3(.052, .027, .035), TEAL, 0, spoke)
-			_box(spoke.y * .171, Vector3(.054, .007, .036), GOLD, BRASS, spoke)
+			_box(_hub + spoke.y * .121, Vector3(.049, .14, .029), RIM, WOOD, spoke)
+			_box(_hub + spoke.y * .159, Vector3(.052, .027, .035), TEAL, 0, spoke)
+			_box(_hub + spoke.y * .171, Vector3(.054, .007, .036), GOLD, BRASS, spoke)
 
 	func _beam(a: Vector3, b: Vector3, width: float, depth: float, tint: Color) -> void:
 		var orient := Basis(Quaternion(Vector3.UP, (b - a).normalized()))
 		_box((a + b) * .5, Vector3(width, a.distance_to(b), depth), tint, WOOD, orient)
 
-	func _handles(side: float) -> void:
+	func _handles(side: float, twin: bool) -> void:
 		var front := Vector3(side * .119, RADIUS, -.66)
 		var corner := Vector3(side * .29, .49, .30)
 		var rear := GRIP_START * Vector3(side, 1, 1)
@@ -182,6 +192,8 @@ class Joinery:
 		_box(foot, Vector3(.094, .058, .13), INK)
 		_box(foot + Vector3.UP * .037, Vector3(.079, .019, .108), GOLD, BRASS)
 		var cap := side * Vector3.RIGHT
+		if twin:
+			front += cap * .152
 		_tube(AXLE, front + cap * .024, .057, .057, INK)
 		_tube(front + cap * .024, front + cap * .049, .059, .043, GOLD, BRASS)
 		_tube(front + cap * .049, front + cap * .055, .043, .001, HEMP, BRASS)
@@ -214,9 +226,9 @@ class Joinery:
 			_box(Vector3(side * .43, .669, z), Vector3(.008, .067, .067), RUST, 0, ornament)
 			_box(Vector3(side * .435, .669, z), Vector3(.004, .036, .036), EDGE, 0, ornament)
 
-	func frame() -> void:
+	func frame(level: int) -> void:
 		for s in SIDES:
-			_handles(s)
+			_handles(s, level >= 4)
 			_tray(s)
 		for z in [-.307, .324]:
 			_box(Vector3(0, .493, z), Vector3(.77, .072, .10), CEDAR, WOOD)
@@ -236,10 +248,10 @@ class Joinery:
 
 	# Raise the rails above the woven mat. The brass collars line up
 	# with the three existing straps along each side.
-	func braces() -> void:
+	func braces(level: int) -> void:
 		for s in SIDES:
 			var x: float = s * .417
-			_box(Vector3(x, .92, 0), Vector3(.063, .066, 1.22), JADE, WOOD)
+			_box(Vector3(x, .92, 0), Vector3(.063, .066, 1.22), LACQUER[level - 1], WOOD)
 			_box(Vector3(x, .952, 0), Vector3(.054, .011, 1.21), GOLD, BRASS)
 			for z in [-.516, 0., .516]:
 				_box(Vector3(x, .874, z), Vector3(.068, .162, .07), INK)
@@ -251,3 +263,33 @@ class Joinery:
 				_box(stud + Vector3.RIGHT * s * .006, Vector3(.008, .024, .024), EDGE, BRASS, twist)
 			for end in SIDES:
 				_beam(Vector3(x, .799, 0), Vector3(x, .904, end * .504), .044, .043, RIM)
+
+	# Keep the raised panels outside the bed. The top edge and inlaid
+	# diamonds on the tailgate are visible from behind the handles.
+	func gates(level: int) -> void:
+		var enamel: Color = LACQUER[level - 1]
+		var edge := Basis(Vector3.RIGHT, PI / 4.)
+		for s in SIDES:
+			var z: float = .581 * s
+			_box(Vector3(0., .874, z), Vector3(.785, .125, .038), enamel, WOOD)
+			_box(Vector3(0., .941, z), Vector3(.785, .025, .051), GOLD, BRASS)
+			for i in level:
+				var badge := Vector3(.105 * (i - (level - 1.) * .5), .867, z)
+				_box(badge, Vector3(.066, .066, .045), GOLD, BRASS, DIAMOND)
+				_box(badge, Vector3(.036, .036, .051), INK, 0, DIAMOND)
+			if level >= 5:
+				# Paired woven slings, clamped to the brass top rail.
+				for u in SIDES:
+					var p := Vector3(.414 * s, .847, .259 * u)
+					_box(p, Vector3(.046, .096, .444), enamel, WOOD)
+					_box(p, Vector3(.056, .094, .204), RUBY, CLOTH)
+					_box(p + Vector3.UP * .114, Vector3(.067, .018, .212), GOLD, BRASS)
+			if level == 6:
+				var top := Vector3(.417 * s, 1.011, 0.)
+				_box(top, Vector3(.047, .047, 1.185), JADE, WOOD)
+				_box(top + Vector3.UP * .026, Vector3(.036, .009, 1.19), EDGE, BRASS)
+				for u in [-.516, -.26, 0., .26, .516]:
+					var p: Vector3 = top + Vector3.BACK * u
+					_box(p - Vector3.UP * .033, Vector3(.059, .101, .044), GOLD, BRASS)
+					_box(p, Vector3(.069, .053, .053), GOLD, BRASS, edge)
+					_box(p, Vector3(.078, .031, .031), enamel, 0, edge)

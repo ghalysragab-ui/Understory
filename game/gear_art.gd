@@ -7,9 +7,7 @@ const HIDE := Color("693133")
 const STEEL := Color("35405a")
 const BRASS := Color("e9973f")
 const FLAX := Color("ffdda0")
-const WOOD := [Color("b95026"), Color("106663"), Color("df7829")]
-const GRAIN := [Color("f09542"), Color("45c1a2"), Color("ffc957")]
-const ENAMEL := [Color("1c9394"), Color("c8562f"), Color("8b3345")]
+const Finishes := preload("res://gear_finishes.gd")
 
 const IRON := [Color("101523"), Color("313d4e"), Color("8c9ba2"), Color("465468"),
 	Color("232b3c"), Color("191c2a"), Color("0d1120")]
@@ -90,7 +88,7 @@ func _hold(on: bool) -> void:
 
 
 func show_gear(index: int, finish: int) -> void:
-	finish = clampi(finish, 0, WOOD.size() - 1)
+	finish = clampi(finish, 0, Finishes.NAMES.size() - 1)
 	var key := Vector2i(index, finish)
 	if key == _showing:
 		return
@@ -103,18 +101,27 @@ func show_gear(index: int, finish: int) -> void:
 	if not visible:
 		return
 	var cradle := index in [3, 4, 11]
+	var palette := Finishes.colors(finish)
+	# Apply the finish on cache hits too. The illustration and the sleeve
+	# share a material, but only the illustration takes the new colours.
+	_material.set_shader_parameter("finish_id", finish)
+	if finish >= 3:
+		_material.set_shader_parameter("upright", not cradle)
+		for i in 3:
+			var c := palette[i]
+			_material.set_shader_parameter(["base_dye", "foil", "enamel"][i], Vector3(c.r, c.g, c.b))
 	if not _poses.has(cradle):
 		_poses[cradle] = preload("res://grip_art.gd").new().build(cradle)
 	_grip.mesh = _poses[cradle]
 	if not _cache.has(key):
-		_wood = WOOD[finish]
-		_grain = GRAIN[finish]
-		_enamel = ENAMEL[finish]
+		_wood = palette[0]
+		_grain = palette[1]
+		_enamel = palette[2]
 		_paint = SurfaceTool.new()
 		_paint.begin(Mesh.PRIMITIVE_TRIANGLES)
 		_paint.set_uv(Vector2.ZERO)
-		_timber = WALNUT[finish]
-		_pin = PIN[finish]
+		_timber = WALNUT[finish] if finish < 3 else _wood
+		_pin = PIN[finish] if finish < 3 else _grain
 		match index:
 			3:
 				_longview()

@@ -59,7 +59,7 @@ Keep the animal in view briefly. **O** opens the journal and **R** inside the jo
 
 To start a river hunt on foot, lower the field camera and hold the left mouse button when the prompt appears. Follow the same animal until the gold bar fills. Release early or lose sight of it to cancel. Moving to another member of the school or pod requires a fresh press.
 
-A gold diamond marks the catch on your bank. Walk up and press **F** to collect it or load it into a nearby wheelbarrow. [Usual carrying limits](trading.md#bringing-animals-back) apply. Large catches above 150 kg need the barrow upgrade. At the desk you can sell, preserve a miniature or keep one of the [17 new pieces](specimens.md).
+A gold diamond marks the catch on your bank. Walk up and press **F** to collect it or load it into a nearby wheelbarrow. [Usual carrying limits](trading.md#bringing-animals-back) apply. For loads above 150 kg, check the next capacity in Tools. The final tier holds up to 5,000 kg in total. At the desk you can sell, preserve a miniature or keep one of the [17 new pieces](specimens.md).
 
 Only nearby groups and schools animate. Their movement and individuals' immediate reactions resume locally when the player returns. Home pools stay put. Crocodiles already nearby remain through midnight until the player leaves the reach. Individual fish, hunger and a rush in progress are transient.
 

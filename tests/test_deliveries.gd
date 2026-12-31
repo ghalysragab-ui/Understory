@@ -112,6 +112,32 @@ func run() -> void:
 			world.player.position = world.floor_point(-13., 9.)
 			tap(KEY_F)
 			check(book.supplies.count[0] == 4, "Restock the next day")
+			tap(KEY_R)
+			for tick in 5:
+				await physics_frame
+			tap(KEY_F)
+			await select_button("tab", panel.RUNS)
+			session.dispatch(-1)
+			session.dispatch(1)
+			check(book.runs.returning and book.runs.current == 1, "Second delivery to Ginger trail")
+			var before_xp := book.xp
+			check(book.valid(book.snapshot(world.inventory.slots)), "Save a repeat delivery")
+			tap(KEY_F)
+			tap(KEY_Z)
+			var target: Vector2 = Runs.TRAIL[1]
+			var dir: Vector2 = target.direction_to(Runs.SITES[1])
+			var eye := target - dir * 1.55
+			world.player.position = world.floor_point(eye.x, eye.y)
+			world.player.rotation.y = atan2(-dir.x, -dir.y)
+			book.cart_yaw = world.player.rotation.y
+			book.cart_at = world.floor_point(target.x, target.y)
+			session.haul._last_player = world.player.position
+			for tick in 3:
+				await physics_frame
+			tap(KEY_F)
+			check(book.credits == cash + 70 and book.xp == before_xp + 110, "Priority payout")
+			check(not book.runs.returning and book.runs.last_delivery[1] == 1, "Repeat complete")
+			check(book.runs.last_visit[1] == 0 and not book.runs.available(1,1), "Separate orders and refills")
 	if not failures:
 		print("PASS supply run ", "renders" if renders else "routes", ", freight checks, posts and daily supplies")
 	quit(int(failures > 0))

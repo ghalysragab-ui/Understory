@@ -5,12 +5,20 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
-### First trip into the forest
+### Take the Copper loop
+
+Open **I → A** on a Mac, or press **F1** on foot. Pick **Copper loop** and press **Enter**. Close the pack with **I**. Follow the coral triangle to Lantern bend, stop, then head to Split root. Hold **C** there until the marker moves. Listen at Mbau Hall for three seconds. That first circuit pays 45 credits, takes a new player to level 2 and puts a medal in the cabin.
+
+![Choose a walk in the field atlas](docs/screens/atlas-trails.jpg)
+
+Open **Levels** in the atlas to claim your credits. Existing saves qualify for every level already reached. There are [eight trails and 50 levels](docs/trading.md#field-atlas), with bag space, rank titles and five new painted finishes. Visit the desk to preview them.
+
+### Photography and supply runs
 
 Follow the gold camera on the map to Mbau Hall. Press **Enter** to raise the camera and click when the frame says **Ready**. Press **Enter** again to put it away. Back at camp, press **F** at the desk to collect 30 credits. Your first print goes on the cabinet in the cabin.
 
-* **I then F** opens your [photo album](docs/screens/fieldwork.jpg). Pin a commission, browse your prints or click a photo to download it. Three permanent prints unlock a 4.5× lens and all six unlock 6×. The daily walk rotates each forest day.
-* **F** at the desk opens the shop. Choose **Runs** to take a supply crate. Every player gets a free **150 kg wheelbarrow**. Press **Z** to push, follow the green line and press **F** to deliver. Each [stocked post](docs/screens/supply-run.jpg) supplies one bandage per day. Park with **Z** and walk up to collect it.
+* **I then F** opens your [photo album](docs/screens/fieldwork.jpg). Pin a commission, browse your prints or click a photo to download it. File three prints for the specialist Folio and six for [Light sets](docs/screens/atlas-lights.jpg). The longest lens unlocks at 12 prints.
+* **F** at the desk opens the shop. Choose **Runs** to take a supply crate. Every player gets a free **150 kg wheelbarrow**. Press **Z** to push, follow the green line and press **F** to deliver. Each [stocked post](docs/screens/supply-run.jpg) offers a fresh order and a free bandage each forest day. Park with **Z** and walk up to collect it.
 * Hold **C + Shift** to run low through the undergrowth. Wildlife can hear it more easily than a quiet crouch. Try getting a closer look at the [new wildlife faces](docs/screens/forest-faces.jpg). Press **/** for the field guide.
 
 ### Growing families
@@ -55,13 +63,13 @@ At the desk, **Parts** shows a species note, individual prices and a signature c
 
 The [Field kit](docs/trading.md#field-kit) includes eight purchases. Use **I then K** to see what you own. In the forest **K** cycles [night vision](docs/screens/field-night.jpg), [thermal vision](docs/screens/field-thermal.jpg) and normal sight. The comma key places a trail flag. Press it near the flag to remove it, or elsewhere to move it. Period hides or restores the instrument readout.
 
-Your bag starts at **70 kg**, increasing to **110 kg** at level 31. The bag plus a dragged animal can weigh 10 kg more, ranging from **80 to 120 kg**. The pack frame adds eight slots.
+Your bag starts at **70 kg**, increasing to **110 kg** at level 31. The bag plus a dragged animal can weigh 10 kg more, ranging from **80 to 120 kg**. The pack frame adds eight slots. From levels 32 through 50, an additional twelve slots unlock in pairs.
 
 ### Journal and transport
 
 Press **O** for the [animal journal](docs/trading.md#animal-journal). Every one of the 128 species supports **Observe & hunt**. Keep a visible animal near the centre of the screen for a moment to unlock **Seen** and its 3D portrait. Looking earns zero XP. A first successful hunt marks the species **Hunted**, grants a first-hunt bonus and starts its count. Further hunts give smaller rewards based on species and coat rarity.
 
-For a [river hunt](docs/river-life.md#river-log), stand on foot and hold the left mouse button while keeping the same fish, hippo or Nile crocodile in view. Release early to cancel. When the bar fills, look on your bank for the gold diamond and press **F** beside the catch. Bring the upgraded wheelbarrow for anything above 150 kg.
+For a [river hunt](docs/river-life.md#river-log), stand on foot and hold the left mouse button while keeping the same fish, hippo or Nile crocodile in view. Release early to cancel. When the bar fills, look on your bank for the gold diamond and press **F** beside the catch. Check the combined load against the [barrow’s capacity](docs/trading.md#bringing-animals-back). Tools offers five upgrades from 150 kg to 5,000 kg.
 
 ![A Nile crocodile recorded in the main animal journal](docs/screens/journal-every-species.jpg)
 

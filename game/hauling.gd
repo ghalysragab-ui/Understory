@@ -66,7 +66,7 @@ func busy() -> bool:
 func refresh() -> void:
 	barrow.visible = player.position.distance_squared_to(book.cart_at) < 100. * 100.
 	if barrow.visible:
-		barrow.reinforce(book.owns(Trade.REINFORCEMENT))
+		barrow.set_tier(book.cart_tier())
 		barrow.load_records(book.cargo())
 		barrow.carry_crate(book.runs.current >= 0)
 		if not book.pushing:
@@ -246,7 +246,7 @@ func _load_reason(t: Dictionary, cart: bool) -> String:
 	# Use the same gate for the field prompt and F. Avoid sending players
 	# back for the starter if this individual could never fit inside.
 	if not cart:
-		return "Bring wheelbarrow" if book.fits_empty_cart(t.item) else "Upgrade wheelbarrow at desk"
+		return "Bring wheelbarrow" if book.fits_empty_cart(t.item) else book.cart_requirement(t.item)
 	if not _beside_cart(t):
 		return "Move the wheelbarrow closer"
 	return book.cart_needs(t.item)
@@ -256,15 +256,9 @@ func _cart_status() -> String:
 	if book.runs.current >= 0:
 		return "Crate   ·   %d kg" % Trade.Deliveries.MASS[book.runs.current]
 	var count := book.cart_count()
-	var reinforced := book.owns(Trade.REINFORCEMENT)
 	if not count:
-		return "Reinforced" if reinforced else "150 kg"
-	var places := "%d/%d" % [count, Trade.CART_SLOTS]
-	var mass := book.cart_mass()
-	if reinforced:
-		return "%s   ·   %s" % [places, Trade.weight(mass)]
-	var amount := String.num(mass / 1000., 2).trim_suffix(".0") if mass >= 1000. else Trade.weight(mass)
-	return "%s   ·   %s / 150 kg" % [places, amount]
+		return "%d kg" % Trade.CART_KG[book.cart_tier() - 1]
+	return "%d/%d   ·   %s" % [count, Trade.CART_SLOTS, book.cart_load_label()]
 
 
 func _deliver_first(cart: bool, can_load: bool) -> bool:

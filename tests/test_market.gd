@@ -19,6 +19,8 @@ func _initialize() -> void:
 	test_gear()
 	test_carry_limits()
 	test_cart_limits()
+	test_cart_tiers()
+	test_previous_carts()
 	test_progress()
 	test_weight()
 	test_quotes()
@@ -143,10 +145,10 @@ func test_cart_limits() -> void:
 	book.credits = Trade.COST[Trade.REINFORCEMENT]
 	check(book.buy(Trade.REINFORCEMENT) and book.credits == 0, "Reinforce once")
 	saved = book.snapshot(book.slots)
-	check(book.valid(saved), "Older paid barrows accept all previous loads")
+	check(book.valid(saved), "Tier two adds room")
 	copy.restore(saved, copy.slots)
 	check(copy.snapshot(copy.slots) == saved and copy.cart_mass() > Trade.STARTER_GRAMS, "Retain paid cargo on Continue")
-	check(not copy.cart_needs(row(H.ELEPHANT)), "Large body fits the reinforced barrow")
+	check("5000 kg" in copy.cart_needs(row(H.ELEPHANT)), "Show the required capacity")
 	for candidate in [ledger(), copy]:
 		candidate.tracks.clear()
 		for i in 4:
@@ -155,6 +157,84 @@ func test_cart_limits() -> void:
 		check(not candidate.cart_needs(a).is_empty(), "Place count limits a light load too")
 		candidate.tracks.append(cargo_row(a))
 		check(not candidate.valid(candidate.snapshot(candidate.slots)), "Reject oversized save")
+
+
+func test_cart_tiers() -> void:
+	var book := ledger()
+	# Fill every slot but one. All five upgrades must share this last slot.
+	for i in range(2, 12):
+		if i != Trade.REINFORCEMENT:
+			book.slots[book.slots.find(&"")] = Trade.ITEMS[i]
+	var limits := [150, 300, 600, 1200, 2200, 5000]
+	var fees := [210, 370, 620, 950, 1450]
+	for i in limits.size():
+		var grams: float = limits[i] * 1000.
+		check(book.cart_tier() == i + 1 and book.cart_limit() == grams, "Tier %d" % (i + 1))
+		check(book.cart_needs({"grams": grams}).is_empty(), "Exact maximum accepted")
+		check(not book.cart_needs({"grams": grams + .01}).is_empty(), "10 mg over rejected")
+		var data: Dictionary = bytes_to_var(var_to_bytes(book.snapshot(book.slots)))
+		check(book.valid(data), "Valid tier")
+		for bad in [0, 7, 3., "1", null, 1 if i else 2]:
+			var corrupt := data.duplicate(true)
+			corrupt.cart_tier = bad
+			check(not book.valid(corrupt), "Invalid tier or ownership")
+		data.erase("cart_tier")
+		check(not book.valid(data), "Version four requires a tier")
+		if i < fees.size():
+			var fee: int = fees[i]
+			book.credits = fee - 1
+			check(book.cart_upgrade_cost() == fee and not book.buy(6), "Reject partial payment")
+			check(book.credits == fee - 1 and book.cart_tier() == i + 1, "No charge or tier change")
+			book.credits += 1
+			check(book.buy(6) and book.credits == 0 and book.slots.count(Trade.ITEMS[6]) == 1, "Upgrade once")
+	book.credits = 5000
+	check(book.cart_upgrade_cost() == 0 and not book.buy(6) and book.credits == 5000, "Tier ceiling")
+	for nominal in Trade.Value.MASS_MG:
+		check(book.fits_empty_cart({"grams": nominal * .001 * 1.30}), "Largest valid individual fits")
+
+
+func test_previous_carts() -> void:
+	var book := ledger()
+	var old := book.snapshot(book.slots)
+	old.version = 3
+	old.erase("cart_tier")
+	old.erase("legacy_cart")
+	old.cart_at = Vector3(340., 1.7, -50.)
+	old.cart_yaw = .7
+	old.pushing = true
+	check(book.valid(old), "Previous starter recognized")
+	book.restore(old, book.slots)
+	check(book.cart_tier() == 1 and book.cart_at == old.cart_at, "Old starter remains free")
+	old.tracks.append(cargo_row(row(H.ELEPHANT)))
+	check(not book.valid(old), "Old free carts still had a limit")
+	old.slots[2] = Trade.ITEMS[6]
+	for i in 2:
+		old.tracks.append(cargo_row(row(H.ELEPHANT, 90 + i)))
+	check(book.valid(old), "Previous unlimited load accepted")
+	book.restore(old, book.slots)
+	check(book.cart_tier() == 6 and book.credits == old.credits and book.pushing, "Grandfather paid carts")
+	check(book.cart_mass() > book.cart_limit() and book.cart_count() == 3, "Retain the entire load")
+	check(not book.cart_needs(row(H.RAT)).is_empty(), "Prior overload cannot grow")
+	var data: Dictionary = bytes_to_var(var_to_bytes(book.snapshot(book.slots)))
+	check(data.legacy_cart.size() == 3 and book.valid(data), "Preserve the exact original passengers")
+	var tampered := data.duplicate(true)
+	tampered.tracks.append(cargo_row(row(H.RAT)))
+	check(not book.valid(tampered), "Cannot add a passenger under the exception")
+	tampered = data.duplicate(true)
+	tampered.legacy_cart[tampered.tracks[0].item.id] += 1.
+	check(not book.valid(tampered), "No unused weight allowance")
+	tampered = data.duplicate(true)
+	tampered.cart_tier = 5
+	check(not book.valid(tampered), "No excess for lower tiers")
+	book.restore(data, book.slots)
+	check(book.snapshot(book.slots) == data, "Reload old cargo without change")
+	for i in [2, 1]:
+		book.tracks[i].loaded = false
+		data = book.snapshot(book.slots)
+		check(book.valid(data) and data.legacy_cart.size() == (2 if i == 2 else 0), "Exception shrinks and expires")
+		book.restore(data, book.slots)
+		check(not book.cart_needs(book.tracks[i].item).is_empty(), "Cannot reload above limit")
+	check(book.cart_needs(row(H.RAT)).is_empty(), "Can load again below limit")
 
 
 func test_progress() -> void:
@@ -203,7 +283,7 @@ func test_progress() -> void:
 		check(book.level() == level and book.next_xp() == target, "XP below level boundary")
 		book.xp = target
 		check(book.level() == level + 1, "Exact level boundary")
-		check(book.limit() == 70000. + 1000. * (level + floori(level / 3.)), "Per-level weight allowance")
+		check(book.limit() == 70000. + 1000. * (mini(40, level + floori(level / 3.))), "Per-level weight allowance")
 	book.xp += 1000000
 	check(book.level() == Trade.MAX_LEVEL and book.next_xp() == 0, "Maximum level")
 	check(book.limit() == 110000. and book.can_drag({"grams": 120000.}) and not book.can_drag({"grams": 120000.01}), "120 kg ceiling")
@@ -365,7 +445,7 @@ func test_version_two() -> void:
 		})
 	var v2 := old.snapshot(old.slots)
 	v2.version = 2
-	for key in ["pack", "xp", "journal", "sightings", "cart_at", "cart_yaw", "pushing", "dragging"]:
+	for key in ["pack", "xp", "journal", "sightings", "cart_at", "cart_yaw", "cart_tier", "legacy_cart", "pushing", "dragging"]:
 		v2.erase(key)
 	var book := ledger()
 	check(book.valid(v2), "Historical v2 save accepted")

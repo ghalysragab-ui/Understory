@@ -21,7 +21,7 @@ const PAPER := Color("fff0bc")
 const CAMP := preload("res://walker.gd").START
 const JADE := Color("75f4d1")
 const GOLD := Color("ffca51")
-enum { HOME, CART, FIELD, FLAG, PHOTO, POST }
+enum { HOME, CART, FIELD, FLAG, PHOTO, POST, TRAIL }
 var album
 
 var ledger:
@@ -392,7 +392,7 @@ func _slot(p: Vector2, kind: int, local: bool, occupied: Array[Vector2]) -> Vect
 	for i in 17:
 		var q := origin
 		if i:
-			var a: float = [-2.35, -.79, .79, 2.35, -PI * .5, PI * .5][kind] + (i - 1) * TAU / 8.
+			var a: float = [-2.35, -.79, .79, 2.35, -PI * .5, PI * .5, PI][kind] + (i - 1) * TAU / 8.
 			q += Vector2.from_angle(a) * (22. if i <= 8 else 41.)
 			q = q.clampf(pad, SIDE - pad)
 		if q.x < 39. and q.y < 42. or (local and q.x < 60. and q.y > 144.):
@@ -429,6 +429,13 @@ func _places(local: bool) -> Array[Dictionary]:
 		var distant := local and not bounds.has_point(point)
 		var mark := _slot(_edge(player, point) if distant else point, POST, local, occupied)
 		places.append({"kind": POST, "point": point, "at": mark, "distant": distant})
+		occupied.append(mark)
+	elif ledger.atlas.active >= 0:
+		var site: Vector2 = ledger.atlas.current()[1]
+		var point := _map_point(Vector3(site.x, 0., site.y), local)
+		var distant := local and not bounds.has_point(point)
+		var mark := _slot(_edge(player, point) if distant else point, TRAIL, local, occupied)
+		places.append({"kind": TRAIL, "point": point, "at": mark, "distant": distant})
 		occupied.append(mark)
 	elif album:
 		var site = album.waypoint(_clock.day)
@@ -500,6 +507,8 @@ func _draw_pins(c: CanvasItem, local: bool) -> void:
 			_diamond(c, at)
 			continue
 		var tint := GOLD if pin.kind == PHOTO else (JADE if pin.kind in [CART, POST] else PAPER)
+		if pin.kind == TRAIL:
+			tint = Color("ffa87f")
 		if pin.has("refill"):
 			var cross := JADE if pin.refill else Color("a4a698")
 			c.draw_circle(at, 7., INK, true, -1, true)
@@ -513,7 +522,10 @@ func _draw_pins(c: CanvasItem, local: bool) -> void:
 			c.draw_colored_polygon([at + out * 13., at + side * .8, at - side * .8], tint)
 		c.draw_circle(at, 8., INK, true, -1, true)
 		c.draw_circle(at, 8., tint, false, 1., true)
-		if pin.kind == POST:
+		if pin.kind == TRAIL:
+			c.draw_colored_polygon([at + Vector2(-6,4), at + Vector2(0,-6), at + Vector2(6,4)], tint)
+			c.draw_circle(at + Vector2(0,1), 1.5, INK)
+		elif pin.kind == POST:
 			c.draw_rect(Rect2(at - Vector2(5, 5), Vector2(10, 10)), JADE)
 			c.draw_rect(Rect2(at - Vector2(1, 5), Vector2(2, 10)), INK)
 			c.draw_rect(Rect2(at - Vector2(5, 2), Vector2(10, 2)), INK)

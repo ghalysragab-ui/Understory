@@ -22,7 +22,7 @@ const PAGES := [
 			["Hold Shift", "Aiming · Steady focus and slow time"],
 			["Left click", "Bows · Hold and release. Others · Click"]],
 		["Pack & camp",
-			["I", "Open or close the inventory"],
+			["I", "Inventory · A inside for field atlas"],
 			["I then B", "Game bag · I then F for fieldwork"],
 			["P", "Save this walk"],
 			["F", "Open the desk or decorate the cabin"],
@@ -63,16 +63,17 @@ const PAGES := [
 	[
 		["Field camera",
 			["Enter", "Raise or put away the camera"],
-			["Scroll", "Zoom · File 3 or 6 prints for new lenses"],
+			["Scroll", "Zoom · New lens every three prints"],
 			["Up / Down", "Zoom in or out without a mouse"],
 			["Click", "Take a photo when the frame is ready"],
 			["F", "Browse fieldwork with camera raised"]],
-		["Photo album",
+		["Photo album & trails",
+			["F1", "Field atlas · Tab for level rewards"],
 			["I then F", "Open the album from your inventory"],
 			["Arrows", "Browse assignments and saved prints"],
 			["F", "Pin or unpin a job on the map"],
 			["Click print", "Download a JPG in the browser"],
-			["F at desk", "File all ready prints for credits"]],
+			["F at desk", "File prints for credits and XP"]],
 		["Supply runs",
 			["F", "Open the trading desk at camp"],
 			["Runs", "Pick a job with an empty cart"],
@@ -80,6 +81,7 @@ const PAGES := [
 			["Z", "Push the cart along the green route"],
 			["F at post", "Deliver the crate and open the post"]],
 		["After delivery",
+			["Resupply", "Return each forest day for XP and pay"],
 			["Z", "Park the wheelbarrow"],
 			["F", "Take one bandage per post each day"],
 			["R", "Return to camp without the cart"],
@@ -90,7 +92,7 @@ const PAGES := [
 const NOTE := [
 	["I then V   Supplies    ·    Tab or right-click   Slice Back", "[  Bandage     ]  First aid kit     ·     Wear protection in Supplies"],
 	["Field kit    ·    K  Goggles    ,  Flag    .  Instruments", "A day lasts 30 minutes. After a time preset, press T to restart."],
-	["Look for a new daily walk each forest day.", "Your six permanent commissions fill the cabin gallery."]
+	["Look for a new daily walk each forest day.", "Six Walk prints fill the cabin gallery."]
 ]
 const PAGE := Vector2(920, 574)
 const NARROW := Vector2(470, 1040)

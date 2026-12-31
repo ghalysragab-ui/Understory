@@ -11,8 +11,10 @@ func _initialize() -> void:
 	check_assignments()
 	check_calendar()
 	check_validation()
+	check_folio()
+	check_light_sets()
 	if not failures:
-		print("PASS six assignments, daily stops, payment, clock edits, image crop and storage limits")
+		print("PASS twelve commissions, ten light sets, daily routes, payments, clock edits, image crop and storage limits")
 	quit(int(failures > 0))
 
 
@@ -125,3 +127,79 @@ func check_validation() -> void:
 	corrupt = saved.duplicate(true)
 	corrupt.prints[3].jpeg.resize(Album.MAX_BYTES + 1)
 	check(not Album.valid(corrupt), "Oversize image rejected")
+
+
+func check_folio() -> void:
+	var old := book.snapshot().duplicate(true)
+	var new_book := Album.new()
+	new_book.keep(Album.RIDGE, 1, 5., "", photo)
+	check(new_book.prints.is_empty(), "Locked folio cannot be exposed")
+	for id in 3:
+		new_book.keep(id, 1, 5., "", photo)
+	check(not new_book.available(Album.RIDGE, 0), "Filing is required")
+	check(new_book.due_xp() == 120, "First three photo awards")
+	new_book.submit(1)
+	check(new_book.available(Album.RIDGE, 0) and not new_book.unlocked(Album.DAWN), "Folio before sets")
+	book.restore(old)
+	check(book.count() == 6 and book.sets == 0 and book.unlocked(Album.STARS), "Older album unlocks light sets")
+	book.pinned = Album.RIDGE
+	var ridge: Vector2 = book.waypoint(0)
+	var ground := Vector2.ZERO
+	var h := Album.H
+	check(book.match_frame(0, ridge, 6., 0., false, -1, false) == Album.RIDGE, "Dawn panorama")
+	check(book.match_frame(0, ridge, 6., 0., false, -1, false, 3.5) == Album.FREE, "Wrong framing")
+	check(book.match_frame(0, ridge, 8., 0., false, -1, false) == Album.FREE, "Dawn ends at 08")
+	check(book.match_frame(0, ground, 6., 0., false, -1, false) == Album.FREE, "Wrong ridge")
+	check(book.match_frame(0, ground, 9., 0., false, h.EPULU, false) == Album.SHOAL, "Forest fish")
+	for fish in 3:
+		check(book.match_frame(0, ground, 9., 0., false, -1, false, 1., fish) == Album.SHOAL, "River fish")
+	check(book.match_frame(0, ground, 9., 0., false, h.GORILLA, false, 2.4) == Album.FREE, "Zoom too short")
+	check(book.match_frame(0, ground, 9., 0., false, h.GORILLA, false, 3.5) == Album.FAMILY, "Portrait zoom")
+	check(book.match_frame(0, ground, 9., .12, false, -1, false) == Album.FREE, "Rain alone is insufficient")
+	check(book.match_frame(0, ground, 9., .12, false, -1, true) == Album.SHOWER, "Rain by the river")
+	check(book.match_frame(0, ground, 9., 0., false, h.MOUSE, false, 4.5) == Album.TINY, "Small subject")
+	check(book.match_frame(0, ground, 9., 0., false, h.HOG, false, 6.) == Album.FREE, "Large subject")
+	check(book.match_frame(0, ground, 21., 0., true, h.HOG, false) == Album.NIGHT, "Low night portrait")
+	for id in range(Album.RIDGE, Album.DAWN):
+		book.keep(id, 11, 6., "", photo)
+		if id == Album.FAMILY:
+			check(book.submit(11) == 265 and Album.LENSES[book.lens_limit()] == 8., "Unlock 8×")
+	check(book.submit(11) == 310 and Album.LENSES[book.lens_limit()] == 10., "Unlock 10×")
+	check(book.paid == 63 and book.count() == 12 and Album.valid(book.snapshot()), "Unchanged cabinet")
+	var compact := Album.develop(Image.create(480, 270, false, Image.FORMAT_RGB8), Album.TINY)
+	check(compact.size() <= Album.FOLIO_BYTES, "New image budget")
+
+
+func check_light_sets() -> void:
+	var hours := [6.25, 12.5, 18.25, 22.]
+	var subjects := [Album.H.HORNBILL, Album.H.HOG, Album.H.MOUSE, Album.H.CHIMP]
+	for cycle in 10:
+		for i in 4:
+			var id := Album.DAWN + i
+			var who: int = subjects[(i + cycle) % 4]
+			var subject: String = Album.H.NAMES[who]
+			book.pinned = id
+			check(book.match_frame(11, Vector2.ZERO, hours[i], 0., false, who, false) == id, "Correct light")
+			book.keep(id, 11, hours[i], subject, photo)
+			check(book.pending(id) and not book.available(id, 12), "Still pending after midnight")
+			if not i:
+				check(book.submit(11) == 35, "Submit one at a time")
+				check(book.match_frame(11, Vector2.ZERO, hours[1], 0., false, who, false) == Album.FREE,
+					"Filed animal cannot also fill the next slot")
+				book.keep(Album.NOON, 11, hours[1], subject, photo)
+				check(book.light_count() == 1, "No duplicate species in a set")
+			var saved := book.snapshot()
+			check(Album.valid(saved), "Partial portfolio accepted")
+			book.restore(saved)
+		check(book.due() == 185 and book.due_xp() == 110, "Set bonus paid once")
+		check(book.submit(12) == 185 and book.sets == cycle + 1, "Counter for filed sets")
+		check(book.previous_set(Album.DAWN) and book.texture(Album.DAWN) != null, "Previous image retained until replaced")
+		check(not book.due_xp() and not book.submit(12), "No repeat XP or credits")
+		check(book.prints.size() == Album.END and Album.valid(book.snapshot()), "Saved frames stay bounded")
+	for field in ["series", "filed", "subject", "minute"]:
+		var data := book.snapshot().duplicate(true)
+		data.prints[Album.DAWN][field] = null
+		check(not Album.valid(data), "Malformed light print rejected " + field)
+	var bad_set := book.snapshot().duplicate(true)
+	bad_set.sets += 1
+	check(not Album.valid(bad_set), "Missing set history")

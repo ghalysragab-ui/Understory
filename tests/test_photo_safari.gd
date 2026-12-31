@@ -53,11 +53,11 @@ func run() -> void:
 		cam.zoom(2)
 		await expose(Album.POD)
 	await file(6, 5)
-	check(session.ledger.credits == original + 335 and session.ledger.xp == 0, "Only photo fees")
+	check(session.ledger.credits == original + 335 and session.ledger.xp == 310, "Fees and XP for six filed prints")
 	check(book.paid == 63 and session.gallery.hung == 63 and book.due() == 0, "Six commissions on cabinet")
 	if not failures and await resume_walk():
 		check(session.gallery.hung == 63 and session.saves.album.count() == 6, "Saved gallery")
-		check(session.ledger.credits == original + 335 and session.saves.album.lens_limit() == 5, "Saved 6× lens and fees")
+		check(session.ledger.xp == 310 and session.ledger.credits == original + 335 and session.saves.album.lens_limit() == 5, "Saved 6× lens and fees")
 		world.developer.set_enabled(false)
 		tap(KEY_X)
 		world.player.position = session.lodge.to_global(Vector3(0., 0., 1.26))
@@ -127,16 +127,19 @@ func expose(id: int) -> void:
 	else:
 		var frame := Image.create(480, 270, false, Image.FORMAT_RGB8)
 		frame.fill(Color.from_hsv(id / 6., .45, .63))
-		book.keep(id, world.clock.day, world.clock.hour, cam._subject, Album.develop(frame))
+		book.keep(id, world.clock.day, world.clock.hour, cam._subject, Album.develop(frame, id))
 	check(book.pending(id), "Unpaid " + Album.TITLES[id])
 
 
 func file(expected_count: int, lens: int) -> void:
+	var xp: int = session.ledger.xp
+	var reward := book.due_xp()
 	tap(KEY_ENTER)
 	p.camera.rotation = Vector3.ZERO
 	p.position = p.START
 	tap(KEY_F)
 	check(panel.trading and book.count() == expected_count, "Submit at camp")
+	check(session.ledger.xp == xp + reward and book.due_xp() == 0, "Photo XP only on filing")
 	tap(KEY_F)
 	tap(KEY_ENTER)
 	for i in 8:

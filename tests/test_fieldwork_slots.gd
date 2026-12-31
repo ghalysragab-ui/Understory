@@ -56,6 +56,40 @@ func run() -> void:
 		check(album.prints.size() == 8 and album.prints[Album.FREE].jpeg == evidence[slot], "Same JPG in this slot")
 		check(album.due() == (380 if slot == 1 else 0), "Filed and waiting fees kept separate")
 		check(album.texture(Album.FREE) != null, "Print remains readable")
+	# Both generations of every slot retain independent images. Check the
+	# additional two pages separately from the older eight-frame budget.
+	for slot in 3:
+		var data: Dictionary = store.choose(slot, world, ledger)
+		if data.is_empty():
+			check(false, "Could not restore original album")
+			continue
+		album.restore(data.album)
+		album.submit(0)
+		for id in range(Album.RIDGE, Album.END):
+			for offset in photo_data.size():
+				photo_data[offset] = rng.randi() % 256
+			var image := Image.create_from_data(Album.SIZE.x, Album.SIZE.y, false, Image.FORMAT_RGB8, photo_data)
+			var jpeg := Album.develop(image, id)
+			check(not jpeg.is_empty() and jpeg.size() <= Album.FOLIO_BYTES, "Compact JPEG")
+			var hour: float = [6., 12., 18., 22.][id - Album.DAWN] if id >= Album.DAWN else 6.
+			album.keep(id, 0, hour, Album.H.NAMES[id], jpeg)
+		check(album.prints.size() == Album.END and album.light_count() == 4, "All 18 images")
+		check(session.save(), "Unfiled set")
+		album.submit(0)
+		check(session.save(), "Filed set")
+	total = 0
+	for record: String in memory.values():
+		total += record.length()
+	print("Three extended albums and backups occupy ", total, " characters")
+	check(total < 4 * 1024 * 1024, "Space for three full walks and recovery")
+	for slot in 3:
+		var data: Dictionary = store.choose(slot, world, ledger)
+		if data.is_empty():
+			check(false, "Could not restore expanded album")
+			continue
+		album.restore(data.album)
+		check(album.prints[Album.FREE].jpeg == evidence[slot], "Keep original free frame")
+		check(album.sets == 1 and album.count() == 12 and album.texture(Album.STARS) != null, "Extended album")
 	if not failures:
-		print("PASS full albums, three cart destinations, credit separation and recovery")
+		print("PASS full albums, light sets, three cart destinations, credit separation and recovery")
 	quit(int(failures > 0))

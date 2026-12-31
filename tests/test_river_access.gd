@@ -202,9 +202,12 @@ func trial(k: int) -> void:
 		session.haul.deliver_bag()
 	else:
 		check(book.needs(item) != "", "Large pickup bypassed limits")
-		if not book.owns(Trade.REINFORCEMENT):
-			book.credits = 5000
-			check(book.buy(Trade.REINFORCEMENT), "Reinforcement")
+		book.credits += 5000
+		while not book.fits_empty_cart(item):
+			check("Upgrade" in book.cart_needs(item), "Heavier specimen indicates the required tier")
+			if not book.buy(Trade.REINFORCEMENT):
+				check(false, "Reinforcement for " + name)
+				return
 		book.cart_at = t.at + Vector3.RIGHT * 1.4
 		session.haul.refresh()
 		check(session.haul.interact() and book.cargo().has(item), "Physical cart " + name)

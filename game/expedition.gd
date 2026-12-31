@@ -16,7 +16,9 @@ var instruments := preload("res://ui/instruments.gd").new()
 var controls := preload("res://ui/controls.gd").new()
 var journal
 var camera := preload("res://ui/field_camera.gd").new()
+var atlas_book := preload("res://ui/atlas_book.gd").new()
 var board := preload("res://ui/fieldwork_board.gd").new()
+var trail_display := preload("res://forest/trail_display.gd").new()
 var gallery := preload("res://forest/photo_gallery.gd").new()
 var posts := preload("res://forest/trail_posts.gd").new()
 const Runs := Trade.Deliveries
@@ -77,12 +79,16 @@ func _ready() -> void:
 	add_child(panel)
 	panel.setup(self)
 	lodge.add_child(gallery)
+	lodge.add_child(trail_display)
 	world.add_child(posts)
 	add_child(camera)
 	camera.setup(self)
+	add_child(atlas_book)
+	atlas_book.dismissed.connect(_dismiss)
+	atlas_book.changed.connect(_atlas_changed)
 	add_child(board)
 	board.dismissed.connect(_dismiss)
-	board.changed.connect(_change_pin)
+	board.changed.connect(_photo_pin)
 	board.camera_requested.connect(_raise_camera)
 	add_child(controls)
 	controls.dismissed.connect(_dismiss)
@@ -114,6 +120,7 @@ func begin(continuing: bool) -> void:
 	world.minimap.album = saves.album
 	posts.refresh(world, ledger.runs)
 	gallery.refresh(saves.album)
+	trail_display.refresh(ledger.atlas)
 	camera.show()
 	_last_xp = ledger.xp
 	_last_level = ledger.level()
@@ -176,8 +183,30 @@ func _physics_process(dt: float) -> void:
 	if walking:
 		world.player.health.advance(dt, camp)
 		ledger.supplies.cooldown = maxf(0., ledger.supplies.cooldown - dt)
+	if ledger.atlas.active >= 0:
+		_follow_trail(dt, walking)
 	if _using_supply and (not walking or not supply_art.busy()):
 		_end_supply()
+
+
+func _follow_trail(dt: float, walking: bool) -> void:
+	var player = world.player
+	var still: bool = walking and not camera.raised and not haul.busy() and ledger.runs.current < 0
+	still = still and player.velocity.length_squared() < .09 and player.is_on_floor()
+	var here := Vector2(player.position.x, player.position.z)
+	var result := ledger.atlas.advance(dt, world.clock, here, still,
+		player.camera.position.y <= player.LOW + .06, world.weather.rain)
+	if not result:
+		return
+	if result.xp:
+		trail_display.refresh(ledger.atlas)
+		ledger.credits += result.credits
+		ledger.xp += result.xp
+		var medal := "    ·    Cabin medal" if result.first else ""
+		_notice("%s complete    ·    +%d cr%s" % [result.label, result.credits, medal])
+	else:
+		_notice("%s recorded    ·    Next stop   %s" % [result.label, ledger.atlas.current()[0]])
+	_change_pin()
 
 
 func _warning(kind: int) -> void:
@@ -410,6 +439,8 @@ func _command(key: int) -> void:
 			use_supply(Supplies.BANDAGE if key == KEY_BRACKETLEFT else Supplies.AID)
 		KEY_SLASH, KEY_QUESTION:
 			show_controls()
+		KEY_F1:
+			show_atlas()
 		KEY_O:
 			show_journal()
 		KEY_E:
@@ -465,13 +496,16 @@ func _interact() -> void:
 	_cancel_focus()
 	if _at_destination():
 		var id: int = ledger.runs.current
-		ledger.runs.built |= 1 << id
-		ledger.runs.current = -1
-		ledger.credits += Runs.FEES[id]
+		var reward := ledger.runs.finish(world.clock.day)
+		if reward == Vector2i.ZERO:
+			_notice("Post already supplied   ·   Cancel at the desk or return tomorrow")
+			return
+		ledger.credits += reward.x
+		ledger.xp += reward.y
 		posts.refresh(world, ledger.runs)
 		haul.refresh()
 		_change_pin()
-		_notice("%s stocked   ·   +%d cr   ·   One bandage per day" % [Runs.NAMES[id], Runs.FEES[id]])
+		_notice("%s stocked   ·   +%d cr   ·   One bandage per day" % [Runs.NAMES[id], reward.x])
 		return
 	if haul.interact(nearby()):
 		return
@@ -493,15 +527,17 @@ func _interact() -> void:
 		panel.open()
 		if at_desk():
 			var lens := saves.album.lens_limit()
+			var photo_xp := saves.album.due_xp()
 			var amount := saves.album.submit(world.clock.day)
 			if amount:
 				ledger.credits += amount
+				ledger.xp += photo_xp
 				gallery.refresh(saves.album)
 				_change_pin()
 				var reward := saves.album.rank()
 				if lens < saves.album.lens_limit():
 					reward = "New %.1f× lens" % saves.album.LENSES[saves.album.lens_limit()]
-				_notice("Photos filed   ·   +%d cr   ·   %s" % [amount, reward])
+				_notice("Photos   +%d cr   ·   +%d XP   ·   %s" % [amount, photo_xp, reward])
 	else:
 		_notice("Move closer to interact   ·   R for camp   ·   / Controls")
 
@@ -539,13 +575,15 @@ func dispatch(id: int) -> String:
 		ledger.cart_yaw = 0.
 	elif runs.current == id:
 		runs.current = -1
+		runs.returning = false
 	elif runs.current >= 0:
 		return "Finish or cancel the current delivery first"
-	elif runs.stocked(id):
-		return "Already stocked"
+	elif not runs.available(id, world.clock.day):
+		return "Supplied today   ·   New order tomorrow"
 	elif not haul._landing(ledger.cart_at):
 		return "Recall the empty wheelbarrow first"
 	else:
+		runs.returning = runs.stocked(id)
 		runs.current = id
 	haul.refresh()
 	_change_pin()
@@ -603,10 +641,32 @@ func show_journal() -> void:
 		journal.open(ledger)
 
 
+func show_atlas() -> void:
+	if active and not _modal and not panel.trading:
+		_open(atlas_book)
+		atlas_book.open(ledger, world.clock)
+
+
 func show_fieldwork(focus := -1) -> void:
 	if active and not _modal and not panel.trading:
 		_open(board)
 		board.open(saves.album, world.clock, focus)
+
+
+func _atlas_changed() -> void:
+	if ledger.atlas.active >= 0 and not atlas_book.levels:
+		if ledger.runs.current >= 0:
+			_notice("Trail marked    ·    Finish the supply run first")
+		else:
+			_notice("%s    ·    Follow the coral marker" % ledger.atlas.ROUTES[ledger.atlas.active])
+	_change_pin()
+
+
+func _photo_pin() -> void:
+	if saves.album.pinned >= 0 and ledger.atlas.active >= 0:
+		ledger.atlas.select(-1, world.clock.day)
+		_notice("Trail paused    ·    F1 to resume")
+	_change_pin()
 
 
 func _change_pin() -> void:
@@ -626,6 +686,7 @@ func _raise_camera() -> void:
 func _dismiss() -> void:
 	_modal = null
 	camera.queue_redraw()
+	world.inventory.queue_redraw()
 	world.inventory.set_process_input(world.inventory.visible)
 	world.player.set_process_input(not world.inventory.visible)
 	if _recapture and not world.inventory.visible:
@@ -664,6 +725,14 @@ func purchase(id: int) -> bool:
 
 func customise(id: int, action: String) -> bool:
 	if not at_desk() or not ledger.customise(id, action):
+		return false
+	encounter.refresh()
+	save()
+	return true
+
+
+func apply_finish(id: int, index: int) -> bool:
+	if not at_desk() or not ledger.set_finish(id, index):
 		return false
 	encounter.refresh()
 	save()

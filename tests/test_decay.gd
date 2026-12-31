@@ -52,7 +52,8 @@ func test_age() -> void:
 
 func test_spoilage() -> void:
 	var book := ledger()
-	book.slots[3] = Trade.ITEMS[6]
+	book.credits += Trade.COST[Trade.REINFORCEMENT]
+	check(book.buy(Trade.REINFORCEMENT), "Room for a bongo")
 	book.tracks = [trail(row(H.RAT)), trail(row(H.DUIKER)), trail(row(H.BONGO), true, true), trail(row(H.IBIS), false)]
 	book.pack = [row(H.MOUSE)]
 	book.records = [row(H.BUFFALO)]

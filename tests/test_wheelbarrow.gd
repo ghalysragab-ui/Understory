@@ -75,13 +75,31 @@ func run() -> void:
 	cart.load_records([])
 	check(cargo.get_child_count() == 0, "Unload")
 	var starter := body.mesh
-	cart.reinforce(true)
+	cart.set_tier(2)
 	var heavy := body.mesh
 	check(heavy.get_aabb().end.y > starter.get_aabb().end.y, "Reinforced rails above the original rim")
 	check(heavy.get_surface_count() == 1, "Reinforcement shares the frame draw")
-	cart.reinforce(true)
+	cart.set_tier(2)
 	check(body.mesh == heavy, "Reuse reinforced frame")
-	cart.reinforce(false)
+	cart.load_records(samples.slice(0, 1))
+	var rider := cargo.get_child(0)
+	var original_width := wheel.mesh.get_aabb().size.x
+	for level in range(3, 7):
+		var old := body.mesh
+		cart.set_tier(level)
+		var current := body.mesh
+		check(current.get_surface_count() == 1 and wheel.mesh.get_surface_count() == 1, "Shared draws")
+		check(current.surface_get_array_len(0) > old.surface_get_array_len(0), "Distinct tiers")
+		footprint = body.global_transform * current.get_aabb()
+		check(footprint.size.x <= .94 and footprint.end.z <= 1.15, "Keep route clearance")
+		check((wheel.mesh.get_aabb().size.x > original_width) == (level >= 4), "Twin wheels")
+		check(absf((wheel.transform * wheel.mesh.get_aabb()).position.y) < .001, "Level wheels")
+		check(cart.grip(-1.).distance_to(Vector3(-.29, .727, .984)) < .002, "Same grip")
+		check(cargo.get_child(0) == rider, "No cargo replacement on upgrade")
+		cart.set_tier(level)
+		check(body.mesh == current, "Reuse tier %d" % level)
+	cart.load_records([])
+	cart.set_tier(1)
 	check(body.mesh.get_aabb() == starter.get_aabb(), "Starter frame restored")
 	if "--capture" in OS.get_cmdline_user_args():
 		await render()
@@ -110,8 +128,11 @@ func render() -> void:
 	lens.near = .04
 	lens.fov = 46.
 	await view(lens, "empty", Vector3(.61, 1.81, 31.29))
-	cart.reinforce(true)
+	cart.set_tier(2)
 	await view(lens, "reinforced", Vector3(.61, 1.81, 31.29))
+	for level in range(3, 7):
+		cart.set_tier(level)
+		await view(lens, "tier-%d" % level, Vector3(.61, 1.81, 31.29))
 	await view(lens, "wheel", Vector3(-.25, 1., 31.33), -.37)
 	cart.load_records(samples.slice(0,1))
 	await view(lens, "one", Vector3(.51, 1.97, 33.90))

@@ -213,7 +213,7 @@ func run() -> void:
 	panel._select(panel.TOOLS)
 	await select_button("buy", 6)
 	tap(KEY_F)
-	check(book.owns(Trade.REINFORCEMENT) and session.haul.barrow._reinforced, "Purchased barrow reinforcement")
+	check(book.cart_tier() == 2 and session.haul.barrow.tier == 2, "Purchased barrow reinforcement")
 	check(session.haul.barrow.visible and book.cart_at.distance_to(Trade.CART_HOME) < .15, "Upgrade preserves position")
 	tap(KEY_Z)
 	check(book.pushing, "Reach parked handles")

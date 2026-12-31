@@ -43,10 +43,21 @@ python3 -m http.server 4182 --bind 127.0.0.1 --directory build/web
 
 Read the logs for script, shader and resource errors. Open the served index.html from a browser on the same host or use the environment's supported preview. A remote loopback address will not open on a different Mac. Keep all export companions together. A source ZIP should have project.godot at its root, include all runtime files and exclude .godot caches, reference art and credentials.
 
+## Field atlas, progression and cart tiers
+
+```sh
+for check in atlas atlas_walk atlas_sites trail_display gear_finishes finish_selection market starter_barrow wheelbarrow hauling
+do
+  godot --headless --path game --fixed-fps 30 --script "../tests/test_${check}.gd" || exit 1
+done
+```
+
+Use a display and add `-- --capture` for atlas_walk, trail_display and finish_selection. The atlas test checks every stop with a simulated observer and the real terrain heights. The atlas_sites test streams all 26 destinations, stages each arrival and checks the final save, weather, physical footing, rewards and medals. The main-scene walk test stages the three Copper loop positions and checks ground contact, map pins, input, rewards and Continue. In the browser use **I → A**, **Tab**, then return to Trails and start a walk. Check that closing the pack restores movement. Verify that a loaded legacy cart can unload but cannot add excess cargo and that no purchase removes the weight limit.
+
 ## Fieldwork and supply routes
 
 ```sh
-for check in controls minimap fieldwork fieldwork_slots camera photo_safari starter_barrow deliveries expedition lodge
+for check in controls minimap fieldwork fieldwork_slots camera photo_safari photo_folio starter_barrow deliveries expedition lodge
 do
   godot --headless --path game --fixed-fps 30 --script "../tests/test_${check}.gd" || exit 1
 done

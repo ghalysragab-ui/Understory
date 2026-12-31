@@ -7,6 +7,11 @@ const NAMES := ["Split root", "Ginger trail", "Storm gap"]
 const GOODS := ["Dressings & linen", "Canvas & rope", "Roofing & tools"]
 const MASS := [45, 92, 138]
 const FEES := [25, 45, 70]
+const XP := [45, 70, 110]
+const RETURN_GOODS := ["Gauze & soap", "Rope & tarps", "Gutters & tile"]
+# Replenishing a post never moves the date of the free bandage.
+var last_delivery := [-1, -1, -1]
+var returning := false
 const DETAILS := ["Pass the lantern and take the left turn.",
 	"Follow the western path at Mbau Hall.", "Stay north at the fork, then cross the ford."]
 var current := -1
@@ -18,8 +23,29 @@ func stocked(id: int) -> bool:
 	return (built & (1 << id)) != 0
 
 
+func available(id: int, day: int) -> bool:
+	return not stocked(id) or last_delivery[id] < day
+
+
+func quote(id: int, day: int) -> Vector2i:
+	var bonus := stocked(id) and posmod(day, SITES.size()) == id
+	return Vector2i(FEES[id] + (25 if bonus else 0), XP[id] + (40 if bonus else 0))
+
+
+func finish(day: int) -> Vector2i:
+	if current < 0 or not available(current, day):
+		return Vector2i.ZERO
+	var pay := quote(current, day)
+	built |= 1 << current
+	last_delivery[current] = day
+	current = -1
+	returning = false
+	return pay
+
+
 func snapshot() -> Dictionary:
-	return {"job": current, "built": built, "visits": last_visit}
+	return {"job": current, "built": built, "visits": last_visit.duplicate(),
+		"returning": returning, "deliveries": last_delivery.duplicate()}
 
 
 static func valid(data) -> bool:
@@ -27,7 +53,16 @@ static func valid(data) -> bool:
 		return false
 	if not data.get("built") is int or data.built < 0 or data.built >= 1 << SITES.size():
 		return false
-	if data.job >= 0 and data.built & (1 << data.job):
+	var repeat = data.get("returning", false)
+	if not repeat is bool or repeat != (data.job >= 0 and bool(data.built & (1 << data.job))):
+		return false
+	var days = data.get("deliveries", [-1,-1,-1])
+	if not days is Array or days.size() != SITES.size():
+		return false
+	for i in SITES.size():
+		if not days[i] is int or days[i] < -1 or (days[i] >= 0 and not (data.built & (1 << i))):
+			return false
+	if repeat and not data.has("deliveries"):
 		return false
 	if not data.get("visits") is Array or data.visits.size() != SITES.size():
 		return false
@@ -41,6 +76,8 @@ static func valid(data) -> bool:
 
 func restore(data: Dictionary) -> void:
 	current = data.get("job", -1)
+	returning = data.get("returning", false)
+	last_delivery = data.get("deliveries", [-1,-1,-1]).duplicate()
 	built = data.get("built", 0)
 	last_visit = data.get("visits", [-1, -1, -1]).duplicate()
 

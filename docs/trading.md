@@ -2,7 +2,7 @@
 
 ![Trading desk and the covered entrance to the trophy cabin](screens/cabin-porch.jpg)
 
-**R** returns you to the landing. Press **F** at the wooden counter for Weapons, Tools, Market, Black market, Survival and Field kit. **Tab** changes sections. Click the controls or use the arrows and Enter. **F** closes the counter.
+**R** returns you to the landing. Press **F** at the wooden counter for Weapons, Tools, Market, Black market, Survival, Field kit and Runs. **Tab** changes sections. Click the controls or use the arrows and Enter. **F** closes the counter.
 
 ## Animal journal
 
@@ -28,7 +28,26 @@ These are base XP amounts. The [habitat rates](../game/fauna/habitats.gd) below 
 
 After a hunt, each individual can also earn 5 XP for packing, 8 for pulling it along, 10 for loading, 15 for delivering, 10 for a sale and 18 for preservation. Each action pays once for that animal, even if you take several parts or unload and reload it.
 
-Level 2 starts at 150 total XP. Each further level costs 40 XP more than the previous one. Every level adds 1 kg of carrying capacity and 0.15 seconds of steady focus. Every third increase adds a further kilogram. At level 31 you reach 110 kg and 7.5 seconds. Check your progress in **I → Game bag**. The original [progression curve](../game/trade.gd) draws on outcome-based rewards in [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth/blob/master/doc/manual/manual.txt#L755) and the graduated [experience tables in Pokémon Emerald](https://github.com/pret/pokeemerald/blob/master/src/data/pokemon/experience_tables.h).
+Level 2 starts at 150 total XP. Each further level costs 40 XP more than the previous one. Through level 31 each level adds 1 kg of carrying capacity and 0.15 seconds of steady focus. Every third increase adds a further kilogram. At level 31 you reach 110 kg and 7.5 seconds. Check your progress in **I → Game bag**. The original [progression curve](../game/trade.gd) draws on outcome-based rewards in [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth/blob/master/doc/manual/manual.txt#L755) and the graduated [experience tables in Pokémon Emerald](https://github.com/pret/pokeemerald/blob/master/src/data/pokemon/experience_tables.h).
+
+## Field atlas
+
+Press **I** to open the inventory and **A** to open the atlas. You can also use **F1** while walking. Use the arrows to pick a route. **Enter** tracks it. Close the inventory with **I**. The next stop appears as a coral triangle on the map. **N** brings back a hidden map. Stand still on foot near the marker and follow the prompt below the map. Hold **C** to crouch, press **J** for a passing shower, **4** for night or **1** for dawn. A listening stop takes three seconds. Each completed stop saves immediately.
+
+| Walk | Different walks needed | Destination | First XP | Credits |
+| --- | ---: | --- | ---: | ---: |
+| Copper loop | 0 | Mbau Hall | 150 | 45 |
+| Rain on stone | 0 | Sunbreak | 200 | 60 |
+| Night lilies | 1 | Lily pond | 265 | 85 |
+| The high ledge | 1 | North cascade | 330 | 105 |
+| Raffia marsh | 2 | Vine ravine | 425 | 130 |
+| Reed passage | 3 | Reed Pool | 565 | 165 |
+| Western basin | 4 | Granite dome | 725 | 220 |
+| Crown traverse | 5 | Crown Rock | 1,650 | 480 |
+
+Each route adds one enamel medal to the [cabin rail](screens/atlas-medals.jpg). You can repeat a completed walk once on each later forest day for 40% of the original credits and XP. Pausing a route keeps every finished stop. Tracking a different photo job pauses the walk. A supply run temporarily takes priority over both.
+
+**Tab** opens [Levels](screens/atlas-levels.jpg). Collect outstanding credits with **Enter**, including those from earlier saves. Each grant pays once. Titles change at levels 3, 6, 10, 15, 21, 28, 35, 42 and 50. Level 50 takes 54,390 XP. You get two permanent bag slots at levels 32, 36, 40, 44, 48 and 50, up to 44 with both bag upgrades. The weight limits stay at 110 kg in the bag and 120 kg including a dragged animal.
 
 ## On the trail
 
@@ -74,12 +93,12 @@ The [desk](screens/guard-shop.jpg) uses original game designs. Stormdrum is now 
 | [Nightjar](screens/guard-nightjar.jpg) | 800 | Chestnut hunting rifle |
 | Field bag | 65 | 12 extra slots |
 | Wheelbarrow | Included | Four places, 150 kg in total |
-| Barrow upgrade | 210 | Reinforce the rails to carry four loads of any weight |
+| Barrow upgrades | 210–1,450 per step | Five upgrades, always four places |
 | Skinning kit | 35 | Pelt, skin, scales, shell or pattern |
 | Shears | 40 | Fur, plume, bristle, quill or fin |
 | Pliers | 50 | Tooth, claw, horn or casque |
 
-**Customize** on an owned item opens three paid upgrade ranks. The profile, fictional ammunition and finish can be changed freely. Each item remembers its own settings. Stability widens the scoring ring, power contributes to encounter progress, and wear reduces the condition of a trophy. Reach trades power for range. Steady increases stability and reduces range. Standard, Silk and Tempest each give a different balance between progress and wear. Choose Timber, Jade or Amber for the finish.
+**Customize** on an owned item opens three paid upgrade ranks. The profile, fictional ammunition and finish can be changed freely. Each item remembers its own settings. Stability widens the scoring ring, power contributes to encounter progress, and wear reduces the condition of a trophy. Reach trades power for range. Steady increases stability and reduces range. Standard, Silk and Tempest each give a different balance between progress and wear. The [paint swatches](screens/atlas-workshop.jpg) start with Timber, Jade and Amber. Water Lily opens at level 3, Sunbird at 8, Moonpool at 16, Orchid at 28 and Starfall at 45. Changing colours is free. The paint affects appearance only.
 
 ## Survival
 
@@ -134,7 +153,20 @@ Press **Enter** to raise the camera with your hands free. Use the wheel or the u
 | A pod surfaces | A hippo at any pool. Look towards Reed Pool to start | 90 |
 | Daily walk | The marked stop, rotating through eight locations | 45 |
 
-Put the camera away with **Enter**. Back at camp, **F** at the desk files all waiting prints. The six permanent commissions fill the [cabinet](screens/field-cabinet.jpg) in the cabin. The third filed print unlocks a 4.5× lens and the sixth unlocks 6×. The daily walk pays separately. A waiting daily print stays safe across midnight. A new destination becomes available once you hand in the old photo. Look through the [six sample photographs](screens/photo-safari.jpg).
+Put the camera away with **Enter**. Back at camp, **F** at the desk files all waiting prints and awards the credits and XP. The first six Walk commissions fill the [cabinet](screens/field-cabinet.jpg) and earn 310 XP together. Filing 3, 6, 9 and 12 permanent prints unlocks 4.5×, 6×, 8× and 10×. The daily walk pays 45 credits and 25 XP. A waiting photo stays safe across midnight.
+
+After three permanent prints, use the left and right arrows to open **Folio**. Each of the six additional assignments pays once.
+
+| Folio | Brief | Credits | XP |
+| --- | --- | ---: | ---: |
+| First light | East ridge at dawn, 1× | 65 | 55 |
+| Silver shoal | A living fish | 90 | 85 |
+| Family tree | A monkey or ape at 3.5× or closer | 110 | 100 |
+| Raincoat | Wildlife in a local shower | 85 | 75 |
+| Small wonders | Small wildlife at 4.5× or closer | 120 | 110 |
+| Night watch | Crouching portrait at night | 105 | 95 |
+
+Six permanent prints open [Light sets](screens/atlas-lights.jpg). Photograph four different species, one at each light. Dawn runs from 05:00 to 08:00, high sun from 10:00 to 15:00, dusk from 17:00 to 20:00 and night from 20:00 to 05:00. Presets **1–4** line up with these periods. Each print pays 35 credits and 20 XP. Finishing the set adds 80 credits and 50 XP. The next set replaces the four frames, so download any favourites first.
 
 ### Supply runs
 
@@ -146,7 +178,7 @@ At the desk choose **Runs**. Park an empty wheelbarrow on the landing or use **R
 | Ginger trail | Canvas and rope | 92 kg | 45 |
 | Storm gap | Roofing and tools | 138 kg | 70 |
 
-Bring the wheelbarrow to the marker and press **F**. The post opens and pays once. To collect a bandage, park with **Z**, walk over to the shelter and press **F**. A green cross on the local map means the daily refill is available. A muted cross means the post will restock at midnight.
+Bring the wheelbarrow to the marker and press **F**. The post opens and pays 45, 70 or 110 XP respectively, plus the listed credits. Each post accepts one delivery per forest day. Each day one route offers 25 extra credits and 40 extra XP for resupply. The delivery date determines the bonus. To collect a bandage, park with **Z**, walk over to the shelter and press **F**. A green cross on the local map means the daily refill is available. A muted cross means the post will restock at midnight.
 
 ## Bringing animals back
 
@@ -155,8 +187,19 @@ Every walk starts with a free **150 kg wheelbarrow** on the landing just behind 
 * Stand close and use **F** to pack a body. Take it to the desk and press **F** to transfer your bag into camp stock and start trading.
 * Press **Z** to take hold and back up to [drag](screens/haul-drag.jpg). Press **Z** again to release it. Your bag and the dragged animal together may exceed the usual weight limit by up to 10 kg, starting at 80 kg and reaching 120 kg at level 31. At level 1, 77 kg plus a 2 kg bag works. An 80 kg animal requires an empty bag.
 * Take the handles with **Z** and press **Z** again to park. Bring the barrow alongside a body and press **F** to load it. **U** takes one out. Two 75 kg loads fill the starter even with two places open. Push the loaded [wheelbarrow](screens/haul-delivery.jpg) onto the landing and press **F** to deliver. Deliver a dragged body there the same way.
-* For heavier loads, buy the **Barrow upgrade** under **Tools** at the trading desk for 210 credits. The reinforced barrow keeps four places and removes the weight limit. It stays wherever you parked it.
+* Visit **Tools** to [upgrade the cart](screens/atlas-cart.jpg). Every tier has four places. The price buys the next tier. A 280 kg load and a 25 kg load together need at least tier 3. The cart stays where you parked it.
 * **R** returns you and your packed items to the landing. The barrow and any body you were pulling stay behind. Look for the turquoise wheelbarrow and gold camp hut on your map. Arrows at the edge point to them when they are far away.
+
+![Six barrow designs in Godot, read left to right and top to bottom](screens/atlas-barrows.jpg)
+
+| Tier | Total capacity | Upgrade price | Total spent |
+| --- | ---: | ---: | ---: |
+| 1 | 150 kg | Included | 0 cr |
+| 2 | 300 kg | 210 cr | 210 cr |
+| 3 | 600 kg | 370 cr | 580 cr |
+| 4 | 1,200 kg | 620 cr | 1,200 cr |
+| 5 | 2,200 kg | 950 cr | 2,150 cr |
+| 6 | 5,000 kg | 1,450 cr | 3,600 cr |
 
 ## Sell, preserve or separate
 
@@ -203,7 +246,7 @@ Press **P** to save, or open **I** and choose **Save** or **Save & title**. Auto
 
 Choose one of [three local walks](screens/field-slots.jpg), each with two alternating generations for recovery. The most recently saved walk is selected when you return. Existing single-save games use slot 1. Return in the same browser on the same device. Private browsing, blocked storage or clearing site data can prevent recovery. The native Godot version uses its own local user data folder. Starting a new walk asks for confirmation if the selected slot contains a save. Other slots remain intact.
 
-Walks saved before the free wheelbarrow update receive the starter at camp. A previously purchased barrow already has the reinforced rails and keeps its position and cargo.
+Walks saved before the free wheelbarrow update receive the starter at camp. Previously purchased unrestricted barrows move to the 5,000 kg tier with their position and cargo intact. An existing overweight load may finish its trip. Each unloaded item loses its exception.
 
 When opening a walk from the cabin release, unsold animals move to camp. Previous trophies, stock and ready bodies count as Hunted without retroactive XP. A pending chase counts as Seen. Sold animals that left no saved record cannot be reconstructed.
 

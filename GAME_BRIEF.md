@@ -2,6 +2,20 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Field atlas and six wheelbarrow tiers
+
+Start at the landing with **I → A** or **F1**. The [field atlas](docs/screens/atlas-trails.jpg) has eight walks and 26 observations on the existing 12 km square map. The first three [Copper loop markers](docs/screens/atlas-walk.jpg) cover about 35 m from camp in straight lines. The final Crown traverse extends about 3.1 km via Amber Gorge. Each observation saves separately. Pause or switch routes to come back later. A delivery takes precedence until the crate reaches the post. Night, dawn and shower observations use the shared clock and the weather at the player.
+
+Completing a route adds an enamel medal [above the cabin trophies](docs/screens/atlas-medals.jpg). Repeat walks on later dates pay 40%. All three posts now accept one order a day with a rotating resupply bonus. Six [Folio assignments and four-species Light sets](docs/screens/atlas-lights.jpg) extend the album. Only the original six Walk prints appear on the cabin cabinet. Each new set reuses four frames. Save favourite JPEGs before replacing them.
+
+The [level book](docs/screens/atlas-levels.jpg) runs to 50 with ten titles and a one-time credit grant per level above the first. Existing XP qualifies. Carry and drag limits still peak at level 31. Later ranks add up to twelve more slots. The [workshop](docs/screens/atlas-workshop.jpg) adds five unlockable finishes for all six gear styles. The changes to these items are cosmetic. Equipment performance and health values are unchanged.
+
+The [Tools counter](docs/screens/atlas-cart.jpg) sells five successive upgrades. Loads are capped at 150, 300, 600, 1,200, 2,200 and 5,000 kg across four places. A prior unrestricted cart receives the final tier. An existing excess load may be delivered, but that exception cannot be refilled. In a migration test a moving 9,000 kg cart saved by b6125b3 retained its three items and 790 credits. Unloading reduced the exception and finally closed it. See the [field guide](docs/trading.md#field-atlas) for costs and controls.
+
+Godot 4.7.2 checked the reward curve, route gates and resets, terrain heights, 12 delivery payments, repeated photography sets, paint thresholds and save recovery. The exported pack [streamed all 26 locations](tests/test_atlas_sites.gd) with the real player grounded, every checkpoint recorded and eight medals in the final save. A separate main-scene test staged the three Copper loop stops and verified contact, crouching, a medal, one claim and Continue. The delivery test drove the first three supply runs and staged a repeat order. The cabin image shows all eight medals staged alongside furniture and trophies. The release Web ZIP was served at the Pages subpath in Chromium 156 on Linux with software WebGL 2. The browser test started a walk, ran while crouched, saved both generations, opened the pack and atlas, switched to Levels, started a trail and recaptured the mouse after F1. The audio meter recorded output and the console reported no errors. A fresh source archive imported and booted. The Web pack also loaded the old moving barrow save.
+
+Safari on macOS and the complete outer walk still need a continuous human playthrough. Next, compare time spent on the long routes with what a player can earn on foot near camp.
+
 ## Observe and hunt every species
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/52951728111) of [Pages build c90518c](https://github.com/ghalysragab-ui/Understory/commit/c90518c9785a6fc62d8727ac9f3f81b29a19ef37) from [source b6125b3](https://github.com/ghalysragab-ui/Understory/commit/b6125b36532e181324f36c7c21bfb1c125626c43) on `codex/first-walk`. The 11 retrieved branch files matched the tested Web archive byte for byte. Two direct requests to the public address returned HTTP 403 from the cloud environment. The browser check used those files served locally at the Pages path.

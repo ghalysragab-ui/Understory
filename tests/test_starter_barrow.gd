@@ -21,7 +21,7 @@ func run() -> void:
 		await physics_frame
 	var book: Trade = session.ledger
 	var haul = session.haul
-	check(haul.barrow.visible and not haul.barrow._reinforced, "Starter at camp")
+	check(haul.barrow.visible and haul.barrow.tier == 1, "Starter at camp")
 	check("150 kg" in haul.hint(true, false), "Starter weight visible at camp")
 	await shot("free", "barrow")
 	tap(KEY_Z)
@@ -88,9 +88,38 @@ func run() -> void:
 	await shot("upgrade", "barrow")
 	await select_button("buy", Trade.REINFORCEMENT)
 	tap(KEY_F)
-	check(book.credits == 0 and haul.barrow._reinforced and book.cart_at == Trade.CART_HOME, "Upgrade in place")
+	check(book.credits == 0 and haul.barrow.tier == 2 and book.cart_at == Trade.CART_HOME, "Upgrade in place")
 	tap(KEY_F)
 	check(giant.get("loaded", false) and book.cart_mass() == 202000., "Reinforced barrow accepts larger load")
+	# A shop purchase on the same physical cart must keep its load in place.
+	# Stage it outside the landing so F opens the desk without delivering.
+	book.cart_at = field
+	haul.refresh()
+	tap(KEY_F)
+	check(panel.trading, "Desk open with a parked cart")
+	panel._select(panel.TOOLS)
+	await select_button("buy", Trade.REINFORCEMENT)
+	check("370" in panel._note and book.cart_tier() == 2 and not book.credits, "Exact shortfall and no charge")
+	book.credits = 4000
+	var balance := book.credits
+	for price in [370, 620, 950, 1450]:
+		check(book.cart_upgrade_cost() == price, "Next step price")
+		var before := book.cart_at
+		await select_button("buy", Trade.REINFORCEMENT)
+		balance -= price
+		check(book.credits == balance and haul.barrow.tier == book.cart_tier(), "Purchased one step")
+		check(book.cart_mass() == 202000. and book.cart_at.is_equal_approx(before), "Upgrade preserves location and load")
+		if book.cart_tier() == 4:
+			await shot("tier-4", "barrow")
+	check(book.cart_tier() == 6 and book.cart_limit() == 5000000., "Maximum tier")
+	await shot("max", "barrow")
+	tap(KEY_F)
+	if not await resume_walk():
+		quit(1)
+		return
+	book = session.ledger
+	check(book.cart_tier() == 6 and session.haul.barrow.tier == 6, "Continue keeps the twin wheels")
+	check(book.cart_mass() == 202000. and book.credits == balance, "Continue keeps cargo and change")
 	if failures == 0:
 		print("PASS free barrow, exact weight, overage, unloading, Continue, delivery and reinforcement")
 	quit(0 if failures == 0 else 1)
