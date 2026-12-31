@@ -3,6 +3,12 @@ extends RefCounted
 ## survive roster reordering without changing existing forest journal pages.
 const LIMIT := preload("res://forest/country.gd").LIMIT
 const Schools := preload("res://fauna/shoals.gd")
+# The first 123 journal IDs stay stable for existing walks. Only trade and
+# the journal use the combined roster. River ecology retains its local IDs.
+const BASE := preload("res://fauna/habitats.gd").GORILLA + 1
+# Game weights and relative scarcity, in the same units as habitats.gd.
+const MASS_MG := [15000, 3700000, 195000, 1520000000, 310000000]
+const RATE := [.74, .31, .37, .18, .08]
 const HIPPO := 3
 const NILE := 4
 const IDS := Schools.IDS + ["hippopotamus_amphibius", "crocodylus_niloticus"]
@@ -30,6 +36,7 @@ const CLUE := [
 	"Start at Reed Pool, about 325 m south of the landing. Give the whole herd plenty of room.",
 	"Rare along the whole river. Watch the waterline from well back on the bank, especially where animals come to drink."
 ]
+var subject
 var _kind := -1
 var _held := 0.
 
@@ -48,6 +55,8 @@ static func valid(pages) -> bool:
 		var page = pages[id]
 		if not page is Dictionary or not page.get("young") is bool:
 			return false
+		if not page.get("count", 0) is int or page.get("count", 0) < 0:
+			return false
 		if not page.get("day") is int or page.day < 1:
 			return false
 		if not page.get("z") is float or not is_finite(page.z) or absf(page.z) > LIMIT:
@@ -56,6 +65,7 @@ static func valid(pages) -> bool:
 
 
 func reset() -> void:
+	subject = null
 	_kind = -1
 	_held = 0.
 
@@ -63,17 +73,18 @@ func reset() -> void:
 # Require a clear, steady look. A crowd does not multiply the time spent
 # watching, and moving across several members of one pod keeps the sighting.
 func watch(camera: Camera3D, schools, crowd: Array, pages: Dictionary, day: int, dt: float) -> int:
-	if pages.size() == IDS.size():
-		return -1
 	var kind: int = schools.observe(camera)
+	subject = schools.observed_fish
 	var young: bool = kind >= 0 and schools.observed_young
 	if kind < 0:
 		var giant = _visible_giant(camera, crowd)
 		if giant:
+			subject = giant
 			kind = HIPPO if giant.hippo else NILE
 			young = giant.young
 	if kind < 0 or pages.has(IDS[kind]):
-		reset()
+		_kind = -1
+		_held = 0.
 		return -1
 	if kind != _kind:
 		_kind = kind
@@ -82,7 +93,9 @@ func watch(camera: Camera3D, schools, crowd: Array, pages: Dictionary, day: int,
 	if _held < .34:
 		return -1
 	pages[IDS[kind]] = {"day": day + 1, "young": young, "z": clampf(camera.global_position.z, -LIMIT, LIMIT)}
-	reset()
+	# Keep the subject available to the HUD on the frame that unlocks it.
+	_kind = -1
+	_held = 0.
 	return kind
 
 

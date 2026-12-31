@@ -12,7 +12,7 @@ Turn south from the landing and keep the river on your left. Follow its **west b
 
 The four hippo pods have resident mothers and a shared bull in each pod. Calves grow over ten forest days. Crocodiles and the three fish species use breeding pairs outside the visible patrol or school. Each new generation gets individual traits and an adult build influenced by both parents. Young crocodiles and hippos do not challenge the player.
 
-These five observation species use [a lighter population model](../game/fauna/river_families.gd). The game reconstructs each brood from the location, parents and elapsed forest days. Grown animals make room for the next generation in the same stretch of river. Group sizes stay bounded and individual fish losses can reset when a school leaves the active area. The river log awards no hunting XP.
+These five river species use [a lighter population model](../game/fauna/river_families.gd). The game reconstructs each brood from the location, parents and elapsed forest days. Grown animals make room for the next generation in the same stretch of river. Returning to a bend or continuing a save keeps a caught animal out of the group until its next generation. An adult hippo’s place can refill after 16 game days. A sighting alone gives no XP.
 
 ## Close to the water
 
@@ -53,9 +53,13 @@ The cameras measured contact at South African savanna waterholes. Drinking is on
 
 ## River log
 
-![Hippopotamus page in the river log](screens/confluence-journal.jpg)
+![The five river entries in the Hunted filter](screens/river-journal-hunted.jpg)
 
-Keep the animal in view briefly. **O** opens the journal and **R** inside the journal toggles the river log. Each entry retains its first sighting day and the observer's approximate position along the river for that save slot. The five river entries are observation records alongside the existing 123 forest entries. They have no trade or trophy values.
+Keep the animal in view briefly. **O** opens the journal and **R** inside the journal toggles the river log. Each entry retains its first sighting day and the observer's approximate position along the river for that save slot. The same five entries appear in the main book alongside the 123 forest species. Seeing one unlocks its notes. A successful hunt adds a count without erasing the original sighting.
+
+To start a river hunt on foot, lower the field camera and hold the left mouse button when the prompt appears. Follow the same animal until the gold bar fills. Release early or lose sight of it to cancel. Moving to another member of the school or pod requires a fresh press.
+
+A gold diamond marks the catch on your bank. Walk up and press **F** to collect it or load it into a nearby wheelbarrow. [Usual carrying limits](trading.md#bringing-animals-back) apply. Large catches above 150 kg need the barrow upgrade. At the desk you can sell, preserve a miniature or keep one of the [17 new pieces](specimens.md).
 
 Only nearby groups and schools animate. Their movement and individuals' immediate reactions resume locally when the player returns. Home pools stay put. Crocodiles already nearby remain through midnight until the player leaves the reach. Individual fish, hunger and a rush in progress are transient.
 

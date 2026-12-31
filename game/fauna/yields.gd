@@ -1,7 +1,9 @@
 extends RefCounted
 ## Stable collectible IDs for the inventory and the trophy shelf. The share
 ## is a fraction of the individual's quote. Completing a set earns a premium.
-const H := preload("res://fauna/habitats.gd")
+const Value := preload("res://fauna/valuation.gd")
+const River := Value.River
+const H := Value.H
 enum {
 	MEAT, PELT, FUR, TOOTH, FEATHER, SCALES, SKIN, QUILL,
 	CLAW, SHELL, HORN, PLUME, FIN, BRISTLE, CASQUE, PATTERN
@@ -391,6 +393,21 @@ const COLLECTION := {
 	H.GORILLA: [PATTERN, "Saddle", Color("252237"), Color("adb2c2"),
 		"An adult male wears a silver mantle below huge shoulders.",
 		{MEAT: "Gorilla meat", FUR: "Gorilla arm hair", PATTERN: "Silverback mantle"}],
+	River.BASE + River.Schools.TETRA: [SCALES, "Sheen", Color("406ACA"), Color("F4A445"),
+		"One copper ribbon gleams between rows of opalescent scales.",
+		{MEAT: "Congo tetra meat", SCALES: "Opal ribbon scales", FIN: "Violet tetra fan"}],
+	River.BASE + River.Schools.TIGER: [FIN, "Stripe", Color("B52A33"), Color("FF9757"),
+		"Fine charcoal stripes converge toward a forked scarlet tail.",
+		{MEAT: "Tigerfish meat", SCALES: "Pinstripe scales", FIN: "Scarlet forked fin", TOOTH: "Tigerfish tooth"}],
+	River.BASE + River.Schools.ELEPHANTNOSE: [PATTERN, "Band", Color("382854"), Color("F5DDAA"),
+		"An arched forehead and two ivory bands frame a velvet body.",
+		{MEAT: "Elephantnose meat", PATTERN: "Ivory double band", FIN: "Plum dorsal fan"}],
+	River.BASE + River.HIPPO: [SKIN, "Fleck", Color("6E4859"), Color("ED9987"),
+		"Rose speckles run along the folds of a slate-coloured hide.",
+		{MEAT: "Hippopotamus meat", SKIN: "Rose-dappled hide", TOOTH: "Hippo crescent tusk"}],
+	River.BASE + River.NILE: [SCALES, "Chevron", Color("3B594B"), Color("CEC06B"),
+		"Twin rows of raised scutes join into a single ridge along the tail.",
+		{MEAT: "Nile crocodile meat", SCALES: "Olive ridge scutes", SKIN: "Sandbank hide", TOOTH: "Nile cone tooth"}],
 }
 
 static func types(kind: int) -> Array[int]:
@@ -423,7 +440,7 @@ static func colours(kind: int) -> Array[Color]:
 static func share(kind: int, part: int) -> float:
 	# A characteristic piece commands a higher share. Small species have
 	# less food value. A three-piece set is worth 119% before rounding.
-	var mass: int = H.MASS_MG[kind]
+	var mass: int = Value.MASS_MG[kind]
 	var food := .23 if mass < 250000 else (.28 if mass < 5000000 else .33)
 	if part == MEAT:
 		return food

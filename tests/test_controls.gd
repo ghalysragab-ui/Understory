@@ -65,6 +65,10 @@ func run() -> void:
 	tap(KEY_W)
 	check(closed == 4 and layer.keys == 2, "Modal handling and dismissal count")
 	for groups in Guide.PAGES:
+		for col in 2:
+			var step := Guide.row_spacing(groups, col)
+			var rows: int = groups[col * 2].size() + groups[col * 2 + 1].size() - 2
+			check(step >= 28 and rows * step <= 320, "Last row clears the footer")
 		for section in groups:
 			for row in section.slice(1):
 				var f := ThemeDB.fallback_font

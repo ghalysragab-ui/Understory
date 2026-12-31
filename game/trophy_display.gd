@@ -1,6 +1,7 @@
 extends Node3D
 ## A shelf miniature uses the original resident's joints, pigments and markings.
 ## Local -Z faces the viewer. The bottom of the foot sits at shelf height.
+const RiverArt := preload("res://fauna/river_specimen_art.gd")
 const Animal := preload("res://fauna/animal.gd")
 const H := Animal.H
 const Appearance := Animal.Appearance
@@ -32,21 +33,24 @@ func setup(record: Dictionary, _world) -> void:
 
 
 func _specimen(base: SurfaceTool, species: int, individual: int, tier: int, young: bool):
-	var rig := Animal.model(species, Animal.traits_for(individual), young)
+	var river := species >= RiverArt.River.BASE
+	var rig := RiverArt.figure(species, individual, young, false) if river else Animal.model(
+		species, Animal.traits_for(individual), young)
 	rig._material.set_shader_parameter("morph", Appearance.TINT[tier])
 	rig._material.set_shader_parameter("display_lamp", true)
 	var bat := species in H.BATS
-	var fish := species in H.FISH
+	var fish := species in H.FISH or (river and species - RiverArt.River.BASE < RiverArt.River.HIPPO)
 	var perched := species in H.CANOPY and not bat
 	var yaw := -.23 if bat else -1.34 if fish else -1.16
 	if species in [H.LEOPARD, H.GENET, H.LHOEST, H.PANGOLIN] or species in H.PRIMATES:
 		yaw = -1.46
-	rig.appetite = 0.
-	rig.animate(.78 + .28 * rig.traits.x, 1.37, .31 if fish else 0., .43, 1. if bat else 0.)
-	if not bat and not fish and species not in H.SNAKES:
-		var head: Node3D = rig.get_focus()
-		if head:
-			head.rotation.y = .26 + .11 * rig.traits.y
+	if not river:
+		rig.appetite = 0.
+		rig.animate(.78 + .28 * rig.traits.x, 1.37, .31 if fish else 0., .43, 1. if bat else 0.)
+		if not bat and not fish and species not in H.SNAKES:
+			var head: Node3D = rig.get_focus()
+			if head:
+				head.rotation.y = .26 + .11 * rig.traits.y
 
 	var specimen := SurfaceTool.new()
 	specimen.begin(Mesh.PRIMITIVE_TRIANGLES)

@@ -2,6 +2,20 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Observe and hunt every species
+
+Open **O** and search all 128 species together. Each page now says **Observe & hunt**. An uninterrupted look reveals the notes for zero XP. A completed hunt adds the species to **Hunted** and keeps it in **Seen**. The six **Preview** species still need developer placement. Both actions work once they are present.
+
+[The complete journal](docs/screens/journal-every-species.jpg) · [Hunted river entries](docs/screens/river-journal-hunted.jpg) · [River hunt in progress](docs/screens/river-pursuit.jpg) · [Five cabin miniatures](docs/screens/river-specimens.jpg)
+
+The research file previously assigned 119 species to observation and three to contracts. It now lists both actions for each of its original 122 entries. All 123 forest species, including the later gorilla, already supported both in play. The separate [river population](docs/river-life.md#river-log) now supports both too. **R** in the journal still opens its five entries and retains the day and position of each first sighting, including on older walks.
+
+For the Congo tetra, African tigerfish, Peters’ elephantnose, hippopotamus and Nile crocodile, follow the same animal on foot while holding the left mouse button. Release early to cancel. This timed interaction uses visibility and individual identity. When the bar fills, follow the gold diamond to your bank and press **F**. The same size, capacity and pricing rules apply. Heavy loads above 150 kg need the upgraded wheelbarrow. A catch stays out of the live group across travel and Continue until the population refills. The five species add 17 collectible designs. The 12 km × 12 km map and about 138.9 km of trails are unchanged. No new third-party assets were used.
+
+Godot 4.7.2 verified the combined catalogue and journal filters, both age groups for the new field and cabin figures, the river families, trade and save compatibility. The [main-scene test](tests/test_river_access.gd) stages the camera and river animals, checks cancellation and loss of sight, then follows each species through collection and delivery. It also checks first and repeat XP, Continue and population recovery. The first pass exposed a blocked pickup at the waterline. Bank placement now checks for room beside trees and rocks. The rendered controls guide also exposed a footer overlap which is fixed.
+
+A separate check found that the rescue flag could outlast its four-second message. River interactions now resume as soon as the message expires. The final Web pack passed the rescue, river, controls, journal, specimen, encounter and market tests. The strict export checked 5,208 joints. A clean source archive matched 890 tracked game files and booted successfully. All 11 Web files matched the export. Chromium played the locally served Web archive, saved two generations and opened the journal, searched for Nile crocodile, switched to the river log and returned to play with pointer capture and sound. No console errors were reported. Mac Safari and all possible free-roaming encounters remain untested.
+
 ## Animated trail marks
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/52856281341) of [Pages build 76b01be](https://github.com/ghalysragab-ui/Understory/commit/76b01bec9b21a860052c11455186a03b0a40b5f7) from [source 2093c62](https://github.com/ghalysragab-ui/Understory/commit/2093c62) on `codex/first-walk`. All 11 files fetched from the published branch matched the tested Web ZIP byte for byte. Two requests to the public URL returned HTTP 403 from the cloud environment. The browser test used the same files served locally under the Pages path.

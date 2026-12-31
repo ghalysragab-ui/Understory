@@ -24,6 +24,9 @@ func run():
 	# Eastern DRC addition outside the original Ituri research list.
 	var approved := {"gorilla_beringei_graueri": true}
 	for entry in data.species:
+		var actions = entry.get("actions")
+		check(actions is Array and "observe" in actions and "hunt" in actions and not entry.has("mode"),
+			"Missing wildlife actions " + entry.id)
 		var k := H.IDS.find(entry.id)
 		check((k in H.SITE_CHECK) == (entry.occurrence == "hold for site check"), "Site review " + entry.id)
 		check((k in H.BROAD_WATER) == (entry.occurrence == "broad water required"), "Water " + entry.id)

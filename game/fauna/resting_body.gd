@@ -1,6 +1,7 @@
 extends Node3D
 ## A motionless field pose reconstructed from the saved individual. The parent
 ## owns terrain alignment. Local Y is up and Z spans the longest footprint.
+const RiverArt := preload("res://fauna/river_specimen_art.gd")
 const Paint := preload("res://fauna/coat_mark.gd")
 const Animal := preload("res://fauna/animal.gd")
 const H := Animal.H
@@ -16,10 +17,12 @@ var _seat := Transform3D.IDENTITY
 func setup(record: Dictionary, keep_joints := false) -> Node3D:
 	var k: int = record.kind
 	var individual := String(record.id).get_slice("/", 1).to_int()
-	var rig := Animal.model(k, Animal.traits_for(individual), record.young)
+	var river := k >= RiverArt.River.BASE
+	var rig := RiverArt.figure(k, individual, record.young, true) if river else Animal.model(
+		k, Animal.traits_for(individual), record.young)
 	var tier := Animal.Appearance.morph(individual)
 	rig._material.set_shader_parameter("morph", Animal.Appearance.TINT[tier])
-	var pose := _pose(rig, k, -1. if individual & 1 else 1.)
+	var pose := Basis.IDENTITY if river else _pose(rig, k, -1. if individual & 1 else 1.)
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_collect(surface, rig, Transform3D(pose, Vector3.ZERO))
@@ -27,12 +30,13 @@ func setup(record: Dictionary, keep_joints := false) -> Node3D:
 	_body.mesh = _settle(surface.commit_to_arrays())
 	_body.material_override = rig._material
 	# Keep the live silhouette through the fall, pickup and Continue.
-	var size: float = record.get("natural_scale", 0.)
-	if size == 0.:
+	var size: float = record.get("natural_scale", 1. if river else 0.)
+	if size == 0. and not river:
 		# Older saves only recorded mass. Recover their original scale.
 		var condition := .94 + .12 * float(hash(individual ^ 0x3CA1) % 10001) / 10000.
 		size = pow(record.grams / (H.MASS_MG[k] * .001 * condition), 1. / 3.)
-	size *= H.presentation_scale(k)
+	if not river:
+		size *= H.presentation_scale(k)
 	_body.scale = Vector3.ONE * size
 	if record.has("coat_mark"):
 		Paint.rest(rig, _body, _seat * Transform3D(pose, Vector3.ZERO), record.coat_mark)

@@ -51,7 +51,7 @@ The [health bar](docs/screens/guard-health.jpg) starts at 100 HP. After twelve q
 
 ![A bongo horn pair, a patterned pelt and a peafowl plume on the cabin wall](docs/screens/field-shelf.jpg)
 
-At the desk, **Parts** shows a species note, individual prices and a signature collectible. There are [381 named pieces across 123 species](docs/specimens.md). Keep one, walk to the cabin and press **F** to arrange it. Whole animals still have individual miniatures. [Browse the illustrated field guide (PDF)](docs/landing-collection.pdf).
+At the desk, **Parts** shows a species note, individual prices and a signature collectible. There are [398 named pieces across 128 species](docs/specimens.md). Keep one, walk to the cabin and press **F** to arrange it. Whole animals still have individual miniatures. [Browse the illustrated field guide (PDF)](docs/landing-collection.pdf).
 
 The [Field kit](docs/trading.md#field-kit) includes eight purchases. Use **I then K** to see what you own. In the forest **K** cycles [night vision](docs/screens/field-night.jpg), [thermal vision](docs/screens/field-thermal.jpg) and normal sight. The comma key places a trail flag. Press it near the flag to remove it, or elsewhere to move it. Period hides or restores the instrument readout.
 
@@ -59,9 +59,11 @@ Your bag starts at **70 kg**, increasing to **110 kg** at level 31. The bag plus
 
 ### Journal and transport
 
-Press **O** for the [animal journal](docs/trading.md#animal-journal). Keep a visible animal near the centre of the screen for a moment to unlock **Seen** and its 3D portrait. Looking earns zero XP. A first successful hunt marks the species **Hunted**, grants a first-hunt bonus and starts its count. Further hunts give smaller rewards based on species and coat rarity.
+Press **O** for the [animal journal](docs/trading.md#animal-journal). Every one of the 128 species supports **Observe & hunt**. Keep a visible animal near the centre of the screen for a moment to unlock **Seen** and its 3D portrait. Looking earns zero XP. A first successful hunt marks the species **Hunted**, grants a first-hunt bonus and starts its count. Further hunts give smaller rewards based on species and coat rarity.
 
-![A red river hog recorded in the animal journal](docs/screens/journal-hunted.jpg)
+For a [river hunt](docs/river-life.md#river-log), stand on foot and hold the left mouse button while keeping the same fish, hippo or Nile crocodile in view. Release early to cancel. When the bar fills, look on your bank for the gold diamond and press **F** beside the catch. Bring the upgraded wheelbarrow for anything above 150 kg.
+
+![A Nile crocodile recorded in the main animal journal](docs/screens/journal-every-species.jpg)
 
 **/** opens the controls. **E** toggles arcade focus with gear equipped. Hold **Shift** in focus for 40% speed. You start with three real seconds. Approach the animal on foot. Use **F** to pick up, load or deliver, **Z** to drag or push and **U** to unload one. The [game bag](docs/trading.md#bringing-animals-back) opens with **I then B**. Returning with **R** leaves the wheelbarrow and any dragged animal in place.
 
@@ -85,7 +87,7 @@ The walk now covers **12 km × 12 km**, with [sixteen landmarks and about 139 km
 
 ## Wildlife
 
-The [wildlife catalogue](docs/decisions.md) now includes 123 species. You can encounter 117 naturally. The other six have uncertain local records and are marked **Preview** in developer mode.
+The journal combines 123 species from the [forest catalogue](docs/decisions.md) with the five [river residents](docs/river-life.md). You can encounter 122 naturally. The six marked **Preview** need developer placement because their local records are uncertain. You can observe and hunt those six once placed.
 
 ![Forest residents rendered in Godot](docs/screens/river-wildlife.jpg)
 
@@ -101,7 +103,7 @@ Watch a troop inspect a fruiting tree, a monitor bask or a shoal turn away from 
 
 [See the new chimpanzee size from eye level](docs/screens/chimp-scale.jpg). To bring a troop into view, press **I**, enable developer mode and select **Chimpanzee → Family** on page 8. **Grow +25%** advances the youngster.
 
-[Compare adults and young](docs/screens/growth.jpg) and see [how a chimpanzee learns](docs/life.md) from its troop. All 123 species grow and carry stable individual markings. Wild animals remember the paths they followed and [check for obstacles](docs/navigation.md) before the next move.
+[Compare adults and young](docs/screens/growth.jpg) and see [how a chimpanzee learns](docs/life.md) from its troop. All 123 forest species grow and carry stable individual markings. Wild animals remember the paths they followed and [check for obstacles](docs/navigation.md) before the next move.
 
 [See the ten newest species in the forest](docs/screens/fourth-wildlife.jpg) or [compare individuals of the same species](docs/screens/individuals.jpg). Watch a hog tuck its legs to clear a root. A mouse may go around the same obstacle.
 

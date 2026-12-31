@@ -4,14 +4,13 @@ import argparse
 import json
 import re
 import sys
-from collections import Counter
 from pathlib import Path
 
 DEFAULT = Path(__file__).resolve().parents[1] / "future/wildlife/Understory-Wildlife.json"
 # Review changes to the roster deliberately. New optional JSON fields are welcome.
 GROUPS = {"Mammals", "Small mammals", "Large birds", "Amphibians", "Reptiles", "River fish"}
 REQUIRED_TEXT = ("id", "common", "scientific", "group", "habitat", "appearance",
-                 "behaviour", "occurrence", "mode")
+                 "behaviour", "occurrence")
 LATER_FIELDS = ("dimensions", "speed", "hearing", "sight", "scent", "difficulty")
 
 
@@ -24,8 +23,8 @@ def validate(data, expected):
         return ["Expected an object containing a species array."]
     rows = data["species"]
     errors = []
-    if data.get("schema") != 2:
-        errors.append("Expected catalogue schema 2.")
+    if data.get("schema") != 3:
+        errors.append("Expected catalogue schema 3.")
     if len(rows) != expected:
         errors.append(f"Expected {expected} records, got {len(rows)}.")
 
@@ -51,13 +50,24 @@ def validate(data, expected):
         if row["group"] not in GROUPS:
             errors.append(f"{key} has an excluded or unknown group {row['group']!r}.")
 
+        actions = row.get("actions")
+        if ("mode" in row or not isinstance(actions, list) or len(actions) != 2
+                or "observe" not in actions or "hunt" not in actions):
+            errors.append(f"{key} needs both observe and hunt in actions, with no exclusive mode.")
+
+        # Optional economy values are independent of which actions are available.
+        values = (row.get("health"), row.get("creditsPerKg"))
+        has_values = any(v is not None for v in values)
+        if has_values and not all(map(positive_int, values)):
+            errors.append(f"{key} needs positive integer health and creditsPerKg together.")
+
         mass = row.get("gameMassMg")
         if not positive_int(mass):
             errors.append(f"{key} requires positive integer gameMassMg in milligrams.")
         # A free-text mass reference might describe one specimen or one sex.
         # Only check numerical bounds against an explicit game range in grams.
         bounds = row.get("adultRangeG")
-        if bounds is not None or row["mode"] == "contract":
+        if bounds is not None or has_values:
             if not (isinstance(bounds, list) and len(bounds) == 2
                     and all(map(positive_int, bounds)) and bounds[0] <= bounds[1]):
                 errors.append(f"{key} needs an ordered pair of positive grams in adultRangeG.")
@@ -69,16 +79,6 @@ def validate(data, expected):
             if not (isinstance(ref, str) and ref.strip() and isinstance(url, str)
                     and re.match(r"https?://[^/\s]+", url)):
                 errors.append(f"{key} needs both a mass reference and its URL or neither.")
-
-        restricted = (row.get("health"), row.get("creditsPerKg"))
-        if row["mode"] == "observe":
-            if any(v is not None for v in restricted):
-                errors.append(f"{key} observation-only records cannot have health or a payout.")
-        elif row["mode"] == "contract":
-            if not all(map(positive_int, restricted)):
-                errors.append(f"{key} contract requires positive integer health and creditsPerKg.")
-        else:
-            errors.append(f"{key} invalid permission mode {row['mode']!r}.")
     return errors
 
 
@@ -98,10 +98,8 @@ def main():
         print("\n".join(errors), file=sys.stderr)
         return 1
     rows = data["species"]
-    counts = Counter(r["mode"] for r in rows)
     linked = sum(bool(r.get("massURL")) for r in rows)
-    print(f"PASS {len(rows)} unique IDs, {counts['observe']} observe, "
-          f"{counts['contract']} contract, {linked} linked weights, "
+    print(f"PASS {len(rows)} unique IDs, all observable and huntable, {linked} linked weights, "
           f"{len(rows) - linked} provisional.")
     missing = [f"{key}={sum(r.get(key) is None for r in rows)}" for key in LATER_FIELDS]
     print("INFO Missing optional top-level fields for later stages: " + ", ".join(missing))

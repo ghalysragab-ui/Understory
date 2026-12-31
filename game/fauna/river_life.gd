@@ -19,6 +19,8 @@ const UNLOAD_RANGE := 154.
 enum { REST, DISPLAY, CHARGE, RETREAT, FISH, AMBUSH }
 var world
 var active: Array[Resident] = []
+var _vacant: Array[Resident] = []
+var _taken := {}
 var _ranges := {}
 var _patrols := {}
 var _seed := -1
@@ -89,8 +91,9 @@ func crocodiles(seed_id: int, day: int) -> Dictionary:
 func _stream(eye: Vector3):
 	_last = eye
 	if _seed != world.wildlife.population_seed:
-		for a in active:
+		for a in active + _vacant:
 			a.queue_free()
+		_vacant.clear()
 		active.clear()
 		_ranges.clear()
 		_seed = world.wildlife.population_seed
@@ -103,9 +106,10 @@ func _stream(eye: Vector3):
 		var home: float = _ranges[id]
 		if _distance(eye, home) <= UNLOAD_RANGE:
 			continue
-		for a in active.duplicate():
+		for a in active + _vacant:
 			if a.home == home:
 				active.erase(a)
+				_vacant.erase(a)
 				a.queue_free()
 		_ranges.erase(id)
 	for i in world.BENDS.size():
@@ -120,6 +124,40 @@ func _stream(eye: Vector3):
 			var brood := Family.nursery(Family.NILE, hash([_seed, id]), 0, Family.Life.now(world)) as Family
 			_new(home, brood, Vector2.ZERO)
 	_grow(Family.Life.now(world))
+	_apply_taken()
+
+
+func bind_taken(taken: Dictionary) -> void:
+	_taken = taken
+	_apply_taken()
+
+
+func _apply_taken() -> void:
+	if _taken.is_empty():
+		return
+	var now := Family.Life.now(world)
+	for a in active.duplicate():
+		if _taken.get(a.family.key(), 0.) > now:
+			_retire(a)
+
+
+func collect(a: Resident) -> bool:
+	if a not in active:
+		return false
+	_taken[a.family.key()] = a.family.refill_at(Family.Life.now(world))
+	_retire(a)
+	return true
+
+
+func _retire(a: Resident) -> void:
+	# Keep the slot only until its next cohort or a stream-out. Remove the
+	# resident from social, movement, contact and sighting loops immediately.
+	active.erase(a)
+	_vacant.append(a)
+	a.hide()
+	for other in active:
+		if other.mother == a:
+			other.mother = null
 
 
 func _distance(eye: Vector3, z: float) -> float:
@@ -154,6 +192,13 @@ func _grow(now: float):
 	if now == _grown_at:
 		return
 	_grown_at = now
+	for i in range(_vacant.size() - 1, -1, -1):
+		var resident := _vacant[i]
+		if _taken.get(resident.family.key(), 0.) <= now:
+			_vacant.remove_at(i)
+			active.append(resident)
+			resident.show()
+			_arrive(resident)
 	for a in active:
 		if not a.young and now < a.family.next_birth:
 			continue
@@ -174,7 +219,7 @@ func _grow(now: float):
 
 func _rig(a: Resident):
 	a.young = a.family.progress < 1.
-	a.mother = a.dam if a.young else null
+	a.mother = a.dam if a.young and a.dam and a.dam.visible else null
 	a.phase = posmod(a.family.individual, 719) * .036
 	a.add_child(a.rig)
 	a.rig.setup(a.hippo, a.young, a.family.individual)
@@ -491,7 +536,7 @@ func _physics_process(delta: float):
 	var eye: Vector3 = world.player.position
 	if eye.distance_squared_to(_last) > 5. ** 2 or _day != world.clock.day or _seed != world.wildlife.population_seed:
 		_stream(eye)
-	if active.is_empty() and absf(eye.x) > 150.:
+	if active.is_empty() and _vacant.is_empty() and absf(eye.x) > 150.:
 		return
 	_cooldown -= dt
 	_call_delay -= dt

@@ -76,7 +76,7 @@ Use the visible curved root shape for collision. Step up when grounded and the b
 
 ## 6 · Forest residents
 
-The [123 species](decisions.md) include 117 eligible for natural placement and six preview-only entries under local review. Keep the original ten occurrence rates. Keep distinct rates for the additional species. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Preserve observation-only play and the quiet sound mix. Keep the full catalogue outside the game.
+The [123 forest species](decisions.md) include 117 eligible for natural placement and six preview-only entries under local review. Keep the original ten occurrence rates. Keep distinct rates for the additional species. Give each species its own habitat occupancy rate, activity rhythm, movement, awareness and retreat. Use the existing clock and weather. A common animal can still be small and quick to hide. Allow a whole walk spent observing without requiring any hunts. Preserve the quiet sound mix. Keep the full catalogue outside the game.
 
 Roll starting habitats on a fresh launch. Keep the landing clear and retain only nearby wild models. Crouching softens footfalls and sprinting makes them carry. Nearby residents have distinct calm and alarm sounds. Tie sounds to actual activity and position. Let startled companions answer each other at different times, including natural overlaps. A renewed approach should extend a retreat. Animals use their last observations, seek safe cover and scan before moving back to feed. Retain encountered groups to 120 m, with active pursuit up to 84 m on loaded ground. Keep the original quality settings, geometry, shadows, weather and resolution.
 
@@ -100,7 +100,7 @@ Give the cabin beside the desk six trophy spaces and four furnishing spots. Keep
 
 ## 9 · Journal, progress and physical collection
 
-On foot or in flight, a clear look unlocks the animal’s journal page as Seen for zero XP. Only a completed hunt changes the page to Hunted. Award the large bonus once per species. Subsequent hunts have a smaller award, with species and colour rarity affecting both. Keep the portrait, count, XP and level benefits on Continue. O opens the book. The slash key opens the controls.
+On foot or in flight, a clear look unlocks the animal’s journal page as Seen for zero XP. All 128 species support both observing and hunting. A completed hunt adds the animal to Hunted and keeps it in Seen. Award the large bonus once per species. Subsequent hunts have a smaller award, with species and colour rarity affecting both. Keep the portrait, count, XP and level benefits on Continue. O opens the book. The slash key opens the controls.
 
 Start the game bag at 70 kg and reach 110 kg at level 31. Weight and space both matter. Allow another 10 kg for a single dragged animal. The combined limit grows from 80 to 120 kg. Leave completed animals in the world until collected or decomposed. Show the hands pulling or pushing. Start each walk with a physical 150 kg wheelbarrow at the landing. Allow four loads within that weight. Keep existing upgraded carts and offer reinforcement at the desk. Keep the bag, the cart, the ground and the desk as separate locations. See the [transport rules](trading.md#bringing-animals-back).
 
@@ -138,7 +138,7 @@ After a successful defence, let the startled animal step back where there is roo
 
 Quadruple the area while retaining the landing, original forest walks and clock. Follow the wider channel past sandbars, reeds and quiet pools. Let pods of adults and calves keep distinct home reaches and react together to intrusions. A rare solitary Nile crocodile may appear anywhere along the river. Let fish school and scatter, predators feed opportunistically and other animals choose a drinking spot with regard to time, heat, thirst and danger.
 
-Extend the journal with a river log. Keep old saves readable. Add a restrained blue-green glow to the forest after dusk. Preserve the established daytime colours.
+Include the five river residents in global journal search and preserve the separate river log. Give each a hold-to-hunt interaction, a collectible on the bank and the usual transport and trading rules. Keep old saves readable. Add a restrained blue-green glow to the forest after dusk. Preserve the established daytime colours.
 
 ## 16 · Generations and ground trails
 

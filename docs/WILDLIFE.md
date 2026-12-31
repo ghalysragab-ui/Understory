@@ -100,7 +100,7 @@ The [catalogue](../future/wildlife/Understory-Wildlife.json) contains appearance
 - A hornbill, turaco or fishing owl samples new points along branches of nearby trees at each departure. It weighs food, flight distance, recent trees and danger. Flight checks cover the chest and spreading wings. A squirrel can run along wood or leap a short gap. None has a fixed list of landing positions.
 - [Food preferences](diets.md) depend on the actual plants, crowns, litter, soil and shoreline. A hungry animal gives more weight to food. It remembers recent meals and avoids searching the same spot immediately. A poor patch can prompt exploration without a feeding animation.
 - A resident pauses in shelter and watches the last known direction of danger. After a quiet interval it may backtrack in short stages, pausing to scan. If the route still seems dangerous it can settle at the refuge. Canopy birds resume from their new tree. If you approach again it can retreat a second time. A blocked animal may hold its ground. Groups can warn one another, separate, then regroup.
-- The player observes. [Hungry predators](hunting.md) can chase and feed on other animals. The source catalogue and its permissions are unchanged.
+- Players can observe and hunt every species in the [research catalogue](../future/wildlife/Understory-Wildlife.json). A sighting records discovery and leaves hunting optional. [Hungry predators](hunting.md) can chase and feed on other animals.
 
 See the [small mammal](small.md), [large mammal and porcupine](ungulates.md) and [bird](birds.md) notes for measurements, provisional dimensions and animation references. [Habitats and rates](../game/fauna/habitats.gd) are separate from [movement and sensing](../game/fauna/animal.gd).
 

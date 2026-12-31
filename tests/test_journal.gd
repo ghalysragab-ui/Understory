@@ -5,6 +5,7 @@ const Journal := preload("res://ui/journal.gd")
 const Trade := Journal.Trade
 const Notes := Journal.Notes
 const H := Notes.H
+const River := Journal.River
 const OUT := "res://../build/haul/"
 var book := Trade.new()
 var panel := Journal.new()
@@ -43,7 +44,7 @@ func run() -> void:
 	panel.dismissed.connect(func(): closed += 1)
 	await process_frame
 	panel.open(book)
-	check(panel._matches.size() == H.IDS.size() and not panel._portrait, "Complete locked catalogue")
+	check(panel._matches.size() == H.IDS.size() + River.IDS.size() and not panel._portrait, "Complete locked catalogue")
 	tap(KEY_RIGHT)
 	check(panel._first() == Journal.ROWS, "Page forward")
 	tap(KEY_LEFT)
@@ -62,7 +63,7 @@ func run() -> void:
 	click(panel._tab(Journal.HUNTED))
 	check(panel._matches == [H.BONGO], "Hunt count determines status")
 	click(panel._tab(Journal.LOCKED))
-	check(panel._matches.size() == H.IDS.size() - 8, "Filter by locked species")
+	check(panel._matches.size() == H.IDS.size() + River.IDS.size() - 8, "Filter by locked species")
 	for k in [H.BONGO, H.HORNBILL, H.LEOPARD, H.CHIMP, H.EPULU, H.ELEPHANT]:
 		click(panel._tab(Journal.HUNTED if k == H.BONGO else Journal.SEEN))
 		click(panel._row(panel._matches.find(k)))
@@ -84,11 +85,11 @@ func run() -> void:
 	check(panel._portrait._angle != angle and not panel._rotate, "Turn model and release")
 	if capture:
 		await shot("search")
-	# A delayed success can finish while the journal is open. Preserve
-	# the query as the result moves between the Seen and Hunted lists.
+	# A delayed success can finish while the journal is open. The same
+	# entry now belongs in both Seen and Hunted. Preserve the query.
 	book.award(book.sightings[H.OKAPI].duplicate(true), "encounter")
 	panel.refresh()
-	check(panel._matches.is_empty() and not panel._portrait, "Resolved hunt leaves Seen")
+	check(panel._matches == [H.OKAPI] and panel._portrait != null, "Resolved hunt still seen")
 	click(panel._tab(Journal.HUNTED))
 	check(panel._matches == [H.OKAPI] and panel._portrait != null, "Hunted filter includes resolved animal")
 	tap(KEY_ESCAPE)
@@ -104,6 +105,21 @@ func run() -> void:
 			check(panel._portrait.ground > .5 and panel._portrait.ground < 1., "Height " + H.NAMES[k])
 			check(not Notes.diet(k).is_empty(), "Diet " + H.NAMES[k])
 			check(ThemeDB.fallback_font.get_string_size(Notes.note(k), 0, -1, 15).x < 533., "Note " + H.NAMES[k])
+		# Use both ledgers at once and verify there is only one global
+		# entry per species, including preview species and older sightings.
+		for k in H.IDS.size():
+			book.award(book.sightings[k].duplicate(true), "encounter")
+		for k in River.IDS.size():
+			book.river_seen[River.IDS[k]] = {"day": 1, "young": false, "z": 58.}
+			var animal = River.Schools.Family.founder(k, 551 + k, false)
+			book.award(Trade.Value.river_record(animal, 0), "encounter")
+		for filter_id in [Journal.ALL, Journal.SEEN, Journal.HUNTED]:
+			panel._set_filter(filter_id)
+			var indices := panel._matches.duplicate()
+			indices.sort()
+			check(indices == range(H.IDS.size() + River.IDS.size()), "Whole roster filter %d" % filter_id)
+		panel._set_filter(Journal.LOCKED)
+		check(panel._matches.is_empty() and not panel._portrait, "All species known")
 		click(panel.CLOSE)
 		check(closed == 3 and not panel._portrait, "Close button")
 	if not failures:

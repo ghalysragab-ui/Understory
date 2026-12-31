@@ -1,5 +1,5 @@
 {
-  "schema": 2,
+  "schema": 3,
   "species": [
     {
       "id": "philantomba_monticola",
@@ -13,7 +13,7 @@
       "massReference": "4 to 6 kg",
       "massURL": "https://animaldiversity.org/accounts/Philantomba_monticola/",
       "occurrence": "local literature",
-      "mode": "contract",
+      "actions": ["observe", "hunt"],
       "health": 42,
       "creditsPerKg": 26,
       "adultRangeG": [
@@ -33,7 +33,7 @@
       "massReference": "1 to 4 kg",
       "massURL": "https://animaldiversity.org/accounts/Atherurus_africanus/",
       "occurrence": "local literature",
-      "mode": "contract",
+      "actions": ["observe", "hunt"],
       "health": 36,
       "creditsPerKg": 38,
       "adultRangeG": [
@@ -53,7 +53,7 @@
       "massReference": "46 to 130 kg",
       "massURL": "https://animaldiversity.org/accounts/Potamochoerus_porcus/",
       "occurrence": "local literature",
-      "mode": "contract",
+      "actions": ["observe", "hunt"],
       "health": 78,
       "creditsPerKg": 6,
       "adultRangeG": [
@@ -73,7 +73,7 @@
       "massReference": "45 to 80 kg",
       "massURL": "https://animaldiversity.org/accounts/Cephalophus_silvicultor/",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -90,7 +90,7 @@
       "massReference": "210 to 350 kg",
       "massURL": "https://animaldiversity.org/accounts/Okapia_johnstoni/",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -107,7 +107,7 @@
       "massReference": "210 to 405 kg",
       "massURL": "https://animaldiversity.org/accounts/Tragelaphus_eurycerus/",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -124,7 +124,7 @@
       "massReference": "26 to 70 kg",
       "massURL": "https://animaldiversity.org/accounts/Pan_troglodytes/",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -141,7 +141,7 @@
       "massReference": "2700–6000 kg",
       "massURL": "https://ielc.libguides.com/sdzg/factsheets/african_elephant/characteristics",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -158,7 +158,7 @@
       "massReference": "265–320 kg",
       "massURL": "https://ielc.libguides.com/sdzg/factsheets/forestbuffalo/characteristics",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -175,7 +175,7 @@
       "massReference": "11.6 kg",
       "massURL": "https://genomics.senescence.info/species/entry.php?species=Cephalophus_dorsalis",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -192,7 +192,7 @@
       "massReference": "12–20 kg",
       "massURL": "https://www.ultimateungulate.com/Artiodactyla/Cephalophorus_leucogaster.html",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -209,7 +209,7 @@
       "massReference": "13.9 kg",
       "massURL": "https://genomics.senescence.info/species/entry.php?species=Cephalophus_nigrifrons",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -226,7 +226,7 @@
       "massReference": "18 kg",
       "massURL": "https://wild-about-you.com/GamePetDuiker.htm",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -243,7 +243,7 @@
       "massReference": "7 to 15 kg",
       "massURL": "https://animaldiversity.org/accounts/Hyemoschus_aquaticus/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -260,7 +260,7 @@
       "massReference": "50 to 125 kg",
       "massURL": "https://animaldiversity.org/accounts/Tragelaphus_spekii/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -277,7 +277,7 @@
       "massReference": "180 to 275 kg",
       "massURL": "https://animaldiversity.org/accounts/Hylochoerus_meinertzhageni/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -294,7 +294,7 @@
       "massReference": "17 to 65 kg",
       "massURL": "https://animaldiversity.org/accounts/Panthera_pardus/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -311,7 +311,7 @@
       "massReference": "10.65 kg",
       "massURL": "https://genomics.senescence.info/species/entry.php?species=Profelis_aurata",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -328,7 +328,7 @@
       "massReference": "12 to 15 kg",
       "massURL": "https://animaldiversity.org/accounts/Civettictis_civetta/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -345,7 +345,7 @@
       "massReference": "1055 g",
       "massURL": "https://www.genomics.senescence.info/species/entry.php?species=Genetta_servalina",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -362,7 +362,7 @@
       "massReference": "1.12–2.87 kg",
       "massURL": "https://creaturedata.com/taxa/genus/genetta",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -379,7 +379,7 @@
       "massReference": "2.5 to 4.1 kg",
       "massURL": "https://animaldiversity.org/accounts/Atilax_paludinosus/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -396,7 +396,7 @@
       "massReference": "1–2 kg",
       "massURL": "https://zootierliste.de/en/index.php?art=50902270&familie=11504&klasse=1&ordnung=115",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -413,7 +413,7 @@
       "massReference": "500 to 700 g",
       "massURL": "https://animaldiversity.org/accounts/Poiana_richardsonii/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -430,7 +430,7 @@
       "massReference": "1–3 kg",
       "massURL": "https://africanpangolin.org/about-us/the-four-african-pangolin-species/white-bellied-pangolin/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -447,7 +447,7 @@
       "massReference": "30.0 to 35.0 kg",
       "massURL": "https://animaldiversity.org/accounts/Manis_gigantea/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -464,7 +464,7 @@
       "massReference": "5 to 14 kg",
       "massURL": "https://animaldiversity.org/accounts/Colobus_guereza/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -481,7 +481,7 @@
       "massReference": "6.1 to 11.7 kg",
       "massURL": "https://animaldiversity.org/accounts/Colobus_angolensis/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -498,7 +498,7 @@
       "massReference": "2 to 6 kg",
       "massURL": "https://animaldiversity.org/accounts/Cercopithecus_ascanius/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -515,7 +515,7 @@
       "massReference": "4 to 6 kg",
       "massURL": "https://animaldiversity.org/accounts/Cercopithecus_mitis/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -532,7 +532,7 @@
       "massReference": "4 to 7 kg",
       "massURL": "https://animaldiversity.org/accounts/Cercopithecus_neglectus/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -549,7 +549,7 @@
       "massReference": "4 to 10 kg",
       "massURL": "https://animaldiversity.org/accounts/Cercopithecus_hamlyni/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -566,7 +566,7 @@
       "massReference": "3.5 to 6 kg",
       "massURL": "https://animaldiversity.org/accounts/Cercopithecus_lhoesti/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -583,7 +583,7 @@
       "massReference": "14 to 25 kg",
       "massURL": "https://animaldiversity.org/accounts/Papio_anubis/",
       "occurrence": "hold for site check",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -600,7 +600,7 @@
       "massReference": "male 6.8–7.7 kg",
       "massURL": "https://strapi.eaza.net/uploads/EAZA_BPG_Mangabey_NV_d9bd24bf84.pdf#page=15",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -617,7 +617,7 @@
       "massReference": "about 900 g",
       "massURL": "https://neprimateconservancy.org/central-african-potto/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -634,7 +634,7 @@
       "massReference": "218–450 g",
       "massURL": "https://animaldiversity.org/accounts/Hypsignathus_monstrosus/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -651,7 +651,7 @@
       "massReference": "230 to 350 g",
       "massURL": "https://animaldiversity.org/accounts/Eidolon_helvum/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -668,7 +668,7 @@
       "massReference": "80 to 170 g",
       "massURL": "https://animaldiversity.org/accounts/Rousettus_aegyptiacus/",
       "occurrence": "hold for site check",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -685,7 +685,7 @@
       "massReference": "78 to 158 g",
       "massURL": "https://animaldiversity.org/accounts/Epomops_franqueti/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -702,7 +702,7 @@
       "massReference": "3 to 9 kg",
       "massURL": "https://animaldiversity.org/accounts/Thryonomys_swinderianus/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -719,7 +719,7 @@
       "massReference": "538–761 g",
       "massURL": "https://zootierliste.de/en/index.php?art=50905175&familie=11307&klasse=1&ordnung=113",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -736,7 +736,7 @@
       "massReference": "360–380 g",
       "massURL": "https://www.zootierliste.de/en/?art=21103113&familie=11307&klasse=1&ordnung=113&subhaltungen=1",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -753,7 +753,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -770,7 +770,7 @@
       "massReference": "about 17 g",
       "massURL": "https://de.wikipedia.org/wiki/Kongo-Wei%C3%9Fzahnspitzmaus",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -787,7 +787,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -804,7 +804,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -821,7 +821,7 @@
       "massReference": "6.6 g",
       "massURL": "https://de.wikipedia.org/wiki/Latonas_Spitzmaus",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -838,7 +838,7 @@
       "massReference": "37–65 g",
       "massURL": "https://www.biorxiv.org/content/10.64898/2026.09.02.748917v1.full.pdf#page=3",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -855,7 +855,7 @@
       "massReference": "30–115 g",
       "massURL": "https://cronfa.swan.ac.uk/Record/cronfa43706/Download/0043706-06092018105825.pdf#page=55",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -872,7 +872,7 @@
       "massReference": "58.5 g",
       "massURL": "https://www.genomics.senescence.info/species/entry.php?species=Colomys_goslingi",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -889,7 +889,7 @@
       "massReference": "500–1300 g",
       "massURL": "https://www.zootierliste.de/en/?art=1100308&familie=11344&klasse=1&ordnung=113",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -906,7 +906,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -923,7 +923,7 @@
       "massReference": "70.5 g (one specimen)",
       "massURL": "https://www.si.edu/es/object/deomys-ferrugineus%3Anmnhvz_7594053",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -940,7 +940,7 @@
       "massReference": "about 218 g",
       "massURL": "https://mammalsoftheworld.com/species/1001803",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -957,7 +957,7 @@
       "massReference": "up to 69 g",
       "massURL": "https://it.wikipedia.org/wiki/Grammomys_poensis",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -974,7 +974,7 @@
       "massReference": "11 g (one specimen)",
       "massURL": "https://www.si.edu/es/object/graphiurus-lorraineus%3Anmnhvz_7407245",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -991,7 +991,7 @@
       "massReference": "14–39 g",
       "massURL": "https://de.wikipedia.org/wiki/Perlen-Waldmaus",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1008,7 +1008,7 @@
       "massReference": "11 g (one specimen)",
       "massURL": "https://www.si.edu/es/object/hylomyscus-parvus%3Anmnhvz_7594595",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1025,7 +1025,7 @@
       "massReference": "16.1 g (one specimen)",
       "massURL": "https://collections.si.edu/search/detail/edanmdm%3Anmnhvz_7593995",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1042,7 +1042,7 @@
       "massReference": "30 g (one specimen)",
       "massURL": "https://www.si.edu/es/object/lemniscomys-striatus%3Anmnhvz_7387424",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1059,7 +1059,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1076,7 +1076,7 @@
       "massReference": "28–41 g",
       "massURL": "https://de.wikipedia.org/wiki/Gelbbauch-B%C3%BCrstenhaarmaus",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1093,7 +1093,7 @@
       "massReference": "88–129 g",
       "massURL": "https://de.wikipedia.org/wiki/Langf%C3%BC%C3%9Fige_Sumpfratte",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1110,7 +1110,7 @@
       "massReference": "8 g (one specimen)",
       "massURL": "https://www.si.edu/object/mus-minutoides%3Anmnhvz_7035880",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1127,7 +1127,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1144,7 +1144,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1161,7 +1161,7 @@
       "massReference": "22 g (one specimen)",
       "massURL": "https://learninglab.si.edu/resources/view/4341149?form=FUNVJYGVQTB",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1178,7 +1178,7 @@
       "massReference": "up to 48 g",
       "massURL": "https://it.wikipedia.org/wiki/Praomys_misonnei",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1195,7 +1195,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1212,7 +1212,7 @@
       "massReference": "141.8–255 g",
       "massURL": "https://www.belllabs.com/wp-content/uploads/2025/08/INT0604-7_UK.RPM_4.7.2021.pdf#page=5",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1229,7 +1229,7 @@
       "massReference": "about 90 g",
       "massURL": "https://mammalsoftheworld.com/species/1003113",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1246,7 +1246,7 @@
       "massReference": "male 1300–1500 g, female 1100–1200 g",
       "massURL": "https://api.pageplace.de/preview/DT0400.9780128218471_A43710294/preview-9780128218471_A43710294.pdf#page=130",
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1263,7 +1263,7 @@
       "massReference": "700 g",
       "massURL": "https://www.oiseaux.net/en/oiseaux/black.guineafowl.html",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1280,7 +1280,7 @@
       "massReference": "1149 g",
       "massURL": "https://watchbirds.org/en/families/numididae",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1297,7 +1297,7 @@
       "massReference": "800–1230 g",
       "massURL": "https://www.fharwanda.org/IMG/pdf/gmnp_guidebook.pdf#page=14",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1314,7 +1314,7 @@
       "massReference": "male 1069–1600 g, female 907–1182 g",
       "massURL": "https://iucnhornbills.org/black-casqued-hornbill/",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1331,7 +1331,7 @@
       "massReference": "1,000 to 1,525 g",
       "massURL": "https://animaldiversity.org/accounts/Bycanistes_subcylindricus/",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1348,7 +1348,7 @@
       "massReference": "male 1200–1411 g, female 908–1043 g",
       "massURL": "https://iucnhornbills.org/white-thighed-hornbill/",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1365,7 +1365,7 @@
       "massReference": "male 607–941 g, female 452–670 g",
       "massURL": "https://iucnhornbills.org/trumpeter-hornbill/",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1382,7 +1382,7 @@
       "massReference": "female 4.7 kg, male 4.1 kg",
       "massURL": "https://bioguide.kloofconservancy.org.za/entry.php?commonname=Crowned_Eagle",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1399,7 +1399,7 @@
       "massReference": "1.3–1.7 kg",
       "massURL": "https://www.ugandabirdingsafaristour.com/palm-nut-vulture-uganda/",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1416,7 +1416,7 @@
       "massReference": "1.8–3.6 kg",
       "massURL": "https://carolinaraptorcenter.org/wp-content/uploads/2024/12/African-Fish-Eagle-Reference-Sheet-Docent-Version.pdf#page=1",
       "occurrence": "broad water required",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1433,7 +1433,7 @@
       "massReference": "2.14 kg",
       "massURL": "https://www.birdlife.org.za/red-data-book/red-list/pels-fishing-owl/",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1450,7 +1450,7 @@
       "massReference": "about 1250 g",
       "massURL": "https://www.oiseaux.net/en/oiseaux/hadada.ibis.html",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1467,7 +1467,7 @@
       "massReference": "964.5 g",
       "massURL": "https://www.oiseaux.net/en/oiseaux/olive.ibis.html",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1484,7 +1484,7 @@
       "massReference": "866 g",
       "massURL": "https://www.oiseaux.net/en/oiseaux/spot-breasted.ibis.html",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1501,7 +1501,7 @@
       "massReference": "about 1 kg",
       "massURL": "https://djvu.online/file/0tqJOSJUZrO7f",
       "occurrence": "province checklist",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1518,7 +1518,7 @@
       "massReference": "4.31–4.47 kg",
       "massURL": "https://www.guinnessworldrecords.com/world-records/753446-largest-heron",
       "occurrence": "broad water required",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1535,7 +1535,7 @@
       "massReference": "525–1345 g",
       "massURL": "https://heronconservation.org/herons-of-the-world/list/purple-heron/",
       "occurrence": "broad water required",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1552,7 +1552,7 @@
       "massReference": "5–7.5 kg",
       "massURL": "https://www.marylandzoo.org/animal/saddle-billed-stork/",
       "occurrence": "broad water required",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1569,7 +1569,7 @@
       "massReference": "1398 g",
       "massURL": "https://watchbirds.org/en/groups/storks",
       "occurrence": "broad water required",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1586,7 +1586,7 @@
       "massReference": "1–1.8 kg",
       "massURL": "https://www.zootierliste.de/en/?art=2040401&familie=20704&klasse=2&ordnung=207",
       "occurrence": "broad water required",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1603,7 +1603,7 @@
       "massReference": "7 to 10 kg",
       "massURL": "https://animaldiversity.org/accounts/Bitis_gabonica/",
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1620,7 +1620,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1637,7 +1637,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1654,7 +1654,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1671,7 +1671,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "hold for site check",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1688,7 +1688,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "hold for site check",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1705,7 +1705,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "broad water required",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1722,7 +1722,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1739,7 +1739,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1756,7 +1756,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1773,7 +1773,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1790,7 +1790,7 @@
       "massReference": "10.818 kg",
       "massURL": "https://genomics.senescence.info/species/entry.php?species=Trionyx_triunguis",
       "occurrence": "hold for site check",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1807,7 +1807,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1824,7 +1824,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "hold for site check",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1841,7 +1841,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1858,7 +1858,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1875,7 +1875,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1892,7 +1892,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1909,7 +1909,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1926,7 +1926,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1943,7 +1943,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1960,7 +1960,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1977,7 +1977,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -1994,7 +1994,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -2011,7 +2011,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "regional review",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -2028,7 +2028,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -2045,7 +2045,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -2062,7 +2062,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null
@@ -2079,7 +2079,7 @@
       "massReference": null,
       "massURL": null,
       "occurrence": "local literature",
-      "mode": "observe",
+      "actions": ["observe", "hunt"],
       "health": null,
       "creditsPerKg": null,
       "adultRangeG": null

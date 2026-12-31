@@ -48,6 +48,8 @@ class School:
 
 var fish: Array[Fish]
 var observed_young := false
+var observed_fish: Fish
+var _taken := {}
 var _schools: Dictionary[Vector2i, School]
 var _batches: Array[MultiMesh]
 var _world
@@ -181,8 +183,11 @@ func _add_school(key: Vector2i, kind: int, at: Vector3, depth: float):
 		if not _clear(f.position, LENGTH[kind] * 1.04):
 			continue
 		f.nursery = f.position
-		group.members.append(f)
-		fish.append(f)
+		if _taken.get(f.family.key(), 0.) > now:
+			group.vacant.append(f)
+		else:
+			group.members.append(f)
+			fish.append(f)
 	_schools[key] = group
 	_think = 0.
 
@@ -345,6 +350,22 @@ func nearest_fish(point: Vector3, radius: float) -> Vector3:
 	return found.position if found else Vector3.INF
 
 
+func bind_taken(taken: Dictionary) -> void:
+	_taken = taken
+	var now := Life.now(_world)
+	for f in fish.duplicate():
+		if _taken.get(f.family.key(), 0.) > now:
+			_remove(f)
+
+
+func collect(f: Fish) -> bool:
+	if f not in fish or not f.family or not _schools.has(f.key):
+		return false
+	_taken[f.family.key()] = f.family.refill_at(Life.now(_world))
+	_remove(f)
+	return true
+
+
 func _remove(f: Fish):
 	fish.erase(f)
 	_schools[f.key].members.erase(f)
@@ -364,6 +385,7 @@ func take_fish(point: Vector3, radius: float) -> bool:
 
 func observe(camera: Camera3D) -> int:
 	observed_young = false
+	observed_fish = null
 	var eye := camera.global_position
 	var front := -camera.global_basis.z
 	var best := -1
@@ -378,6 +400,7 @@ func observe(camera: Camera3D) -> int:
 		var query := PhysicsRayQueryParameters3D.create(eye, f.position, 1)
 		if camera.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
 			best = f.kind
+			observed_fish = f
 			observed_young = f.family != null and f.family.progress < 1.
 			nearest = along
 	return best

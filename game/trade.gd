@@ -82,6 +82,8 @@ var xp := 0
 var journal := []
 var sightings := {}
 var river_seen := {}
+var last_kind := -1
+var river_taken := {}
 var cart_at := CART_HOME
 var cart_yaw := 0.
 var pushing := false
@@ -119,7 +121,7 @@ static func weight(grams: float) -> String:
 
 # The landing's fictional embargo follows the game's population table.
 static func restricted(item: Dictionary) -> bool:
-	return Value.H.RATE[item.kind] <= .12
+	return Value.RATE[item.kind] <= .12
 
 
 static func rate(item: Dictionary, day: int) -> int:
@@ -133,6 +135,9 @@ static func price(item: Dictionary, day: int, part := -1) -> int:
 
 
 func age_bodies(elapsed_days: float) -> int:
+	for id in river_taken.keys():
+		if river_taken[id] <= elapsed_days:
+			river_taken.erase(id)
 	var at_market := records.size()
 	var packed := pack.size()
 	var removed := 0
@@ -198,6 +203,23 @@ func limit() -> float:
 	return 70000. + 1000. * floorf(40. * (level() - 1) / (MAX_LEVEL - 1))
 
 
+func river_item(family) -> Dictionary:
+	# Preserve the resident's original markings unless we still hold an
+	# earlier generation from the same slot, e.g. a mounted hippo.
+	var used_ids := {}
+	for track in tracks:
+		used_ids[track.item.id] = true
+	for rows in [pack, records, trophies]:
+		for item in rows:
+			used_ids[item.id] = true
+	var cycle := 0
+	var row := Value.river_record(family)
+	while used_ids.has(row.id):
+		cycle += 1
+		row = Value.river_record(family, cycle)
+	return row
+
+
 func award(item: Dictionary, action: String) -> void:
 	# These flags travel with the individual through every transfer.
 	var flag := "earned_" + action
@@ -205,6 +227,14 @@ func award(item: Dictionary, action: String) -> void:
 		return
 	item[flag] = true
 	if action == "encounter":
+		last_kind = item.kind
+		if item.kind >= River.BASE:
+			var info: Dictionary = river_seen[River.IDS[item.kind - River.BASE]]
+			var prior: int = info.get("count", 0)
+			var colour := Value.VARIANT.find(item.variant)
+			xp += repeat_xp(item.kind, colour, item.grams) if prior else discovery_xp(item.kind, colour, item.grams)
+			info.count = prior + 1
+			return
 		discover(item)
 		var page: Dictionary = sightings[item.kind]
 		var tier := Value.VARIANT.find(item.variant)
@@ -226,7 +256,7 @@ func award(item: Dictionary, action: String) -> void:
 
 
 static func _scarcity(kind: int) -> int:
-	var rate: float = Value.H.RATE[kind]
+	var rate: float = Value.RATE[kind]
 	return 0 if rate >= .50 else (1 if rate >= .25 else (2 if rate > .12 else 3))
 
 
@@ -258,6 +288,7 @@ func discover(item: Dictionary) -> bool:
 		return false
 	var page := item.duplicate(true)
 	page.count = 0
+	last_kind = item.kind
 	journal.append(item.kind)
 	sightings[item.kind] = page
 	return true
@@ -487,7 +518,7 @@ func buy_supply(id: int) -> bool:
 func snapshot(gear: Array) -> Dictionary:
 	return {"version": 3, "supplies": supplies.snapshot(), "kit": kit, "vision": vision, "instruments": instruments, "flag": flag,
 		"slots": gear.duplicate(), "pack": pack, "xp": xp, "journal": journal, "sightings": sightings,
-		"river_seen": river_seen, "runs": runs.snapshot(),
+		"river_seen": river_seen, "last_kind": last_kind, "river_taken": river_taken, "runs": runs.snapshot(),
 		"cart_at": cart_at, "cart_yaw": cart_yaw, "pushing": pushing, "dragging": dragging, "equipped": equipped, "credits": credits,
 		"blood_marks": blood.snapshot(),
 		"records": records, "tracks": tracks, "trophies": trophies, "mounts": mounts, "furniture": furniture,
@@ -529,6 +560,15 @@ func valid(data: Dictionary) -> bool:
 		return false
 	if data.has("blood_marks") and not BloodMarks.valid(data.blood_marks):
 		return false
+	var recent = data.get("last_kind", -1)
+	if not recent is int or recent < -1 or recent >= Value.IDS.size():
+		return false
+	var removed = data.get("river_taken", {})
+	if not removed is Dictionary:
+		return false
+	for key in removed:
+		if not key is int or not removed[key] is float or not is_finite(removed[key]) or removed[key] < 0.:
+			return false
 	if not River.valid(data.get("river_seen", {})):
 		return false
 	if data.has("supplies") and not Supplies.valid(data.supplies):
@@ -608,6 +648,8 @@ func valid(data: Dictionary) -> bool:
 			if loaded > CART_SLOTS or _overloaded(payload, data.slots):
 				return false
 		if not t.ready:
+			if t.item.kind >= River.BASE:
+				return false
 			active += 1
 		if current and data.dragging == t.item.id:
 			if not t.ready or t.get("loaded", false) or data.pushing:
@@ -738,6 +780,8 @@ func restore(data: Dictionary, gear: Array) -> void:
 	journal = data.get("journal", []).duplicate()
 	sightings = data.get("sightings", {}).duplicate(true)
 	river_seen = data.get("river_seen", {}).duplicate(true)
+	last_kind = data.get("last_kind", -1)
+	river_taken = data.get("river_taken", {}).duplicate(true)
 	blood.restore(data.get("blood_marks", PackedVector4Array()))
 	if not data.has("blood_marks"):
 		blood.import_legacy(tracks)

@@ -1,6 +1,6 @@
 # Forest floor mammals
 
-These original GDScript models use the catalogue IDs. The African brush-tailed porcupine shares a four-footed rig with the two ungulates and is a rodent. The models add no eligibility or encounter rules. Peters’ duiker retains its observation-only designation.
+These original GDScript models use the catalogue IDs. The African brush-tailed porcupine shares a four-footed rig with the two ungulates and is a rodent. All three species, including Peters’ duiker, support observation and hunting in the game.
 
 ## Metric scale
 

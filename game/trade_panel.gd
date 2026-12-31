@@ -34,7 +34,6 @@ var _day := 0
 var _gain := ""
 var _gain_time := 0.
 var _pickup := ""
-var _river := Trade.River.new()
 
 
 func setup(expedition) -> void:
@@ -138,7 +137,7 @@ func _process(dt: float) -> void:
 			queue_redraw()
 	var encounter = session.encounter
 	if trading or session._modal or session.world.inventory.visible:
-		_river.reset()
+		session.river.reset()
 		_target.clear()
 		encounter.observe(null, 0.)
 		return
@@ -158,15 +157,7 @@ func _process(dt: float) -> void:
 	_target = {}
 	var animal = encounter.target(1., true)
 	encounter.observe(animal, elapsed)
-	if animal:
-		_river.reset()
-	else:
-		var world = session.world
-		var seen := _river.watch(world.player.camera, world.shoals, world.river_life.active,
-			book.river_seen, world.clock.day, elapsed)
-		if seen >= 0:
-			notice("Seen   ·   %s   ·   O then R for the river log" % Trade.River.NAMES[seen])
-			session.save()
+	session.river.scan(session, elapsed, animal == null)
 	_in_ring = false
 	if animal:
 		if book.equipped and not session.camera.raised:
@@ -752,9 +743,15 @@ func _hud() -> void:
 	_supply_status(base, w)
 	_text(base + Vector2(0, 54), line, 16, PAPER, w)
 	_text(base + Vector2(0, 78), "O  Journal     /  Controls     I  Inventory", 14, AQUA, w)
-	if _target:
+	var river_label: String = session.river.prompt(session)
+	if river_label:
+		_pill(center + Vector2(0, 92), river_label, AQUA)
+		if session.river.progress > 0.:
+			draw_rect(Rect2(center + Vector2(-94, 114), Vector2(188, 5)), INK)
+			draw_rect(Rect2(center + Vector2(-94, 114), Vector2(188 * session.river.progress, 5)), GOLD)
+	elif _target:
 		var page: Dictionary = book.sightings.get(_target.kind, {})
-		var state := "Observing" if not page else ("Hunted" if page.count else "Seen")
+		var state := "Recording…" if not page else ("Hunted × %d" % page.count if page.count else "Seen")
 		var label := "%s    ·    %s %s    ·    %s    ·    %s" % [
 			_target.name, _target.rarity, _target.variant, Trade.weight(_target.grams), state]
 		_pill(center + Vector2(0, 106), label, TINT[_target.rarity])

@@ -17,6 +17,7 @@ const PAGES := [
 			["Esc", "Release the pointer · Click to resume"]],
 		["Field gear",
 			["X", "Cycle gear and free hands"],
+			["River hunt", "Hold left click and keep it in view"],
 			["E", "Toggle aim mode"],
 			["Hold Shift", "Aiming · Steady focus and slow time"],
 			["Left click", "Bows · Hold and release. Others · Click"]],
@@ -176,6 +177,12 @@ func _input(event: InputEvent) -> void:
 				queue_redraw()
 
 
+# Keep the last key clear of the footer on both wide and stacked pages.
+static func row_spacing(sections: Array, col: int) -> int:
+	var rows: int = sections[col * 2].size() + sections[col * 2 + 1].size() - 2
+	return mini(32, 320 / rows)
+
+
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("020b19ba"))
 	draw_set_transform(_origin, 0, Vector2.ONE * _zoom)
@@ -200,9 +207,10 @@ func _draw() -> void:
 	for col in 2:
 		var x := 28 if _stack else 29 + 450 * col
 		var y := top + 30 + (407 * col if _stack else 0)
+		var step := row_spacing(PAGES[page], col)
 		for group in 2:
 			var section: Array = PAGES[page][col * 2 + group]
-			y = _section(x, y, section)
+			y = _section(x, y, section, step)
 	var bottom := _frame.y - (100 if _stack else 77)
 	draw_line(Vector2(24, bottom), Vector2(_frame.x - 24, bottom), RULE, 1., true)
 	_text(Vector2(28, bottom + 28), NOTE[page][0], 16, GOLD)
@@ -212,7 +220,7 @@ func _draw() -> void:
 	_text(Vector2(x, y), "Tab   Switch page      / or ?   Close", 15, AQUA)
 
 
-func _section(x: int, y: int, section: Array) -> int:
+func _section(x: int, y: int, section: Array, step: int) -> int:
 	var title: String = section[0].to_upper()
 	var w := ThemeDB.fallback_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	var p := Vector2(x + 5, y - 5)
@@ -224,5 +232,5 @@ func _section(x: int, y: int, section: Array) -> int:
 	for i in range(1, section.size()):
 		_key(Vector2(x, y), 82, section[i][0])
 		_text(Vector2(x + 96, y + 19), section[i][1], 16, PAPER)
-		y += 32
+		y += step
 	return y + 27

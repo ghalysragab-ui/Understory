@@ -75,5 +75,15 @@ func advance(now: float) -> void:
 	progress = clampf((now - born) / GROW[kind], 0., 1.)
 
 
+# Local population identities are stable across streaming and Continue.
+# The species occupies the upper bits so mixed shoals cannot collide.
+func key() -> int:
+	return (kind << 32) | (individual & 0xffffffff)
+
+
+func refill_at(now: float) -> float:
+	return next_birth if is_finite(next_birth) else now + INTERVAL[kind]
+
+
 func growth() -> float:
 	return lerpf(FIRST_SIZE[kind], 1., 1. - pow(1. - progress, 1.52))

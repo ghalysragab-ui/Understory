@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 
+#include "res://fauna/river_specimen_art.gdshaderinc"
 global uniform float daylight;
 global uniform vec3 solar;
 global uniform vec3 sky_tint;
@@ -13,20 +14,25 @@ varying float phase;
 // to the tail. The CPU advances phase with distance, even during flight.
 void vertex() {
 	along = VERTEX;
-	float f = VERTEX.z + .5;
-	float beat = INSTANCE_CUSTOM.x * 6.283185;
-	phase = INSTANCE_CUSTOM.y;
-	float flex = max(0., f-.16);
-	VERTEX.x += sin(beat - 6.1 * f) * (.008 + flex * flex * .19);
-	VERTEX.y += .008 * cos(beat - 4.*f) * flex;
-	if (UV.x > 1.5) {
-		VERTEX.y += .13 * sin(beat + .8) * abs(VERTEX.x);
+	if (specimen) {
+		along.z = UV2.x;
+		phase = UV2.y;
+	} else {
+		float f = VERTEX.z + .5;
+		float beat = INSTANCE_CUSTOM.x * 6.283185;
+		phase = INSTANCE_CUSTOM.y;
+		float flex = max(0., f-.16);
+		VERTEX.x += sin(beat - 6.1 * f) * (.008 + flex * flex * .19);
+		VERTEX.y += .008 * cos(beat - 4.*f) * flex;
+		if (UV.x > 1.5) {
+			VERTEX.y += .13 * sin(beat + .8) * abs(VERTEX.x);
+		}
 	}
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 }
 
 void fragment() {
-	float sun = clamp(daylight,.0,1.);
+	float sun = display_lamp ? 1. : clamp(daylight,.0,1.);
 	vec3 pigment = COLOR.rgb;
 	float shine = 0.;
 	float edge = 1. - abs(dot(NORMAL,VIEW));
@@ -64,11 +70,12 @@ void fragment() {
 		float dots = smoothstep(.23,.37,arc.x+.8*arc.y*arc.y);
 		pigment += vec3(.19,.28,.22)*dots*travel*fade*flank;
 	}
-	float light = .5+.5*sin(world.x*7.+world.z*3.8-TIME*2.+sin(11.*world.z-TIME));
+	float light = specimen ? .68 : .5+.5*sin(world.x*7.+world.z*3.8-TIME*2.+sin(11.*world.z-TIME));
 	vec3 wash = mix(vec3(.24,.39,.69),vec3(1.08,1.04,1.),sun);
 	float rim = edge*edge;
 	vec3 body = pigment * wash * (.84+.26*light+.08*phase);
 	body += pigment*(.28*rim + (.27+.54*(1.-sun))*shine);
 	float depth = smoothstep(.12,1.8,-world.y);
 	ALBEDO = mix(body,vec3(.025,.17,.24),.39*depth);
+	if (specimen) ALBEDO = specimen_tone(ALBEDO);
 }

@@ -530,10 +530,35 @@ func speed_limit() -> float:
 	return INF
 
 
+# A river catch comes to rest on the walker's bank. Search along the
+# waterline too, since the nearest dry point can be inside a rock or trunk.
+func bank_point(spot: Vector3) -> Vector3:
+	var side := 1. if player.position.x >= world.river_x(spot.z) else -1.
+	var fallback := Vector3.INF
+	for offset in [0., 1., -1., 2., -2., 3., -3.]:
+		var z: float = spot.z + offset
+		var middle: float = world.river_x(z)
+		var width: float = world.half_width(z)
+		for i in 28:
+			var p := Vector3(middle + side * (width - 1. + .35 * i), 0., z)
+			p = world.surface_point(p)
+			if p.y < .025:
+				continue
+			if not fallback.is_finite():
+				fallback = p
+			if _unobstructed(p, .65):
+				return p
+	return fallback if fallback.is_finite() else _ground(player.position)
+
+
 func _clear(p: Vector3, radius: float) -> bool:
 	var ground := _ground(p)
 	if ground.distance_squared_to(player.position) > 14. or absf(ground.y - player.position.y) > 1.18:
 		return false
+	return _unobstructed(ground, radius)
+
+
+func _unobstructed(ground: Vector3, radius: float) -> bool:
 	_obstacle.shape.radius = radius
 	_obstacle.transform.origin = ground + Vector3.UP * (radius + .32)
 	return get_world_3d().direct_space_state.intersect_shape(_obstacle, 1).is_empty()

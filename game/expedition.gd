@@ -7,6 +7,7 @@ const GUARD_HINT := "   ·   Tab  Slice Back"
 const Desk := preload("res://forest/trading_desk.gd")
 var saves := preload("res://save_store.gd").new()
 var ledger := Trade.new()
+var river := preload("res://fauna/river_hunt.gd").new()
 var supply_art := preload("res://supply_art.gd").new()
 var _using_supply := false
 var _leaves: Node3D
@@ -103,6 +104,8 @@ func begin(continuing: bool) -> void:
 	_aged_at = world.clock.elapsed_days
 	ledger.age_bodies(_aged_at)
 	world.wildlife.resume_trails(ledger.tracks)
+	world.shoals.bind_taken(ledger.river_taken)
+	world.river_life.bind_taken(ledger.river_taken)
 	encounter.refresh()
 	encounter.breath = ledger.breath_max()
 	_wear()
@@ -631,6 +634,7 @@ func _dismiss() -> void:
 
 
 func _cancel_focus() -> void:
+	river.reset()
 	camera.lower()
 	encounter.cancel_input()
 	world.player.focus_mode = false
@@ -710,12 +714,17 @@ func _refresh_shelves() -> void:
 
 
 func _hunt(pressed: bool) -> void:
+	# A press belongs to its original interaction even if the player
+	# changes mode before letting go.
+	if not pressed and river.input(self, false):
+		return
 	if camera.raised:
 		if pressed and _on_foot():
 			camera.snap()
 		return
 	if active and not _modal and not panel.trading and not world.inventory.visible and not haul.busy() and not _using_supply:
-		encounter.primary(pressed)
+		if not pressed or not river.input(self, true):
+			encounter.primary(pressed)
 
 
 func _notice(message: String) -> void:

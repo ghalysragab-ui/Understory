@@ -6,7 +6,7 @@
 
 ## Animal journal
 
-Hold an animal in the centre of the view for about two thirds of a second. A clear view with empty hands works. Press **O** to search by common or scientific name, turn the animal with the mouse and read about its food, activity, habitat and companions. The main book lists 123 forest species. Press **R** in the book for the five additional river species. The six marked Preview are available through developer placement. **/** opens the controls in the forest or searches inside the journal.
+Hold an animal in the centre of the view for about two thirds of a second. A clear view with empty hands works. Press **O** to search by common or scientific name, turn the animal with the mouse and read about its food, activity, habitat and companions. The main book lists [all 128 species](screens/journal-every-species.jpg). **Seen** includes every species you have recorded, including the ones in **Hunted**. Press **R** in the book to narrow the list to the five [river species](river-life.md#river-log). The six marked Preview are available through developer placement. **/** opens the controls in the forest or searches inside the journal.
 
 | Journal entry | What changes | Hunt XP |
 |---|---|---:|
@@ -15,7 +15,7 @@ Hold an animal in the centre of the view for about two thirds of a second. A cle
 | [Hunted · 1](screens/journal-hunted.jpg) | The first success records that individual and starts a count | First award |
 | Hunted · 2 and later | Each additional success increments the count | Repeat award |
 
-An escape never increases the count. The high award is once per species. Each award uses the animal’s own weight and colour variant. The page keeps the first successfully hunted animal as its portrait and quotes rates for that individual.
+An escape never increases the count. The high award is once per species. Each award uses the animal’s own weight and colour variant. Forest pages keep the first successfully hunted animal as the portrait and quote rates for that individual. River pages keep the day and location of the first sighting alongside the hunt count.
 
 | Variant | First hunt | Repeat |
 |---|---:|---:|
@@ -162,7 +162,7 @@ Every walk starts with a free **150 kg wheelbarrow** on the landing just behind 
 
 ![Bongo signature piece, four collectible illustrations and offers](screens/field-parts.jpg)
 
-See [the landing collection](specimens.md) for how the 381 pieces were designed and valued.
+See [the landing collection](specimens.md) for how the 398 pieces were designed and valued.
 
 The desk opens on the appropriate buyer for the latest collection. The local Market and Black market never accept the same species. The landing imposes a fictional embargo on species with a game occurrence rate of 0.12 or lower. This flag has no legal meaning outside the game.
 

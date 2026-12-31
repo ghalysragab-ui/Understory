@@ -1,6 +1,6 @@
 # Birds of the Ituri walk
 
-The three original meshes in [birds.gd](../game/fauna/birds.gd) use the stable IDs and observation roles in the [wildlife catalogue](../future/wildlife/Understory-Wildlife.json). Each depicts adult plumage at one nominal size. The hornbill has a conspicuous male-style casque. The ibis and guineafowl are unsexed portrayals.
+The three original meshes in [birds.gd](../game/fauna/birds.gd) use the stable IDs in the [wildlife catalogue](../future/wildlife/Understory-Wildlife.json). Each depicts adult plumage at one nominal size. The hornbill has a conspicuous male-style casque. The ibis and guineafowl are unsexed portrayals.
 
 ## Measured dimensions
 

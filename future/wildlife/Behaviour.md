@@ -16,7 +16,7 @@ Visual attention depends on view, movement, illumination and partial obstruction
 
 Blue duiker • Break feeding, turn one ear, flash the white underside of the tail and bound into cover. Congo peafowl • Pause and step into cover as a pair with staggered reactions. Okapi • Pivot ears independently toward a faint sound, stop browsing and withdraw. Red river hog • Interrupt rooting to investigate scent, then move the group with different delays. These are animation briefs, not measured reflexes.
 
-Test stillness, movement behind a solid trunk, sound with no sight, a wind reversal, group spacing, escape routes and recovery using fixed seeds. Record detection latency and speed in a developer log. Confirm that no observation-only animal becomes eligible through these changes. The 122 entries include provisional regional records. Keep the original occurrence restrictions. Generated drawings are style studies, never anatomical evidence.
+Test stillness, movement behind a solid trunk, sound with no sight, a wind reversal, group spacing, escape routes and recovery using fixed seeds. Record detection latency and speed in a developer log. Every catalogue entry supports both observation and hunting in the game. Verify that the player can record a sighting independently of hunting. The 122 entries include provisional regional records. Keep the original occurrence restrictions. Generated drawings are style studies, never anatomical evidence.
 
 Sources
 https://www.ewt.org/red-list/blue-duiker/

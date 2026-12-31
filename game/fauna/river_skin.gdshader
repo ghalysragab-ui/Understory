@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "res://environment/paint.gdshaderinc"
 #include "res://fauna/eye.gdshaderinc"
+#include "res://fauna/river_specimen_art.gdshaderinc"
 global uniform float field_vision;
 // Hippo, juvenile, individual skin pattern, warmth.
 uniform vec4 animal;
@@ -22,9 +23,10 @@ void fragment() {
 	float edge = clamp(dot(view,normal),0.,1.);
 	float rim = (1.-smoothstep(.06,.62,edge)) * smoothstep(-.49,.68,normal.y);
 	float top = smoothstep(-.6,.84,normal.y);
-	float dist = journal_portrait ? 0. : length(p-walker);
+	bool portrait = journal_portrait || display_lamp;
+	float dist = portrait ? 0. : length(p-walker);
 	float close = 1. - smoothstep(7.,21.,dist*visibility);
-	float night = journal_portrait ? 0. : (1.-smoothstep(.49,.86,sky_tint.r))*smoothstep(.77,1.1,lantern)*close;
+	float night = journal_portrait || specimen ? 0. : (1.-smoothstep(.49,.86,sky_tint.r))*smoothstep(.77,1.1,lantern)*close;
 	float shine = pow(max(0.,dot(normal,normalize(view + vec3(.48,.86,-.16)))),37.);
 	vec3 c = COLOR.rgb;
 	float ink = smoothstep(.11,.31,max(c.g,c.r)) * (1.-smoothstep(.58,.87,min(c.g,c.r)));
@@ -74,18 +76,20 @@ void fragment() {
 	}
 	vec3 opal = mix(vec3(.04,.78,.78),vec3(.99,.32,.14),.5+.5*field);
 	c *= .67 + .41*top;
-	c += rim*(.096 + .33*ink)*mix(opal,vec3(.99,.66,.24),journal_portrait ? .43 : daylight*.53);
-	c += (journal_portrait ? .26 : .19+.31*wetness)*shine + vec3(.036,.056,.095)*top;
+	c += rim*(.096 + .33*ink)*mix(opal,vec3(.99,.66,.24),portrait ? .43 : daylight*.53);
+	c += (portrait ? .26 : .19+.31*wetness)*shine + vec3(.036,.056,.095)*top;
 	c *= .72 + .28*smoothstep(.0,.09,edge);
-	shade = journal_portrait ? 0. : shade_at(p)*.56;
-	ALBEDO = journal_portrait ? c*1.08+vec3(.06,.034,.02)*top : paint(c,p,normal);
+	shade = portrait ? 0. : shade_at(p)*.56;
+	ALBEDO = portrait ? c*1.08+vec3(.06,.034,.02)*top : paint(c,p,normal);
 	ALBEDO += (mark*.78+.36*rim)*night*opal*ink;
 	if (UV2.y > 3.5) {
-		vec2 tag = vec2(journal_portrait ? 0. : UV2.x, UV2.y);
+		vec2 tag = vec2(journal_portrait || specimen ? 0. : UV2.x, UV2.y);
 		vec3 eye = eye_paint(UV, tag, COLOR.rgb, animal.z, night, TIME, uv_width);
 		ALBEDO = mix(ALBEDO,eye,close);
 	}
-	if (!journal_portrait && field_vision > 1.5) {
+	if (specimen) {
+		ALBEDO = specimen_tone(ALBEDO);
+	} else if (!journal_portrait && field_vision > 1.5) {
 		ALBEDO = vec3(1.,.34+.26*edge+.16*c.r,.02);
 		shade = 0.;
 	}

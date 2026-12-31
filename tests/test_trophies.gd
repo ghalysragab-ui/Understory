@@ -152,7 +152,7 @@ func check_displays():
 	var rewards := 0
 	var largest := 0
 	var started := Time.get_ticks_msec()
-	check(Y.types(-1).is_empty() and Y.types(H.IDS.size()).is_empty(), "Invalid species")
+	check(Y.types(-1).is_empty() and Y.types(V.IDS.size()).is_empty(), "Invalid species")
 	check(Y.types(H.LEOPARD).has(Y.TOOTH) and Y.TOOLS[Y.TOOTH] == 3, "Pliers")
 	check(Y.types(H.HORNBILL).has(Y.FEATHER) and not Y.types(H.HORNBILL).has(Y.FUR), "Bird")
 	check(Y.types(H.EPULU).has(Y.FIN) and Y.types(H.PORCUPINE).has(Y.QUILL), "Special items")

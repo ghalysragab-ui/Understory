@@ -10,7 +10,7 @@ The initial walk covers the landing, mixed ancient forest, Mbau Hall, storm clea
 
 ## Wildlife when approved
 
-The canonical [catalogue](wildlife/Understory-Wildlife.json) contains 122 entries. The design values mix milligrams for gameMassMg and grams for adultRangeG. Keep units explicit. Read [scale and behaviour](wildlife/Behaviour.md) before adding actors. Validate IDs with `python3 tools/check_wildlife.py`. A valid row does not prove locality, physical dimensions or the availability of a model.
+The canonical [catalogue](wildlife/Understory-Wildlife.json) contains 122 entries. Schema 3 lists both `observe` and `hunt` in each species’ `actions` array. The `occurrence` field governs where an animal may appear. Optional economy values are independent of these actions. The design values mix milligrams for gameMassMg and grams for adultRangeG. Keep units explicit. Read [scale and behaviour](wildlife/Behaviour.md) before adding actors. Validate IDs with `python3 tools/check_wildlife.py`. A valid row does not prove locality, physical dimensions or the availability of a model.
 
 Start with one ground mammal and one large bird after local checks. Reuse the existing clock, wind and weather signals. Keep art portraits out of the game build. Verify each rig, scale, animation and behaviour independently. Never populate the forest from the complete catalogue automatically.
 

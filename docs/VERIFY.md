@@ -338,13 +338,15 @@ The defence checks cover a clear retreat and one with a wall behind the animal. 
 ## Check the river and drinking behaviour
 
 ```sh
-for name in floodplain expansion river_giants river_life shoals watering sips decisions river_journal range climate
+for name in floodplain expansion river_giants river_life shoals watering sips decisions journal river_journal river_access river_specimens range climate
 do
   godot --headless --path game --fixed-fps 60 --script "../tests/test_${name}.gd" || exit 1
 done
 ```
 
 Visit Reed Pool with **I → Dev tools → H → I**. Stay above the bank, pan across the pod and hold the view on an adult. Open **O → R** and check its date. The log must return with the selected save slot. Repeat with an existing slot that predates the river log. Visit other pools under **Places**, watch for calves following adults and check that walking back inland clears distant residents.
+
+Check that **O** lists 128 species, with **Observe & hunt** on every page. In a spare slot, watch a river animal until the sighting records. Confirm zero XP, then hold the left mouse button and release early. The animal should remain there. Repeat until the bar fills, collect with **F**, deliver and continue the slot. The entry should be in both **Seen** and **Hunted**. Its first day and position should match the sighting. The automated main-scene test stages each of the five species, verifies interruption, physical pickup, trade, delayed population return and Continue. To render the prompt, run `godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_river_access.gd -- --capture` with a display.
 
 Try the same bend at midday, dusk and night. Look for both surface glints and fish below the water. Check muzzle contact and the lookout during a herd visit. A threat at the bank should interrupt the drink. Verify that adult warnings precede contact, a retreat ends a charge, and travel, flight and menus preserve player safety. Compare [the scene captures and ecology notes](river-life.md).
 

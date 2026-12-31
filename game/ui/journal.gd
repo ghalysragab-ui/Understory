@@ -7,6 +7,7 @@ const Portrait := preload("res://ui/portrait.gd")
 const River := Trade.River
 const RiverPortrait := preload("res://ui/river_portrait.gd")
 const H := Notes.H
+const SPECIES := Trade.Value.NAMES
 const TITLE := preload("res://ui/Cinzel.ttf")
 const FERN := preload("res://ui/fern.svg")
 const FRAME := Vector2(1016, 630)
@@ -17,7 +18,7 @@ const LEFT := Rect2(26, 566, 94, 38)
 const RIGHT := Rect2(321, 566, 94, 38)
 const ART := Rect2(452, 151, 532, 225)
 enum { ALL, SEEN, HUNTED, LOCKED, PREVIEW, RIVER }
-const FILTERS := ["All", "Seen", "Hunted", "Locked", "Preview", "River log"]
+const FILTERS := ["All", "Seen", "Hunted", "Unseen", "Preview", "River log"]
 const GLOW := [AQUA, Color("ffaf77"), Color("d2b5ff"), Color("c1eeff")]
 const LINE := Color("305764")
 var _book: Trade
@@ -60,7 +61,14 @@ func open(book: Trade) -> void:
 	show()
 	set_process_input(true)
 	_fit()
-	_filter_list(-1 if book.journal.is_empty() else book.journal.back())
+	var latest := book.last_kind
+	if latest < 0:
+		# Walks saved before the shared journal have two separate histories.
+		if not book.journal.is_empty():
+			latest = book.journal.back()
+		elif not book.river_seen.is_empty():
+			latest = River.BASE + River.IDS.find(book.river_seen.keys().back())
+	_filter_list(latest)
 
 
 func refresh() -> void:
@@ -83,12 +91,27 @@ func _dismiss() -> void:
 	dismissed.emit()
 
 
+# Only the dedicated river log uses local indices. Every other tab uses
+# the complete species list, keeping existing forest numbers intact.
+func _kind(index: int) -> int:
+	return _matches[index] + (River.BASE if _filter == RIVER else 0)
+
+
+func _record(kind: int) -> Dictionary:
+	if kind >= River.BASE:
+		return _book.river_seen.get(River.IDS[kind - River.BASE], {})
+	return _book.sightings.get(kind, {})
+
+
 func _set_filter(next: int) -> void:
-	var recent := -1
+	var recent := _kind(_index) if _matches else -1
 	if next == RIVER or _filter == RIVER:
 		_query = ""
-		if next == RIVER and not _book.river_seen.is_empty():
-			recent = River.IDS.find(_book.river_seen.keys().back())
+	if next == RIVER:
+		if recent >= River.BASE:
+			recent -= River.BASE
+		else:
+			recent = -1 if _book.river_seen.is_empty() else River.IDS.find(_book.river_seen.keys().back())
 	_filter = next
 	_filter_list(recent)
 
@@ -96,46 +119,42 @@ func _set_filter(next: int) -> void:
 func _filter_list(prefer := -1) -> void:
 	_matches.clear()
 	var needle := _query.to_lower().replace("'", "’")
-	if _filter == RIVER:
-		for kind in River.NAMES.size():
-			var terms: String = River.NAMES[kind] + " " + River.scientific(kind)
-			if needle.is_empty() or needle in terms.to_lower():
-				_matches.append(kind)
-		_select(maxi(0, _matches.find(prefer)))
-		return
-	for kind in H.NAMES.size():
-		var status := LOCKED
-		if kind in _book.journal:
-			status = HUNTED if _book.sightings[kind].count > 0 else SEEN
+	var start := River.BASE if _filter == RIVER else 0
+	for kind in range(start, SPECIES.size()):
+		var page := _record(kind)
+		# A completed hunt still counts as having seen the animal.
+		if _filter == SEEN and page.is_empty():
+			continue
+		if _filter == HUNTED and not page.get("count", 0):
+			continue
+		if _filter == LOCKED and not page.is_empty():
+			continue
 		if _filter == PREVIEW and kind not in H.SITE_CHECK:
 			continue
-		if _filter not in [ALL, PREVIEW] and _filter != status:
-			continue
-		if needle.is_empty() or needle in H.NAMES[kind].to_lower() or needle in Notes.scientific(kind).to_lower():
-			_matches.append(kind)
-	_matches.sort_custom(func(a, b): return H.NAMES[a] < H.NAMES[b])
+		if not needle.is_empty() and needle not in SPECIES[kind].to_lower():
+			var latin := River.scientific(kind - River.BASE) if kind >= River.BASE else Notes.scientific(kind)
+			if needle not in latin.to_lower():
+				continue
+		_matches.append(kind - start)
+	if _filter != RIVER:
+		_matches.sort_custom(func(a, b): return SPECIES[a] < SPECIES[b])
 	_select(maxi(0, _matches.find(prefer)))
 
 
 func _select(index: int) -> void:
 	_rotate = false
 	_index = clampi(index, 0, maxi(0, _matches.size() - 1))
-	var kind := _matches[_index] if not _matches.is_empty() else -1
-	if _filter == RIVER and kind >= 0 and River.IDS[kind] in _book.river_seen:
-		if not _portrait is RiverPortrait:
-			_clear_portrait()
-			_portrait = RiverPortrait.new()
-			add_child(_portrait)
-		_portrait.show_record(kind, _book.river_seen[River.IDS[kind]])
-	elif _filter != RIVER and kind in _book.journal and _book.sightings.has(kind):
-		if _portrait is RiverPortrait:
-			_clear_portrait()
-		if not _portrait:
-			_portrait = Portrait.new()
-			add_child(_portrait)
-		_portrait.show_record(kind, _book.sightings[kind])
-	else:
+	var kind := _kind(_index) if _matches else -1
+	var page := _record(kind)
+	if page.is_empty():
 		_clear_portrait()
+	else:
+		var river := kind >= River.BASE
+		if not _portrait or (_portrait is RiverPortrait) != river:
+			_clear_portrait()
+			_portrait = RiverPortrait.new() if river else Portrait.new()
+			add_child(_portrait)
+		_portrait.show_record(kind - River.BASE if river else kind, page)
 	queue_redraw()
 
 
@@ -247,8 +266,8 @@ func _draw() -> void:
 	_panel(Rect2(2, 2, FRAME.x - 4, 71), Color("103742"), Color.TRANSPARENT, 16)
 	draw_texture_rect(FERN, Rect2(23, 19, 62, 35), false)
 	draw_string(TITLE, Vector2(99, 48), "Animal journal", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, PAPER)
-	var count := _book.river_seen.size() if _filter == RIVER else _book.journal.size()
-	var total := River.NAMES.size() if _filter == RIVER else H.NAMES.size()
+	var count := _book.river_seen.size() + (0 if _filter == RIVER else _book.journal.size())
+	var total := River.NAMES.size() if _filter == RIVER else SPECIES.size()
 	_text(Vector2(578, 33), "%d of %d species recorded" % [count, total], 16, AQUA, 345.)
 	draw_rect(Rect2(606, 47, 289, 5), INK)
 	draw_rect(Rect2(606, 47, 289. * count / total, 5), AQUA)
@@ -271,10 +290,16 @@ func _draw() -> void:
 			cursor = CURSOR_POINTING_HAND
 		if _portrait and (ART.has_point(_pointer) or _rotate):
 			cursor = CURSOR_DRAG
-		if _filter == RIVER:
-			_river_page(_matches[_index])
+		var kind := _kind(_index)
+		if kind >= River.BASE:
+			_river_page(kind - River.BASE)
 		else:
-			_detail(_matches[_index])
+			_detail(kind)
+		_text(Vector2(818, 138), "Observe & hunt", 15, AQUA, 166.)
+		if _portrait:
+			var hunts: int = _record(kind).get("count", 0)
+			var progress := "Seen  ·  1 hunt" if hunts == 1 else "Seen  ·  %d hunts" % hunts
+			_text(Vector2(824, 404), progress, 15, GOLD, 160.)
 	mouse_default_cursor_shape = cursor
 
 
@@ -285,10 +310,11 @@ func _cross(box: Rect2) -> void:
 		draw_line(p - d, p + d, GOLD if box.has_point(_pointer) else MUTED, 2.2, true)
 
 
-func _lock(at: Vector2, s: float, ink: Color) -> void:
-	draw_arc(at - Vector2(0, 2) * s, 5. * s, PI, TAU, 14, ink, 2. * s, true)
-	_panel(Rect2(at - Vector2(7, 2) * s, Vector2(14, 11) * s), ink, Color.TRANSPARENT, 1.5 * s)
-	draw_circle(at + Vector2(0, 3) * s, 1.6 * s, INK)
+func _unknown_portrait() -> void:
+	draw_rect(ART, Color("02142d66"))
+	draw_circle(ART.get_center(), 45., Color("07192acc"))
+	draw_arc(ART.get_center(), 45., 0, TAU, 48, BRASS, 1.5, true)
+	_text(ART.get_center() + Vector2(-30, 17), "?", 48, GOLD, 60)
 
 
 func _button(box: Rect2, label: String, active := false, enabled := true) -> void:
@@ -314,26 +340,27 @@ func _draw_list() -> void:
 		else:
 			_button(_tab(i), FILTERS[i], i == _filter)
 	for i in range(_first(), mini(_first() + ROWS, _matches.size())):
-		var k := _matches[i]
+		var k := _kind(i)
 		var row := _row(i)
-		var river := _filter == RIVER
-		var known: bool = (River.IDS[k] in _book.river_seen) if river else (k in _book.journal)
+		var record := _record(k)
+		var known := not record.is_empty()
 		if i == _index or row.has_point(_pointer):
 			_panel(row, Color("194c4b") if i == _index else Color("153445"), AQUA if i == _index else LINE, 5)
 		var p := row.position + Vector2(20, 17)
-		if not river and known and _book.sightings[k].count:
+		if record.get("count", 0):
 			draw_colored_polygon([p + Vector2(0, -8), p + Vector2(6, 0),
 				p + Vector2(0, 8), p - Vector2(6, 0)], GOLD)
 			draw_circle(p, 2.5, INK)
 		elif known:
 			draw_polyline([p + Vector2(-7, 0), p + Vector2(-2, 5), p + Vector2(7, -5)], AQUA, 2.3, true)
 		else:
-			_lock(p, .79, Color("7ba0a5"))
-		var px := 15 if not river and k in H.SITE_CHECK else 16
-		var title: String = River.NAMES[k] if river else H.NAMES[k]
-		_text(row.position + Vector2(41, 23), title, px, PAPER if known or i == _index else MUTED)
-		if not river and k in H.SITE_CHECK:
+			draw_arc(p, 5.5, 0., TAU, 20, Color("7ba0a5"), 1.6, true)
+		var px := 15 if k in H.SITE_CHECK else 16
+		_text(row.position + Vector2(41, 23), SPECIES[k], px, PAPER if known or i == _index else MUTED)
+		if k in H.SITE_CHECK:
 			_text(row.position + Vector2(305, 22), "PREVIEW", 12, GOLD, 77)
+		elif k >= River.BASE and _filter != RIVER:
+			_text(row.position + Vector2(305, 22), "RIVER", 12, AQUA, 77)
 	if _filter == RIVER:
 		_river_chart()
 		return
@@ -382,14 +409,10 @@ func _river_chart() -> void:
 func _river_page(kind: int) -> void:
 	_text(Vector2(452, 114), River.NAMES[kind], 27, PAPER)
 	_text(Vector2(452, 138), River.scientific(kind), 16, MUTED)
-	_text(Vector2(845, 138), "RIVER LOG", 14, AQUA, 139.)
 	_panel(ART.grow(3), INK, LINE, 4)
 	_landscape(kind, true)
 	if not _portrait:
-		draw_rect(ART, Color("02142d66"))
-		draw_circle(ART.get_center(), 45., Color("07192acc"))
-		draw_arc(ART.get_center(), 45., 0, TAU, 48, BRASS, 1.5, true)
-		_lock(ART.get_center(), 2.2, GOLD)
+		_unknown_portrait()
 		_text(Vector2(452, 426), "Where to look", 22, PAPER, ART.size.x)
 		draw_multiline_string(ThemeDB.fallback_font, Vector2(464, 464), River.CLUE[kind],
 			HORIZONTAL_ALIGNMENT_CENTER, ART.size.x - 24., 17, 3, MUTED)
@@ -404,14 +427,14 @@ func _river_page(kind: int) -> void:
 		var metres: float = page.z - 31.
 		var station := "Near the landing" if absf(metres) < 35. else "%d m %s" % [
 			roundi(absf(metres)), "north" if metres < 0. else "south"]
-		_text(Vector2(804, 404), station, 15, MUTED, 180.)
+		_text(Vector2(606, 591), station, 15, MUTED, 205.)
 		_field(435, "Habitat", River.HABITAT[kind])
 		_field(464, "Activity", River.ACTIVITY[kind])
 		_field(493, "Food", River.FOOD[kind])
 		draw_multiline_string(ThemeDB.fallback_font, Vector2(452, 522), River.NOTES[kind],
 			HORIZONTAL_ALIGNMENT_LEFT, ART.size.x, 15, 2, MUTED)
 	draw_line(Vector2(452, 558), Vector2(984, 558), LINE)
-	_text(Vector2(452, 591), "R   Back to forest", 16, AQUA)
+	_text(Vector2(452, 591), "R   All species" if _filter == RIVER else "R   River log", 16, AQUA)
 	_text(Vector2(843, 591), "O or Esc to close", 15, MUTED, 141)
 
 
@@ -419,15 +442,10 @@ func _detail(kind: int) -> void:
 	var preview := kind in H.SITE_CHECK
 	_text(Vector2(452, 114), H.NAMES[kind], 24 if H.NAMES[kind].length() > 24 else 27, PAPER)
 	_text(Vector2(452, 138), Notes.scientific(kind), 16, MUTED)
-	if preview:
-		_text(Vector2(887, 138), "PREVIEW", 14, GOLD, 95)
 	_panel(ART.grow(3), INK, LINE, 4)
 	_landscape(kind)
 	if not _portrait:
-		draw_rect(ART, Color("02142d66"))
-		draw_circle(ART.get_center(), 45., Color("07192acc"))
-		draw_arc(ART.get_center(), 45., 0, TAU, 48, BRASS, 1.5, true)
-		_lock(ART.get_center(), 2.2, GOLD)
+		_unknown_portrait()
 		_text(Vector2(450, 426), "Undiscovered", 23, PAPER, 535)
 		_text(Vector2(450, 466), "Keep the animal in view for a moment to record it.", 17, MUTED, 535)
 		if preview:
@@ -445,7 +463,6 @@ func _detail(kind: int) -> void:
 	var tier: int = Trade.Value.VARIANT.find(r.variant)
 	var details := "%s · %s     /     %s · %s" % [r.variant, r.rarity, "Young" if r.young else "Adult", Trade.weight(r.grams)]
 	_text(Vector2(452, 404), details, 17, GLOW[tier])
-	_text(Vector2(840, 404), ("Hunted · %d" % r.count) if r.count else "Seen", 16, GOLD, 144)
 	_field(440, "Habitat", Notes.habitat(kind))
 	_field(469, "Activity", Notes.PERIOD[H.PERIOD[kind]] + "   ·   " + Notes.group(kind))
 	_field(498, "Food", Notes.diet(kind))
