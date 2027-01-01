@@ -227,25 +227,9 @@ func attempt(energy := 1.) -> void:
 		feedback.emit("No wildlife in the ring")
 		return
 	var item := Trade.Value.describe(a)
-	var trail := track_for(item.id)
+	var trail := _open_trail(a, item)
 	if trail.is_empty():
-		for entry in book.pack + book.records + book.trophies:
-			if entry.id == item.id:
-				feedback.emit("Already collected")
-				return
-		if book.tracks.filter(func(t): return not t.ready).size() >= MAX_TRAILS:
-			feedback.emit("Wait for an active trail to resolve")
-			return
-		item.young = a.young
-		item.quality = 2
-		item.taken = []
-		trail = {"item": item, "wear": 0., "progress": 0., "left": 0., "points": PackedVector3Array(),
-			"at": _surface(a.position), "ready": false}
-		book.tracks.append(trail)
-	if trail.ready:
 		return
-	item.young = a.young
-	book.discover(item)
 	cooldown = DELAY
 	art.pulse()
 	_cue()
@@ -258,13 +242,6 @@ func attempt(energy := 1.) -> void:
 	var far := clampf(a.position.distance_to(_camera.global_position) / float(stats[0]), 0., 1.)
 	var scale_hint: float = .83 + .085 * Trade.bulk(item) + .035 * (item.kind % 3)
 	trail.trace = clampf(trail.progress * (1. - .26 * far) * scale_hint, .12, 1.)
-	Bleeding.begin(trail, previous_score, a._limp)
-	if trail.progress < .57:
-		a.recover_for(clampf(trail.progress * 23. + item.kind % 3, 1., 14.))
-	_players[item.id] = a
-	a.tracked = true
-	trail.guest = a.staged
-	trail.yaw = a.rotation.y
 	# Stamp the current pose before the reaction starts. The visual sample
 	# never enters the encounter score, condition or recovery calculation.
 	var paint := Paint.stamp(a.rig, _camera, _sway(a))
@@ -272,6 +249,56 @@ func attempt(energy := 1.) -> void:
 		trail.item.coat_mark = paint
 		Paint.apply(a.rig, paint)
 		trail.drip = 0.
+	_resolve(a, trail, previous_score)
+
+
+func bloom_pulse(a: Animal, subject: String, points: int) -> int:
+	var item := Trade.Value.describe(a)
+	if item.id != subject:
+		return 0
+	var trail := _open_trail(a, item)
+	if trail.is_empty():
+		return 0
+	var maximum := Trade.max_health(item.grams)
+	var previous: float = trail.progress
+	var health: float = trail.get("health", 1. - previous - .08 * a._limp)
+	trail.progress += points / maximum
+	_resolve(a, trail, previous)
+	return mini(points, ceili(health * maximum))
+
+
+func _open_trail(a: Animal, item: Dictionary) -> Dictionary:
+	var trail := track_for(item.id)
+	if trail.is_empty():
+		for entry in book.pack + book.records + book.trophies:
+			if entry.id == item.id:
+				feedback.emit("Already collected")
+				return {}
+		if book.tracks.filter(func(t): return not t.ready).size() >= MAX_TRAILS:
+			feedback.emit("Wait for an active trail to resolve")
+			return {}
+		item.young = a.young
+		item.quality = 2
+		item.taken = []
+		trail = {"item": item, "wear": 0., "progress": 0., "left": 0., "points": PackedVector3Array(),
+			"at": _surface(a.position), "ready": false}
+		book.tracks.append(trail)
+	if trail.ready:
+		return {}
+	item.young = a.young
+	book.discover(item)
+	return trail
+
+
+func _resolve(a: Animal, trail: Dictionary, previous_score: float) -> void:
+	var item: Dictionary = trail.item
+	Bleeding.begin(trail, previous_score, a._limp)
+	if trail.progress < .57:
+		a.recover_for(clampf(trail.progress * 23. + item.kind % 3, 1., 14.))
+	_players[item.id] = a
+	a.tracked = true
+	trail.guest = a.staged
+	trail.yaw = a.rotation.y
 	a.react_to_encounter(_camera.global_position, trail.left)
 	_mark(trail, a, 0.)
 	if trail.health <= 0.:

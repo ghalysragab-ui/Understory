@@ -8,6 +8,7 @@ const Desk := preload("res://forest/trading_desk.gd")
 var saves := preload("res://save_store.gd").new()
 var ledger := Trade.new()
 var pull := preload("res://fauna/river_pull.gd").new()
+var bloom := preload("res://fauna/bloom.gd").new()
 var river := preload("res://fauna/river_hunt.gd").new()
 var supply_art := preload("res://supply_art.gd").new()
 var _using_supply := false
@@ -312,6 +313,8 @@ func _process(delta: float) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	river.advance(self, delta)
 	var real_time := delta / Engine.time_scale
+	if _focused:
+		bloom.advance(real_time)
 	if (encounter.charge >= 0. or encounter.aiming) and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
 		_cancel_focus()
 	if not camera.raised:
@@ -475,6 +478,8 @@ func _command(key: int) -> void:
 	if _using_supply and key in [KEY_E, KEY_X, KEY_Z, KEY_U, KEY_F]:
 		return
 	match key:
+		KEY_UP, KEY_RIGHT, KEY_DOWN, KEY_LEFT:
+			bloom.press(self, bloom.KEYS.find(key))
 		KEY_TAB:
 			use_supply(Supplies.BRIAR)
 		KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
@@ -737,7 +742,7 @@ func _dismiss() -> void:
 
 
 func _cancel_focus() -> void:
-	river.reset()
+	panel.clear_sighting()
 	camera.lower()
 	encounter.cancel_input()
 	world.player.focus_mode = false

@@ -71,12 +71,32 @@ func resolve(energy: float, session) -> bool:
 		return false
 	# Never spend the old HUD sample. Swimmers can cross one another,
 	# swim behind a bank or leave the streamed region between refreshes.
-	var world = session.world
 	if session.encounter.target(1., true):
 		return false
 	scan(session, 0., true)
 	if _kind < 0:
 		return false
+	var book: Trade = session.ledger
+	var score: float = session.encounter.event_points(energy, book.stats(book.equipped)[2], notes.framing)
+	_apply_score(session, score)
+	return true
+
+
+func subject_id() -> String:
+	return "river/" + str(_key) if _kind >= 0 else ""
+
+
+func bloom_pulse(session, subject: String, points: int) -> int:
+	scan(session, 0., true)
+	if subject_id() != subject:
+		return 0
+	var loss := mini(points, ceili(_hp))
+	_apply_score(session, points)
+	return loss
+
+
+func _apply_score(session, score: float) -> void:
+	var world = session.world
 	var resident = notes.subject
 	var book: Trade = session.ledger
 	var id: String = River.IDS[_kind]
@@ -92,7 +112,6 @@ func resolve(energy: float, session) -> bool:
 	var previous := loss / _max_hp
 	if old is Dictionary and loss > 0.:
 		previous = old.progress * old.maximum / _max_hp
-	var score: float = session.encounter.event_points(energy, book.stats(book.equipped)[2], notes.framing)
 	var state := {"item": {"kind": River.BASE + _kind}, "progress": previous + score / _max_hp,
 		"health": 1. - loss / _max_hp, "maximum": _max_hp, "day": now}
 	Trade.Bleeding.begin(state, previous, 0.)
@@ -111,7 +130,6 @@ func resolve(energy: float, session) -> bool:
 		_complete(session, resident)
 	session.panel._refresh = 0.
 	session.panel.queue_redraw()
-	return true
 
 
 # The lightweight river roster streams independently of forest actors.

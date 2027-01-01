@@ -2,6 +2,18 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## The Bloom compass
+
+[Forest sighting](docs/screens/bloom-forest.jpg) · [Tide and stamina](docs/screens/bloom-pulse.jpg) · [River health](docs/screens/bloom-river.jpg)
+
+On foot, look at an animal and press the **arrow key** shown beside a [Bloom symbol](README.md#try-the-bloom-compass). Each animal starts with a layout derived from its own ID. A successful pulse turns the compass clockwise and starts a shared recharge. Orchid gives the largest burst, Ember recharges fastest, Tide returns sprint energy and Fern restores health. Sightings alone leave HP unchanged.
+
+The compass lives on the HUD. Its effects are independent of anatomy, equipment, position and pose. Each press rechecks the individual on screen. Forest and river animals keep their existing HP, recovery, collection and XP rules. Their status persists in the existing save format. A fresh launch resets the compass turn and recharge. No new outside assets. The 12 km square forest, roughly 138.9 km of trails and 214.79 m Copper loop plan are unchanged.
+
+Godot 4.7.2 tests covered the score, outcome and journal entry for each of 123 staged forest actors. Separate scene tests used arrow presses on a gorilla and all five river species. They covered the four colors, health and stamina recovery, cooldowns, stale sightings, menu and camera input, HP saves and single rewards. The images above are staged renders at 1152 × 648. Regression checks covered encounters, river recovery, crocodile escapes, camera controls, stamina, health, trading and Continue. The Web export verified 5,208 joints. Its packaged data passed Bloom, controls, encounter and river checks. A clean source ZIP imported and booted.
+
+Chromium 156 on Linux ran the Web ZIP under the repository path. The first run showed an okapi and an Ember pulse, including the HP change, rotating compass, timer and two saved generations. Keyboard entry in that run lost the browser’s mouse capture request. On a fresh run, clicking the Congo Jungle card captured the mouse. The inventory released and recaptured it. Audio and both saves worked with zero console errors. Mac and Safari remain untested.
+
 ## Breaking free at the river
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53177754384) of [Pages build 67406d7](https://github.com/ghalysragab-ui/Understory/commit/67406d7d692a9d8af1ce106388ee4a99ffa5b7f4) from [source d64842b](https://github.com/ghalysragab-ui/Understory/commit/d64842b6a239e64cf007b1721d75a8d0e37ce966). All 11 files fetched from the Pages branch matched the tested ZIP byte for byte. Two direct checks from the cloud environment returned HTTP 403. The browser run used the locally served export.

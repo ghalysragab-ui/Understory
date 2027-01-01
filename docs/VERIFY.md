@@ -394,6 +394,18 @@ In **I → Dev tools**, place a gorilla **Family** on page 25. Use **J** to prev
 
 Look for [individual ground marks](screens/generations-drops.jpg) along a path. Return after a detour and check that later marks outlast earlier ones in the same weather. Resume an old Web save and save again in the same slot. Confirm the other slots still match.
 
+## Bloom compass
+
+```sh
+godot --headless --path game --fixed-fps 60 --script ../tests/test_bloom.gd
+godot --headless --path game --fixed-fps 60 --script ../tests/test_bloom_roster.gd
+godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_bloom.gd -- --capture
+```
+
+The first test uses an isolated save and the real walk. It stages a gorilla and all five river species. It checks compass rotation, arrow presses, cooldown, stamina, health, the camera and help screen, changes of subject, saved HP and one-time XP. The roster check stages every forest species and calls the score path directly, with saving and fall rendering disconnected. It checks the reported loss, remaining health, outcome and journal entry for each actor.
+
+In a browser, find a [forest animal](screens/bloom-forest.jpg) or [river resident](screens/bloom-river.jpg). Watch the compass while the animal moves. Tap the arrow shown beside the blue wave with stamina below full. Verify the [Tide result](screens/bloom-pulse.jpg), a quarter turn, the cooldown ring and the animal's new HP. Try the green leaf with missing player HP. Look away before pressing another key. No pulse should transfer to another animal. Open the camera and check that the arrows still zoom. Save and continue to check the encounter survives.
+
 ## Publish a completed game update
 
 The user wants GitHub Pages updated as part of each finished game update. If the user asks to wait, leave the live release in place.
