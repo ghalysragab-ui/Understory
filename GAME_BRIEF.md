@@ -4,6 +4,8 @@
 
 ## The Bloom compass
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53188623794) of [Pages build 0a09ba7](https://github.com/ghalysragab-ui/Understory/commit/0a09ba75c9d9d1e82028542b508b1029bb1a5c9f) from [source 57adbaa](https://github.com/ghalysragab-ui/Understory/commit/57adbaa59367cfceb5c60040b04f7b857fe12b5d). All 11 Web files on the remote Pages branch matched the tested ZIP byte for byte. Both direct requests to the public link from this cloud environment returned HTTP 403. Browser checks used the locally served export. Next up is playtesting the published link on Mac.
+
 [Forest sighting](docs/screens/bloom-forest.jpg) · [Tide and stamina](docs/screens/bloom-pulse.jpg) · [River health](docs/screens/bloom-river.jpg)
 
 On foot, look at an animal and press the **arrow key** shown beside a [Bloom symbol](README.md#try-the-bloom-compass). Each animal starts with a layout derived from its own ID. A successful pulse turns the compass clockwise and starts a shared recharge. Orchid gives the largest burst, Ember recharges fastest, Tide returns sprint energy and Fern restores health. Sightings alone leave HP unchanged.
