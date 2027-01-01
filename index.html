@@ -112,9 +112,28 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":31133812,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":31136132,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
+async function startPages(options) {
+	const pack = 'index.pck';
+	const data = new Uint8Array(GODOT_CONFIG.fileSizes[pack]);
+	const parts = [["pack-6b879e1ced1be2e2.bin", 0, 10485760], ["pack-78f3782fd13694cf.bin", 10485760, 10485760], ["pack-826a2f134709bbc1.bin", 20971520, 10164612]];
+	let loaded = 0;
+	async function loadPart([url, offset, size]) {
+		const response = await fetch(url);
+		if (!response.ok) throw new Error('Failed to load ' + url + '. Please reload.');
+		const bytes = new Uint8Array(await response.arrayBuffer());
+		if (bytes.length !== size) throw new Error('Incomplete game download. Please reload.');
+		data.set(bytes, offset);
+		loaded += size;
+		options.onProgress(loaded, data.length);
+	}
+	await Promise.all([engine.init(GODOT_CONFIG.executable), ...parts.map(loadPart)]);
+	await engine.preloadFile(data, pack);
+	return engine.start({ ...options, args: ['--main-pack', pack, ...GODOT_CONFIG.args] });
+}
+
 
 (function () {
 	const statusOverlay = document.getElementById('status');
@@ -200,7 +219,7 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
+		startPages({
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
