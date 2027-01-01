@@ -4,6 +4,8 @@
 
 ## Painted wildlife patches
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53194412052) of [Pages build 75facb6](https://github.com/ghalysragab-ui/Understory/commit/75facb600e923315ed8926bba1aa39951e318bac) from [source ffd07de](https://github.com/ghalysragab-ui/Understory/commit/ffd07dee41aeafb3c35cec298f30e8a567f2cbd7) on the codex/first-walk branch. All 11 files on the remote Pages branch matched the tested Web ZIP byte for byte. Both direct requests to the public link from this cloud environment returned HTTP 403. Browser checks used the locally served export.
+
 [Forest pattern](docs/screens/patches-forest.jpg) · [Blue patch result](docs/screens/patches-result.jpg) · [River pattern](docs/screens/patches-river.jpg)
 
 Animals now wear individual, fictional color patterns that follow the animated surface. The normal primary action uses the color at contact. The HUD briefly names the color and its [extra damage](README.md#painted-wildlife-patches). Plain coat keeps base damage. Removed the Bloom compass, arrow actions and recovery boosts from the [previous release](https://github.com/ghalysragab-ui/Understory/commit/0a09ba75c9d9d1e82028542b508b1029bb1a5c9f). The save format, 12 km square forest, roughly 138.9 km of trails and 214.79 m Copper loop plan are unchanged. No new external assets.
