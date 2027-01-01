@@ -7,18 +7,18 @@ Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing ga
 
 ### Hidden wildlife colors
 
-Four color regions surround a yellow center. On articulated models, a second yellow orb and a curved string of pearls move with the animation. The [X-ray view](docs/screens/inner-zones.jpg) shows these hidden shapes. Normal play keeps the natural coats and scales and briefly shows the color and multiplier after a qualifying action. Looking alone leaves HP unchanged.
+The main body orb, its yellow center, the extra yellow orb and each pearl are 20% smaller in every dimension. Four color regions surround the center. The extra orb and its connecting strand follow the animation on articulated models. The [X-ray view](docs/screens/inner-zones.jpg) shows these hidden shapes. Normal play keeps the natural coats and scales and briefly shows the color and multiplier after a qualifying action. Looking alone leaves HP unchanged.
 
 | Color | Immediate damage | Damage rate over time |
 | --- | ---: | ---: |
-| Yellow center, extra orb or any connecting pearl | ×4.00 | ×1 |
+| Yellow center, extra orb or any connecting pearl | ×3.00 | ×1 |
 | Red | ×2.50 | ×2 |
 | Blue | ×1.25 | ×2 |
 | Pink | ×1.25 | ×2 |
 | Mint | ×1.10 | ×1 |
 | Outside the zones | ×1.00 | ×1 |
 
-Yellow takes priority when shapes overlap. Two pearls still give a single ×4 result. The glow around the orb has no effect. Repeat events refresh the timed rate without stacking it. The three schooling fish species retain their original five zones. Press **/** in the game for controls.
+All six weapons now deal 25% less damage before color multipliers. The shop and workshop show the adjusted power, including upgrades. Yellow takes priority when shapes overlap. Two pearls still give a single ×3 result. The glow around the orb has no effect. Repeat events refresh the timed rate without stacking it. The three schooling fish species keep their five-zone layout with the same size reduction. Press **/** in the game for controls.
 
 ### Take the Copper loop
 

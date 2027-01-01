@@ -532,7 +532,7 @@ func _stock(list: Array) -> void:
 			var stats := book.stats(id)
 			_text(Vector2(118, mid + 20), Trade.MOTIF[Trade.GEAR.find(id)], 15, BRASS)
 			_text(Vector2(308, mid - 16), Trade.DESCRIPTIONS[id], 16, AQUA)
-			_text(Vector2(308, mid + 7), "Range %d   ·   Power %d" % [stats[0], stats[2]], 15, MUTED)
+			_text(Vector2(308, mid + 7), "Range %d   ·   Power %s" % [stats[0], str(stats[2])], 15, MUTED)
 			_text(Vector2(308, mid + 28), "Stability %d   ·   Wear %d" % [stats[1], stats[3]], 15, MUTED)
 		if owned:
 			if not tools:
@@ -568,7 +568,7 @@ func _workshop() -> void:
 		var x := 40 + i * 191
 		var tint := AQUA if i < 3 else Color("f9a675")
 		_text(Vector2(x, 281), ["RANGE", "STABILITY", "POWER", "WEAR"][i], 14, MUTED)
-		_text(Vector2(x + 108, 282), str(stats[i]), 18, tint, 55)
+		_text(Vector2(x + 93, 282), str(stats[i]), 18, tint, 70)
 		draw_rect(Rect2(x, 296, 160, 5), INK)
 		draw_rect(Rect2(x, 296, 160. * stats[i] / [80., 100., 150., 70.][i], 5), tint)
 	for i in 3:

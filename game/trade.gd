@@ -42,6 +42,7 @@ const Atlas := preload("res://atlas.gd")
 const Finishes := Atlas.Finishes
 const FINISH := Finishes.NAMES
 var atlas := Atlas.new()
+const POWER_SCALE := 0.75
 # Game points for range, stability, power, and condition loss.
 const BASE := [[], [24, 62, 39, 6], [34, 79, 56, 4], [54, 83, 75, 15], [30, 65, 108, 39],
 	[], [], [], [], [], [40, 74, 65, 8], [43, 90, 82, 12]]
@@ -492,6 +493,8 @@ func stats(id: int) -> Array:
 		points[1] -= 13
 		points[2] += 18
 		points[3] += 19
+	# Scale the full configured value once. Preserve fractional power in the shop and game.
+	points[2] *= POWER_SCALE
 	points[1] = mini(100, points[1])
 	points[3] = maxi(0, points[3])
 	return points

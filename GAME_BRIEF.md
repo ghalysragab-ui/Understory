@@ -2,7 +2,15 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
-## Yellow orb and pearl effects
+## Smaller orbs and lower damage
+
+The [main body orb, yellow center, extra orb and pearls](docs/screens/inner-zones.jpg) now measure 80% of their old size along each axis. The two orb centers stay fixed relative to the model. The strand uses more pearls to keep them connected. The main shape on linked models and the three schooling fish species also uses the smaller scale.
+
+All six weapons have 25% less power after upgrades and other settings. The trading desk and workshop show fractional values. Yellow now gives ×3 once per event. Together the two changes reduce immediate yellow damage by 43.75% for the same configuration and input. The other immediate multipliers and all timed multipliers are unchanged.
+
+Godot 4.7.2 checks covered all 216 configurations and 3,888 before-and-after results. Geometry comparisons covered 250 models in two poses. All 9,794 pearls and their overlaps passed. The save format, controls, 214.79 m Copper loop and 12 km square map are unchanged. No new external assets.
+
+## Previous release · Yellow orb and pearl effects
 
 The extra yellow orb and each solid connecting pearl in the [X-ray view](docs/screens/inner-zones.jpg) now give the same ×4 immediate effect as the central yellow region. The timed rate stays at ×1. The game reports one color per event and yellow wins overlaps. The halo, empty space and passive observation give no bonus. The two views share the animated shapes with no extra meshes in the live scene. The three schooling fish species have no extra ornament and keep their previous layout.
 

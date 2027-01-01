@@ -188,7 +188,7 @@ func trial(k: int) -> void:
 	primary(false)
 	var color: int = session.encounter.last_zone
 	if color >= 0:
-		points *= [1.25, 1.25, 2.50, 1.10, 4.00][color]
+		points *= [1.25, 1.25, 2.50, 1.10, 3.00][color]
 	if expected > points:
 		check(book.river_hp.has(key) and not book.river_taken.has(key), "Individual HP " + name)
 		check(book.xp == prior and book.tracks.all(func(t): return t.item.kind != River.BASE+k), "No premature reward")
@@ -255,7 +255,7 @@ func trial(k: int) -> void:
 			if i == 0 and not fish:
 				check(session.encounter.last_zone == color, "Repeat contact retains its zone " + name)
 				if color >= 0:
-					partial *= [1.25, 1.25, 2.50, 1.10, 4.00][color]
+					partial *= [1.25, 1.25, 2.50, 1.10, 3.00][color]
 				check(is_equal_approx(book.river_loss(key, now), partial) and partial < points, "Variable event score " + name)
 			if book.river_loss(key, now) > expected * .66:
 				session.river.reset()

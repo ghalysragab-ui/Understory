@@ -35,7 +35,7 @@ func run() -> void:
 	exercise(actor, shapes, floori(shapes.size() * .5), "pearl")
 	check(book.tracks.size() == 1 and book.xp == 0, "One shared live record")
 	if not failures:
-		print("PASS yellow orb and pearl through primary input, HUD state, single x4 and normal timer")
+		print("PASS yellow orb and pearl through primary input, HUD state, single x3 and normal timer")
 	quit(int(failures > 0))
 
 
@@ -70,10 +70,10 @@ func exercise(actor: Animal, shapes: Array[Transform3D], index: int, label: Stri
 		check(false, "No active event for " + label)
 		return
 	var base: float = encounter.event_points(energy, book.stats(book.equipped)[2], encounter.focus)
-	var expected := 4. * base / Trade.max_health(item.grams)
+	var expected := 3. * base / Trade.max_health(item.grams)
 	check(encounter.last_zone == Zones.CENTER and encounter.zone_time > 0., label + " HUD feedback")
-	check(is_equal_approx(trail.progress - previous, expected), label + " x4 score")
-	check(is_equal_approx(health - trail.health, expected), label + " single x4 change")
+	check(is_equal_approx(trail.progress - previous, expected), label + " x3 score")
+	check(is_equal_approx(health - trail.health, expected), label + " single x3 change")
 	var baseline := {"item": trail.item, "progress": trail.progress}
 	Trade.Bleeding.begin(baseline, 0., 0.)
 	check(is_equal_approx(trail.loss_rate, baseline.loss_rate), label + " normal timer")

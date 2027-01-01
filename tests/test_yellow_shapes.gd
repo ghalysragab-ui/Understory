@@ -48,7 +48,7 @@ func run() -> void:
 
 func probe(rig: Node3D) -> void:
 	var layout := Zones.yellow_shapes(rig)
-	if layout.size() < 10 or layout.size() > 13:
+	if layout.size() < 10 or layout.size() > 98:
 		check(false, "Orb or strand missing on " + rig.name)
 		return
 	var saved := rig.transform
@@ -83,6 +83,18 @@ func silhouette() -> void:
 		mesh.position.x = x
 		rig.add_child(mesh)
 	var layout := Zones.yellow_shapes(rig)
+	# Unit boxes have known original dimensions. Check all three axes,
+	# the unchanged centers, and that nested orbs shrink only once.
+	var piece := rig.get_child(0) as MeshInstance3D
+	var core := Zones.frame(piece.mesh)
+	check(core.origin.is_zero_approx(), "Changed main center")
+	check(core.basis.get_scale().is_equal_approx(Vector3(.300, .296, .2912)), "Main size")
+	check(is_equal_approx(core.basis.x.length() * Zones.CENTER_RADIUS, .09), "Central yellow size")
+	check(layout[0].origin == Vector3.RIGHT * 2., "Changed extra center")
+	check(layout[0].basis.get_scale().is_equal_approx(Vector3.ONE * .176), "Extra size")
+	var size := .8 * .61 * (4. - .94 * .22 - .97 * .375) / 11.
+	for i in range(1, layout.size()):
+		check(layout[i].basis.get_scale().is_equal_approx(Vector3.ONE * size), "Pearl size")
 	var mid := layout[layout.size() >> 1].origin
 	camera.position = mid + Vector3.BACK * 4.
 	check(Zones.touches_yellow(rig, camera.position, Vector3.FORWARD), "Missing test pearl")

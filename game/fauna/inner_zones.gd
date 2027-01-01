@@ -3,8 +3,11 @@ extends RefCounted
 ## There are no random offsets, per-individual rolls or equipment tables.
 const NAMES := ["Pink", "Blue", "Red", "Mint", "Yellow"]
 const COLORS := [Color("ff90df"), Color("74caff"), Color("ff5362"), Color("82ffbf"), Color("ffdf39")]
-const FACTORS := [1.25, 1.25, 2.50, 1.10, 4.00]
+const FACTORS := [1.25, 1.25, 2.50, 1.10, 3.00]
 
+# Scale every radius once. The central bonus already inherits the main frame.
+const ORB_SCALE := .80
+const ARC_LIFT := .095
 # One central bonus sphere takes precedence over the four equal sectors.
 # Its radius is a fraction of the normalized orb, independent of model scale.
 const CENTER := 4
@@ -62,32 +65,51 @@ static func yellow_shapes(rig: Node3D) -> Array[Transform3D]:
 	var gem := _relative_pose(rig, focus) * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * radius), center)
 	if not gem.is_finite() or gem.basis.determinant() == 0.:
 		return shapes
-	shapes.append(gem)
+	shapes.append(_scaled_orb(gem))
 	if not carrier or not carrier.mesh or not carrier.is_visible_in_tree():
 		return shapes
 	# On linked models the first segment is the near end of the continuous body.
-	var core := _relative_pose(rig, carrier) * frame(carrier.mesh)
+	var core := _relative_pose(rig, carrier) * _fitted_frame(carrier.mesh)
 	if not core.is_finite() or core.basis.determinant() == 0.:
 		return shapes
 	var outer := gem * ((gem.affine_inverse() * core.origin).normalized() * .94)
 	var end := core * ((core.affine_inverse() * gem.origin).normalized() * .97)
+	# Size each pearl from the original span, before moving the two ends
+	# out to the smaller orbs. Reusing the longer span would enlarge it.
+	var pearl_radius := ORB_SCALE * _pearl_radius(end - outer, gem.basis.x.length())
+	if pearl_radius <= 0.:
+		return shapes
+	outer = gem.origin.lerp(outer, ORB_SCALE)
+	end = core.origin.lerp(end, ORB_SCALE)
 	var span := outer.distance_to(end)
 	if span <= 0.:
 		return shapes
-	# The original plate used 9 pixels per interval. Scale spacing with
-	# the ornament instead, preserving the plate's 8 to 11 intervals.
-	var count := clampi(ceili(4.8 * span / gem.basis.x.length()), 8, 11)
-	# The steepest step is at one end of the sine arc. On steep poses
-	# widen the pearls just enough to keep neighbours overlapping.
-	var step := (end - outer) / count
-	var rise := Vector3.UP * sin(PI / count) * .095 * span
-	var longest := maxf((step + rise).length(), (step - rise).length())
-	var bead := Basis.IDENTITY.scaled(Vector3.ONE * maxf(.61 * span / count, .52 * longest))
+	# The end slopes bound the arc's speed. Add enough pearls to preserve
+	# overlap even on steep poses, with a limit for degenerate art meshes.
+	var slope := Vector3.UP * PI * ARC_LIFT * span
+	var longest := maxf((end - outer + slope).length(), (end - outer - slope).length())
+	var count := clampi(ceili(longest / (1.8 * pearl_radius)), 8, 96)
+	var bead := Basis.IDENTITY.scaled(Vector3.ONE * pearl_radius)
 	for i in count + 1:
 		var f := float(i) / count
-		var point := outer.lerp(end, f) + Vector3.UP * sin(PI * f) * .095 * span
+		var point := outer.lerp(end, f) + Vector3.UP * sin(PI * f) * ARC_LIFT * span
 		shapes.append(Transform3D(bead, point))
 	return shapes
+
+
+static func _scaled_orb(shape: Transform3D) -> Transform3D:
+	return Transform3D(shape.basis.scaled(Vector3.ONE * ORB_SCALE), shape.origin)
+
+
+# The original X-ray artwork uses 8 to 11 intervals and slightly larger
+# pearls on steep curves. This preserves the size reference for each pose.
+static func _pearl_radius(delta: Vector3, gem_radius: float) -> float:
+	var span := delta.length()
+	var count := clampi(ceili(4.8 * span / gem_radius), 8, 11)
+	var step := delta / count
+	var rise := Vector3.UP * sin(PI / count) * ARC_LIFT * span
+	var longest := maxf((step + rise).length(), (step - rise).length())
+	return maxf(.61 * span / count, .52 * longest)
 
 
 # Accumulate joint transforms locally so small pearls retain precision
@@ -139,7 +161,7 @@ static func on_model(rig: Node3D, piece: MeshInstance3D, local: Vector3, view: V
 		if not p.is_finite():
 			return -1
 		p.z = 2. * ((index + clampf(local.z / rig.STEP, 0., 1.)) / links.size() - .5)
-		return at(p)
+		return at(p / ORB_SCALE)
 	# The first baked joint is the common reference across every art rig.
 	# Only this joint owns the four sectors and original yellow core.
 	if piece != rig.get_child(0):
@@ -148,10 +170,14 @@ static func on_model(rig: Node3D, piece: MeshInstance3D, local: Vector3, view: V
 	return at(project(inv * local, inv.basis * axis, Vector3.ZERO, Vector3.ONE))
 
 
+static func frame(mesh: Mesh) -> Transform3D:
+	return _scaled_orb(_fitted_frame(mesh))
+
+
 # Fit once per shared art mesh, including the pre-baked Web meshes. A
 # bounding box includes tufts, ridges and empty corners. Sample the shell
 # across its length to give the inset shape the model's slope and taper.
-static func frame(mesh: Mesh) -> Transform3D:
+static func _fitted_frame(mesh: Mesh) -> Transform3D:
 	if mesh.has_meta(&"zone_frame"):
 		return mesh.get_meta(&"zone_frame")
 	var box := mesh.get_aabb()

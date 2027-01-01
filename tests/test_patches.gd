@@ -17,10 +17,11 @@ func run() -> void:
 	for index in 5:
 		for base: float in [0., 7., 31.25, 100.]:
 			var adjusted: float = session.encounter.zone_score(base, index)
-			check(is_equal_approx(adjusted, base * [1.25, 1.25, 2.50, 1.10, 4.00][index]), "Scale %d" % index)
+			check(is_equal_approx(adjusted, base * [1.25, 1.25, 2.50, 1.10, 3.00][index]), "Scale %d" % index)
 			check(session.encounter.zone_time > 0. and session.encounter.last_zone == index, "Feedback %d" % index)
 	for index in [-1, 5, 99]:
 		check(session.encounter.zone_score(19.5, index) == 19.5 and session.encounter.zone_time == 0., "Unmodified base outside zones")
+	configured_power()
 	timed_effects()
 	await forest()
 	if not failures:
@@ -32,6 +33,29 @@ func run() -> void:
 	if not failures:
 		print("PASS hidden zones, primary input, arrows, camera, saves, forest and five river residents")
 	quit(int(failures > 0))
+
+
+# The reference values precede the global power reduction. Keep this
+# check independent of the production scale and the live player's loadout.
+func configured_power() -> void:
+	var reference := {1: 39, 2: 56, 3: 75, 4: 108, 10: 65, 11: 82}
+	var ledger := Trade.new()
+	var count := 0
+	for id in Trade.GEAR:
+		for rank in 4:
+			ledger.ranks[id] = rank
+			for mode in Trade.MODE.size():
+				ledger.modes[id] = mode
+				for option in Trade.AMMO.size():
+					ledger.ammo[id] = option
+					var old: float = reference[id] + rank * 6 + [0, -13, 0][mode] + [0, -9, 18][option]
+					var power: float = ledger.stats(id)[2]
+					check(power == old * .75, "Power %d/%d/%d/%d" % [id, rank, mode, option])
+					var score: float = session.encounter.event_points(.5, power, .8)
+					check(is_equal_approx(score, old * .75 * .65), "Apply reduction once")
+					count += 1
+	check(count == 216, "All power settings")
+	print("Checked %d power settings" % count)
 
 
 func timed_effects() -> void:

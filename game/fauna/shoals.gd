@@ -132,7 +132,7 @@ func zone_color(f: Fish, camera: Camera3D) -> int:
 	var coord := _surfaces[f.kind].inside(view, camera.near, f.beat)
 	# The rest-space hull uses a unit length and species-specific aspect.
 	var radii := Vector3(SCALES.WIDTH[f.kind] * .83, SCALES.HEIGHT[f.kind] * .83, .283)
-	return Zones.at((coord - Vector3(0., .009, -.157)) / radii)
+	return Zones.at((coord - Vector3(0., .009, -.157)) / (radii * Zones.ORB_SCALE))
 
 
 func _stream(at: Vector3):
