@@ -396,19 +396,25 @@ Look for [individual ground marks](screens/generations-drops.jpg) along a path. 
 
 ## Hidden wildlife colors
 
-Run these first three tests headlessly. The last two use a graphics display.
+Run the first five tests headlessly. The last two use a graphics display.
 
 ```sh
 godot --headless --path game --script ../tests/test_patch_palette.gd
 godot --headless --path game --fixed-fps 60 --script ../tests/test_patch_roster.gd
 godot --headless --path game --fixed-fps 60 --script ../tests/test_patches.gd
+godot --headless --path game --script ../tests/test_yellow_shapes.gd
+godot --headless --path game --fixed-fps 60 --script ../tests/test_yellow_effect.gd
 godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_patches.gd -- --capture
 godot --path game --script ../tests/render_inner_zones.gd
 ```
 
-The first test samples the internal geometry, checks each of the five colors for connectivity, verifies the exclusive yellow center and rejects invalid or exterior points. The roster test samples each animated model at both ages, checks consistency under rotation and scaling, and checks three shoals at two phases. The walk test uses the existing primary action on a gorilla and all five river residents. It covers multipliers at several base values, timer rates, repeat events, neutral events, passive observation, navigation, camera zoom, saves and single rewards.
+The first test samples the internal geometry, checks each of the five colors for connectivity, verifies the yellow center inside the main orb and rejects invalid or exterior points. The roster test samples each animated model at both ages, checks consistency under rotation and scaling, and checks three shoals at two phases. The walk test uses the existing primary action on a gorilla and all five river residents. It covers multipliers at several base values, timer rates, repeat events, neutral events, passive observation, navigation, camera zoom, saves and single rewards.
 
-Review `build/shots/zones/`. In normal play, natural coats and scales should stay visible with no surface markings from this feature. Check the brief result against the [multiplier table](../README.md#hidden-wildlife-colors). The separate [X-ray image](screens/inner-zones.jpg) uses translucent models and adds a decorative string of yellow orbs. No review materials should appear on the walk.
+Review `build/shots/zones/`. In normal play, natural coats and scales should stay visible with no surface markings from this feature. Check the brief result against the [multiplier table](../README.md#hidden-wildlife-colors). The [X-ray image](screens/inner-zones.jpg) uses the same orb and pearl transforms as the game. No review materials should appear on the walk. The shape test checks both ages in two poses, neighboring overlaps, an empty gap, the halo and a no-decal event. The input test isolates the new orb and a pearl in turn and checks a single ×4, normal rate, cooldown and HUD feedback.
+
+### Split the Web export for GitHub Pages
+
+When the upload channel limits encoded requests to 16 MiB, run `python3 tools/package_pages.py` after `tools/package_walk.py`. The script verifies that the content-named parts in `build/UNDERSTORY-Pages.zip` reproduce the original PCK byte for byte. Test this ZIP under the site path in a browser, then use it as the Web ZIP in the release steps. Remove superseded pack files while preserving site configuration. The standalone Web ZIP and offline HTML stay unchanged.
 
 ## Publish a completed game update
 

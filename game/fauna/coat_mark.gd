@@ -53,6 +53,10 @@ static func sample(rig: Node3D, camera: Camera3D, sway := Vector3.ZERO, decal :=
 			if z < inner_depth and Zones.owns_volume(rig, piece):
 				inner_depth = z
 				result.color = Zones.on_model(rig, piece, sample.position, view)
+	# Use the same posed view as the surface sample. A cosmetic nearest
+	# edge or an empty silhouette gap cannot qualify for a yellow result.
+	if front and result.color != Zones.CENTER and Zones.touches_yellow(rig, eye, view):
+		result.color = Zones.CENTER
 	if not decal:
 		return result
 	if not front:

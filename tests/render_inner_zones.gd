@@ -167,24 +167,22 @@ void fragment() {
 		color.set_shader_parameter(Zones.NAMES[i].to_lower(), Zones.COLORS[i])
 	color.render_priority = 2
 	core.material_override = color
-	yellow_orb(model.get_focus(), core, kind == -1)
+	yellow_orb(model)
 
 
-# An ornamental light in the review artwork only. It has no collision,
-# shadow, encounter ID or connection to the scoring calculation.
-func yellow_orb(parent: MeshInstance3D, core: MeshInstance3D, long_profile: bool) -> void:
+# The solid shapes share their layout with gameplay. Only the halo is decorative.
+func yellow_orb(model: Node3D) -> void:
+	var shapes := Zones.yellow_shapes(model)
+	if shapes.is_empty():
+		return
 	var gem := MeshInstance3D.new()
-	parent.add_child(gem)
+	model.add_child(gem)
+	gem.transform = shapes[0]
 	var mesh := SphereMesh.new()
 	mesh.radius = 1.
 	mesh.height = 2.
 	gem.mesh = mesh
 	gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var box := parent.get_aabb()
-	gem.position = box.get_center()
-	if long_profile:
-		gem.position.z += box.size.z * .16
-	gem.scale = Vector3.ONE * box.get_shortest_axis_size() * (.185 if long_profile else .22)
 	var glow := material("""
 render_mode unshaded, depth_draw_never;
 void fragment() {
@@ -213,21 +211,13 @@ void fragment() {
 """)
 	halo.render_priority = 4
 	aura.material_override = halo
-	# Thread overlapping pearls between the two ornaments. Work in the
-	# plate's scale so the small lights stay round on every art rig.
-	var outer := gem.to_global(gem.to_local(core.global_position).normalized() * .94)
-	var end := core.to_global(core.to_local(gem.global_position).normalized() * .97)
-	var span := outer.distance_to(end)
-	var count := maxi(8, roundi(span / 9.))
-	for i in count + 1:
+	for i in range(1, shapes.size()):
 		var bead := MeshInstance3D.new()
-		plate.add_child(bead)
+		model.add_child(bead)
 		bead.mesh = mesh
 		bead.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		bead.material_override = glow
-		var f := float(i) / count
-		bead.position = outer.lerp(end, f) + Vector3.UP * sin(PI * f) * .095 * span
-		bead.scale = Vector3.ONE * span / count * .61
+		bead.transform = shapes[i]
 
 
 func captions() -> void:

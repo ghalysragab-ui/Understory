@@ -1,0 +1,101 @@
+extends SceneTree
+## Probe every solid yellow shape in two poses, without changing game state.
+const Animal := preload("res://fauna/animal.gd")
+const Giant := preload("res://fauna/river_giants.gd")
+const Zones := preload("res://fauna/inner_zones.gd")
+const Paint := preload("res://fauna/coat_mark.gd")
+var failures := 0
+var models := 0
+var pearls := 0
+var camera := Camera3D.new()
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		failures += 1
+		if failures <= 10:
+			push_error(label)
+
+
+func run() -> void:
+	root.add_child(camera)
+	for young in [false, true]:
+		for kind in Animal.H.IDS.size():
+			var rig := Animal.model(kind, Vector3(.25, -.4, .35), young)
+			root.add_child(rig)
+			for phase in [.1, 1.37]:
+				rig.animate(phase, 1.4, .8, .3, 1.)
+				probe(rig)
+			rig.free()
+			models += 1
+		for hippo in [true, false]:
+			var rig := Giant.new()
+			root.add_child(rig)
+			rig.setup(hippo, young, 176)
+			for phase in [.1, 1.37]:
+				rig.pose(phase, .37, .3, .2)
+				probe(rig)
+			rig.free()
+			models += 1
+	silhouette()
+	print("Yellow layout on %d rigs, two poses, %d pearls, %d errors" % [models, pearls, failures])
+	quit(int(failures > 0))
+
+
+func probe(rig: Node3D) -> void:
+	var layout := Zones.yellow_shapes(rig)
+	if layout.size() < 10 or layout.size() > 13:
+		check(false, "Orb or strand missing on " + rig.name)
+		return
+	var saved := rig.transform
+	rig.rotation = Vector3(.18, -.53, .07)
+	rig.scale *= 1.67
+	var direction := rig.global_basis.x.normalized()
+	var eye := rig.to_global(layout[0].origin) - direction * 4.
+	check(not Zones.touches_yellow(rig, eye, -direction), "Reverse direction selected yellow")
+	check(not Zones.touches_yellow(rig, eye, Vector3.ZERO), "Zero direction selected yellow")
+	for i in layout.size():
+		var point := rig.to_global(layout[i].origin)
+		check(Zones.touches_yellow(rig, point - direction * 4., direction), "Missing shape %d" % i)
+		if i > 0:
+			pearls += 1
+		if i > 1:
+			var mid := point.lerp(rig.to_global(layout[i - 1].origin), .5)
+			check(Zones.touches_yellow(rig, mid - direction * 4., direction), "Gap in pearl overlap")
+	rig.transform = saved
+
+
+class Fixture extends Node3D:
+	func get_focus() -> Node3D:
+		return get_child(1)
+
+
+func silhouette() -> void:
+	var rig := Fixture.new()
+	root.add_child(rig)
+	for x in [-2., 2.]:
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = BoxMesh.new()
+		mesh.position.x = x
+		rig.add_child(mesh)
+	var layout := Zones.yellow_shapes(rig)
+	var mid := layout[layout.size() >> 1].origin
+	camera.position = mid + Vector3.BACK * 4.
+	check(Zones.touches_yellow(rig, camera.position, Vector3.FORWARD), "Missing test pearl")
+	var gap := Paint.sample(rig, camera)
+	check(gap.color == -1 and not gap.stamp.is_empty(), "A cosmetic fallback counted as a real contact")
+	var bridge := MeshInstance3D.new()
+	bridge.mesh = BoxMesh.new()
+	bridge.position = mid
+	rig.add_child(bridge)
+	var result := Paint.sample(rig, camera, Vector3.ZERO, false)
+	check(result.color == Zones.CENTER and result.stamp.is_empty(), "No-decal contact missed")
+	camera.position += Vector3.UP
+	check(Paint.sample(rig, camera, Vector3.UP).color == Zones.CENTER, "View offset missed")
+	camera.position = layout[0].origin + Vector3.BACK * 4. + Vector3.UP * .26
+	check(Paint.sample(rig, camera).color == -1, "Halo incorrectly selected yellow")
+	rig.free()

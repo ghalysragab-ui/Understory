@@ -1,5 +1,5 @@
 extends RefCounted
-## A single invisible arcade volume in the animated model's local space.
+## Hidden color volumes in the animated model's local space.
 ## There are no random offsets, per-individual rolls or equipment tables.
 const NAMES := ["Pink", "Blue", "Red", "Mint", "Yellow"]
 const COLORS := [Color("ff90df"), Color("74caff"), Color("ff5362"), Color("82ffbf"), Color("ffdf39")]
@@ -40,6 +40,85 @@ static func project(point: Vector3, direction: Vector3, center: Vector3, radii: 
 	return p + along * d if along > 0. else Vector3.INF
 
 
+# Return unit-sphere transforms in rig space. The first is the extra orb,
+# followed by its curved string of pearls. The review renderer uses these
+# same transforms, without adding any review meshes to the live game.
+static func yellow_shapes(rig: Node3D) -> Array[Transform3D]:
+	var shapes: Array[Transform3D] = []
+	if not rig.has_method("get_focus") or not rig.get_child_count():
+		return shapes
+	var focus := rig.get_focus() as MeshInstance3D
+	var carrier := rig.get_child(0) as MeshInstance3D
+	if not focus or not focus.mesh or not focus.is_visible_in_tree():
+		return shapes
+	var long_profile: bool = "_hippo" in rig and not rig._hippo
+	var box := focus.get_aabb()
+	var center := box.get_center()
+	if long_profile:
+		center.z += box.size.z * .16
+	var radius := box.get_shortest_axis_size() * (.185 if long_profile else .22)
+	if radius <= 0.:
+		return shapes
+	var gem := _relative_pose(rig, focus) * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * radius), center)
+	if not gem.is_finite() or gem.basis.determinant() == 0.:
+		return shapes
+	shapes.append(gem)
+	if not carrier or not carrier.mesh or not carrier.is_visible_in_tree():
+		return shapes
+	# On linked models the first segment is the near end of the continuous body.
+	var core := _relative_pose(rig, carrier) * frame(carrier.mesh)
+	if not core.is_finite() or core.basis.determinant() == 0.:
+		return shapes
+	var outer := gem * ((gem.affine_inverse() * core.origin).normalized() * .94)
+	var end := core * ((core.affine_inverse() * gem.origin).normalized() * .97)
+	var span := outer.distance_to(end)
+	if span <= 0.:
+		return shapes
+	# The original plate used 9 pixels per interval. Scale spacing with
+	# the ornament instead, preserving the plate's 8 to 11 intervals.
+	var count := clampi(ceili(4.8 * span / gem.basis.x.length()), 8, 11)
+	# The steepest step is at one end of the sine arc. On steep poses
+	# widen the pearls just enough to keep neighbours overlapping.
+	var step := (end - outer) / count
+	var rise := Vector3.UP * sin(PI / count) * .095 * span
+	var longest := maxf((step + rise).length(), (step - rise).length())
+	var bead := Basis.IDENTITY.scaled(Vector3.ONE * maxf(.61 * span / count, .52 * longest))
+	for i in count + 1:
+		var f := float(i) / count
+		var point := outer.lerp(end, f) + Vector3.UP * sin(PI * f) * .095 * span
+		shapes.append(Transform3D(bead, point))
+	return shapes
+
+
+# Accumulate joint transforms locally so small pearls retain precision
+# even when the rig is several kilometres from the world origin.
+static func _relative_pose(rig: Node3D, piece: Node3D) -> Transform3D:
+	var pose := piece.transform
+	var parent := piece.get_parent_node_3d()
+	while parent and parent != rig:
+		pose = parent.transform * pose
+		parent = parent.get_parent_node_3d()
+	return pose
+
+
+# Called once after a real surface contact. A single true result handles
+# overlap with the original core, a sector or several adjacent pearls.
+static func touches_yellow(rig: Node3D, eye: Vector3, view: Vector3) -> bool:
+	if rig.global_basis.determinant() == 0.:
+		return false
+	var inv := rig.global_basis.inverse()
+	var origin := inv * (eye - rig.global_position)
+	var direction := inv * view
+	for shape in yellow_shapes(rig):
+		var basis := shape.basis.inverse()
+		var p := basis * (origin - shape.origin)
+		var d := (basis * direction).normalized()
+		var along := -p.dot(d)
+		if along > 0. and (p + d * along).length_squared() <= 1.:
+			return true
+	return false
+
+
 static func owns_volume(rig: Node3D, piece: MeshInstance3D) -> bool:
 	if "_segments" in rig:
 		return piece in rig._segments
@@ -62,7 +141,7 @@ static func on_model(rig: Node3D, piece: MeshInstance3D, local: Vector3, view: V
 		p.z = 2. * ((index + clampf(local.z / rig.STEP, 0., 1.)) / links.size() - .5)
 		return at(p)
 	# The first baked joint is the common reference across every art rig.
-	# Only this joint owns a volume. Overlapping accessories cannot copy it.
+	# Only this joint owns the four sectors and original yellow core.
 	if piece != rig.get_child(0):
 		return -1
 	var inv := frame(piece.mesh).affine_inverse()

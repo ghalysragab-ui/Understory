@@ -2,7 +2,15 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
-## Hidden wildlife colors
+## Yellow orb and pearl effects
+
+The extra yellow orb and each solid connecting pearl in the [X-ray view](docs/screens/inner-zones.jpg) now give the same ×4 immediate effect as the central yellow region. The timed rate stays at ×1. The game reports one color per event and yellow wins overlaps. The halo, empty space and passive observation give no bonus. The two views share the animated shapes with no extra meshes in the live scene. The three schooling fish species have no extra ornament and keep their previous layout.
+
+Godot 4.7.2 tested both ages in two poses on 250 rigs. All 5,374 pearl samples passed after widening overlaps on steep arcs. The input test isolated the extra orb and a pearl separately. Both activated the yellow HUD and a single ×4 result with the usual timed rate and cooldown. The exported pack passed both yellow tests, all three original zone tests, encounters and river access. The standard Web export verified 5,208 joints. The [Pages packaging step](docs/VERIFY.md#split-the-web-export-for-github-pages) reconstructs the same game from three parts.
+
+No changes to controls, saves, the 214.79 m Copper loop, the 12 km square map or the trail network. No new art assets. Mac and Safari performance still need a device check.
+
+## Previous release · Hidden wildlife colors
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53197702323) of [Pages build 52525c4](https://github.com/ghalysragab-ui/Understory/commit/52525c4199f4e64d86d921bb2fae648867cabd75) from [source 9ac8a14](https://github.com/ghalysragab-ui/Understory/commit/9ac8a14ed4f2667c6e59cfe55837ac76cc3f1e39) on codex/first-walk. All 11 exported files matched the retrieved Pages branch. Two direct checks of the public URL returned HTTP 403 from this environment.
 
