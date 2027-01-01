@@ -49,10 +49,19 @@ func _key(at: Vector2, width: float, label: String) -> void:
 
 
 func _badge(item: int, at: Vector2, factor := 1.) -> void:
-	var color := AQUA if item == 1 else GOLD
+	var source := item
+	item = Trade.archetype(source)
+	var special := source != item
+	var palette: Array[Color] = []
+	if special:
+		palette = Trade.Finishes.signature(source)
+	var color: Color = palette[1] if special else (AQUA if item == 1 else GOLD)
 	var radius := 27. * factor
-	draw_circle(at, radius, Color("092031"), true, -1, true)
-	draw_arc(at, radius, 0., TAU, 40, BRASS, 1.2, true)
+	draw_circle(at, radius, INK.lerp(palette[0], .42) if special else Color("092031"), true, -1, true)
+	draw_arc(at, radius, 0., TAU, 40, color if special else BRASS, 1.2, true)
+	if special:
+		for angle in [PI * .28, PI * 1.28]:
+			draw_arc(at, radius, angle - .38, angle + .38, 14, palette[2], 4. * factor, true)
 	if item in Trade.KIT:
 		_kit_icon(item, at, factor)
 	elif item in [1, 2, 10]:
@@ -95,14 +104,17 @@ func _badge(item: int, at: Vector2, factor := 1.) -> void:
 			for j in [-1, 1]:
 				draw_rect(Rect2(at + Vector2(j * 8 - 2, -6) * factor, Vector2(5, 11) * factor), GOLD)
 	elif item in [3, 4, 11]:
-		_sport_badge(item, at, factor)
+		_sport_badge(item, at, factor, palette)
 
 
 # A small enamel silhouette for the desk and bag, in the same colours as the art.
-func _sport_badge(id: int, at: Vector2, f: float) -> void:
+func _sport_badge(id: int, at: Vector2, f: float, palette: Array[Color]) -> void:
 	var angle := -.64
 	var wood := Color("c58454") if id == 3 else (Color("b66b3f") if id == 4 else Color("eaac6d"))
 	var metal := Color("a6c1c8") if id != 11 else PAPER
+	if palette:
+		wood = palette[2]
+		metal = palette[1]
 	var outline := PackedVector2Array()
 	for point in [Vector2(-22, 0), Vector2(-11, 0), Vector2(-6, -3), Vector2(11, -3),
 			Vector2(9, 1), Vector2(-5, 1), Vector2(-9, 4), Vector2(-11, 3), Vector2(-14, 4), Vector2(-22, 9)]:

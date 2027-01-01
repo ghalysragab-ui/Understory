@@ -4,20 +4,24 @@ extends RefCounted
 const NAMES := ["Pink", "Blue", "Red", "Mint", "Yellow"]
 const COLORS := [Color("ff90df"), Color("74caff"), Color("ff5362"), Color("82ffbf"), Color("ffdf39")]
 const FACTORS := [1.25, 1.25, 2.50, 1.10, 3.00]
+const NORMAL_RATE := .5
 
-# Scale every radius once. The central bonus already inherits the main frame.
+# Apply the yellow bonus only to the two orbs. Pearls keep their original layout.
 const ORB_SCALE := .80
+const YELLOW_SCALE := 1.15
 const ARC_LIFT := .095
 # One central bonus sphere takes precedence over the four equal sectors.
 # Its radius is a fraction of the normalized orb, independent of model scale.
 const CENTER := 4
-const CENTER_RADIUS := .30
+const CENTER_RADIUS := .30 * YELLOW_SCALE
 const U := Vector3(.6, 0., .8)
 const V := Vector3(.48, .8, -.36)
 
 
 # Timed effects are refreshed, never compounded on top of a prior rate.
 static func rate_factor(color: int) -> float:
+	if color < 0 or color >= FACTORS.size():
+		return NORMAL_RATE
 	return 2. if color in [0, 1, 2] else 1.
 
 
@@ -65,7 +69,7 @@ static func yellow_shapes(rig: Node3D) -> Array[Transform3D]:
 	var gem := _relative_pose(rig, focus) * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * radius), center)
 	if not gem.is_finite() or gem.basis.determinant() == 0.:
 		return shapes
-	shapes.append(_scaled_orb(gem))
+	shapes.append(_scaled_orb(gem, YELLOW_SCALE))
 	if not carrier or not carrier.mesh or not carrier.is_visible_in_tree():
 		return shapes
 	# On linked models the first segment is the near end of the continuous body.
@@ -97,8 +101,8 @@ static func yellow_shapes(rig: Node3D) -> Array[Transform3D]:
 	return shapes
 
 
-static func _scaled_orb(shape: Transform3D) -> Transform3D:
-	return Transform3D(shape.basis.scaled(Vector3.ONE * ORB_SCALE), shape.origin)
+static func _scaled_orb(shape: Transform3D, extra_scale := 1.) -> Transform3D:
+	return Transform3D(shape.basis.scaled(Vector3.ONE * ORB_SCALE * extra_scale), shape.origin)
 
 
 # The original X-ray artwork uses 8 to 11 intervals and slightly larger

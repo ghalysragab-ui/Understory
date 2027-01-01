@@ -46,13 +46,13 @@ Read the logs for script, shader and resource errors. Open the served index.html
 ## Field atlas, progression and cart tiers
 
 ```sh
-for check in atlas atlas_walk atlas_sites trail_display gear_finishes finish_selection market starter_barrow wheelbarrow hauling
+for check in gear_progression gear_input gear_menu gear_art focus_art atlas atlas_walk atlas_sites trail_display gear_finishes finish_selection market starter_barrow wheelbarrow hauling
 do
   godot --headless --path game --fixed-fps 30 --script "../tests/test_${check}.gd" || exit 1
 done
 ```
 
-Use a display and add `-- --capture` for atlas_walk, trail_display and finish_selection. The atlas test checks every stop with a simulated observer and the real terrain heights. The atlas_sites test streams all 26 destinations, stages each arrival and checks the final save, weather, physical footing, rewards and medals. The main-scene walk test stages the three Copper loop positions and checks ground contact, map pins, input, rewards and Continue. In the browser use **I → A**, **Tab**, then return to Trails and start a walk. Check that closing the pack restores movement. Verify that a loaded legacy cart can unload but cannot add excess cargo and that no purchase removes the weight limit.
+The gear tests check all 12 unlock thresholds, independent upgrades, 24-slot migration, all 18 sets of controls, shop locks, both pack pages and level 65 after Continue. Use a display and add `-- --capture` for gear_menu, gear_finishes, atlas_walk, trail_display and finish_selection. The atlas test checks every stop with a simulated observer and the real terrain heights. The atlas_sites test streams all 26 destinations, stages each arrival and checks the final save, weather, physical footing, rewards and medals. The main-scene walk test stages the three Copper loop positions and checks ground contact, map pins, input, rewards and Continue. In the browser use **I → A**, **Tab**, then return to Trails and start a walk. Check that closing the pack restores movement. Verify that a loaded legacy cart can unload but cannot add excess cargo and that no purchase removes the weight limit.
 
 ## Fieldwork and supply routes
 
@@ -384,7 +384,7 @@ Try the same bend at midday, dusk and night. Look for both surface glints and fi
 From the repository root, check species coverage, growth, pairing, saved families, individual marks and progression.
 
 ```sh
-for test in inheritance breeding_profiles wild_birth developer_families river_families river_life shoals blood_marks footprints encounter trade_fauna market field_falls expedition
+for test in wildlife_health inheritance breeding_profiles wild_birth developer_families river_families river_life shoals blood_marks footprints encounter trade_fauna market field_falls expedition
 do
   godot --headless --path game --fixed-fps 60 --script "../tests/test_$test.gd" || exit 1
 done
@@ -408,9 +408,11 @@ godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_pa
 godot --path game --script ../tests/render_inner_zones.gd
 ```
 
-The first test samples the internal geometry, checks each of the five colors for connectivity, verifies the yellow center inside the main orb and rejects invalid or exterior points. The roster test samples each animated model at both ages, checks consistency under rotation and scaling, and checks three shoals at two phases. The walk test checks a single 25% power reduction across 216 configurations and uses the existing primary action on a gorilla and all five river residents. It covers multipliers at several base values, timer rates, repeat events, neutral events, passive observation, navigation, camera zoom, saves and single rewards.
+The first test samples the internal geometry, checks each of the five colors for connectivity, verifies the yellow center inside the main orb and rejects invalid or exterior points. The roster test samples each animated model at both ages, checks consistency under rotation and scaling, and checks three shoals at two phases. The walk test checks a single 25% power reduction across 648 configurations and uses the existing primary action on a gorilla and all five river residents. It covers multipliers at several base values, timer rates, repeat events, neutral events, passive observation, navigation, camera zoom, saves and single rewards.
 
-Review `build/shots/zones/`. In normal play, natural coats and scales should stay visible with no surface markings from this feature. Check the brief result against the [multiplier table](../README.md#hidden-wildlife-colors). The [X-ray image](screens/inner-zones.jpg) uses the same orb and pearl transforms as the game. No review materials should appear on the walk. The shape test checks 80% sizing on a known mesh, both ages in two poses, neighboring overlaps, an empty gap, the halo and a no-decal event. The input test isolates the new orb and a pearl in turn and checks a single ×3, normal rate, cooldown and HUD feedback.
+Review `build/shots/zones/`. In normal play, natural coats and scales should stay visible with no surface markings from this feature. Check the brief result against the [multiplier table](../README.md#hidden-wildlife-colors). The [X-ray image](screens/inner-zones.jpg) uses the same orb and pearl transforms as the game. No review materials should appear on the walk. The shape test checks the 15% yellow enlargement with unchanged main orb and pearl sizes on a known mesh, both ages in two poses, neighboring overlaps, an empty gap, the halo and a no-decal event. The input test isolates the new orb and a pearl in turn and checks a single ×3, normal rate, cooldown and HUD feedback.
+
+Use `test_wildlife_health.gd` to check both sides of 95 kg and all 128 nominal species masses. Run `test_blood_marks.gd`, `test_encounter.gd` and `test_river_access.gd` for the half-rate ordinary timer, 12-second recovery, active orb effects, repeated hits and Continue.
 
 ### Split the Web export for GitHub Pages
 

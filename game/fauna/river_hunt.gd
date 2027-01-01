@@ -105,10 +105,15 @@ func _apply_score(session, score: float, color: int) -> void:
 	# A second event adds to the direct score. Health can already be
 	# lower because of elapsed time, just as with a forest trail.
 	var previous := loss / _max_hp
+	var state := {"item": {"kind": River.BASE + _kind}, "health": 1. - loss / _max_hp,
+		"maximum": _max_hp, "day": now}
 	if old is Dictionary and loss > 0.:
 		previous = old.progress * old.maximum / _max_hp
-	var state := {"item": {"kind": River.BASE + _kind}, "progress": previous + score / _max_hp,
-		"health": 1. - loss / _max_hp, "maximum": _max_hp, "day": now}
+		if old.get("orb_active", false):
+			state.orb_active = true
+			state.left = old.left
+			state.loss_rate = old.loss_rate * old.maximum / _max_hp
+	state.progress = previous + score / _max_hp
 	Trade.Bleeding.begin(state, previous, 0., Zones.rate_factor(color))
 	state.erase("item")
 	world.step_ring(resident.position, Vector3(1.6,0.,-1.1))
@@ -158,6 +163,9 @@ func advance(session, dt: float) -> void:
 			if resident:
 				_complete(session, resident)
 				continue
+		elif key == _key:
+			_hp = _max_hp
+			session.panel.notice("%s   ·   Recovered" % River.NAMES[_kind])
 		session.save()
 
 

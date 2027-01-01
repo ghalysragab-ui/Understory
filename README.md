@@ -5,9 +5,15 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
+### Twelve new weapons and 65 levels
+
+The [new collection](docs/screens/atlas-unlocks.jpg) brings the roster to **18 weapons**. Open **I → A → Levels** to see upcoming unlocks. Complete the Copper loop and claim the level 2 reward to afford Reedwing with your starting credits. Visit the trading desk with **F** and select [page 3 of Weapons](docs/screens/atlas-shelf.jpg). Browse with the numbered buttons, Page Up, Page Down or the scroll wheel. The last unlock is Crownstar at level 65.
+
+The equipment inventory now has two pages of 12 slots. Press **I** and then **Tab** to switch pages. Existing gear, layout, XP and claimed credits carry over.
+
 ### Hidden wildlife colors
 
-The main body orb, its yellow center, the extra yellow orb and each pearl are 20% smaller in every dimension. Four color regions surround the center. The extra orb and its connecting strand follow the animation on articulated models. The [X-ray view](docs/screens/inner-zones.jpg) shows these hidden shapes. Normal play keeps the natural coats and scales and briefly shows the color and multiplier after a qualifying action. Looking alone leaves HP unchanged.
+The central and extra yellow orbs are 15% larger than in the previous release. The main body orb and connecting pearls keep their sizes. Four color regions surround the center. The extra orb and its connecting strand follow the animation on articulated models. The [X-ray view](docs/screens/inner-zones.jpg) shows these hidden shapes. Normal play keeps the natural coats and scales and briefly shows the color and multiplier after a qualifying action. Looking alone leaves HP unchanged.
 
 | Color | Immediate damage | Damage rate over time |
 | --- | ---: | ---: |
@@ -16,9 +22,11 @@ The main body orb, its yellow center, the extra yellow orb and each pearl are 20
 | Blue | ×1.25 | ×2 |
 | Pink | ×1.25 | ×2 |
 | Mint | ×1.10 | ×1 |
-| Outside the zones | ×1.00 | ×1 |
+| Outside the zones | ×1.00 | ×0.5 |
 
-All six weapons now deal 25% less damage before color multipliers. The shop and workshop show the adjusted power, including upgrades. Yellow takes priority when shapes overlap. Two pearls still give a single ×3 result. The glow around the orb has no effect. Repeat events refresh the timed rate without stacking it. The three schooling fish species keep their five-zone layout with the same size reduction. Press **/** in the game for controls.
+All 18 weapons use the same 25% power reduction before color multipliers. The shop and workshop show the adjusted power, including upgrades. Yellow takes priority when shapes overlap. Two pearls still give a single ×3 result. The glow around the orb has no effect. The three schooling fish species keep their five-zone layout with a larger yellow center.
+
+Wildlife has 10% more HP, or 20% more in total for individuals over 95 kg. **Ordinary bleeding runs at half speed and stops after 12 seconds** from the latest ordinary hit if the animal still has HP. Colored zones keep their existing bleed rates and durations. Ordinary hits cannot cancel or extend an active orb timer. Earlier saves keep any timer already in progress. Press **/** in the game for controls.
 
 ### Take the Copper loop
 
@@ -26,7 +34,7 @@ Open **I → A** on a Mac, or press **F1** on foot. Pick **Copper loop** and pre
 
 ![Choose a walk in the field atlas](docs/screens/atlas-trails.jpg)
 
-Open **Levels** in the atlas to claim your credits. Existing saves qualify for every level already reached. There are [eight trails and 50 levels](docs/trading.md#field-atlas), with bag space, rank titles and five new painted finishes. Visit the desk to preview them.
+Open **Levels** in the atlas to claim your credits. Existing saves qualify for every level already reached. There are [eight trails and 65 levels](docs/trading.md#field-atlas), with bag space, rank titles and five new painted finishes. Visit the desk to preview them.
 
 ### Photography and supply runs
 
@@ -78,7 +86,7 @@ At the desk, **Parts** shows a species note, individual prices and a signature c
 
 The [Field kit](docs/trading.md#field-kit) includes eight purchases. Use **I then K** to see what you own. In the forest **K** cycles [night vision](docs/screens/field-night.jpg), [thermal vision](docs/screens/field-thermal.jpg) and normal sight. The comma key places a trail flag. Press it near the flag to remove it, or elsewhere to move it. Period hides or restores the instrument readout.
 
-Your bag starts at **70 kg**, increasing to **110 kg** at level 31. The bag plus a dragged animal can weigh 10 kg more, ranging from **80 to 120 kg**. The pack frame adds eight slots. From levels 32 through 50, an additional twelve slots unlock in pairs.
+Your bag starts at **70 kg**, increasing to **110 kg** at level 31. The bag plus a dragged animal can weigh 10 kg more, ranging from **80 to 120 kg**. The pack frame adds eight slots. Between levels 32 and 63, another 18 bag slots unlock in pairs.
 
 ### Journal and transport
 

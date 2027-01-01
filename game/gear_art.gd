@@ -7,7 +7,8 @@ const HIDE := Color("693133")
 const STEEL := Color("35405a")
 const BRASS := Color("e9973f")
 const FLAX := Color("ffdda0")
-const Finishes := preload("res://gear_finishes.gd")
+const Trade := preload("res://trade.gd")
+const Finishes := Trade.Finishes
 
 const IRON := [Color("101523"), Color("313d4e"), Color("8c9ba2"), Color("465468"),
 	Color("232b3c"), Color("191c2a"), Color("0d1120")]
@@ -93,15 +94,17 @@ func show_gear(index: int, finish: int) -> void:
 	if key == _showing:
 		return
 	_showing = key
-	_hold(index in [1, 2, 3, 4, 10, 11])
+	_hold(index in Trade.GEAR)
 	_pulse = 0.
 	set_focus(0., -1.)
 	visible = _holding
 	set_process(visible)
 	if not visible:
 		return
-	var cradle := index in [3, 4, 11]
-	var palette := Finishes.colors(finish)
+	var style := Trade.archetype(index)
+	var cradle := style in [3, 4, 11]
+	var signature := index in Finishes.SIGNATURES
+	var palette := Finishes.signature(index) if signature and finish == 0 else Finishes.colors(finish)
 	# Apply the finish on cache hits too. The illustration and the sleeve
 	# share a material, but only the illustration takes the new colours.
 	_material.set_shader_parameter("finish_id", finish)
@@ -120,9 +123,10 @@ func show_gear(index: int, finish: int) -> void:
 		_paint = SurfaceTool.new()
 		_paint.begin(Mesh.PRIMITIVE_TRIANGLES)
 		_paint.set_uv(Vector2.ZERO)
-		_timber = WALNUT[finish] if finish < 3 else _wood
-		_pin = PIN[finish] if finish < 3 else _grain
-		match index:
+		var classic := finish < 3 and not (signature and finish == 0)
+		_timber = WALNUT[finish] if classic else _wood
+		_pin = PIN[finish] if classic else _grain
+		match style:
 			3:
 				_longview()
 			4:
@@ -132,7 +136,9 @@ func show_gear(index: int, finish: int) -> void:
 			11:
 				_nightjar()
 			_:
-				_bow(index == 2)
+				_bow(style == 2)
+		if signature:
+			_crest(index, style, cradle)
 		_cache[key] = _paint.commit()
 		_paint = null
 	_piece.mesh = _cache[key]
@@ -140,6 +146,78 @@ func show_gear(index: int, finish: int) -> void:
 	_previous_view = -_camera.global_basis.z
 	_turn = Vector2.ZERO
 	_process(0.)
+
+
+# Each atlas design keeps its enamel motif across workshop finishes.
+# Place it on the painted surface in the same coordinates as the silhouette.
+func _crest(index: int, style: int, cradle: bool) -> void:
+	var dye := Finishes.signature(index)
+	var center := _at(398., 12. if style == 4 else -2.) if cradle else Vector2(301., 116.)
+	if style == 10:
+		center = Vector2(268., 119.)
+	var angle := atan(_rise) if cradle else -1.30
+	var axis := Vector2.from_angle(angle)
+	var side := axis.orthogonal()
+	# Two rows of gilt stitches frame the central stone.
+	for s in [-1., 1.]:
+		var tip: Vector2 = center + axis * 40. * s
+		if not cradle:
+			tip = center + axis * 24. * s
+		_lozenge((center + tip) * .5, (tip - center) * .56, 5., 20., INK)
+		_lozenge((center + tip) * .5, (tip - center) * .49, 2.8, 22., dye[1])
+	# A short painted border: woven reeds, mist, lily petals, sparks,
+	# feathers, leaves, cloud curls, seeds, a pearl vine, stones and stars.
+	var anchor := _at(271., 0.) if cradle else Vector2(348., 42.)
+	if style == 10:
+		anchor = Vector2(310., 45.)
+	if style == 2:
+		anchor = Vector2(312., 59.)
+	var tangent := axis if cradle else Vector2(.68, -.734)
+	var normal := tangent.orthogonal()
+	var count := 5 if index in [20, 21, 24, 27, 28, 30] else 3
+	for i in count:
+		var off := i - .5 * (count - 1)
+		var p := anchor + tangent * off * (14. if cradle else 10.)
+		var size := 1. - absf(off) * .14
+		var fill: Color = dye[1] if i % 2 == 0 else dye[2]
+		match index:
+			20, 21, 24:
+				var slant := .36 if index == 20 else (-.65 if index == 24 else -.15)
+				var reach := normal + tangent * slant
+				var r := size * (16. if index == 21 else 22.)
+				_lozenge(p, reach * r, 6., 13., INK)
+				_lozenge(p, reach * (r - 2.), 4.5, 15., fill)
+				_stripe(p, p - reach * (r - 3.), 1.1, 17., dye[0])
+			22, 23, 25, 30:
+				var r := (34. if index in [23, 30] else 25.) * size
+				var tip := (tangent * off * .35 - normal) * r
+				if index in [22, 25]:
+					tip = -tip
+				_lozenge(p + tip * .45, tip * .65, 9., 13., INK)
+				_lozenge(p + tip * .45, tip * .57, 7., 15., fill)
+				_lozenge(p + tip * .28, tip * .32, 3., 17., dye[0])
+			26, 27, 28, 29:
+				var r := (12. if index in [26, 29] else 7.) * size
+				p += normal * (8. if index == 27 else -8.)
+				_oval(p, r + 2., r + 2., 13., INK, dye[1])
+				_oval(p, r, r, 15., dye[0], fill)
+				_lozenge(p, normal * r * .76, r * .42, 17., fill)
+			31:
+				_lozenge(p, normal * 26. * size, 5., 13., INK)
+				_lozenge(p, normal * 24. * size, 3., 15., dye[1])
+				_lozenge(p, tangent * 11., 4., 17., dye[2])
+				_lozenge(p, normal * 7., 2.5, 19., FLAX)
+	var order := index - Trade.FIRST_UNLOCK
+	var petals := 3 + order % 6
+	var turn := PI / petals if order >= 6 else 0.
+	_oval(center, 14., 14., 24., INK, dye[1])
+	_oval(center, 12., 12., 25., dye[0].darkened(.45), INK)
+	for i in petals:
+		var a := TAU * i / petals + turn
+		var ray := axis * cos(a) + side * sin(a)
+		_lozenge(center + ray * 8., ray * (6. if order >= 6 else 4.), 2.4, 27., dye[1])
+	_oval(center, 5., 5., 29., INK, dye[1])
+	_lozenge(center, axis * 4.7, 3.6, 30., dye[2])
 
 
 func pulse() -> void:

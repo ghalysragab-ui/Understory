@@ -2,6 +2,7 @@ extends RefCounted
 ## Painted arcade emblems. The small core identifies the equipped piece.
 ## The rings outside it report coverage and the current timed interaction.
 
+const Trade := preload("res://trade.gd")
 const INK := Color("07192a")
 const JADE := Color("80efd0")
 const GOLD := Color("ffde83")
@@ -16,8 +17,10 @@ static func paint(
 	canvas: Control, center: Vector2, item: int, zoom: float, charge: float,
 	cooldown: float, focus: float
 ) -> void:
-	if item not in [1, 2, 3, 4, 10, 11]:
+	if item not in Trade.GEAR:
 		return
+	var design := item
+	item = Trade.archetype(design)
 	var blend := smoothstep(0., 1., zoom)
 	if item in LENSES and blend > .001:
 		_lens(canvas, center, item, blend, cooldown, focus)
@@ -29,6 +32,8 @@ static func paint(
 	var ready := 1. - clampf(cooldown, 0., 1.)
 	var r := 10. + 9. * blend + 1.5 * energy
 	var colour := JADE if focus < 0. else GOLD
+	if focus < 0. and design in Trade.Finishes.SIGNATURES:
+		colour = Trade.Finishes.SIGNATURES[design][1].lightened(.24)
 	if ready < 1.:
 		colour = colour.lerp(Color("75979a"), .75)
 	var weight := 1.65 + .55 * blend

@@ -97,28 +97,59 @@ func old_paths() -> void:
 
 
 func health() -> void:
-	var light := {"progress": .2, "item": {"kind": H.HOG}}
-	var serious := {"progress": .8, "item": {"kind": H.HOG}}
-	Bleeding.begin(light, 0., 0.)
-	Bleeding.begin(serious, 0., 0.)
-	var initial: float = serious.health
-	Bleeding.advance(serious, serious.left * .5)
-	check(serious.health > 0. and serious.health < initial, "Gradual change before collapse")
-	var resumed: Dictionary = bytes_to_var(var_to_bytes(serious))
+	var ordinary := {"progress": .8, "item": {"kind": H.HOG}}
+	var orb := {"progress": .8, "item": {"kind": H.HOG}}
+	Bleeding.begin(ordinary, 0., 0.)
+	Bleeding.begin(orb, 0., 0., 1.)
+	check(is_equal_approx(ordinary.loss_rate * 2., orb.loss_rate), "Only normal bleeding is halved")
+	check(ordinary.health == orb.health and ordinary.left == 12., "Independent duration and direct change")
+	Bleeding.advance(ordinary, 5.)
+	ordinary = bytes_to_var(var_to_bytes(ordinary))
+	check(ordinary.left == 7. and Bleeding.valid(ordinary), "Continue keeps the shortened countdown")
+	var initial: float = orb.health
+	Bleeding.advance(orb, orb.left * .5)
+	check(orb.health > 0. and orb.health < initial, "Gradual change before collapse")
+	var resumed: Dictionary = bytes_to_var(var_to_bytes(orb))
 	Bleeding.advance(resumed, resumed.left)
 	check(resumed.health == 0. and resumed.left == 0., "Health can reach zero after Continue")
-	Bleeding.advance(light, light.left + 1.)
-	var remaining: float = light.health
-	Bleeding.advance(light, 120.)
-	check(remaining > 0. and light.health == remaining, "Loss stops after recovery")
+	Bleeding.advance(ordinary, ordinary.left + 1.)
+	var remaining: float = ordinary.health
+	Bleeding.advance(ordinary, 120.)
+	check(remaining > 0. and ordinary.health == remaining, "Normal bleeding stops with HP left")
+	var close := {"progress": .99, "item": {"kind": H.HOG}}
+	Bleeding.begin(close, 0., 0.)
+	check(close.left < 12., "HP may still run out before the recovery window closes")
+	Bleeding.advance(close, 13.)
+	check(close.health == 0., "A lethal loss cannot be reversed")
+	var mixed := {"progress": .1, "item": {"kind": H.HOG}}
+	Bleeding.begin(mixed, 0., 0.)
+	Bleeding.advance(mixed, 1.)
+	mixed.progress = .2
+	Bleeding.begin(mixed, .1, 0., 2.)
+	Bleeding.advance(mixed, 1.)
+	mixed = bytes_to_var(var_to_bytes(mixed))
+	var left: float = mixed.left
+	var rate: float = mixed.loss_rate
+	var hp: float = mixed.health
+	check(left > 12. and mixed.orb_active and Bleeding.valid(mixed), "Orb overrides normal timer across Continue")
+	mixed.progress = .25
+	Bleeding.begin(mixed, .2, 0.)
+	check(is_equal_approx(mixed.health, hp - .05) and mixed.left == left and mixed.loss_rate == rate,
+		"An ordinary event cannot erase, refresh or stack a live orb")
+	# Older timed saves did not identify the color. Preserve the existing
+	# rate and remaining time instead of applying the new cap in midwalk.
+	var unlabelled := {"progress": .2, "health": .75, "left": 26., "loss_rate": .01}
+	check(Bleeding.valid(unlabelled), "Previous timed state remains valid")
+	Bleeding.advance(unlabelled, 3.)
+	check(unlabelled.left == 23. and is_equal_approx(unlabelled.health, .72), "Keep an earlier timed effect")
 	for score in [.3, .7]:
 		var legacy := {"progress": score, "left": 7.}
 		Bleeding.advance(legacy, 6.)
 		check(legacy.health > 0. and legacy.left == 1., "Preserve the old countdown")
 		Bleeding.advance(legacy, 1.)
 		check((legacy.health > 0.) == (score < .57), "Preserve the old outcome")
-	for bad in [{"health": INF}, {"health": -.1}, {"loss_rate": -1.}, {"loss_rate": NAN}]:
-		check(not Bleeding.valid(light.merged(bad, true)), "Reject invalid health data")
+	for bad in [{"health": INF}, {"health": -.1}, {"loss_rate": -1.}, {"loss_rate": NAN}, {"orb_active": 1}]:
+		check(not Bleeding.valid(ordinary.merged(bad, true)), "Reject invalid health data")
 
 
 func pressure() -> void:

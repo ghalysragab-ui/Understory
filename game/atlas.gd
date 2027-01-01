@@ -3,11 +3,12 @@ extends RefCounted
 ## switch routes freely. Only the current stop's short dwell is transient.
 const Country := preload("res://forest/country.gd")
 const Finishes := preload("res://gear_finishes.gd")
-const CAP := 50
+const CAP := 65
 const TITLES := ["First footsteps", "Fern walker", "River scout", "Grove keeper",
-	"Forest guide", "Night traveller", "Canopy ranger", "Basin explorer", "Ituri elder", "Trail master"]
-const RANKS := [1, 3, 6, 10, 15, 21, 28, 35, 42, 50]
-const POCKETS := [32, 36, 40, 44, 48, 50]
+	"Forest guide", "Night traveller", "Canopy ranger", "Basin explorer", "Ituri elder", "Trail master",
+	"Valley warden", "Forest guardian", "Ituri legend"]
+const RANKS := [1, 3, 6, 10, 15, 21, 28, 35, 42, 50, 55, 60, CAP]
+const POCKETS := [32, 36, 40, 44, 48, 50, 53, 58, 63]
 const ROUTES := ["Copper loop", "Rain on stone", "Night lilies", "The high ledge",
 	"Raffia marsh", "Reed passage", "Western basin", "Crown traverse"]
 const DESCRIPTION := [

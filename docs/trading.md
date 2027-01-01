@@ -47,15 +47,19 @@ Press **I** to open the inventory and **A** to open the atlas. You can also use 
 
 Each route adds one enamel medal to the [cabin rail](screens/atlas-medals.jpg). You can repeat a completed walk once on each later forest day for 40% of the original credits and XP. Pausing a route keeps every finished stop. Tracking a different photo job pauses the walk. A supply run temporarily takes priority over both.
 
-**Tab** opens [Levels](screens/atlas-levels.jpg). Collect outstanding credits with **Enter**, including those from earlier saves. Each grant pays once. Titles change at levels 3, 6, 10, 15, 21, 28, 35, 42 and 50. Level 50 takes 54,390 XP. You get two permanent bag slots at levels 32, 36, 40, 44, 48 and 50, up to 44 with both bag upgrades. The weight limits stay at 110 kg in the bag and 120 kg including a dragged animal.
+**Tab** opens [Levels](screens/atlas-progression.jpg). Collect outstanding credits with **Enter**, including those from earlier saves. Each grant pays once. Titles change at levels 3, 6, 10, 15, 21, 28, 35, 42, 50, 55, 60 and 65. Level 50 takes 54,390 XP and level 65 takes 90,240 XP. You get two permanent bag slots at levels 32, 36, 40, 44, 48, 50, 53, 58 and 63, up to 50 with both bag upgrades. The weight limits stay at 110 kg in the bag and 120 kg including a dragged animal.
 
 ## On the trail
 
-Start with a trail bow, arrows and 100 credits. **X** cycles through the equipment you own and free hands. **I** opens the pack. Use **E** to toggle focus while equipped. Hold **Shift** during focus for up to three real seconds at level 1. Time slows to 40% and the view steadies. Let go to recover. The three bow styles use hold and release. The other three styles use a click. Each has its own arcade emblem. The outer arc shows the current placement score. All species share one non-anatomical scoring ring. A trunk or rock can hide a resident. The scoring, equipment points and recovery periods are fictional.
+Start with a trail bow, arrows and 100 credits. **X** cycles through the equipment you own and free hands. **I** opens the pack. Use **E** to toggle focus while equipped. Hold **Shift** during focus for up to three real seconds at level 1. Time slows to 40% and the view steadies. Let go to recover. The bow designs use hold and release. The other designs use a click. Each of the six control styles has its own arcade emblem. The outer arc shows the current placement score. All species share one non-anatomical scoring ring. A trunk or rock can hide a resident. The scoring, equipment points and recovery periods are fictional.
 
 ![Trail bow on the landing](screens/held-gear.jpg)
 
 Ground animals [fold and roll onto their side](screens/fall-hog.webp). [Flying birds](screens/fall-hornbill.webp) and [monkeys in trees](screens/fall-canopy.webp) fall from their current height. Wait for the body to settle before collecting it. A save during the fall restores the body at its landing point.
+
+The game calculates maximum HP from individual weight, including growth. Animals up to 95 kg gain 10% over the previous HP curve. Above 95 kg the increase is 20% total. Both the forest and river use the same rule.
+
+An ordinary hit outside all colored zones causes half the previous bleeding rate for up to 12 seconds of simulation time. Another ordinary hit restarts that window. Animals with HP left when it ends recover and survive. The five colors retain their existing rates and durations. An ordinary hit during an active colored effect applies immediate damage without weakening, extending or stacking that timer. Timers saved before this update finish on their original schedule.
 
 A bleeding animal stays active beyond normal viewing distance. A partial score can start a chase. The animal alerts companions and flees through cover. Remaining health, weight, the species’ endurance and the encounter score influence whether it recovers or collapses farther along the route. A light injury leaves smaller marks farther apart. Drops can continue while the animal pauses. Follow the trail to the last position. If a gold marker appears, walk to it and press **F** to collect or load the body.
 
@@ -98,7 +102,28 @@ The [desk](screens/guard-shop.jpg) uses original game designs. Stormdrum is now 
 | Shears | 40 | Fur, plume, bristle, quill or fin |
 | Pliers | 50 | Tooth, claw, horn or casque |
 
-**Customize** on an owned item opens three paid upgrade ranks. The profile, fictional ammunition and finish can be changed freely. Each item remembers its own settings. Stability widens the scoring ring, power contributes to encounter progress, and wear reduces the condition of a trophy. Reach trades power for range. Steady increases stability and reduces range. Standard, Silk and Tempest each give a different balance between progress and wear. The [paint swatches](screens/atlas-workshop.jpg) start with Timber, Jade and Amber. Water Lily opens at level 3, Sunbird at 8, Moonpool at 16, Orchid at 28 and Starfall at 45. Changing colours is free. The paint affects appearance only.
+### New equipment
+
+Browse [all 12 new designs](screens/atlas-unlocks.jpg) on pages 3–6 of the [Weapons tab](screens/atlas-shelf.jpg). Use the page buttons, the wheel or Page Up and Page Down. Reaching a level makes its design available to purchase. The first Copper loop earns 45 credits and 150 XP. Claim 15 credits for level 2 in the atlas to reach 160 with the initial 100. Reedwing costs 150.
+
+| Level | Design | Credits |
+|---:|---|---:|
+| 2 | Reedwing | 150 |
+| 5 | Mistfall | 320 |
+| 9 | Rainlily | 480 |
+| 14 | Hearth | 640 |
+| 20 | Kingfisher | 880 |
+| 27 | Wild fig | 1,050 |
+| 34 | Cloudbreak | 1,300 |
+| 41 | Tamarind | 1,500 |
+| 49 | Moonvine | 1,750 |
+| 55 | Malachite | 2,000 |
+| 60 | Suncrest | 2,300 |
+| 65 | Crownstar | 2,600 |
+
+The 24 equipment slots include space for the map, all 18 weapons and five tools. To move an item between pages, pick it up with **Enter**, press **Tab**, then choose a destination and press **Enter** again. The game bag and field kit keep their own capacities.
+
+**Customize** on an owned item opens three paid upgrade ranks. The profile, fictional ammunition and finish can be changed freely. Each item remembers its own settings. Stability widens the scoring ring, power contributes to encounter progress, and wear reduces the condition of a trophy. Reach trades power for range. Steady increases stability and reduces range. Standard, Silk and Tempest each give a different balance between progress and wear. The [paint swatches](screens/atlas-workshop.jpg) start with Timber (Signature on a new design), Jade and Amber. Water Lily opens at level 3, Sunbird at 8, Moonpool at 16, Orchid at 28 and Starfall at 45. Changing colours is free. The paint affects appearance only.
 
 ## Survival
 

@@ -55,7 +55,7 @@ func run() -> void:
 		tap(KEY_ENTER)
 	check(book.credits == cash + 60 and book.atlas.claimed == 2, "Claim once")
 	tap(KEY_LEFT)
-	check(ui.spread == 4, "Browse final rewards")
+	check(ui.spread == ui.CHAPTERS - 1, "Browse final rewards")
 	await shot("master","atlas")
 	tap(KEY_ESCAPE)
 	if "--capture" not in OS.get_cmdline_user_args():

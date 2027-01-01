@@ -1,8 +1,8 @@
 extends SceneTree
-## Run with -- --capture for a native review of all 48 painted variations.
+## Run with -- --capture for a native review of all 144 painted variations.
 const Art := preload("res://gear_art.gd")
 const Finishes := preload("res://gear_finishes.gd")
-const STYLES := [1, 2, 3, 4, 10, 11]
+const STYLES := Art.Trade.GEAR
 const OUT := "res://../build/paths/finishes"
 var failed := false
 

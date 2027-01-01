@@ -19,18 +19,20 @@ func _initialize() -> void:
 	book.start(slots)
 	var cash := book.credits
 	var prev := 0
-	for n in range(1,51):
+	for n in range(1, Atlas.CAP + 1):
 		book.xp = Trade._threshold(n-1)
 		check(book.level() == n and book.capacity == 12 + Atlas.pockets(n), "Level %d" % n)
 		check(book.limit() == 1000.*Trade.carry_kg(n), "Capacity %d" % n)
 		check(book.claim_levels() == Atlas.grant(n) and book.claim_levels() == 0, "One grant per level")
 		check(book.valid(book.snapshot(slots)), "Valid reward save")
 		prev += Atlas.grant(n)
-		if n < 50:
+		if n == 50:
+			check(book.capacity == 24 and book.next_xp() > book.xp, "Old cap retains its rewards")
+		if n < Atlas.CAP:
 			book.xp = book.next_xp() - 1
 			check(book.level() == n, "Just below threshold")
 	check(book.credits == cash + prev and book.limit() == 110000. and book.breath_max() == 7.5, "All credits and level caps")
-	check(book.next_xp() == 0 and book.finish_count() == 8 and book.capacity == 24, "Level fifty")
+	check(book.level() == 65 and book.next_xp() == 0 and book.finish_count() == 8 and book.capacity == 30, "Final level")
 	var saved := book.snapshot(slots)
 	var forged := saved.duplicate(true)
 	forged.xp = 0
@@ -104,5 +106,5 @@ func _initialize() -> void:
 			check(runs.finish(d) == expected and not runs.available(i,d), "Daily delivery")
 			check(runs.finish(d) == Vector2i.ZERO, "No duplicate")
 	if not errors:
-		print("PASS Atlas, 50 levels, 26 stops, 8 repeats, 12 daily deliveries and save validation")
+		print("PASS Atlas, %d levels, 26 stops, 8 repeats, 12 daily deliveries and save validation" % Atlas.CAP)
 	quit(1 if errors else 0)

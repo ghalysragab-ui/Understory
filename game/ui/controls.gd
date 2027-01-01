@@ -26,7 +26,7 @@ const PAGES := [
 			["I then B", "Game bag · I then F for fieldwork"],
 			["P", "Save this walk"],
 			["F", "Open the desk or decorate the cabin"],
-			["Tab", "Switch desk or cabin sections"],
+			["Tab", "Switch pack pages or desk sections"],
 			["R", "Return to camp"]],
 		["Hauling",
 			["F", "Pick up, load or deliver"],

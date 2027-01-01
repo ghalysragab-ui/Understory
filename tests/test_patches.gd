@@ -38,7 +38,9 @@ func run() -> void:
 # The reference values precede the global power reduction. Keep this
 # check independent of the production scale and the live player's loadout.
 func configured_power() -> void:
-	var reference := {1: 39, 2: 56, 3: 75, 4: 108, 10: 65, 11: 82}
+	var reference := {1: 39, 2: 56, 3: 75, 4: 108, 10: 65, 11: 82,
+		20: 47, 21: 60, 22: 63, 23: 95, 24: 85, 25: 89,
+		26: 90, 27: 118, 28: 103, 29: 106, 30: 133, 31: 116}
 	var ledger := Trade.new()
 	var count := 0
 	for id in Trade.GEAR:
@@ -54,21 +56,21 @@ func configured_power() -> void:
 					var score: float = session.encounter.event_points(.5, power, .8)
 					check(is_equal_approx(score, old * .75 * .65), "Apply reduction once")
 					count += 1
-	check(count == 216, "All power settings")
+	check(count == 648, "All power settings")
 	print("Checked %d power settings" % count)
 
 
 func timed_effects() -> void:
 	for kind: int in [Animal.H.GORILLA, River.BASE]:
-		var neutral := {"item": {"kind": kind}, "progress": .15}
-		Trade.Bleeding.begin(neutral, 0., 0.)
+		var baseline := {"item": {"kind": kind}, "progress": .15}
+		Trade.Bleeding.begin(baseline, 0., 0., 1.)
 		for color in [-1, 0, 1, 2, 3, 4]:
 			var t := {"item": {"kind": kind}, "progress": .15}
 			Trade.Bleeding.begin(t, 0., 0., Zones.rate_factor(color))
-			var rate: float = neutral.loss_rate * (2. if color in [0, 1, 2] else 1.)
-			check(is_equal_approx(t.loss_rate, rate) and t.health == neutral.health, "Independent timer rate")
+			var rate: float = baseline.loss_rate * [.5, 2., 2., 2., 1., 1.][color + 1]
+			check(is_equal_approx(t.loss_rate, rate) and t.health == baseline.health, "Independent timer rate")
 			Trade.Bleeding.advance(t, .75)
-			check(is_equal_approx(t.health, neutral.health - .75 * rate), "Elapsed-time scaling")
+			check(is_equal_approx(t.health, baseline.health - .75 * rate), "Elapsed-time scaling")
 			t.progress = .2
 			Trade.Bleeding.begin(t, .15, 0., Zones.rate_factor(color))
 			var fresh := {"item": {"kind": kind}, "progress": .2}
@@ -172,7 +174,7 @@ func forest() -> void:
 	check(is_equal_approx(loss, expected) and book.xp == 0, "Forest zone scaling")
 	check(a.rig.coat_mark != null, "Cosmetic stamp remains independent")
 	var baseline := {"item": trail.item, "progress": trail.progress}
-	Trade.Bleeding.begin(baseline, 0., 0.)
+	Trade.Bleeding.begin(baseline, 0., 0., 1.)
 	check(session.encounter.last_zone == 2 and is_equal_approx(trail.loss_rate, baseline.loss_rate * 2.), "Red event timer")
 	var remaining: float = trail.health
 	primary(true)

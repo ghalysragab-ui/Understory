@@ -5,6 +5,7 @@ const Atlas := preload("res://atlas.gd")
 const Paint := preload("res://gear_finishes.gd")
 const FONT := preload("res://ui/Cinzel.ttf")
 const PAGE := Vector2(960, 608)
+const CHAPTERS := ceili(Atlas.CAP / 10.)
 const CLOSE := Rect2(896, 18, 42, 42)
 const TRAILS := Rect2(544, 18, 148, 42)
 const LEVELS := Rect2(701, 18, 164, 42)
@@ -84,7 +85,8 @@ func _row(i: int) -> Rect2:
 
 
 func _chapter(i: int) -> Rect2:
-	return Rect2(373 + i*112, 110, 105, 36)
+	var pitch := 560. / CHAPTERS
+	return Rect2(373 + i*pitch, 110, pitch - 6., 36)
 
 
 func _hit(p: Vector2) -> int:
@@ -93,7 +95,7 @@ func _hit(p: Vector2) -> int:
 	if LEVELS.has_point(p): return REWARDS
 	if APPLY.has_point(p): return ACTION
 	if levels:
-		for i in 5:
+		for i in CHAPTERS:
 			if _chapter(i).has_point(p):
 				return CHAPTER + i
 	else:
@@ -138,7 +140,7 @@ func _input(event: InputEvent) -> void:
 		if k in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
 			var direction := -1 if k in [KEY_UP, KEY_LEFT] else 1
 			if levels:
-				spread = posmod(spread + direction, 5)
+				spread = posmod(spread + direction, CHAPTERS)
 			else:
 				current = posmod(current + direction, Atlas.ROUTES.size())
 			_hover = -1
@@ -191,7 +193,7 @@ func _draw() -> void:
 	_text(Vector2(326,56), Atlas.TITLES[Atlas.rank(lv)], 17, AQUA)
 	_button(TRAILS, ROUTES, "Trails   %d / 8" % atlas.count(), not levels)
 	var pay := atlas.due(lv)
-	_button(LEVELS, REWARDS, "Levels   +%d cr" % pay if pay else "Levels   %d / 50" % lv, levels)
+	_button(LEVELS, REWARDS, "Levels   +%d cr" % pay if pay else "Levels   %d / %d" % [lv, Atlas.CAP], levels)
 	_button(CLOSE, EXIT, "X")
 	if levels:
 		_levels(lv, pay)
@@ -276,14 +278,15 @@ func _levels(lv: int, due: int) -> void:
 	draw_rect(Rect2(45,199,267*ratio,8), AQUA)
 	_text(Vector2(45,235), "%d XP to level %d" % [threshold - book.xp, lv + 1] if threshold else "Highest level reached", 16, AQUA)
 	for i in Atlas.RANKS.size():
-		var at := Vector2(46,271 + i*26)
+		var at := Vector2(46,263 + i*22)
 		var color := GOLD if i == Atlas.rank(lv) else (AQUA if lv >= Atlas.RANKS[i] else MUTED)
 		_text(at, "%02d" % Atlas.RANKS[i], 14, color)
 		_text(at + Vector2(43,0), Atlas.TITLES[i], 16, color)
-	_text(Vector2(43,552), "Tab   Trails          Esc   Close", 15, MUTED)
-	for i in 5:
-		_button(_chapter(i), CHAPTER+i, "%d – %d" % [i*10+1,i*10+10], i == spread)
-	for i in 10:
+	_text(Vector2(43,563), "Tab   Trails          Esc   Close", 15, MUTED)
+	for i in CHAPTERS:
+		_button(_chapter(i), CHAPTER+i, "%d–%d" % [i*10+1,mini(i*10+10, Atlas.CAP)], i == spread)
+	var rows := mini(10, Atlas.CAP - spread*10)
+	for i in rows:
 		var n := spread*10+i+1
 		var y := 179 + 33*i
 		var color := AQUA if n <= lv else MUTED
@@ -302,12 +305,23 @@ func _levels(lv: int, due: int) -> void:
 			label = Paint.NAMES[paint] + " finish"
 			for j in 3:
 				draw_circle(Vector2(545+8*j,y-5), 4., Paint.SWATCHES[paint][j], true, -1., true)
-		_text(Vector2(574,y), label, 15, PAPER if n <= lv else MUTED)
+		var gear := Trade.unlock_at(n)
+		if gear > 0:
+			_badge(gear, Vector2(554,y-5), .48)
+			label = Trade.NAMES[gear]
+			if n <= Trade.CARRY_CAP:
+				_text(Vector2(677,y), "%d kg" % Trade.carry_kg(n), 13, color, 58)
+		_text(Vector2(574,y), label, 15, GOLD if gear > 0 else (PAPER if n <= lv else MUTED))
 		_text(Vector2(735,y), "%d cr" % Atlas.grant(n) if n > 1 else "Start", 15, GOLD, 73)
 		_text(Vector2(821,y), status if n > 1 else "Base", 14, color, 93)
+	if rows <= 5:
+		# The final chapter leaves room for the print of the last trail.
+		draw_set_transform(_origin + Vector2(6, 251) * _zoom, 0., Vector2.ONE * _zoom)
+		_panorama(Atlas.ROUTES.size() - 1)
+		draw_set_transform(_origin, 0., Vector2.ONE * _zoom)
 	draw_line(Vector2(373,507), Vector2(927,507), RULE)
 	_text(Vector2(375,547), "Balance    %d cr" % book.credits, 17, GOLD)
-	_text(Vector2(375,572), "+%d cr collected" % _paid if _paid else "Gear finishes appear at the desk.", 15, AQUA)
+	_text(Vector2(375,572), "+%d cr collected" % _paid if _paid else "New gear unlocks at the trading desk.", 15, AQUA)
 	_button(APPLY, ACTION, "Claim all     +%d cr" % due if due else "All credits claimed", due > 0, due > 0)
 
 

@@ -75,7 +75,7 @@ func exercise(actor: Animal, shapes: Array[Transform3D], index: int, label: Stri
 	check(is_equal_approx(trail.progress - previous, expected), label + " x3 score")
 	check(is_equal_approx(health - trail.health, expected), label + " single x3 change")
 	var baseline := {"item": trail.item, "progress": trail.progress}
-	Trade.Bleeding.begin(baseline, 0., 0.)
+	Trade.Bleeding.begin(baseline, 0., 0., 1.)
 	check(is_equal_approx(trail.loss_rate, baseline.loss_rate), label + " normal timer")
 	var saved := trail.duplicate(true)
 	primary(true)

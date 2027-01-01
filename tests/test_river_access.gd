@@ -126,6 +126,38 @@ func primary(pressed: bool) -> void:
 		root.push_input(event, true)
 
 
+func recovery_window(key: int, maximum: float) -> void:
+	var prior := book.xp
+	var river = session.river
+	river.scan(session, 0., true)
+	if river._key != key:
+		check(false, "Reacquire the same resident for the recovery test")
+		return
+	river._apply_score(session, .8 * maximum, -1)
+	var state: Dictionary = book.river_hp[key]
+	check(state.left == 12. and not state.get("orb_active", false), "Ordinary river timer")
+	river.advance(session, 7.)
+	var saved: Dictionary = session.saves.latest(world, book)
+	check(saved.trade.river_hp[key].left == 12., "Initial timer saved")
+	check(session.save(), "Save after seven seconds")
+	saved = session.saves.latest(world, book)
+	check(saved.trade.river_hp[key].left == 5., "Continue keeps the remaining time")
+	saved.trade.river_hp[key].orb_active = 1
+	check(not book.valid(saved.trade), "Reject malformed timer type")
+	river.advance(session, 5.)
+	check(not book.river_hp.has(key) and river.fraction() == 1., "Recovered swimmer returns to full HP")
+	river._apply_score(session, .1 * maximum, 4)
+	river.advance(session, 1.)
+	var active: Dictionary = book.river_hp[key]
+	river._apply_score(session, .05 * maximum, -1)
+	state = book.river_hp[key]
+	check(state.orb_active and state.left == active.left and is_equal_approx(state.loss_rate, active.loss_rate),
+		"An active orb keeps its rate and remaining time")
+	river.advance(session, 61.)
+	check(not book.river_hp.has(key) and not book.river_taken.has(key) and book.xp == prior,
+		"Recovery gives no reward or vacancy")
+
+
 func trial(k: int) -> void:
 	# Let the previous delivery notice expire between staged visits.
 	panel._process(4.)
@@ -238,6 +270,8 @@ func trial(k: int) -> void:
 		if not fish:
 			session.river.advance(session,61.)
 			check(not book.river_hp.has(key) and not book.river_taken.has(key), "Surviving a minor event " + name)
+			if k == River.HIPPO:
+				recovery_window(key, expected)
 			# A swimmer that has streamed out must never complete twice,
 			# reward an absent visitor, or interrupt another resident.
 			var missing := key ^ 0x2468135

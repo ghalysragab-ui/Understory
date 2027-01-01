@@ -198,7 +198,11 @@ func recovery() -> void:
 	check(trail.progress == progress and book.tracks.size() == 1, "Switch preserves cooldown")
 	var escaped_mark: Dictionary = book.blood.marks.back()
 	var remaining: float = trail.left
-	game._process(remaining + .2)
+	check(game.last_zone == -1 and remaining == 12., "Normal event starts a short recovery window")
+	game._process(remaining - .2)
+	check(a.tracked and trail.health > 0. and trail in book.tracks, "Still tracked just before recovery")
+	game._process(.4)
+	check("Recovered" in feedback[-1], "Survival is visible in the field")
 	check(escaped_mark in book.blood.marks and escaped_mark.left > 300., "Escape preserves earlier marks")
 	check(game._stains.multimesh.visible_instance_count > 0, "Unowned stains still render")
 	check(book.records.is_empty() and book.tracks.is_empty(), "Unfinished trail resolves")
@@ -215,7 +219,10 @@ func continuation() -> void:
 	if not book.tracks:
 		return
 	var t: Dictionary = book.tracks[0]
-	check(t.item.quality == 2 and t.progress >= .57 and a.tracked, "Centre condition and progress")
+	var expected := Encounter.event_points(1., book.stats(1)[2], game.focus) * 1.25 / Trade.max_health(t.item.grams)
+	check(t.item.quality == 2 and game.last_zone == 0 and is_equal_approx(t.progress, expected) and a.tracked,
+		"Centre condition and progress")
+	check(t.get("orb_active", false) and is_equal_approx(t.health, t.left * t.loss_rate), "Orb timer can reach zero HP")
 	var initial: float = t.health
 	a.position.z -= 2.
 	game._process(.15)
@@ -322,7 +329,7 @@ func mice() -> void:
 			continue
 		mice_count += 1
 		var required := Trade.max_health(H.MASS_MG[k] * .0013)
-		check(required <= 6., "Small health pool for " + H.NAMES[k])
+		check(is_equal_approx(required, 6.6), "Small health pool for " + H.NAMES[k])
 	check(mice_count == 11, "Entire mouse roster")
 	check(Trade.max_health(18000.) > Trade.max_health(1000.), "Duiker balance")
 	game._process(2.)

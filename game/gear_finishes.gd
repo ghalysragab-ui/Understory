@@ -29,3 +29,27 @@ static func colors(index: int) -> Array[Color]:
 	var result: Array[Color] = []
 	result.assign(SWATCHES[clampi(index, 0, SWATCHES.size() - 1)])
 	return result
+
+
+# Default pigments for the twelve atlas unlocks. The shop uses the same
+# colors as the equipment artwork, including the foil on the enamel badges.
+const SIGNATURES := {
+	20: [Color("617c32"), Color("f6e5a0"), Color("cbef66")],
+	21: [Color("485978"), Color("d6eeff"), Color("80c3e7")],
+	22: [Color("824ca6"), Color("edc0ff"), Color("64efbb")],
+	23: [Color("884532"), Color("ffb756"), Color("ff5835")],
+	24: [Color("057578"), Color("e69a54"), Color("76ffef")],
+	25: [Color("72315b"), Color("ff96b6"), Color("ffeabe")],
+	26: [Color("eedaa5"), Color("a2daff"), Color("4987ff")],
+	27: [Color("77412c"), Color("ffca56"), Color("d98534")],
+	28: [Color("1d3b72"), Color("fff4db"), Color("76d9ff")],
+	29: [Color("168558"), Color("f9a670"), Color("8feebb")],
+	30: [Color("c87c23"), Color("ffdc73"), Color("ff4433")],
+	31: [Color("3b2f89"), Color("ffda6d"), Color("88e3ff")]
+}
+
+
+static func signature(id: int) -> Array[Color]:
+	var result: Array[Color] = []
+	result.assign(SIGNATURES.get(id, SWATCHES[0]))
+	return result

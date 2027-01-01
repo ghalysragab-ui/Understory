@@ -13,6 +13,8 @@ func run() -> void:
 	check(store.selected == 0 and store.revision == 1 and book.limit() == 70000., "First file")
 	# Simulate a pre-kit save using exactly the earlier field lengths.
 	var old := book.snapshot(book.slots)
+	old.version = 4
+	old.slots.resize(12)
 	for field in ["kit", "flag", "vision", "instruments"]:
 		old.erase(field)
 	for field in ["ranks", "modes", "finishes", "ammo"]:
@@ -20,7 +22,7 @@ func run() -> void:
 	check(book.valid(old), "Original save still loads")
 	var copy := Trade.new()
 	copy.restore(old, [])
-	check(copy.kit.is_empty() and copy.ranks.size() == 12 and copy.valid(copy.snapshot(copy.slots)), "Earlier gear migrates")
+	check(copy.kit.is_empty() and copy.ranks.size() == Trade.ITEMS.size() and copy.valid(copy.snapshot(copy.slots)), "Earlier gear migrates")
 	book.credits = 12000
 	tap(KEY_F)
 	await select_button("tab", panel.KIT)
@@ -45,7 +47,7 @@ func run() -> void:
 	check(book.finishes[10] == 1 and book.finishes[11] == 1, "Independent finishes")
 	for id in range(2, 10):
 		check(session.purchase(id), "Remaining gear fits")
-	check(book.capacity == 32 and book.slots.count(&"") == 0, "Full roll and inventory")
+	check(book.capacity == 32 and book.slots.count(&"") == 12, "Full roll and first inventory page")
 	tap(KEY_F)
 	tap(KEY_I)
 	tap(KEY_K)

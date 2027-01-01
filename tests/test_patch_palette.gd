@@ -21,9 +21,9 @@ func verify() -> String:
 	for invalid in [Vector3.INF, Vector3(0, NAN, 0), Vector3(0, 0, -INF), Vector3(1.001, 0, 0)]:
 		if Zones.at(invalid) != -1:
 			return "Unexpected color outside the volume at %s" % invalid
-	if Zones.at(Vector3.ZERO) != Zones.CENTER or Zones.at(Vector3.RIGHT * .29) != Zones.CENTER:
+	if Zones.at(Vector3.ZERO) != Zones.CENTER or Zones.at(Vector3.RIGHT * .3449) != Zones.CENTER:
 		return "Missing yellow center"
-	if Zones.at(Vector3.RIGHT * .31) == Zones.CENTER:
+	if Zones.at(Vector3.RIGHT * .3451) == Zones.CENTER:
 		return "Yellow outside the center"
 	var groups := [{}, {}, {}, {}, {}]
 	var total := 0
@@ -47,7 +47,7 @@ func verify() -> String:
 		var group: Dictionary = groups[id]
 		counts.append(group.size())
 		var minimum := .02 if id == Zones.CENTER else .16
-		var maximum := .04 if id == Zones.CENTER else .34
+		var maximum := .05 if id == Zones.CENTER else .34
 		if group.size() < minimum * total or group.size() > maximum * total:
 			return "Unexpected size for color %d at %d of %d samples" % [id, group.size(), total]
 		# A chord can cross the central sphere, but cannot skip from
@@ -60,7 +60,7 @@ func verify() -> String:
 				return "Color changed on repeat at %s" % a
 			for t in [.25, .5]:
 				var q := a.lerp(b, t)
-				var expected: int = Zones.CENTER if q.length() < .30 else id
+				var expected: int = Zones.CENTER if q.length() <= Zones.CENTER_RADIUS else id
 				if Zones.at(q) != expected:
 					return "Color %d split between %s and %s" % [id, a, b]
 		if not connected(group):

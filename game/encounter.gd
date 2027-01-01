@@ -110,7 +110,7 @@ func toggle_aim() -> void:
 func primary(pressed: bool) -> void:
 	if not book.equipped or cooldown > 0.:
 		return
-	if book.equipped in [1, 2, 10]:
+	if Trade.archetype(book.equipped) in [1, 2, 10]:
 		if pressed:
 			charge = 0.
 		elif charge >= 0.:
@@ -139,7 +139,7 @@ func update_focus(seconds: float, held: bool) -> void:
 		if _rest <= 0.:
 			breath = minf(book.breath_max(), breath + seconds * .67)
 	var blend := smoothstep(0., 1., zoom)
-	_camera.fov = lerpf(_natural_fov, ZOOM_FOV[book.equipped], blend)
+	_camera.fov = lerpf(_natural_fov, ZOOM_FOV[Trade.archetype(book.equipped)], blend)
 	art.set_focus(zoom, charge)
 
 
@@ -360,6 +360,7 @@ func _finish(trail: Dictionary, a: Animal) -> void:
 func _record_body(trail: Dictionary) -> void:
 	_players.erase(trail.item.id)
 	trail.ready = true
+	trail.erase("orb_active")
 	trail.left = 0.
 	trail.points.clear()
 	Trade.Decay.stamp(trail.item, Animal.Life.now(world))
@@ -417,7 +418,8 @@ func _release(trail: Dictionary) -> void:
 		Paint.clear(a.rig)
 	_players.erase(trail.item.id)
 	book.tracks.erase(trail)
-	feedback.emit(trail.item.name + "   ·   No fresh drops")
+	var status := "Recovered" if trail.get("health", 0.) > 0. else "No fresh drops"
+	feedback.emit(trail.item.name + "   ·   " + status)
 	changed.emit()
 
 
@@ -473,9 +475,12 @@ func _cue() -> void:
 	data.resize(9702)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = book.equipped
+	var pitch := 270. - 40. * Trade.CYCLE.find(Trade.archetype(book.equipped))
+	if book.equipped >= Trade.FIRST_UNLOCK:
+		pitch *= 1.1 + (book.equipped - Trade.FIRST_UNLOCK) * .025
 	for i in 4851:
 		var t := float(i) / wave.mix_rate
-		var note := sin(TAU * (270. - 40. * Trade.CYCLE.find(book.equipped)) * t * (1. - t))
+		var note := sin(TAU * pitch * t * (1. - t))
 		var gain := smoothstep(0., .002, t) * exp(-24. * t) * (1. - smoothstep(.18, .22, t))
 		data.encode_s16(i * 2, roundi((note + rng.randf_range(-.47, .47)) * gain * 16300.))
 	wave.data = data

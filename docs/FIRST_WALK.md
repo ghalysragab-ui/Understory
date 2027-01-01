@@ -86,7 +86,7 @@ Check the space above each obstacle and beyond it. Use [short detours](navigatio
 
 ## 7 · Inventory
 
-I opens a 12-slot inventory with the existing trail map. Support dragging and keyboard navigation, a map preview and the minimap toggle. Keep the world running while blocking movement and camera input. Keep slot positions across saves. Include manual Save and Save & title actions.
+I opens a 24-slot inventory with the existing trail map. Tab switches between the two pages of 12. Support dragging and keyboard navigation, a map preview and the minimap toggle. Keep the world running while blocking movement and camera input. Keep slot positions across saves. Include manual Save and Save & title actions.
 
 Include an optional [developer panel](screens/developer.png), off by default. Flight bypasses solid obstacles without footsteps. Find room to stand when landing. Let the player change the month and seasonal forecast, hold or resume the shared clock, vary air temperature and place any of the 123 animals nearby in suitable terrain. Include direct travel to the sixteen landmarks. Place social species in groups and solitary species individually. Support previewing natural growth for placed young. Clearing them must leave natural residents alone.
 
@@ -108,7 +108,7 @@ Start the game bag at 70 kg and reach 110 kg at level 31. Weight and space both 
 
 Start each fall from the live pose. Use the height of the branch or flight path, let grounded animals buckle sideways and settle on the local slope. Keep the animal visible through contact. Only show the gold marker and allow collection once it lands. Keep bleeding residents active through streaming and Continue. Draw falling drops and marks that fade faster in wet weather.
 
-Keep the hand on all six equipment styles during movement. Start steady focus at three real seconds and run the simulation at 40% while active. Track [decomposition](trading.md#decomposition) with elapsed days on the same forest clock as the rest of the game.
+Keep the hand on all 18 equipment designs during movement. Start steady focus at three real seconds and run the simulation at 40% while active. Track [decomposition](trading.md#decomposition) with elapsed days on the same forest clock as the rest of the game.
 
 ## 11 · Field kit and collection
 
@@ -154,14 +154,18 @@ Offer three supply routes at the trading desk. A crate occupies the whole cart. 
 
 ## 18 · Field atlas
 
-Track eight routes across the basin with 26 observations. Save each stop and a separate first-completion medal on the cabin rail. Use local weather, the shared clock and the player’s stance for observations. Retain partial walks when switching objectives. Follow the [atlas rules](trading.md#field-atlas) for repeat rewards, level grants through 50, new bag slots and painted finishes. Keep the earlier progression and health values.
+Track eight routes across the basin with 26 observations. Save each stop and a separate first-completion medal on the cabin rail. Use local weather, the shared clock and the player’s stance for observations. Retain partial walks when switching objectives. Follow the [atlas rules](trading.md#field-atlas) for repeat rewards, level grants through 65, new bag slots and painted finishes. Unlock 12 additional designs over the original six. Show their level, price and outstanding XP at the trading desk. Preserve earlier purchases, inventory order and earned rewards.
 
 ## 19 · Hidden wildlife colors
 
 Keep the animal's original materials. Fit the main invisible volume to each animated model with four connected outer regions and a yellow center. Keep the layout stable through turns, growth and new individuals. Use a continuous layout across articulated chains and follow the moving river meshes.
 
-Reduce configured power by 25% for all six items before scoring. Apply at most one [color multiplier](../README.md#hidden-wildlife-colors) to the primary action. Use the base value outside all zones. Show a brief color name and factor. Keep observation passive and preserve journal, XP, collection, camera, menu and save behavior.
+Reduce configured power by 25% for all 18 items before scoring. Apply at most one [color multiplier](../README.md#hidden-wildlife-colors) to the primary action. Use the base value outside all zones. Show a brief color name and factor. Keep observation passive and preserve journal, XP, collection, camera, menu and save behavior.
 
-Scale the main body orb, the extra orb and each pearl to 80% of their former dimensions. The central yellow region inherits the body scale once. Use enough pearls to keep a continuous strand. The [X-ray illustration](screens/inner-zones.jpg) and game use the same shapes. All solid yellow shapes award the same single ×3 bonus with the usual timed rate. Keep the halo and transparency confined to the artwork. Require real model contact and keep the three schooling fish species on their existing layout.
+Keep the main body and pearl dimensions at the previous 80% scale. Enlarge only the central and extra yellow orbs by 15% from that release. Use enough pearls to keep a continuous strand. The [X-ray illustration](screens/inner-zones.jpg) and game use the same shapes. All solid yellow shapes award the same single ×3 bonus with the usual timed rate. Keep the halo and transparency confined to the artwork. Require real model contact and keep the three schooling fish species on their existing layout.
+
+## 20 · Health and recovery
+
+Increase wildlife HP by 10%, or 20% total for individuals above the existing 95 kg large-size boundary. Apply the same rule to forest and river residents. Halve the ordinary bleeding rate and stop it after 12 simulation seconds if the animal survives. Preserve every colored rate and duration, including when a normal hit follows a colored one. Preserve active timers across Continue.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

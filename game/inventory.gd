@@ -3,6 +3,7 @@ extends "res://ui/field_panel.gd"
 ## until a successful drop so cancellation can never lose or duplicate it.
 const COLUMNS := 4
 const ROWS := 3
+const PER_PAGE := COLUMNS * ROWS
 const MAP := &"trail_map"
 const FRAME := Vector2(768, 474)
 const TILE := 94.0
@@ -54,7 +55,7 @@ func setup(player, minimap) -> void:
 	dev = _player.get_parent().developer
 	tools.setup(self, dev)
 	bag.setup(self)
-	slots.resize(COLUMNS * ROWS)
+	slots.resize(PER_PAGE)
 	slots[0] = MAP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
@@ -130,7 +131,26 @@ func _cancel() -> void:
 	queue_redraw()
 
 
+func _first_slot() -> int:
+	return selected - selected % PER_PAGE
+
+
+func _page_tab(page: int) -> Rect2:
+	return Rect2(83 + 65 * page, 429, 60, 36)
+
+
+# Selection tracks the visible page. The held item keeps its absolute
+# slot so a swap can cross pages, even while dragging with the mouse.
+func _change_page(step: int) -> void:
+	if slots.size() <= PER_PAGE:
+		return
+	var next := selected + step * PER_PAGE
+	selected = posmod(next, slots.size())
+	queue_redraw()
+
+
 func _slot(i: int) -> Rect2:
+	i %= PER_PAGE
 	return Rect2(
 		GRID + Vector2(i % COLUMNS, floori(float(i) / COLUMNS)) * PITCH, Vector2.ONE * TILE
 	)
@@ -139,7 +159,7 @@ func _slot(i: int) -> Rect2:
 func _hit(at: Vector2) -> int:
 	if bag.shown or kit_open or supplies_open:
 		return -1
-	for i in slots.size():
+	for i in range(_first_slot(), _first_slot() + PER_PAGE):
 		if _slot(i).has_point(at):
 			return i
 	return -1
@@ -226,6 +246,9 @@ func _input(event: InputEvent) -> void:
 			elif bag.shown and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 				if event.pressed:
 					bag.key(KEY_LEFT if event.button_index == MOUSE_BUTTON_WHEEL_UP else KEY_RIGHT)
+			elif not (kit_open or supplies_open) and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+				if event.pressed:
+					_change_page(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 			elif event.button_index == MOUSE_BUTTON_LEFT:
 				if event.pressed:
 					_press(index)
@@ -251,6 +274,8 @@ func _input(event: InputEvent) -> void:
 			button = button or bag.mouse(false)
 		elif ACTION.has_point(_pointer):
 			button = true
+		elif not kit_open and slots.size() > PER_PAGE:
+			button = button or _page_tab(0).has_point(_pointer) or _page_tab(1).has_point(_pointer)
 		var hover := _hit(_pointer)
 		var item := not kit_open and hover >= 0 and (held >= 0 or not slots[hover].is_empty())
 		mouse_default_cursor_shape = (
@@ -281,6 +306,8 @@ func _gear_key(key: Key) -> void:
 				_use_selected()
 		KEY_N:
 			_map.visible = not _map.visible
+		KEY_TAB, KEY_PAGEDOWN, KEY_PAGEUP:
+			_change_page(-1 if key == KEY_PAGEUP else 1)
 		KEY_LEFT:
 			if selected % COLUMNS > 0:
 				selected -= 1
@@ -333,6 +360,9 @@ func _press(index: int) -> void:
 		bag.mouse(true)
 	elif ACTION.has_point(_pointer):
 		_use_selected()
+	elif slots.size() > PER_PAGE and (_page_tab(0).has_point(_pointer) or _page_tab(1).has_point(_pointer)):
+		var page := 1 if _page_tab(1).has_point(_pointer) else 0
+		selected = selected % PER_PAGE + page * PER_PAGE
 	elif index >= 0:
 		selected = index
 		if held >= 0:
@@ -399,7 +429,10 @@ func _icon(at: Vector2) -> void:
 
 
 func _use_selected() -> void:
-	var item := Trade.ITEMS.find(slots[selected])
+	# Crossing another slot on the way to Equip must keep the clicked item.
+	var item := Trade.ITEMS.find(slots[held if held >= 0 else selected])
+	if held >= 0:
+		_cancel()
 	if item in Trade.GEAR:
 		expedition.equip(0 if expedition.ledger.equipped == item else item)
 	elif item > 0 and item not in Trade.GEAR:
@@ -424,9 +457,17 @@ func _draw_slot(index: int) -> void:
 	var bg := Color("174448") if has_item else (Color("133342") if active else Color("081c2c"))
 	_panel(rect, bg, edge, 8, 2.0 if active else 1.0)
 	if has_item and not (_drag and held == index):
-		_item_icon(slots[index], center)
-		if expedition and expedition.ledger.equipped and Trade.ITEMS[expedition.ledger.equipped] == slots[index]:
-			_text(rect.position + Vector2(0, 84), "Equipped", 13, AQUA, TILE)
+		var item := Trade.ITEMS.find(slots[index])
+		_item_icon(slots[index], center - Vector2(0, 8) if item > 0 else center)
+		if item > 0:
+			var equipped: bool = expedition and expedition.ledger.equipped == item
+			var label: String = Trade.NAMES[item]
+			var px := 13 if ThemeDB.fallback_font.get_string_size(label, 0, -1, 13).x <= TILE - 6 else 11
+			_text(rect.position + Vector2(0, 84), label, px, GOLD if equipped else PAPER, TILE)
+			if equipped:
+				draw_circle(rect.position + Vector2(79, 15), 8., AQUA, true, -1., true)
+				draw_polyline([rect.position + Vector2(75, 15), rect.position + Vector2(78, 18),
+					rect.position + Vector2(83, 12)], INK, 2., true)
 	else:
 		draw_circle(center, 2, Color("446673"), true, -1, true)
 	if active:
@@ -499,6 +540,16 @@ func _draw() -> void:
 	draw_line(Vector2(26, 420), Vector2(742, 420), Color("345563"), 1, true)
 	if kit_open:
 		_text(Vector2(36, 452), "K  Goggles    ,  Flag    .  Instruments", 16, AQUA)
+	elif not bag.shown and not supplies_open and slots.size() > PER_PAGE:
+		_key(Vector2(36, 434), 41, "Tab")
+		for page in 2:
+			var area := _page_tab(page)
+			var here := page * PER_PAGE == _first_slot()
+			var hot := area.has_point(_pointer)
+			_panel(area, AQUA if here else INK, GOLD if hot else AQUA, 5)
+			_text(area.position + Vector2(0, 23), "Pack %d" % (page + 1), 14, INK if here else PAPER, area.size.x)
+		_key(Vector2(221, 434), 56, "Enter")
+		_text(Vector2(285, 452), "Place" if held >= 0 else "Pick up", 15, MUTED)
 	else:
 		_key(Vector2(36, 434), 88, "Up / Down" if supplies_open else "Arrows")
 		_text(Vector2(134, 452), "Select", 16, MUTED)
@@ -540,9 +591,9 @@ func _draw() -> void:
 
 func _draw_gear() -> void:
 	draw_line(Vector2(465, 100), Vector2(465, 398), Color("2b515a"), 1, true)
-	for i in slots.size():
+	for i in range(_first_slot(), _first_slot() + PER_PAGE):
 		_draw_slot(i)
-	var item := Trade.ITEMS.find(slots[selected])
+	var item := Trade.ITEMS.find(slots[held if held >= 0 else selected])
 	var gear := item > 0
 	var action := "Hide minimap" if _map.visible else "Show minimap"
 	if gear:
@@ -552,6 +603,9 @@ func _draw_gear() -> void:
 		if item == Trade.REINFORCEMENT:
 			description = "Tier %d / %d   ·   %s" % [expedition.ledger.cart_tier(), Trade.CART_KG.size(),
 				expedition.ledger.cart_load_label()]
+		elif item in Trade.GEAR:
+			var book: Trade = expedition.ledger
+			description = "Rank %d / 3   ·   Power %s" % [book.ranks[item], str(book.stats(item)[2])]
 		_text(Vector2(472, 293), description, 16, MUTED, 272)
 		if item == Trade.REINFORCEMENT:
 			var fee: int = expedition.ledger.cart_upgrade_cost()

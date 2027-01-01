@@ -6,6 +6,7 @@ const Focus := preload("res://ui/focus_art.gd")
 const Lodge := preload("res://forest/lodge.gd")
 const Loot := Trade.Loot
 const FRAME := Vector2(820, 548)
+const PER_SHELF := 3
 enum { WEAPONS, TOOLS, MARKET, PRIVATE, TROPHIES, FURNITURE, KIT, SURVIVAL, RUNS }
 const SHOP := [WEAPONS, TOOLS, MARKET, PRIVATE, SURVIVAL, KIT, RUNS]
 const SHOP_WIDTHS := [108, 98, 104, 128, 110, 108, 102]
@@ -176,7 +177,17 @@ func _process(dt: float) -> void:
 func progress(amount: int, increased: bool) -> void:
 	_gain = "+%d XP" % amount
 	if increased:
-		_gain += "    ·    Level %d    ·    F1   Claim rewards" % book.level()
+		_gain += "    ·    Level %d" % book.level()
+		var new_gear := []
+		for n in Trade.UNLOCK_LEVELS:
+			var xp := Trade._threshold(n - 1)
+			if book.xp - amount < xp and xp <= book.xp:
+				new_gear.append(Trade.unlock_at(n))
+		if new_gear.size() == 1:
+			_gain += "    ·    %s at the desk" % Trade.NAMES[new_gear[0]]
+		elif new_gear.size() > 1:
+			_gain += "    ·    %d new weapons at the desk" % new_gear.size()
+		_gain += "    ·    F1   Claim rewards"
 	_gain_time = 3.3
 	queue_redraw()
 
@@ -221,6 +232,7 @@ func _activate(action: String, id := -1) -> void:
 			_select(id)
 		"page":
 			page = id
+			_duration = 0.
 		"spot":
 			spot = id
 		"detail":
@@ -243,7 +255,11 @@ func _activate(action: String, id := -1) -> void:
 			elif book.credits < Supplies.COST[id]:
 				notice("You need %d more credits" % (Supplies.COST[id] - book.credits))
 		"buy":
-			if session.purchase(id):
+			if id in Trade.GEAR and Trade.required_level(id) > book.level():
+				var level := Trade.required_level(id)
+				notice("%s unlocks at level %d   ·   %d XP to go" % [
+					Trade.NAMES[id], level, Trade._threshold(level - 1) - book.xp])
+			elif session.purchase(id):
 				if id in Trade.KIT:
 					notice(Trade.NAMES[id] + "   ·   " + _shortcut(id))
 				elif id == Trade.REINFORCEMENT:
@@ -272,7 +288,7 @@ func _activate(action: String, id := -1) -> void:
 					Trade.FINISH[id], Trade.Finishes.LEVELS[id], book.level()])
 			elif session.apply_finish(detail, id):
 				notice("%s   ·   %s   ·   %s" % [
-					Trade.NAMES[detail], Trade.FINISH[id], Trade.Finishes.MOTIFS[id]])
+					Trade.NAMES[detail], _finish_name(id), _finish_motif(id)])
 		"upgrade", "mode", "ammo", "finish":
 			if session.customise(detail, action):
 				notice("Changes saved to " + Trade.NAMES[detail])
@@ -308,6 +324,14 @@ func _activate(action: String, id := -1) -> void:
 	queue_redraw()
 
 
+func _browse(step: int) -> void:
+	if detail != -1 or tab not in [WEAPONS, KIT, MARKET, PRIVATE, TROPHIES]:
+		return
+	var count := ceili(_entries().size() / float(PER_SHELF if tab == WEAPONS else 4))
+	if count > 1:
+		_activate("page", posmod(page + step, count))
+
+
 func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -320,6 +344,8 @@ func _input(event: InputEvent) -> void:
 					close(code != KEY_ESCAPE)
 			KEY_TAB:
 				_select(TROPHIES + posmod(tab - TROPHIES + 1, 2) if decorating else SHOP[(SHOP.find(tab) + 1) % SHOP.size()])
+			KEY_PAGEUP, KEY_PAGEDOWN:
+				_browse(-1 if code == KEY_PAGEUP else 1)
 			KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT:
 				_pointer = -Vector2.ONE
 				if _buttons:
@@ -331,6 +357,9 @@ func _input(event: InputEvent) -> void:
 		_pointer = (event.position - _origin) / _zoom
 		_cursor = -1
 		mouse_default_cursor_shape = CURSOR_ARROW
+		if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_browse(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+			return
 		for button in _buttons:
 			if button[0].has_point(_pointer):
 				mouse_default_cursor_shape = CURSOR_POINTING_HAND
@@ -514,7 +543,7 @@ func _cart_offer(mid: float) -> void:
 func _stock(list: Array) -> void:
 	var tools := tab == TOOLS
 	var pitch := 64 if tools else 106
-	var count := 5 if tools else 3
+	var count := 5 if tools else PER_SHELF
 	for i in mini(count, list.size() - page * count):
 		var id: int = list[i + page * count]
 		var owned := book.owns(id)
@@ -531,7 +560,7 @@ func _stock(list: Array) -> void:
 		else:
 			var stats := book.stats(id)
 			_text(Vector2(118, mid + 20), Trade.MOTIF[Trade.GEAR.find(id)], 15, BRASS)
-			_text(Vector2(308, mid - 16), Trade.DESCRIPTIONS[id], 16, AQUA)
+			_fit_label(Vector2(308, mid - 16), Trade.DESCRIPTIONS[id], 211, 16, AQUA)
 			_text(Vector2(308, mid + 7), "Range %d   ·   Power %s" % [stats[0], str(stats[2])], 15, MUTED)
 			_text(Vector2(308, mid + 28), "Stability %d   ·   Wear %d" % [stats[1], stats[3]], 15, MUTED)
 		if owned:
@@ -540,11 +569,18 @@ func _stock(list: Array) -> void:
 				_button(Rect2(655, mid - 20, 112, 40), "Stow" if book.equipped == id else "Equip", "equip", id)
 			else:
 				_text(Vector2(635, mid + 6), "Owned", 16, AQUA, 130)
+		elif not tools and book.level() < Trade.required_level(id):
+			var level := Trade.required_level(id)
+			var remaining := Trade._threshold(level - 1) - book.xp
+			_text(Vector2(536, mid - 6), "%d cr" % Trade.COST[id], 18, BRASS, 108)
+			_button(Rect2(655, mid - 32, 112, 40), "Level %d" % level, "buy", id, false, true)
+			_text(Vector2(536, mid + 31), "Locked    ·    %d XP to go" % remaining, 14, MUTED, 231)
 		else:
 			var cost: int = Trade.COST[id]
 			_text(Vector2(536, mid + 6), "%d cr" % cost, 18, GOLD, 108)
 			_button(Rect2(655, mid - 20, 112, 40), "Buy", "buy", id, cost <= book.credits, cost > book.credits)
-	_hint = "X cycles gear   ·   The trophy cabin is across the pier"
+	_hint = "Level %d   ·   %d of %d owned   ·   Scroll to browse" % [
+		book.level(), Trade.GEAR.filter(book.owns).size(), Trade.GEAR.size()]
 	if tools:
 		var places := "Supply crate" if book.runs.current >= 0 else "%d / %d places" % [
 			book.cart_count(), Trade.CART_SLOTS]
@@ -570,13 +606,21 @@ func _workshop() -> void:
 		_text(Vector2(x, 281), ["RANGE", "STABILITY", "POWER", "WEAR"][i], 14, MUTED)
 		_text(Vector2(x + 93, 282), str(stats[i]), 18, tint, 70)
 		draw_rect(Rect2(x, 296, 160, 5), INK)
-		draw_rect(Rect2(x, 296, 160. * stats[i] / [80., 100., 150., 70.][i], 5), tint)
+		draw_rect(Rect2(x, 296, 160. * stats[i] / [85., 100., 150., 70.][i], 5), tint)
 	for i in 3:
 		var x := 34 + 255 * i
-		var value: String = [Trade.MODE[book.modes[id]], Trade.AMMO[book.ammo[id]], Trade.FINISH[book.finishes[id]]][i]
+		var value: String = [Trade.MODE[book.modes[id]], Trade.AMMO[book.ammo[id]], _finish_name(book.finishes[id])][i]
 		_text(Vector2(x, 347), ["PROFILE", "AMMO", "FINISH"][i], 14, BRASS, 242)
 		_button(Rect2(x, 359, 242, 48), value + "    ›", ["mode", "ammo", "finish"][i])
 	_finish_swatches(book.finishes[id])
+
+
+func _finish_name(i: int) -> String:
+	return "Signature" if not i and detail >= Trade.FIRST_UNLOCK else Trade.FINISH[i]
+
+
+func _finish_motif(i: int) -> String:
+	return Trade.MOTIF[Trade.GEAR.find(detail)] if not i and detail >= Trade.FIRST_UNLOCK else Trade.Finishes.MOTIFS[i]
 
 
 func _finish_swatches(selected: int) -> void:
@@ -590,14 +634,14 @@ func _finish_swatches(selected: int) -> void:
 			preview = i
 		_button(rect, "", "apply_finish", i, current, locked)
 		# Use the same three pigments on each inlaid sample as on the painted art.
-		var dye := Trade.Finishes.colors(i)
+		var dye := Trade.Finishes.signature(detail) if i == 0 else Trade.Finishes.colors(i)
 		var p := rect.position
 		draw_rect(Rect2(p + Vector2(7., 7.), Vector2(73., 15.)), INK)
 		for j in 3:
 			var a := p + Vector2(13. + 22. * j, 8.)
 			draw_colored_polygon(PackedVector2Array([a, a + Vector2(22., 0.),
 				a + Vector2(17., 13.), a + Vector2(-5., 13.)]), dye[j])
-		_text(p + Vector2(0, 40), Trade.FINISH[i], 14, INK if current else PAPER, rect.size.x)
+		_text(p + Vector2(0, 40), _finish_name(i), 14, INK if current else PAPER, rect.size.x)
 		var caption := "Applied" if current else "Available"
 		if locked:
 			caption = "Level %d" % Trade.Finishes.LEVELS[i]
@@ -606,7 +650,7 @@ func _finish_swatches(selected: int) -> void:
 	if preview >= unlocked:
 		status = "Unlocks at level %d" % Trade.Finishes.LEVELS[preview]
 	_hint = "Level %d   ·   %s   ·   %s   ·   %s" % [
-		book.level(), status, Trade.FINISH[preview], Trade.Finishes.MOTIFS[preview]]
+		book.level(), status, _finish_name(preview), _finish_motif(preview)]
 
 
 func _study(kind: int, part: int, center: Vector2) -> void:
@@ -944,13 +988,20 @@ func _draw() -> void:
 		_parts(book.records[detail])
 	else:
 		_market(list)
-	var per_page := 3. if tab == WEAPONS else 4.
+	var per_page := float(PER_SHELF) if tab == WEAPONS else 4.
 	var pages := ceili(list.size() / per_page) if tab in [MARKET, PRIVATE, TROPHIES, WEAPONS, KIT] and detail == -1 else 1
-	if pages > 1:
+	var available := 747.
+	if pages > 1 and tab == WEAPONS:
+		# The whole catalogue is one click away, including later level unlocks.
+		available -= pages * 45.
+		for i in pages:
+			_button(Rect2(792 - (pages - i)*45, 486, 39, 38), str(i + 1), "page", i, page == i)
+	elif pages > 1:
+		available = 556.
 		_button(Rect2(608, 486, 46, 38), "‹", "page" if page > 0 else "", page - 1, false, page == 0)
 		_button(Rect2(740, 486, 46, 38), "›", "page" if page + 1 < pages else "", page + 1, false, page + 1 == pages)
 		_text(Vector2(654, 511), "%d / %d" % [page + 1, pages], 16, PAPER, 86)
-	_fit_label(Vector2(36, 511), _note if _duration > 0. else _hint, 556. if pages > 1 else 747., 16, AQUA)
+	_fit_label(Vector2(36, 511), _note if _duration > 0. else _hint, available, 16, AQUA)
 
 
 func _trail() -> void:

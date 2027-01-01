@@ -12,20 +12,32 @@ const Decay := preload("res://fauna/decay.gd")
 const Value := preload("res://fauna/valuation.gd")
 const Loot := preload("res://fauna/yields.gd")
 const LEGACY := [&"", &"echo_bloom", &"sunvine", &"folio"]
-# Keep the first ten inventory IDs stable across editions.
-const GEAR := [1, 2, 3, 4, 10, 11]
-const CYCLE := [0, 1, 2, 3, 4, 10, 11]
+# Never reuse an inventory ID. The field kit still occupies IDs 12–19.
+const SAVE_VERSION := 5
+const SLOT_COUNT := 24
+const GEAR := [1, 2, 3, 4, 10, 11, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+const CYCLE := [0] + GEAR
+# The original six stay available from the start. New designs share their
+# controls and animation styles, with individual prices, stats and upgrades.
+const FIRST_UNLOCK := 20
+const UNLOCK_LEVELS := [2, 5, 9, 14, 20, 27, 34, 41, 49, 55, 60, 65]
+const ARCHETYPES := [1, 3, 2, 4, 11, 10, 3, 4, 2, 11, 4, 10]
 enum { NIGHT = 12, HEAT, COMPASS, WEATHER, FLAG, LOUPE, FRAME, GUIDE }
 const KIT := [NIGHT, HEAT, COMPASS, WEATHER, FLAG, LOUPE, FRAME, GUIDE]
 const ITEMS := [&"", &"trail_bow", &"ridge_bow", &"longview", &"stormdrum",
 	&"satchel", &"cart", &"field_kit", &"shears", &"pliers", &"copperwing", &"nightjar",
 	&"night_goggles", &"thermal_goggles", &"compass", &"weather_meter",
-	&"marker", &"loupe", &"pack_frame", &"price_guide"]
+	&"marker", &"loupe", &"pack_frame", &"price_guide",
+	&"reedwing", &"mistfall", &"rainlily", &"hearth", &"kingfisher", &"wild_fig",
+	&"cloudbreak", &"tamarind", &"moonvine", &"malachite", &"suncrest", &"crownstar"]
 const NAMES := ["Free hands", "Trail bow", "Ridge bow", "Longview", "Lowland",
 	"Field bag", "Wheelbarrow", "Skinning kit", "Shears", "Pliers", "Copperwood", "Nightjar",
 	"Night goggles", "Thermal goggles", "Pocket compass", "Weather meter",
-	"Trail flag", "Field loupe", "Pack frame", "Price guide"]
-const COST := [0, 0, 240, 650, 980, 65, 210, 35, 40, 50, 420, 800, 80, 280, 30, 40, 25, 60, 120, 95]
+	"Trail flag", "Field loupe", "Pack frame", "Price guide",
+	"Reedwing", "Mistfall", "Rainlily", "Hearth", "Kingfisher", "Wild fig",
+	"Cloudbreak", "Tamarind", "Moonvine", "Malachite", "Suncrest", "Crownstar"]
+const COST := [0, 0, 240, 650, 980, 65, 210, 35, 40, 50, 420, 800, 80, 280, 30, 40, 25, 60, 120, 95,
+	150, 320, 480, 640, 880, 1050, 1300, 1500, 1750, 2000, 2300, 2600]
 const DESCRIPTIONS := [
 	"", "Bow & arrows", "Upgraded bow & arrows", "Sporting rifle", "Field shotgun",
 	"+12 game bag slots", "Increase wheelbarrow capacity", "Unlock field dressing",
@@ -33,9 +45,15 @@ const DESCRIPTIONS := [
 	"Carved bow", "Hunting rifle", "Green low-light view", "Warm wildlife in violet shade",
 	"Heading and distance to camp", "Local rain, wind and temperature",
 	"Mark a place on both maps", "Identify species twice as fast",
-	"Eight more game bag slots", "Show today's fresh price in the field"
+	"Eight more game bag slots", "Show today's fresh price in the field",
+	"Bow · light reed weave", "Sporting rifle · slate inlay", "Bow · lily motif",
+	"Field shotgun · ember pattern", "Hunting rifle · kingfisher crest", "Bow · fig leaf carving",
+	"Sporting rifle · cloud bands", "Field shotgun · tamarind wood", "Bow · pearl inlay",
+	"Hunting rifle · green stone", "Field shotgun · sunburst", "Bow · gold constellations"
 ]
-const MOTIF := ["Copper trim", "Green trim", "Dark walnut", "Brown oak", "Carved wood", "Chestnut"]
+const MOTIF := ["Copper trim", "Green trim", "Dark walnut", "Brown oak", "Carved wood", "Chestnut",
+	"Lime & flax", "Slate & silver", "Lilac & jade", "Ember & oak", "Teal & bronze", "Plum & rose",
+	"Ivory & blue", "Umber & gold", "Navy & pearl", "Jade & copper", "Gold & scarlet", "Indigo & gold"]
 const MODE := ["Balanced", "Reach", "Steady"]
 const AMMO := ["Standard", "Silk", "Tempest"]
 const Atlas := preload("res://atlas.gd")
@@ -45,7 +63,11 @@ var atlas := Atlas.new()
 const POWER_SCALE := 0.75
 # Game points for range, stability, power, and condition loss.
 const BASE := [[], [24, 62, 39, 6], [34, 79, 56, 4], [54, 83, 75, 15], [30, 65, 108, 39],
-	[], [], [], [], [], [40, 74, 65, 8], [43, 90, 82, 12]]
+	[], [], [], [], [], [40, 74, 65, 8], [43, 90, 82, 12],
+	[], [], [], [], [], [], [], [],
+	[29, 73, 47, 3], [49, 71, 60, 9], [38, 90, 63, 2], [33, 72, 95, 28],
+	[48, 95, 85, 10], [44, 84, 89, 5], [64, 81, 90, 17], [37, 72, 118, 34],
+	[51, 97, 103, 4], [61, 91, 106, 13], [43, 76, 133, 37], [56, 94, 116, 7]]
 const QUALITY := ["Worn", "Fine", "Pristine"]
 const FACTOR := [.48, .84, 1.25]
 const RATES := [90, 100, 110, 125]
@@ -65,6 +87,7 @@ const CARRY_CAP := 31
 # Piecewise linear game curves for the measured individual. Growth already
 # affects weight. Never apply a second age or species multiplier to size.
 const GRAMS := [100., 1000., 5000., 20000., 65000., 95000., 250000., 600000., 3000000.]
+const LARGE_GRAMS := 95000.
 const HEALTH := [6., 15., 25., 42., 69., 79., 118., 160., 225.]
 const SIZE_XP := [0., 0., 12., 45., 125., 175., 265., 330., 435.]
 const XP := {"pack": 5, "drag": 8,
@@ -111,15 +134,39 @@ var falling := {}
 var mounts := [-1, -1, -1, -1, -1, -1]
 var furniture := [0, 0, 0, 0]
 var unlocked := [true, false, false, false, false]
-var ranks := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-var modes := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-var ammo := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-var finishes := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+var ranks := _settings()
+var modes := _settings()
+var ammo := _settings()
+var finishes := _settings()
 var migrated_credit := 0
+
+
+static func _settings() -> Array:
+	var values := []
+	values.resize(ITEMS.size())
+	values.fill(0)
+	return values
+
+
+static func archetype(id: int) -> int:
+	return ARCHETYPES[id - FIRST_UNLOCK] if id >= FIRST_UNLOCK and id < ITEMS.size() else id
+
+
+static func required_level(id: int) -> int:
+	return UNLOCK_LEVELS[id - FIRST_UNLOCK] if id >= FIRST_UNLOCK and id < ITEMS.size() else 1
+
+
+static func unlock_at(n: int) -> int:
+	var i := UNLOCK_LEVELS.find(n)
+	return FIRST_UNLOCK + i if i >= 0 else -1
 
 
 func start(gear: Array) -> void:
 	slots = gear
+	# Append empty slots so loading a previous walk keeps the map and every
+	# existing item at its saved position, even in a full inventory.
+	while slots.size() < SLOT_COUNT:
+		slots.append(&"")
 	if not owns(1):
 		slots[slots.find(&"")] = ITEMS[1]
 
@@ -191,7 +238,7 @@ func age_bodies(elapsed_days: float) -> int:
 
 
 static func bulk(item: Dictionary) -> int:
-	return 2 if item.grams > 95000. else (1 if item.grams > 20000. else 0)
+	return 2 if item.grams > LARGE_GRAMS else (1 if item.grams > 20000. else 0)
 
 
 static func space(item: Dictionary) -> int:
@@ -310,7 +357,8 @@ static func _size_value(grams: float, curve: Array) -> float:
 
 
 static func max_health(grams: float) -> float:
-	return _size_value(grams, HEALTH)
+	# Use the existing large class. The 20% replaces the usual 10% bonus.
+	return _size_value(grams, HEALTH) * (1.20 if grams > LARGE_GRAMS else 1.10)
 
 
 static func discovery_xp(kind: int, tier: int, grams: float) -> int:
@@ -457,7 +505,7 @@ func buy(id: int) -> bool:
 		credits -= price
 		_cart_tier += 1
 		return true
-	if id <= 1 or id >= ITEMS.size() or credits < COST[id] or owns(id):
+	if id <= 1 or id >= ITEMS.size() or credits < COST[id] or owns(id) or level() < required_level(id):
 		return false
 	if id in KIT:
 		kit.append(id)
@@ -620,7 +668,7 @@ func _remaining_cargo() -> Dictionary:
 
 
 func snapshot(gear: Array) -> Dictionary:
-	return {"version": 4, "supplies": supplies.snapshot(), "kit": kit, "vision": vision, "instruments": instruments, "flag": flag,
+	return {"version": SAVE_VERSION, "supplies": supplies.snapshot(), "kit": kit, "vision": vision, "instruments": instruments, "flag": flag,
 		"slots": gear.duplicate(), "pack": pack, "xp": xp, "journal": journal, "sightings": sightings,
 		"river_seen": river_seen, "last_kind": last_kind, "river_taken": river_taken, "river_hp": river_hp, "runs": runs.snapshot(),
 		"cart_at": cart_at, "cart_yaw": cart_yaw, "pushing": pushing, "dragging": dragging, "equipped": equipped, "credits": credits,
@@ -634,7 +682,7 @@ static func _valid_river_state(entry: Dictionary) -> bool:
 	for field in ["health", "progress", "maximum", "left", "loss_rate", "day"]:
 		if not entry.get(field) is float or not is_finite(entry[field]):
 			return false
-	return (entry.day >= 0. and entry.maximum >= HEALTH[0] and entry.maximum <= HEALTH[-1]
+	return (Bleeding.valid(entry) and entry.day >= 0. and entry.maximum >= HEALTH[0] and entry.maximum <= max_health(GRAMS[-1])
 		and entry.health > 0. and entry.health < 1. and entry.progress > 0. and entry.progress < 1.
 		and entry.left > 0. and entry.left <= 60. and entry.loss_rate > 0. and entry.loss_rate < 1.)
 
@@ -715,22 +763,29 @@ func valid(data: Dictionary) -> bool:
 				return false
 		elif not entry is Array or entry.size() != 2 or not entry[0] is float or not entry[1] is float:
 			return false
-		elif not is_finite(entry[0]) or entry[0] <= 0. or entry[0] >= HEALTH[-1] or not is_finite(entry[1]) or entry[1] < 0.:
+		elif not is_finite(entry[0]) or entry[0] <= 0. or entry[0] >= max_health(GRAMS[-1]) or not is_finite(entry[1]) or entry[1] < 0.:
 			return false
 	if data.has("supplies") and not Supplies.valid(data.supplies):
 		return false
 	var legacy := not data.has("version")
-	if not legacy and (not data.version is int or data.version not in [2, 3, 4]):
+	if not legacy and (not data.version is int or data.version < 2 or data.version > SAVE_VERSION):
 		return false
 	if data.get("version", 1) < 4 and (data.has("cart_tier") or data.has("legacy_cart")):
 		return false
-	if not data.get("slots") is Array or data.slots.size() != 12 or data.slots.count(&"trail_map") != 1:
+	var expanded: bool = data.get("version", 1) >= 5
+	if expanded and (not data.has("kit") or not data.get("xp") is int):
+		return false
+	var slot_count := SLOT_COUNT if expanded else 12
+	if not data.get("slots") is Array or data.slots.size() != slot_count or data.slots.count(&"trail_map") != 1:
 		return false
 	var items := LEGACY if legacy else ITEMS
 	for slot in data.slots:
 		if not slot is StringName or (slot != &"trail_map" and slot not in items):
 			return false
 		if slot != &"" and data.slots.count(slot) != 1:
+			return false
+		var id := items.find(slot)
+		if id >= FIRST_UNLOCK and (not expanded or data.xp < _threshold(required_level(id) - 1)):
 			return false
 	if not legacy and (not _valid_kit(data) or data.slots.any(func(item): return ITEMS.find(item) in KIT)):
 		return false
@@ -848,11 +903,12 @@ func valid(data: Dictionary) -> bool:
 	for id in data.furniture:
 		if not data.unlocked[id]:
 			return false
+	var settings_count := ITEMS.size() if expanded else (12 if data.has("kit") else 5)
 	for key in ["ranks", "modes", "ammo", "finishes"]:
 		var maximum := 3 if key == "ranks" else 2
 		if key == "finishes":
 			maximum = FINISH.size() - 1
-		if not _numbers(data.get(key), 12 if data.has("kit") else 5, 0, maximum):
+		if not _numbers(data.get(key), settings_count, 0, maximum):
 			return false
 	if current:
 		for finish in data.finishes:
@@ -928,7 +984,7 @@ func restore(data: Dictionary, gear: Array) -> void:
 		for key in ["records", "tracks", "trophies", "mounts", "unlocked", "furniture", "ranks", "modes", "ammo", "finishes"]:
 			set(key, data[key].duplicate(true))
 	for key in ["ranks", "modes", "ammo", "finishes"]:
-		while get(key).size() < 12:
+		while get(key).size() < ITEMS.size():
 			get(key).append(0)
 	kit = data.get("kit", []).duplicate()
 	vision = data.get("vision", 0)

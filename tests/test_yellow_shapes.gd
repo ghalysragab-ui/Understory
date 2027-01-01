@@ -84,14 +84,17 @@ func silhouette() -> void:
 		rig.add_child(mesh)
 	var layout := Zones.yellow_shapes(rig)
 	# Unit boxes have known original dimensions. Check all three axes,
-	# the unchanged centers, and that nested orbs shrink only once.
+	# the fixed centers, and the 15% increase on only the yellow orbs.
 	var piece := rig.get_child(0) as MeshInstance3D
 	var core := Zones.frame(piece.mesh)
 	check(core.origin.is_zero_approx(), "Changed main center")
 	check(core.basis.get_scale().is_equal_approx(Vector3(.300, .296, .2912)), "Main size")
-	check(is_equal_approx(core.basis.x.length() * Zones.CENTER_RADIUS, .09), "Central yellow size")
+	check(is_equal_approx(core.basis.x.length() * Zones.CENTER_RADIUS, .09 * 1.15), "Central yellow size")
 	check(layout[0].origin == Vector3.RIGHT * 2., "Changed extra center")
-	check(layout[0].basis.get_scale().is_equal_approx(Vector3.ONE * .176), "Extra size")
+	check(layout[0].basis.get_scale().is_equal_approx(Vector3.ONE * .176 * 1.15), "Extra size")
+	var from_edge := layout[0].origin + Vector3.UP * .19 + Vector3.BACK * 4.
+	check(Zones.touches_yellow(rig, from_edge, Vector3.FORWARD), "Missing enlarged yellow rim")
+	check(not Zones.touches_yellow(rig, from_edge + Vector3.UP * .014, Vector3.FORWARD), "Extra orb too large")
 	var size := .8 * .61 * (4. - .94 * .22 - .97 * .375) / 11.
 	for i in range(1, layout.size()):
 		check(layout[i].basis.get_scale().is_equal_approx(Vector3.ONE * size), "Pearl size")

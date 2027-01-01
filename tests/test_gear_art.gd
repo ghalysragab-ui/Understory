@@ -31,7 +31,7 @@ func run() -> void:
 		art.setup({"player": {"camera": view}})
 	check(not art.visible and not art.is_processing(), "Empty hand is idle")
 	var shapes := {}
-	for index in [1, 2, 3, 4, 10, 11]:
+	for index in Art.Trade.GEAR:
 		var pigments := {}
 		for finish in 3:
 			art.show_gear(index, finish)
@@ -71,7 +71,7 @@ func run() -> void:
 	art.show_gear(0, 0)
 	check(not art.visible and not art.is_processing(), "Idle after unequipping")
 	if not failed:
-		print("PASS Six distinct silhouettes, eighteen looks, centre clearance and reuse")
+		print("PASS all gear meshes, three palettes each, centre clearance and reuse")
 	quit(1 if failed else 0)
 
 

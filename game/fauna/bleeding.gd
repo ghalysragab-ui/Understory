@@ -2,17 +2,31 @@ extends RefCounted
 ## The encounter's abstract score already accounts for equipment, the
 ## individual and species. Health belongs to the live encounter only.
 const H := preload("res://fauna/habitats.gd")
+const Zones := preload("res://fauna/inner_zones.gd")
+const RECOVERY_SECONDS := 12.
 
 
-static func begin(t: Dictionary, previous_score: float, recovering: float, rate_scale := 1.) -> void:
+static func begin(t: Dictionary, previous_score: float, recovering: float, rate_scale := Zones.NORMAL_RATE) -> void:
 	var health: float = t.get("health", 1. - previous_score - .08 * recovering)
 	t.health = maxf(0., health - (t.progress - previous_score))
+	var normal := rate_scale == Zones.NORMAL_RATE
+	# A normal follow-up still costs immediate HP. It cannot cancel,
+	# extend or multiply an existing orb's timed effect.
+	if normal and t.get("orb_active", false) and t.left > 0.:
+		t.left = minf(t.left, t.health / maxf(t.loss_rate, .000001))
+		return
 	var severity := clampf(t.progress, 0., 1.)
 	# River entries follow the forest roster. Their sheets have no
 	# endurance rating, so use the midpoint of the same normalized curve.
 	var stamina := smoothstep(1., 4.2, H.ENDURANCE[t.item.kind]) if t.item.kind < H.ENDURANCE.size() else .5
 	var window := 14. + 34. * severity + 9. * stamina
 	t.loss_rate = rate_scale * severity * lerpf(.89, .77, stamina) / window
+	# Shorten the duration only after computing the rate. Surviving
+	# individuals leave the encounter when their timer runs out.
+	if normal:
+		window = minf(window, RECOVERY_SECONDS)
+	else:
+		t.orb_active = true
 	t.left = minf(window, t.health / maxf(t.loss_rate, .000001))
 
 
@@ -28,10 +42,14 @@ static func advance(t: Dictionary, dt: float) -> void:
 	if t.health <= .000001:
 		t.health = 0.
 		t.left = 0.
+	if t.left <= 0.:
+		t.erase("orb_active")
 
 
 static func valid(t: Dictionary) -> bool:
+	if not t.get("orb_active", false) is bool:
+		return false
 	if not t.has("health") and not t.has("loss_rate"):
-		return true
+		return not t.get("orb_active", false)
 	return (t.get("health") is float and is_finite(t.health) and t.health >= 0. and t.health <= 1.
 		and t.get("loss_rate") is float and is_finite(t.loss_rate) and t.loss_rate >= 0.)

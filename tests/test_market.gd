@@ -162,9 +162,11 @@ func test_cart_limits() -> void:
 func test_cart_tiers() -> void:
 	var book := ledger()
 	# Fill every slot but one. All five upgrades must share this last slot.
-	for i in range(2, 12):
-		if i != Trade.REINFORCEMENT:
+	book.xp = Trade._threshold(Trade.MAX_LEVEL - 1)
+	for i in range(2, Trade.ITEMS.size()):
+		if i != Trade.REINFORCEMENT and i not in Trade.KIT:
 			book.slots[book.slots.find(&"")] = Trade.ITEMS[i]
+	check(book.slots.count(&"") == 1, "Exactly one free inventory slot")
 	var limits := [150, 300, 600, 1200, 2200, 5000]
 	var fees := [210, 370, 620, 950, 1450]
 	for i in limits.size():
@@ -179,7 +181,7 @@ func test_cart_tiers() -> void:
 			corrupt.cart_tier = bad
 			check(not book.valid(corrupt), "Invalid tier or ownership")
 		data.erase("cart_tier")
-		check(not book.valid(data), "Version four requires a tier")
+		check(not book.valid(data), "A current save requires a tier")
 		if i < fees.size():
 			var fee: int = fees[i]
 			book.credits = fee - 1
@@ -193,10 +195,16 @@ func test_cart_tiers() -> void:
 		check(book.fits_empty_cart({"grams": nominal * .001 * 1.30}), "Largest valid individual fits")
 
 
+func earlier_inventory(data: Dictionary, version: int) -> void:
+	data.version = version
+	for field in ["slots", "ranks", "modes", "finishes", "ammo"]:
+		data[field].resize(12)
+
+
 func test_previous_carts() -> void:
 	var book := ledger()
 	var old := book.snapshot(book.slots)
-	old.version = 3
+	earlier_inventory(old, 3)
 	old.erase("cart_tier")
 	old.erase("legacy_cart")
 	old.cart_at = Vector3(340., 1.7, -50.)
@@ -444,7 +452,7 @@ func test_version_two() -> void:
 			"points": PackedVector3Array([Vector3(6., .55, 31.)])
 		})
 	var v2 := old.snapshot(old.slots)
-	v2.version = 2
+	earlier_inventory(v2, 2)
 	for key in ["pack", "xp", "journal", "sightings", "cart_at", "cart_yaw", "cart_tier", "legacy_cart", "pushing", "dragging"]:
 		v2.erase(key)
 	var book := ledger()

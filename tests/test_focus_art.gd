@@ -48,7 +48,7 @@ func run() -> void:
 		Vector4(0., -1., 0., -1.), Vector4(.5, 0., 0., 0.), Vector4(1., .65, 0., .76),
 		Vector4(1., 1., 0., 1.), Vector4(1., -1., .4, -1.)
 	]
-	for i in [1, 2, 3, 4, 10, 11]:
+	for i in Gear.Trade.GEAR:
 		selected = i
 		art.show_gear(i, 0)
 		art.set_process(false)
@@ -81,5 +81,5 @@ func run() -> void:
 	check(draws >= (7 if capture else 19), "Emblems drawn")
 	check(Focus._shade and Focus._shade.gradient.get_color(0).a == 0., "Clear centre")
 	if not failed:
-		print("PASS Six emblems, zoom blend, energy, cooldown and contact states")
+		print("PASS all gear emblems, zoom blend, energy, cooldown and contact states")
 	quit(1 if failed else 0)
