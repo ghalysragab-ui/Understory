@@ -1,72 +1,81 @@
 extends SceneTree
-## Render the shared paint function on a flat sample. Compare the actual
-## pixel hue to the CPU pigment ID, away from antialiased borders.
-const Patches := preload("res://fauna/patches.gd")
-const SIZE := 256
+## Test the five hidden regions directly, without a camera, shader or display.
+const Zones := preload("res://fauna/inner_zones.gd")
+const SIDE := 32
+const DIRECTIONS := [
+	Vector3i.LEFT, Vector3i.RIGHT, Vector3i.UP, Vector3i.DOWN, Vector3i.FORWARD, Vector3i.BACK
+]
 
 
 func _initialize() -> void:
-	run.call_deferred()
-
-
-func sample(x: int, y: int, pattern: Vector4) -> int:
-	var uv := (Vector2(x, y) + Vector2(.5, .5)) / SIZE
-	return Patches.at(Vector3(uv.x * .57, uv.y, uv.x - .5), pattern)
-
-
-func run() -> void:
-	if DisplayServer.get_name() == "headless":
-		push_error("Run the palette test with a display for framebuffer checks")
+	var failure := verify()
+	if failure:
+		push_error(failure)
 		quit(1)
 		return
-	var canvas := SubViewport.new()
-	canvas.size = Vector2i(SIZE, SIZE)
-	canvas.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	root.add_child(canvas)
-	var swatch := ColorRect.new()
-	swatch.size = canvas.size
-	var ink := ShaderMaterial.new()
-	ink.shader = Shader.new()
-	ink.shader.code = """
-shader_type canvas_item;
-#include "res://fauna/patches.gdshaderinc"
-uniform vec4 print_data;
-void fragment() {
-	vec3 point = vec3(UV.x*.57, UV.y, UV.x-.5);
-	COLOR = vec4(patch_paint(vec3(.07), point, print_data), 1.);
-}
-"""
-	swatch.material = ink
-	canvas.add_child(swatch)
-	var counts := [0, 0, 0, 0, 0]
-	var errors := 0
-	for identity in [21, 963, 1172]:
-		var pattern := Patches.layout(identity, 1.)
-		ink.set_shader_parameter("print_data", pattern)
-		await process_frame
-		await RenderingServer.frame_post_draw
-		var image := canvas.get_texture().get_image()
-		for y in range(2, SIZE, 3):
-			for x in range(2, SIZE, 3):
-				var id := sample(x, y, pattern)
-				# Ignore only the one-pixel transition where adjacent samples
-				# disagree. Both pigments contribute to an antialiased pixel.
-				if (sample(x - 1, y, pattern) != id or sample(x + 1, y, pattern) != id or
-					sample(x, y - 1, pattern) != id or sample(x, y + 1, pattern) != id):
-					continue
-				var pixel := image.get_pixel(x, y)
-				var hue := -1
-				if pixel.v >= .22:
-					if pixel.r > pixel.b and pixel.r > pixel.g:
-						hue = 0 if pixel.b > pixel.g else 2
-					else:
-						hue = 1 if pixel.b > pixel.g else 3
-				counts[id + 1] += 1
-				if hue != id:
-					errors += 1
-	print("Plain, pink, blue, coral, mint ", counts, " disagreements ", errors)
-	if counts.min() < 300 or errors > 0:
-		quit(1)
-		return
-	print("PASS rendered palette matches game colors")
+	print("PASS five continuous, repeatable inner colors and neutral exterior")
 	quit()
+
+
+func verify() -> String:
+	for invalid in [Vector3.INF, Vector3(0, NAN, 0), Vector3(0, 0, -INF), Vector3(1.001, 0, 0)]:
+		if Zones.at(invalid) != -1:
+			return "Unexpected color outside the volume at %s" % invalid
+	if Zones.at(Vector3.ZERO) != Zones.CENTER or Zones.at(Vector3.RIGHT * .29) != Zones.CENTER:
+		return "Missing yellow center"
+	if Zones.at(Vector3.RIGHT * .31) == Zones.CENTER:
+		return "Yellow outside the center"
+	var groups := [{}, {}, {}, {}, {}]
+	var total := 0
+	# Offset by half a cell so no sample lies exactly on the outer sphere.
+	for x in SIDE:
+		for y in SIDE:
+			for z in SIDE:
+				var cell := Vector3i(x, y, z)
+				var q := (Vector3(cell) + Vector3.ONE * .5) * (2. / SIDE) - Vector3.ONE
+				var id := Zones.at(q)
+				if q.length_squared() > 1.:
+					if id != -1:
+						return "Color outside volume at %s" % q
+					continue
+				if id < 0 or id >= groups.size():
+					return "Missing color inside volume at %s" % q
+				groups[id][cell] = q
+				total += 1
+	var counts := []
+	for id in groups.size():
+		var group: Dictionary = groups[id]
+		counts.append(group.size())
+		var minimum := .02 if id == Zones.CENTER else .16
+		var maximum := .04 if id == Zones.CENTER else .34
+		if group.size() < minimum * total or group.size() > maximum * total:
+			return "Unexpected size for color %d at %d of %d samples" % [id, group.size(), total]
+		# A chord can cross the central sphere, but cannot skip from
+		# one outer sector to another and back.
+		var points := group.values()
+		for i in points.size():
+			var a: Vector3 = points[i]
+			var b: Vector3 = points[-1 - i]
+			if Zones.at(a) != id:
+				return "Color changed on repeat at %s" % a
+			for t in [.25, .5]:
+				var q := a.lerp(b, t)
+				var expected: int = Zones.CENTER if q.length() < .30 else id
+				if Zones.at(q) != expected:
+					return "Color %d split between %s and %s" % [id, a, b]
+		if not connected(group):
+			return "Disconnected islands for color %d" % id
+	print("Interior samples ", total, " by color ", counts)
+	return ""
+
+
+# Consume one face-connected component. Any remaining cells are islands.
+func connected(cells: Dictionary) -> bool:
+	var stack: Array[Vector3i] = [cells.keys()[0]]
+	cells.erase(stack[0])
+	while not stack.is_empty():
+		var cell: Vector3i = stack.pop_back()
+		for step: Vector3i in DIRECTIONS:
+			if cells.erase(cell + step):
+				stack.append(cell + step)
+	return cells.is_empty()

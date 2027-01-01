@@ -1,6 +1,6 @@
 extends "res://ui/field_panel.gd"
 ## Both interiors share the same focus, interaction and resizing rules.
-const Patches := preload("res://fauna/patches.gd")
+const Zones := preload("res://fauna/inner_zones.gd")
 const Struggle := preload("res://ui/struggle.gd")
 const Focus := preload("res://ui/focus_art.gd")
 const Lodge := preload("res://forest/lodge.gd")
@@ -845,10 +845,12 @@ func _hud() -> void:
 		_pill(Vector2(center.x, 54), _note, GOLD)
 	if _gain_time > 0.:
 		_pill(Vector2(center.x, 104 if _duration > 0. or hp.remaining > 0. else 54), _gain, AQUA)
-	if e.patch_time > 0. and e.last_patch >= 0:
-		var color: int = e.last_patch
-		_pill(Vector2(center.x, size.y - 70), "%s patch   ·   +%d damage" % [
-			Patches.NAMES[color], Patches.BONUS[color]], Patches.COLORS[color], 18)
+	if e.zone_time > 0. and e.last_zone >= 0:
+		var color: int = e.last_zone
+		var label := "%s zone   ·   ×%.2f damage" % [Zones.NAMES[color], Zones.FACTORS[color]]
+		if Zones.rate_factor(color) > 1.:
+			label += "   ·   ×%.0f over time" % Zones.rate_factor(color)
+		_pill(Vector2(center.x, size.y - 70), label, Zones.COLORS[color], 18)
 	if _pickup:
 		_pill(Vector2(center.x, size.y - 134), _pickup, PAPER, 17)
 	var base := Vector2(24, size.y - 126)

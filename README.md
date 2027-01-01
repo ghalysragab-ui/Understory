@@ -5,19 +5,20 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
-### Painted wildlife patches
+### Hidden wildlife colors
 
-[Forest animals](docs/screens/patches-forest.jpg) and [river residents](docs/screens/patches-river.jpg) have colorful markings that move with them. Each individual has its own pattern. Use the normal primary action. A [brief message](docs/screens/patches-result.jpg) names the color and shows the extra damage.
+The animals have their natural coats and scales again. Four large color regions surround a yellow center inside each model. The hidden shape moves with the animation. Each color stays in the same relative place across individuals. The normal primary action briefly shows the color and multiplier when a zone registers. Looking alone leaves HP unchanged.
 
-| Patch | Extra damage |
-| --- | ---: |
-| Pink | +16 |
-| Blue | +12 |
-| Coral | +8 |
-| Mint | +4 |
-| Plain coat | 0 |
+| Color | Immediate damage | Damage rate over time |
+| --- | ---: | ---: |
+| Yellow center | ×4.00 | ×1 |
+| Red | ×2.50 | ×2 |
+| Blue | ×1.25 | ×2 |
+| Pink | ×1.25 | ×2 |
+| Mint | ×1.10 | ×1 |
+| Outside the zones | ×1.00 | ×1 |
 
-Just looking leaves HP unchanged. Press **/** for the controls.
+Each event uses one color. The game calculates the timed effect from the updated score, then applies the rate shown above. Repeat events refresh the rate without multiplying it again. The [X-ray illustration](docs/screens/inner-zones.jpg) shows the gorilla, red river hog and Nile crocodile. Only the yellow center of the main orb has the ×4 effect. The small yellow lights and their connecting strand are decorative elements in this illustration. Press **/** in the game for controls.
 
 ### Take the Copper loop
 

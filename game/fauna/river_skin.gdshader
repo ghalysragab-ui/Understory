@@ -2,8 +2,6 @@ shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "res://environment/paint.gdshaderinc"
 #include "res://fauna/eye.gdshaderinc"
-#include "res://fauna/patches.gdshaderinc"
-uniform vec4 patch_layout = vec4(0.);
 #include "res://fauna/river_specimen_art.gdshaderinc"
 global uniform float field_vision;
 // Hippo, juvenile, individual skin pattern, warmth.
@@ -94,9 +92,6 @@ void fragment() {
 	} else if (!journal_portrait && field_vision > 1.5) {
 		ALBEDO = vec3(1.,.34+.26*edge+.16*c.r,.02);
 		shade = 0.;
-	}
-	if (patch_layout.x > 0. && !portrait && !specimen && UV2.y <= 3.5) {
-		ALBEDO = patch_paint(ALBEDO, joint, patch_layout);
 	}
 	EMISSION = ALBEDO;
 }

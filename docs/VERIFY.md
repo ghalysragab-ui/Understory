@@ -394,20 +394,21 @@ In **I → Dev tools**, place a gorilla **Family** on page 25. Use **J** to prev
 
 Look for [individual ground marks](screens/generations-drops.jpg) along a path. Return after a detour and check that later marks outlast earlier ones in the same weather. Resume an old Web save and save again in the same slot. Confirm the other slots still match.
 
-## Painted wildlife patches
+## Hidden wildlife colors
 
-Run the first two checks headlessly. The last two need a display.
+Run these first three tests headlessly. The last two use a graphics display.
 
 ```sh
-godot --headless --path game --fixed-fps 60 --script ../tests/test_patches.gd
+godot --headless --path game --script ../tests/test_patch_palette.gd
 godot --headless --path game --fixed-fps 60 --script ../tests/test_patch_roster.gd
+godot --headless --path game --fixed-fps 60 --script ../tests/test_patches.gd
 godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_patches.gd -- --capture
-godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_patch_palette.gd
+godot --path game --script ../tests/render_inner_zones.gd
 ```
 
-The walk test stages a gorilla and all five river species with an isolated save. It exercises primary input, passive observation, arrow keys, menu and camera ownership, HP, saved progress and rewards. The roster test samples the live meshes of every forest species. The palette test compares the rendered shader with the game’s color calculation on flat swatches, excluding one-pixel transitions where neighboring colors differ.
+The first test samples the internal geometry, checks each of the five colors for connectivity, verifies the exclusive yellow center and rejects invalid or exterior points. The roster test samples each animated model at both ages, checks consistency under rotation and scaling, and checks three shoals at two phases. The walk test uses the existing primary action on a gorilla and all five river residents. It covers multipliers at several base values, timer rates, repeat events, neutral events, passive observation, navigation, camera zoom, saves and single rewards.
 
-In a browser, check that the [forest print](screens/patches-forest.jpg) follows the animal as it moves. Compare the [color message](screens/patches-result.jpg) with the [bonus table](../README.md#painted-wildlife-patches). Check that ordinary coat gives no extra damage, including on a [river resident](screens/patches-river.jpg). Save and continue. Verify that the camera still zooms and arrow keys alone leave HP unchanged.
+Review `build/shots/zones/`. In normal play, natural coats and scales should stay visible with no surface markings from this feature. Check the brief result against the [multiplier table](../README.md#hidden-wildlife-colors). The separate [X-ray image](screens/inner-zones.jpg) uses translucent models and adds a decorative string of yellow orbs. No review materials should appear on the walk.
 
 ## Publish a completed game update
 

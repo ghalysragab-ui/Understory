@@ -3,6 +3,7 @@ extends RefCounted
 ## Elapsed viewing time is used only by the field journal.
 const Trade := preload("res://trade.gd")
 const River := Trade.River
+const Zones := preload("res://fauna/inner_zones.gd")
 const Paint := preload("res://fauna/coat_mark.gd")
 var _elapsed := 0.
 var notes := River.new()
@@ -82,14 +83,14 @@ func resolve(energy: float, session) -> bool:
 	var camera: Camera3D = session.world.player.camera
 	var color: int
 	if _kind < River.HIPPO:
-		color = session.world.shoals.patch_color(notes.subject, camera)
+		color = session.world.shoals.zone_color(notes.subject, camera)
 	else:
 		color = Paint.sample(notes.subject.rig, camera, Vector3.ZERO, false).color
-	_apply_score(session, score + session.encounter.patch_bonus(color))
+	_apply_score(session, session.encounter.zone_score(score, color), color)
 	return true
 
 
-func _apply_score(session, score: float) -> void:
+func _apply_score(session, score: float, color: int) -> void:
 	var world = session.world
 	var resident = notes.subject
 	var book: Trade = session.ledger
@@ -108,7 +109,7 @@ func _apply_score(session, score: float) -> void:
 		previous = old.progress * old.maximum / _max_hp
 	var state := {"item": {"kind": River.BASE + _kind}, "progress": previous + score / _max_hp,
 		"health": 1. - loss / _max_hp, "maximum": _max_hp, "day": now}
-	Trade.Bleeding.begin(state, previous, 0.)
+	Trade.Bleeding.begin(state, previous, 0., Zones.rate_factor(color))
 	state.erase("item")
 	world.step_ring(resident.position, Vector3(1.6,0.,-1.1))
 	if state.health > .000001:

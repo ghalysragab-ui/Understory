@@ -4,7 +4,7 @@ extends RefCounted
 const H := preload("res://fauna/habitats.gd")
 
 
-static func begin(t: Dictionary, previous_score: float, recovering: float) -> void:
+static func begin(t: Dictionary, previous_score: float, recovering: float, rate_scale := 1.) -> void:
 	var health: float = t.get("health", 1. - previous_score - .08 * recovering)
 	t.health = maxf(0., health - (t.progress - previous_score))
 	var severity := clampf(t.progress, 0., 1.)
@@ -12,7 +12,7 @@ static func begin(t: Dictionary, previous_score: float, recovering: float) -> vo
 	# endurance rating, so use the midpoint of the same normalized curve.
 	var stamina := smoothstep(1., 4.2, H.ENDURANCE[t.item.kind]) if t.item.kind < H.ENDURANCE.size() else .5
 	var window := 14. + 34. * severity + 9. * stamina
-	t.loss_rate = severity * lerpf(.89, .77, stamina) / window
+	t.loss_rate = rate_scale * severity * lerpf(.89, .77, stamina) / window
 	t.left = minf(window, t.health / maxf(t.loss_rate, .000001))
 
 

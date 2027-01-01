@@ -2,7 +2,7 @@ extends "test_river_access.gd"
 ## Use the normal walk and observation UI. Freeze elapsed encounter time
 ## to compare the immediate score with the displayed change in health.
 const Animal := preload("res://fauna/animal.gd")
-const Patches := preload("res://fauna/patches.gd")
+const Zones := preload("res://fauna/inner_zones.gd")
 const ARROWS := [KEY_UP, KEY_RIGHT, KEY_DOWN, KEY_LEFT]
 var colored_events := 0
 
@@ -14,20 +14,42 @@ func run() -> void:
 	world.wildlife.population_seed = 61283
 	freeze()
 	session.encounter.set_process(false)
-	for index in 4:
-		var extra: int = session.encounter.patch_bonus(index)
-		check(extra == [16, 12, 8, 4][index] and session.encounter.patch_time > 0., "Color and feedback %d" % index)
-	check(session.encounter.patch_bonus(-1) == 0 and session.encounter.patch_time == 0., "No bonus on plain coat")
+	for index in 5:
+		for base: float in [0., 7., 31.25, 100.]:
+			var adjusted: float = session.encounter.zone_score(base, index)
+			check(is_equal_approx(adjusted, base * [1.25, 1.25, 2.50, 1.10, 4.00][index]), "Scale %d" % index)
+			check(session.encounter.zone_time > 0. and session.encounter.last_zone == index, "Feedback %d" % index)
+	for index in [-1, 5, 99]:
+		check(session.encounter.zone_score(19.5, index) == 19.5 and session.encounter.zone_time == 0., "Unmodified base outside zones")
+	timed_effects()
 	await forest()
 	if not failures:
 		for kind in [River.HIPPO, River.NILE, 0, 1, 2]:
 			await swimmer(kind)
-	check(book.valid(book.snapshot(world.inventory.slots)), "Valid save after patch events")
+	check(book.valid(book.snapshot(world.inventory.slots)), "Valid save after zone events")
 	check(colored_events > 0, "No colors registered on active models")
 	print("Colored events ", colored_events)
 	if not failures:
-		print("PASS coat patches, primary input, arrows, camera, saves, forest and five river residents")
+		print("PASS hidden zones, primary input, arrows, camera, saves, forest and five river residents")
 	quit(int(failures > 0))
+
+
+func timed_effects() -> void:
+	for kind: int in [Animal.H.GORILLA, River.BASE]:
+		var neutral := {"item": {"kind": kind}, "progress": .15}
+		Trade.Bleeding.begin(neutral, 0., 0.)
+		for color in [-1, 0, 1, 2, 3, 4]:
+			var t := {"item": {"kind": kind}, "progress": .15}
+			Trade.Bleeding.begin(t, 0., 0., Zones.rate_factor(color))
+			var rate: float = neutral.loss_rate * (2. if color in [0, 1, 2] else 1.)
+			check(is_equal_approx(t.loss_rate, rate) and t.health == neutral.health, "Independent timer rate")
+			Trade.Bleeding.advance(t, .75)
+			check(is_equal_approx(t.health, neutral.health - .75 * rate), "Elapsed-time scaling")
+			t.progress = .2
+			Trade.Bleeding.begin(t, .15, 0., Zones.rate_factor(color))
+			var fresh := {"item": {"kind": kind}, "progress": .2}
+			Trade.Bleeding.begin(fresh, 0., 0., Zones.rate_factor(color))
+			check(is_equal_approx(t.loss_rate, fresh.loss_rate), "No multiplier stacking")
 
 
 func sample() -> void:
@@ -62,20 +84,21 @@ func normal_event(in_river: bool) -> float:
 	var count := book.tracks.size()
 	var status := book.river_hp.duplicate(true)
 	primary(true)
-	for i in 36:
+	# Keep a live forest record available for the save/restore checks.
+	for i in (36 if in_river else 4):
 		encounter.update_focus(.1, false)
 	check(book.tracks.size() == count and book.river_hp == status, "Holding input alone is passive")
 	var energy: float = encounter.charge
 	primary(false)
 	var framing: float = session.river.notes.framing if in_river else encounter.focus
 	var base: float = encounter.event_points(energy, book.stats(book.equipped)[2], framing)
-	var index: int = encounter.last_patch
-	check(index >= -1 and index < Patches.BONUS.size(), "Known pigment or plain coat")
-	check((encounter.patch_time > 0.) == (index >= 0), "Feedback only for printed colors")
-	if index < 0 or index >= Patches.BONUS.size():
+	var index: int = encounter.last_zone
+	check(index >= -1 and index < Zones.FACTORS.size(), "Known zone or base result")
+	check((encounter.zone_time > 0.) == (index >= 0), "Feedback only for hidden zones")
+	if index < 0 or index >= Zones.FACTORS.size():
 		return base
 	colored_events += 1
-	return base + Patches.BONUS[index]
+	return base * Zones.FACTORS[index]
 
 
 func forest() -> void:
@@ -101,7 +124,7 @@ func forest() -> void:
 		return
 	check(book.xp == 0 and book.tracks.is_empty() and book.sightings.has(a.kind), "Passive sighting")
 	check_arrows()
-	await shot("forest", "patches")
+	await shot("forest", "zones")
 	tap(KEY_ENTER)
 	var fov: float = player.camera.fov
 	tap(KEY_UP)
@@ -116,29 +139,30 @@ func forest() -> void:
 	sample()
 	var item := Trade.Value.describe(a)
 	var expected := normal_event(false)
-	check(session.encounter.last_patch == 1, "Staged blue patch")
+	print("Forest event ", session.encounter.last_zone, " scaled points ", expected)
 	var trail: Dictionary = session.encounter.track_for(item.id)
 	if not trail:
 		check(false, "Missing forest HP record")
 		return
 	var loss: float = Trade.max_health(item.grams) * (1. - trail.health)
-	check(is_equal_approx(loss, expected) and book.xp == 0, "Forest score and pigment bonus")
-	if a.rig.coat_mark and session.encounter.last_patch >= 0:
-		var layout: Vector4 = a.rig._material.get_shader_parameter("patch_layout")
-		check(Patches.at(a.rig.coat_mark.spot, layout) == session.encounter.last_patch, "Forest paint matches the shader layout")
+	check(is_equal_approx(loss, expected) and book.xp == 0, "Forest zone scaling")
+	check(a.rig.coat_mark != null, "Cosmetic stamp remains independent")
+	var baseline := {"item": trail.item, "progress": trail.progress}
+	Trade.Bleeding.begin(baseline, 0., 0.)
+	check(session.encounter.last_zone == 2 and is_equal_approx(trail.loss_rate, baseline.loss_rate * 2.), "Red event timer")
 	var remaining: float = trail.health
 	primary(true)
 	primary(false)
 	check(remaining == trail.health, "No duplicate forest event")
 	panel._process(.1)
-	await shot("forest-result", "patches")
+	await shot("forest-result", "zones")
 	var saved := checkpoint()
 	check(saved.tracks.size() == 1 and saved.tracks[0].health == remaining, "Forest HP round trip")
 
 
 func swimmer(kind: int) -> void:
 	# The fixture freezes the encounter timer across staged visits.
-	session.encounter.patch_time = 0.
+	session.encounter.zone_time = 0.
 	var resident = find_resident(kind)
 	var label: String = River.NAMES[kind]
 	if not resident:
@@ -165,9 +189,10 @@ func swimmer(kind: int) -> void:
 	check(book.xp == prior and not book.river_hp.has(id), "Passive river observation " + label)
 	check_arrows()
 	if kind == River.HIPPO:
-		await shot("river", "patches")
+		await shot("river", "zones")
 	var maximum: float = session.river._max_hp
 	var expected := normal_event(true)
+	print(label, " event ", session.encounter.last_zone, " scaled points ", expected)
 	var score := book.xp
 	var loss := book.river_loss(id, world.clock.elapsed_days)
 	primary(true)
@@ -176,9 +201,9 @@ func swimmer(kind: int) -> void:
 	if maximum <= expected:
 		check(book.river_taken.has(id) and book.xp > prior, "Single award " + label)
 	else:
-		check(is_equal_approx(loss, expected) and prior == score, "River score and pigment bonus " + label)
+		check(is_equal_approx(loss, expected) and prior == score, "River zone scaling " + label)
 		check("%d / %d HP" % [ceili(maximum - loss), ceili(maximum)] in session.river.prompt(session), "Remaining HP " + label)
 	if kind == River.HIPPO:
 		panel._process(.1)
-		await shot("river-result", "patches")
+		await shot("river-result", "zones")
 		check(checkpoint().river_hp == book.river_hp, "River HP round trip")

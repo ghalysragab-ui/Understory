@@ -1,8 +1,10 @@
 extends "test_patches.gd"
-## Sample rendered mesh data in the regular forest scene, including actors
-## built from the Web pack. No encounter events are used for this check.
+## Sample the hidden volume in each animated art rig. The probes use
+## actual mesh geometry, including joints loaded from the Web export.
 const H := Animal.H
-var histogram := [0, 0, 0, 0, 0]
+const Giants := preload("res://fauna/river_giants.gd")
+var total := 0
+var histogram := [0, 0, 0, 0, 0, 0]
 
 
 func run() -> void:
@@ -11,61 +13,79 @@ func run() -> void:
 	tap(KEY_ENTER)
 	freeze()
 	session.encounter.set_process(false)
-	var completed := 0
 	for kind in H.IDS.size():
-		var a := stage(kind)
-		if not a:
-			check(false, "Could not stage " + H.NAMES[kind])
-			continue
-		var layout = a.rig._material.get_shader_parameter("patch_layout")
-		if layout is Vector4 and layout.is_finite() and layout.x > 0.:
-			coverage(a.rig, layout, H.NAMES[kind])
-			completed += 1
-		else:
-			check(false, "Missing shader layout " + H.NAMES[kind])
-		a.free()
-	check(completed == H.IDS.size(), "Missing layouts")
-	check(histogram.min() > 0, "Plain background and all four pigments present")
+		for young in [false, true]:
+			var model := Animal.model(kind, Vector3(.25, -.4, .35), young)
+			world.add_child(model)
+			model.animate(8., 1.4, .8, .3, 1.)
+			coverage(model, H.NAMES[kind])
+			model.free()
+	for hippo in [false, true]:
+		for young in [false, true]:
+			var model := Giants.new()
+			world.add_child(model)
+			model.setup(hippo, young, 176)
+			model.pose(.25, .37, .3, .2)
+			coverage(model, "Hippo" if hippo else "Crocodile")
+			model.free()
+	for kind in River.HIPPO:
+		shoal_coverage(kind)
+	check(total == (H.IDS.size() + 2) * 2, "Missing rigs")
+	check(histogram.min() > 0, "All five zones plus neutral contacts")
 	check(book.tracks.is_empty() and book.xp == 0, "Sampling must be passive")
-	print("Vertex samples, plain then four colors ", histogram)
+	print("Neutral and five colors ", histogram)
 	if not failures:
-		print("PASS shader layouts on %d live forest species" % completed)
+		print("PASS five inner zones on %d animated rigs across both ages and three shoals" % total)
 	quit(int(failures > 0))
 
 
-func coverage(rig: Node3D, layout: Vector4, label: String) -> void:
-	var total := 0
-	var colored := 0
-	for piece: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
-		if not piece.mesh or not piece.is_visible_in_tree():
-			continue
-		for surface in piece.mesh.get_surface_count():
-			var positions: PackedVector3Array = piece.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
-			var stride := maxi(1, floori(positions.size() / 160.))
-			for i in range(0, positions.size(), stride):
-				var index := Patches.at(positions[i], layout)
-				if index < -1 or index >= Patches.BONUS.size():
-					check(false, "Unknown pigment " + label)
-					return
-				histogram[index + 1] += 1
-				total += 1
-				if index >= 0:
-					colored += 1
-	check(total > 0 and colored > 0, "Visible mesh pigment " + label)
-	if colored < .05 * total:
-		print("Low coverage ", label, " ", colored, "/", total)
+func coverage(rig: Node3D, label: String) -> void:
+	var counts := [0, 0, 0, 0, 0, 0]
+	var parts: Array = rig._segments if "_segments" in rig else [rig.get_child(0)]
+	for piece: MeshInstance3D in parts:
+		var box := piece.get_aabb()
+		var geom := piece.mesh.generate_triangle_mesh()
+		var grid := 10 if parts.size() > 1 else 16
+		var axis := piece.global_basis.x.normalized()
+		for row in grid:
+			for col in grid:
+				var start := box.position + box.size * Vector3(-.1, (row + .5) / grid, (col + .5) / grid)
+				var contact := geom.intersect_ray(start, Vector3.RIGHT)
+				if contact.is_empty():
+					continue
+				var id := Zones.on_model(rig, piece, contact.position, axis)
+				counts[id + 1] += 1
+				histogram[id + 1] += 1
+				if id >= 0 and counts[id + 1] == 1:
+					var saved := rig.transform
+					rig.rotate_y(.71)
+					rig.scale *= 1.37
+					var moved := Zones.on_model(rig, piece, contact.position, piece.global_basis.x.normalized())
+					rig.transform = saved
+					check(moved == id, "Transform changed zone " + label)
+	check(counts.slice(1).min() > 0, "Missing inner color on %s %s" % [label, counts])
+	total += 1
 
 
-func stage(kind: int) -> Animal:
-	for i in 6:
-		var a := Animal.new()
-		a.staged = true
-		world.wildlife.add_child(a)
-		var z := 24. - 4. * i
-		var spot: Vector3 = world.floor_point(-30.8 + 3. * i, .47)
-		if kind in H.AQUATIC:
-			spot = Vector3(world.river_x(z), 0., z)
-		if a.setup(world, kind, spot, 911 + kind, 0):
-			return a
-		a.free()
-	return null
+func shoal_coverage(kind: int) -> void:
+	var swimmer = find_resident(kind)
+	if not swimmer:
+		check(false, "Missing shoal " + River.NAMES[kind])
+		return
+	var lens := Camera3D.new()
+	lens.near = .001
+	root.add_child(lens)
+	var pose: Transform3D = world.shoals.global_transform * swimmer.pose()
+	lens.global_basis = pose.basis.orthonormalized() * Basis(Vector3.UP, -.5 * PI)
+	var old: float = swimmer.beat
+	for beat in [.13, .63]:
+		swimmer.beat = beat
+		var counts := [0, 0, 0, 0, 0, 0]
+		for i in 12:
+			for j in 12:
+				lens.global_position = pose * Vector3(-1., (i - 5.5) / 40., (j - 7.5) / 17.)
+				var color: int = world.shoals.zone_color(swimmer, lens)
+				counts[color + 1] += 1
+		check(counts.min() > 0, "Missing shoal color %s %s" % [River.NAMES[kind], counts])
+	swimmer.beat = old
+	lens.free()

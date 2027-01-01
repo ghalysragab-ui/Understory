@@ -9,9 +9,9 @@ const Animal := preload("res://fauna/animal.gd")
 const H := Animal.H
 const Paint := preload("res://fauna/coat_mark.gd")
 const Bleeding := Trade.Bleeding
-const Patches := preload("res://fauna/patches.gd")
-var last_patch := -1
-var patch_time := 0.
+const Zones := preload("res://fauna/inner_zones.gd")
+var last_zone := -1
+var zone_time := 0.
 const DELAY := .82
 const MAX_TRAILS := 12
 var book: Trade
@@ -220,8 +220,8 @@ static func event_points(energy: float, value: float, framing: float) -> float:
 func attempt(energy := 1.) -> void:
 	if not book.equipped or cooldown > 0.:
 		return
-	last_patch = -1
-	patch_time = 0.
+	last_zone = -1
+	zone_time = 0.
 	var a := target(energy)
 	if not a:
 		if river_event.is_valid() and river_event.call(energy):
@@ -241,7 +241,7 @@ func attempt(energy := 1.) -> void:
 	var stats := book.stats(book.equipped)
 	var previous_score: float = trail.progress
 	var sample := Paint.sample(a.rig, _camera, _sway(a))
-	var points := event_points(energy, stats[2], focus) + patch_bonus(sample.color)
+	var points := zone_score(event_points(energy, stats[2], focus), sample.color)
 	trail.progress += points / Trade.max_health(item.grams)
 	trail.wear += stats[3] + (1. - focus) * 43. + (9. if trail.left > 0. else 0.)
 	trail.item.quality = quality(trail.wear)
@@ -255,15 +255,15 @@ func attempt(energy := 1.) -> void:
 		trail.item.coat_mark = paint
 		Paint.apply(a.rig, paint)
 		trail.drip = 0.
-	_resolve(a, trail, previous_score)
+	_resolve(a, trail, previous_score, sample.color)
 
 
-# One shared score adjustment after the original event has been accepted.
-# Only the generated pigment ID crosses from the art into the game rules.
-func patch_bonus(color: int) -> int:
-	last_patch = color
-	patch_time = 1.7 if color >= 0 else 0.
-	return Patches.BONUS[color] if color >= 0 else 0
+# One percentage adjustment to the existing arcade result. Every
+# population uses the same factors. Keep the notification out of saves.
+func zone_score(base: float, color: int) -> float:
+	last_zone = color if color >= 0 and color < Zones.FACTORS.size() else -1
+	zone_time = 1.7 if last_zone >= 0 else 0.
+	return base * Zones.FACTORS[last_zone] if last_zone >= 0 else base
 
 
 func _open_trail(a: Animal, item: Dictionary) -> Dictionary:
@@ -289,9 +289,9 @@ func _open_trail(a: Animal, item: Dictionary) -> Dictionary:
 	return trail
 
 
-func _resolve(a: Animal, trail: Dictionary, previous_score: float) -> void:
+func _resolve(a: Animal, trail: Dictionary, previous_score: float, color: int) -> void:
 	var item: Dictionary = trail.item
-	Bleeding.begin(trail, previous_score, a._limp)
+	Bleeding.begin(trail, previous_score, a._limp, Zones.rate_factor(color))
 	if trail.progress < .57:
 		a.recover_for(clampf(trail.progress * 23. + item.kind % 3, 1., 14.))
 	_players[item.id] = a
@@ -422,7 +422,7 @@ func _release(trail: Dictionary) -> void:
 
 
 func _process(dt: float) -> void:
-	patch_time = maxf(0., patch_time - dt / Engine.time_scale)
+	zone_time = maxf(0., zone_time - dt / Engine.time_scale)
 	cooldown = maxf(0., cooldown - dt)
 	_age += dt
 	_update += dt

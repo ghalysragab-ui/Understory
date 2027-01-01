@@ -2,17 +2,15 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
-## Painted wildlife patches
+## Hidden wildlife colors
 
-[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53194412052) of [Pages build 75facb6](https://github.com/ghalysragab-ui/Understory/commit/75facb600e923315ed8926bba1aa39951e318bac) from [source ffd07de](https://github.com/ghalysragab-ui/Understory/commit/ffd07dee41aeafb3c35cec298f30e8a567f2cbd7) on the codex/first-walk branch. All 11 files on the remote Pages branch matched the tested Web ZIP byte for byte. Both direct requests to the public link from this cloud environment returned HTTP 403. Browser checks used the locally served export.
+[Godot X-ray render](docs/screens/inner-zones.jpg) · [Normal view](docs/screens/natural-coat.jpg) · [Result message](docs/screens/inner-result.jpg) · [Color multipliers](README.md#hidden-wildlife-colors) · [Previous release](https://github.com/ghalysragab-ui/Understory/commit/75facb600e923315ed8926bba1aa39951e318bac)
 
-[Forest pattern](docs/screens/patches-forest.jpg) · [Blue patch result](docs/screens/patches-result.jpg) · [River pattern](docs/screens/patches-river.jpg)
+Removed the scattered paint and per-animal layout rolls. Natural coat and scale shaders are back. Four connected regions surround a yellow center in a single hidden volume fitted to the model. A shared shape follows each animation and adapts to the slope and taper of the mesh. The normal primary action uses one multiplier on the existing result. The base value applies outside. The yellow center multiplies the immediate result by 4, red by 2.5, pink and blue by 1.25, and mint by 1.1. I chose twice the usual damage rate over time for red, pink and blue. A repeat event recalculates the rate without stacking the multiplier. Saves, progression and the roughly 138.9 km of trails across the 12 km square map are unchanged. The Copper loop plan is 214.79 m. No new external assets.
 
-Animals now wear individual, fictional color patterns that follow the animated surface. The normal primary action uses the color at contact. The HUD briefly names the color and its [extra damage](README.md#painted-wildlife-patches). Plain coat keeps base damage. Removed the Bloom compass, arrow actions and recovery boosts from the [previous release](https://github.com/ghalysragab-ui/Understory/commit/0a09ba75c9d9d1e82028542b508b1029bb1a5c9f). The save format, 12 km square forest, roughly 138.9 km of trails and 214.79 m Copper loop plan are unchanged. No new external assets.
+The 1800 × 1400 X-ray illustration uses the three game models with translucent materials. An early render showed the gorilla’s volume extending outside its silhouette. The game now samples the mesh profile and caches the fit. A string of small yellow orbs joins the two shapes in the illustration. The chain and the separate light are decorative. Only the middle of the main volume gets the yellow bonus. Normal play has no X-ray overlay.
 
-Godot 4.7.2 checked all 123 forest species for painted surfaces. The walk test used normal primary input on a gorilla and all five river species. Regression checks covered observation, menus, camera, individual HP, XP, recovery, saved records, animated coats and shoals. The shared shader and gameplay colors matched at 20,099 interior swatch samples. Blended edges were excluded. The screenshots are staged in-game renders at 1152 × 648.
-
-The Web export verified 5,208 joints. The exported game data passed the controls, patch, roster, encounter and river tests. A clean source ZIP imported and booted. I ran the Web ZIP locally in Chromium 156 on Linux at the repository path. An [okapi appeared with the new markings](docs/screens/patches-browser.png). Audio played, two save generations were written and the inventory released and recaptured the pointer. The browser reported no console errors. Mac and Safari remain untested. Next up is visual review of the patterns in motion.
+Godot 4.7.2 checked 17,256 interior samples for five connected colors, with 480 in the center. All five registered on 250 animated rigs across two ages and on three shoals at two swimming phases. A separate walk test used the normal input on a gorilla and all five river species. The staged 1152 × 648 renders above show the natural materials and result message. The Web export verified 5,208 joints. Safari and Mac performance remain untested. Next up is visual review on Mac.
 
 ## Breaking free at the river
 

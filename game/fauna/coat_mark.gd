@@ -1,7 +1,7 @@
 extends RefCounted
 ## Paint on the already chosen character. This module has no access to encounter
 ## scores, health, equipment, collisions or the other animals in the world.
-const Patches := preload("res://fauna/patches.gd")
+const Zones := preload("res://fauna/inner_zones.gd")
 var source: MeshInstance3D
 var part: MeshInstance3D
 var spot: Vector3
@@ -15,8 +15,8 @@ static func stamp(rig: Node3D, camera: Camera3D, sway := Vector3.ZERO) -> Dictio
 	return sample(rig, camera, sway).stamp
 
 
-# Read the color on the same layer as the artwork. A nearest-edge fallback
-# can carry a cosmetic decal, but is never a printed color under the cursor.
+# Only a real model contact can select the hidden volume. The nearest-edge
+# fallback is for cosmetic decals alone.
 static func sample(rig: Node3D, camera: Camera3D, sway := Vector3.ZERO, decal := true) -> Dictionary:
 	var result := {"color": -1, "stamp": {}}
 	var eye := camera.global_position - sway
@@ -24,8 +24,8 @@ static func sample(rig: Node3D, camera: Camera3D, sway := Vector3.ZERO, decal :=
 	var layers: Array[MeshInstance3D] = []
 	var front: MeshInstance3D
 	var local := Vector3.ZERO
-	var face := -1
 	var depth := INF
+	var inner_depth := INF
 	var span := 0.
 	for piece: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
 		if not piece.mesh or not piece.is_visible_in_tree():
@@ -48,12 +48,11 @@ static func sample(rig: Node3D, camera: Camera3D, sway := Vector3.ZERO, decal :=
 				depth = z
 				front = piece
 				local = sample.position
-				face = sample.face_index
-	if front:
-		var pattern = rig._material.get_shader_parameter("patch_layout")
-		var mask: PackedByteArray = front.mesh.get_meta("unprinted", PackedByteArray())
-		if pattern is Vector4 and (mask.is_empty() or (face < mask.size() and not mask[face])):
-			result.color = Patches.at(local, pattern)
+			# Animated surface details can overlap the zone carrier. Keep
+			# the outer decal and the single internal color independent.
+			if z < inner_depth and Zones.owns_volume(rig, piece):
+				inner_depth = z
+				result.color = Zones.on_model(rig, piece, sample.position, view)
 	if not decal:
 		return result
 	if not front:

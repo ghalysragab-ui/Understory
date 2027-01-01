@@ -178,15 +178,17 @@ func trial(k: int) -> void:
 	check(not book.river_hp.has(key) and not book.river_taken.has(key), "Observation remains safe")
 	book.equipped = id
 	primary(true)
-	for i in 36:
+	# This fixture needs a small, recoverable result on the two larger
+	# residents, even with the highest multiplier and a doubled timer.
+	for i in (36 if fish else 2):
 		session.encounter.update_focus(.1, false)
 		session.river.scan(session,.1,true)
 	check(not book.river_hp.has(key) and not book.river_taken.has(key), "Held input alone does not collect " + name)
 	var points: float = session.encounter.event_points(session.encounter.charge, book.stats(id)[2], session.river.notes.framing)
 	primary(false)
-	var color: int = session.encounter.last_patch
+	var color: int = session.encounter.last_zone
 	if color >= 0:
-		points += [16, 12, 8, 4][color]
+		points *= [1.25, 1.25, 2.50, 1.10, 4.00][color]
 	if expected > points:
 		check(book.river_hp.has(key) and not book.river_taken.has(key), "Individual HP " + name)
 		check(book.xp == prior and book.tracks.all(func(t): return t.item.kind != River.BASE+k), "No premature reward")
@@ -251,6 +253,9 @@ func trial(k: int) -> void:
 			var partial: float = session.encounter.event_points(0., book.stats(id)[2], session.river.notes.framing)
 			primary(false)
 			if i == 0 and not fish:
+				check(session.encounter.last_zone == color, "Repeat contact retains its zone " + name)
+				if color >= 0:
+					partial *= [1.25, 1.25, 2.50, 1.10, 4.00][color]
 				check(is_equal_approx(book.river_loss(key, now), partial) and partial < points, "Variable event score " + name)
 			if book.river_loss(key, now) > expected * .66:
 				session.river.reset()

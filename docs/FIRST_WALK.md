@@ -156,10 +156,12 @@ Offer three supply routes at the trading desk. A crate occupies the whole cart. 
 
 Track eight routes across the basin with 26 observations. Save each stop and a separate first-completion medal on the cabin rail. Use local weather, the shared clock and the player’s stance for observations. Retain partial walks when switching objectives. Follow the [atlas rules](trading.md#field-atlas) for repeat rewards, level grants through 50, new bag slots and painted finishes. Keep the earlier progression and health values.
 
-## 19 · Painted wildlife patches
+## 19 · Hidden wildlife colors
 
-Give each live animal a stable, fictional pattern of pink, blue, coral and mint islands. Anchor the print to the animated model. Keep the eyes readable and let the original surface show through. Share the [color bonuses](../README.md#painted-wildlife-patches) across forest and river wildlife.
+Keep the animal's original materials. Fit one invisible, fictional volume to each animated model, divided into four connected outer regions and a single yellow center. Keep the layout stable through turns, growth and new individuals. Use a continuous layout across articulated chains and follow the moving river meshes.
 
-Use the existing primary action. Read the visible patch at the point of contact, then briefly display its name and bonus. Leave unpainted areas at base damage. Keep observation passive, preserve the journal, XP, collection and saves, and leave menu navigation and camera zoom intact.
+Apply at most one [color multiplier](../README.md#hidden-wildlife-colors) to the primary action. Use the base value outside the volume. Show a brief color name and factor. Keep observation passive and preserve journal, XP, collection, camera, menu and save behavior.
+
+The separate [X-ray illustration](screens/inner-zones.jpg) uses the game models. Keep the extra lights, connecting beads and transparent shells confined to the review artwork. Only the center of the main volume has a yellow bonus.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

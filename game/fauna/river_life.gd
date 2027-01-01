@@ -225,7 +225,6 @@ func _rig(a: Resident):
 	a.phase = posmod(a.family.individual, 719) * .036
 	a.add_child(a.rig)
 	a.rig.setup(a.hippo, a.young, a.family.individual)
-	preload("res://fauna/patches.gd").dress(a.rig, a.family.individual)
 	a.rig.set_growth(a.family.adult_scale * a.family.growth(), a.family.progress)
 
 
