@@ -91,7 +91,8 @@ var river_seen := {}
 var last_kind := -1
 var river_taken := {}
 # Only affected individuals occupy a slot. Identity combines species and
-# population generation. Values hold lost HP and time in forest days.
+# population generation. New entries store a live, normalized health state.
+# Older saves recorded a pair of absolute lost HP and the forest date.
 var river_hp := {}
 var cart_at := CART_HOME
 var cart_yaw := 0.
@@ -150,7 +151,9 @@ static func price(item: Dictionary, day: int, part := -1) -> int:
 func river_loss(key: int, now: float) -> float:
 	if not river_hp.has(key):
 		return 0.
-	var entry: Array = river_hp[key]
+	var entry = river_hp[key]
+	if entry is Dictionary:
+		return 0. if now >= entry.day + 1. else (1. - entry.health) * entry.maximum
 	return float(entry[0]) * (1. - smoothstep(.25,1.,now - float(entry[1])))
 
 
@@ -624,6 +627,15 @@ func snapshot(gear: Array) -> Dictionary:
 		"unlocked": unlocked, "ranks": ranks, "modes": modes, "ammo": ammo, "finishes": finishes}.duplicate(true)
 
 
+static func _valid_river_state(entry: Dictionary) -> bool:
+	for field in ["health", "progress", "maximum", "left", "loss_rate", "day"]:
+		if not entry.get(field) is float or not is_finite(entry[field]):
+			return false
+	return (entry.day >= 0. and entry.maximum >= HEALTH[0] and entry.maximum <= HEALTH[-1]
+		and entry.health > 0. and entry.health < 1. and entry.progress > 0. and entry.progress < 1.
+		and entry.left > 0. and entry.left <= 60. and entry.loss_rate > 0. and entry.loss_rate < 1.)
+
+
 static func _numbers(values, length: int, low: int, high: int) -> bool:
 	if not values is Array or values.size() != length:
 		return false
@@ -687,19 +699,21 @@ func valid(data: Dictionary) -> bool:
 	for key in removed:
 		if not key is int or not removed[key] is float or not is_finite(removed[key]) or removed[key] < 0.:
 			return false
+	var pages = data.get("river_seen", {})
 	var injuries = data.get("river_hp", {})
-	if not injuries is Dictionary:
+	if not River.valid(pages) or not injuries is Dictionary:
 		return false
 	for key in injuries:
 		if not key is int or key < 0 or (key >> 32) >= River.IDS.size() or removed.has(key):
 			return false
-		var pair = injuries[key]
-		if not pair is Array or pair.size() != 2 or not pair[0] is float or not pair[1] is float:
+		var entry = injuries[key]
+		if entry is Dictionary:
+			if not pages.has(River.IDS[key >> 32]) or not _valid_river_state(entry):
+				return false
+		elif not entry is Array or entry.size() != 2 or not entry[0] is float or not entry[1] is float:
 			return false
-		if not is_finite(pair[0]) or pair[0] <= 0. or pair[0] >= HEALTH[-1] or not is_finite(pair[1]) or pair[1] < 0.:
+		elif not is_finite(entry[0]) or entry[0] <= 0. or entry[0] >= HEALTH[-1] or not is_finite(entry[1]) or entry[1] < 0.:
 			return false
-	if not River.valid(data.get("river_seen", {})):
-		return false
 	if data.has("supplies") and not Supplies.valid(data.supplies):
 		return false
 	var legacy := not data.has("version")

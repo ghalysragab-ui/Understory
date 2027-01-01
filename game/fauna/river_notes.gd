@@ -37,6 +37,7 @@ const CLUE := [
 	"Rare along the whole river. Watch the waterline from well back on the bank, especially where animals come to drink."
 ]
 var subject
+var framing := 0.
 var _kind := -1
 var _held := 0.
 
@@ -74,6 +75,7 @@ func reset() -> void:
 func frame(camera: Camera3D, schools, crowd: Array) -> int:
 	var kind: int = schools.observe(camera)
 	subject = schools.observed_fish
+	framing = schools.framing
 	var depth := 36.
 	if subject != null:
 		depth = (subject.position - camera.global_position).dot(-camera.global_basis.z)
@@ -121,10 +123,13 @@ func _visible_giant(camera: Camera3D, crowd: Array, nearest: float):
 		if ahead <= 0. or ahead >= nearest:
 			continue
 		var margin := (.83 if animal.hippo else .39) * size
-		if (ray - front * ahead).length() > margin + ahead * .055:
+		var offset := (ray - front * ahead).length()
+		var radius := margin + ahead * .055
+		if offset > radius:
 			continue
 		var query := PhysicsRayQueryParameters3D.create(eye, center, 1)
 		if camera.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
 			best = animal
+			framing = 1. - offset / radius
 			nearest = ahead
 	return best

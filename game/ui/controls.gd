@@ -17,7 +17,7 @@ const PAGES := [
 			["Esc", "Release the pointer · Click to resume"]],
 		["Field gear",
 			["X", "Cycle gear and free hands"],
-			["River hunt", "Individual health · Observe for free"],
+			["Tap X", "Break free from a crocodile’s grip"],
 			["E", "Toggle aim mode"],
 			["Hold Shift", "Aiming · Steady focus and slow time"],
 			["Left click", "Bows · Hold and release. Others · Click"]],

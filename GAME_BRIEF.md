@@ -2,6 +2,18 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Breaking free at the river
+
+[Struggle](docs/screens/escape-struggle.jpg) · [Back on the bank](docs/screens/escape-bank.jpg) · [Twelve large loads](docs/screens/escape-loads.jpg) · [River health](docs/screens/escape-hp.jpg)
+
+An unblocked crocodile grab takes up to 30 HP. Protective clothing still helps. **Tap X eight times in four seconds** to escape. The countdown pauses when the game loses focus and ignores key repeat. A success returns the player to the original position with their remaining health, even at 1 HP. A timeout pulls the player under and sends them to camp with 50 HP. A save made after the last tap preserves the escape even if the tab closes during the release animation. Earlier interrupted struggles use the camp checkpoint.
+
+The five river species now use the same mass curve, variable encounter score and timed health updates as the forest animals. The revised guide lists no HP or endurance ratings for those species. The game uses the midpoint of the normalized endurance scale for missing entries. Existing saves retain the previous HP loss and recovery dates. Streamed-out animals cannot award a catch remotely. The workbook and plant values did not change.
+
+Twelve large mammals join the Nile crocodile with articulated loads. Heads and limbs respond to the wheel and settle when the cart stops. Young animals that fit the tray stay inside. Oversized or stacked loads still scale down for visibility. Collision boundaries and weight limits stay unchanged. The 12 km square forest, about 138.9 km of trails and 214.79 m Copper loop plan are unchanged. No new third-party assets.
+
+Godot 4.7.2 checks covered both age classes of all 128 cargo models, suspended parts on twelve new species, all five river species across saves and trades, forest encounters, the live lunge, quick taps, key repeat, last-tick escapes, protection, timeout and interrupted saves. The stills above are staged Godot renders. The strict Web export verified 5,208 joints. The exported pack passed controls, cargo, both river scenes, river ecology and forest encounters. The source ZIP booted after a clean import. The Web ZIP ran under the repository path in Chromium 156 on Linux with audio, mouse capture, cart sprint, two save generations and opening and closing the pack. The browser reported zero console errors. Safari and Mac frame rates remain untested.
+
 ## Along the water’s edge
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53107836308) of [Pages build cfe08cd](https://github.com/ghalysragab-ui/Understory/commit/cfe08cda135481dd16f9c2b609d9793808102ea7) from [source 471c4c0](https://github.com/ghalysragab-ui/Understory/commit/471c4c0d8a9389daee3a9a1ec4cc09c82281329e). All 11 files on the fetched Pages branch matched the Web ZIP byte for byte. The public URL returned HTTP 403 from the cloud network on two attempts. Browser verification used a local server with the same exported files.
@@ -12,7 +24,7 @@ Press **Z** near the wheelbarrow, then hold **Shift** as you move. The sprint me
 
 The staged adult Nile crocodile kept its saved size, spanning 3.2 m across the cart with its tail bent. The head and tail sway independently and settle when parked. Very large or stacked loads still scale down to keep the route visible. Overhangs are visual. The collision footprint stays the same. Small cargo rides on a raised liner.
 
-All five river species now use the existing mass-to-health curve. The earlier guide provided duration values and left river HP blank. A successful arcade event costs 36 HP for any of these animals, independent of equipment. Each individual recovers between a quarter and one full forest day after the last event. Sighting, journal, Continue, collection and delivery still work separately. A crocodile grab outside the guard and contact protection windows immediately empties the health bar. After a 1.85 s pull underwater the player recovers at camp. An interrupted save also resumes safely at camp.
+This earlier release introduced size-based HP and a 36-point river event. The later [escape update](#breaking-free-at-the-river) replaced that fixed score and the automatic camp rescue on contact.
 
 The new water treatment fades into the original reflections by 14 m. Three existing focus styles now have circular painted glass on **E**. This change is cosmetic. The 12 km × 12 km forest, about 138.9 km of trails and the 214.79 m Copper loop plan are unchanged. No new third-party assets.
 

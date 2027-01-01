@@ -69,9 +69,11 @@ Your bag starts at **70 kg**, increasing to **110 kg** at level 31. The bag plus
 
 Press **O** for the [animal journal](docs/trading.md#animal-journal). Every one of the 128 species supports **Observe & hunt**. Keep a visible animal near the centre of the screen for a moment to unlock **Seen** and its 3D portrait. Looking earns zero XP. A first successful hunt marks the species **Hunted**, grants a first-hunt bonus and starts its count. Further hunts give smaller rewards based on species and coat rarity.
 
-The five [river species](docs/river-life.md#river-log) now have individual [HP bars](docs/screens/current-hp.jpg). Looking at an animal records a sighting. Holding a button alone won’t complete a hunt. After a catch, follow the gold diamond to your bank and press **F** beside it. Stay well back from crocodiles. An unblocked grab pulls you under and sends you back to camp.
+If a [Nile crocodile grabs you](docs/screens/escape-struggle.jpg), **tap X eight times in four seconds**. Each separate press fills a segment. Break free to return to your footing with the health you have left. If time runs out, you recover at camp.
 
-Take the [wheelbarrow](docs/screens/current-cargo.jpg) handles with **Z**. Hold **Shift** as you move to sprint. Heavier loads slow the cart and use up the [sprint meter](docs/screens/current-sprint.jpg) faster. Walk or pause to recover. Check the [weight limit](docs/trading.md#bringing-animals-back) before setting off. Tools offers five upgrades from 150 kg to 5,000 kg.
+The five [river species](docs/river-life.md#river-log) share the forest animals’ health and recovery rules. Looking at an animal records a sighting. After a catch, follow the gold diamond to your bank and press **F** beside it.
+
+Take the [wheelbarrow](docs/screens/escape-loads.jpg) handles with **Z**. Hold **Shift** as you move to sprint. Heavier loads slow the cart and use up the [sprint meter](docs/screens/current-sprint.jpg) faster. Walk or pause to recover. Check the [weight limit](docs/trading.md#bringing-animals-back) before setting off. Tools offers five upgrades from 150 kg to 5,000 kg.
 
 ![A Nile crocodile recorded in the main animal journal](docs/screens/journal-every-species.jpg)
 

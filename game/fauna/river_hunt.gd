@@ -3,7 +3,7 @@ extends RefCounted
 ## Elapsed viewing time is used only by the field journal.
 const Trade := preload("res://trade.gd")
 const River := Trade.River
-const POINTS := 36.
+var _elapsed := 0.
 var notes := River.new()
 var _kind := -1
 var _key := -1
@@ -63,10 +63,10 @@ func scan(session, dt: float, clear_view: bool) -> void:
 		_key = family.key()
 		_kind = family.kind
 		_max_hp = Trade.max_health(Trade.Value.river_record(family).grams)
-	_hp = _max_hp - book.river_loss(_key, world.clock.elapsed_days)
+	_hp = maxf(0., _max_hp - book.river_loss(_key, world.clock.elapsed_days))
 
 
-func resolve(session) -> bool:
+func resolve(energy: float, session) -> bool:
 	if not _available(session):
 		return false
 	# Never spend the old HUD sample. Swimmers can cross one another,
@@ -85,21 +85,75 @@ func resolve(session) -> bool:
 		book.river_seen[id] = {"day": world.clock.day + 1, "young": resident.family.progress < 1.,
 			"z": clampf(world.player.camera.global_position.z, -River.LIMIT, River.LIMIT)}
 	book.last_kind = River.BASE + _kind
-	var lost := book.river_loss(_key, now) + POINTS
+	var loss := book.river_loss(_key, now)
+	var old = book.river_hp.get(_key)
+	# A second event adds to the direct score. Health can already be
+	# lower because of elapsed time, just as with a forest trail.
+	var previous := loss / _max_hp
+	if old is Dictionary and loss > 0.:
+		previous = old.progress * old.maximum / _max_hp
+	var score: float = session.encounter.event_points(energy, book.stats(book.equipped)[2], notes.framing)
+	var state := {"item": {"kind": River.BASE + _kind}, "progress": previous + score / _max_hp,
+		"health": 1. - loss / _max_hp, "maximum": _max_hp, "day": now}
+	Trade.Bleeding.begin(state, previous, 0.)
+	state.erase("item")
 	world.step_ring(resident.position, Vector3(1.6,0.,-1.1))
-	if lost < _max_hp:
-		book.river_hp[_key] = [lost, now]
-		_hp = _max_hp - lost
-		if _kind >= River.HIPPO and resident.state == world.river_life.REST:
+	if state.health > .000001:
+		_hp = state.health * _max_hp
+		book.river_hp[_key] = state
+		if _kind < River.HIPPO:
+			resident.flight = maxf(resident.flight, .82)
+		elif resident.state == world.river_life.REST:
 			resident.withdraw(2.4)
 		session.panel.notice("%s   ·   %d HP left" % [River.NAMES[_kind], ceili(_hp)])
 		session.save()
 	else:
 		_complete(session, resident)
-		reset()
 	session.panel._refresh = 0.
 	session.panel.queue_redraw()
 	return true
+
+
+# The lightweight river roster streams independently of forest actors.
+# Only a live resident can become a collectible. No camera or menu lookup
+# can award an absent individual, or move its status onto a neighbour.
+func advance(session, dt: float) -> void:
+	var book: Trade = session.ledger
+	if book.river_hp.is_empty():
+		_elapsed = 0.
+		return
+	_elapsed += dt
+	if _elapsed < .1:
+		return
+	var elapsed := _elapsed
+	_elapsed = 0.
+	var world = session.world
+	var pulling = world.river_life.pulling
+	var protected_key: int = pulling.family.key() if is_instance_valid(pulling) and pulling.family else -1
+	# Work scales with open encounters. Look up the full resident only
+	# when its timer expires, without allocating a copy of every shoal.
+	for key in book.river_hp.keys():
+		var state = book.river_hp[key]
+		if not state is Dictionary or key == protected_key:
+			continue
+		Trade.Bleeding.advance(state, elapsed)
+		if state.left > 0.:
+			continue
+		book.river_hp.erase(key)
+		if state.health <= 0.:
+			var resident = _resident(world, key)
+			if resident:
+				_complete(session, resident)
+				continue
+		session.save()
+
+
+func _resident(world, key: int):
+	var group = world.river_life.active if (key >> 32) >= River.HIPPO else world.shoals.fish
+	for resident in group:
+		if resident.family and resident.family.key() == key:
+			return resident
+	return null
 
 
 func _complete(session, resident) -> void:
@@ -107,14 +161,17 @@ func _complete(session, resident) -> void:
 	var book: Trade = session.ledger
 	var row := book.river_item(resident.family)
 	var spot: Vector3 = resident.position
-	var fish := _kind < River.HIPPO
+	var key: int = resident.family.key()
+	var fish: bool = resident.family.kind < River.HIPPO
 	var yaw: float = resident.yaw if fish else resident.rotation.y
 	if fish:
 		if not world.shoals.collect(resident):
 			return
 	elif not world.river_life.collect(resident):
 		return
-	book.river_hp.erase(_key)
+	book.river_hp.erase(key)
+	if key == _key:
+		reset()
 	Trade.Decay.stamp(row, world.clock.elapsed_days)
 	book.tracks.append({"item": row, "ready": true, "at": session.haul.bank_point(spot),
 		"yaw": yaw, "wear": 0., "progress": 1., "left": 0., "points": PackedVector3Array()})

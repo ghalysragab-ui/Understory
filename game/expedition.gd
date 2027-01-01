@@ -95,6 +95,7 @@ func _ready() -> void:
 	add_child(controls)
 	controls.dismissed.connect(_dismiss)
 	previous = saves.read_title(world, ledger)
+	set_process_input(false)
 	set_process(false)
 
 
@@ -158,6 +159,7 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_focused = false
+		pull.release_key()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_focused = true
 	if active and what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
@@ -166,6 +168,21 @@ func _notification(what: int) -> void:
 
 func _pagehide(_args: Array) -> void:
 	save()
+
+
+func _input(event: InputEvent) -> void:
+	# The walker's usual X action stays disabled throughout both outcomes.
+	if not pull.active or not event is InputEventKey:
+		return
+	var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
+	if key != KEY_X:
+		return
+	get_viewport().set_input_as_handled()
+	if not event.pressed:
+		pull.release_key()
+	elif _focused and not event.echo:
+		pull.press(world.player)
+		panel.queue_redraw()
 
 
 func _on_foot() -> bool:
@@ -180,10 +197,8 @@ func _physics_process(dt: float) -> void:
 	if not active:
 		return
 	if pull.active:
-		if pull.advance(world, dt):
-			world.player.health.rescue()
-			world.player.recover()
-			world.stream_ground(world.player.position)
+		if _focused and pull.advance(world, dt):
+			set_process_input(false)
 			encounter.refresh()
 			instruments.refresh()
 			panel._duration = 0.
@@ -260,13 +275,14 @@ func _resolve_contact(label: String, damage: int, river_actor: Node3D, kind := -
 		hp.last_hit = 0
 		panel.queue_redraw()
 		return
-	# A crocodile grab resolves at contact. Only the journey back to
-	# camp is deferred, so a second contact cannot stack or repeat it.
+	# A grab always leaves a chance to escape, even at one HP.
 	if river_actor and not river_actor.hippo and damage > 0:
-		if hp.hurt(label, hp.points):
+		if hp.hurt(label, belt.reduced(mini(damage, world.river_life.GRAB_DAMAGE))):
+			hp.points = maxi(1, hp.points)
 			_end_supply()
 			haul.disconnect_load()
 			pull.begin(world, river_actor)
+			set_process_input(true)
 			encounter.art.show_gear(0, 0)
 			panel.queue_redraw()
 			save()
@@ -294,6 +310,7 @@ func _process(delta: float) -> void:
 	# can finish after the desk opens, leaving the cursor trapped in the UI.
 	if (_modal or panel.trading or world.inventory.visible) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	river.advance(self, delta)
 	var real_time := delta / Engine.time_scale
 	if (encounter.charge >= 0. or encounter.aiming) and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
 		_cancel_focus()
@@ -333,7 +350,7 @@ func save(manual := false) -> bool:
 		panel.progress(ledger.xp - _last_xp, ledger.level() > _last_level)
 		_last_xp = ledger.xp
 		_last_level = ledger.level()
-	var ok := saves.save(world, ledger, pull.active)
+	var ok := saves.save(world, ledger, pull if pull.active else null)
 	_health_dirty = false
 	if not ok or manual:
 		var message := "Game saved   ·   Slot %d" % (saves.selected + 1) if ok else "Save failed. Check available storage."

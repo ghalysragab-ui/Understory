@@ -208,12 +208,18 @@ func track_for(id: String) -> Dictionary:
 	return {}
 
 
+# Both populations use the same abstract arcade score. The observation
+# systems supply a unitless framing score for the visible individual.
+static func event_points(energy: float, value: float, framing: float) -> float:
+	return lerpf(.30, 1., energy) * value * (.60 + .50 * framing)
+
+
 func attempt(energy := 1.) -> void:
 	if not book.equipped or cooldown > 0.:
 		return
 	var a := target(energy)
 	if not a:
-		if river_event.is_valid() and river_event.call():
+		if river_event.is_valid() and river_event.call(energy):
 			cooldown = DELAY
 			art.pulse()
 			_cue()
@@ -245,7 +251,7 @@ func attempt(energy := 1.) -> void:
 	_cue()
 	var stats := book.stats(book.equipped)
 	var previous_score: float = trail.progress
-	trail.progress += lerpf(.30, 1., energy) * stats[2] * (.60 + .50 * focus) / Trade.max_health(item.grams)
+	trail.progress += event_points(energy, stats[2], focus) / Trade.max_health(item.grams)
 	trail.wear += stats[3] + (1. - focus) * 43. + (9. if trail.left > 0. else 0.)
 	trail.item.quality = quality(trail.wear)
 	# Scale only the artwork by screen distance and individual size.

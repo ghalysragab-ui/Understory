@@ -103,8 +103,28 @@ func checks() -> void:
 			check(box.has_volume() and box.position.y > 0. and box.end.z < 1., "Clearance for " + label)
 			if load_pose._on_rails:
 				check(box.size.x >= .84, "Rail span for " + label)
+			if kind in Stow.STRADDLE and not young:
+				check_saddle(load_pose, box, label)
 	if not failures:
 		print("PASS barrow loads, overhang, hinged motion, age, mixed sizes and restoration")
+
+
+func check_saddle(rider: Stow, box: AABB, label: String) -> void:
+	check(box.position.x < -.53 and box.end.x > .53, "Hangs over both sides " + label)
+	check(rider._joints.size() == 5, "Suspended head and four limbs " + label)
+	for i in rider._joints.size():
+		var joint := rider._joints[i]
+		check(joint.material_override == rider._body.material_override, "Shared coat " + label)
+		var pin := rider._pivots[i]
+		rider.swing(1., 1.2)
+		check(not joint.transform.is_equal_approx(Transform3D.IDENTITY), "Moving part " + label)
+		check((joint.transform * pin).is_equal_approx(pin), "Stays attached " + label)
+		rider.swing(0., 3.7)
+		check(joint.transform.is_equal_approx(Transform3D.IDENTITY), "Settled part " + label)
+	for phase in [0., PI * .5, PI, PI * 1.5]:
+		rider.swing(1.45, phase)
+		check(extents(rider).position.y > .03, "Clear of ground on bumps " + label)
+	rider.swing(0., 0.)
 
 
 func extents(rider: Stow) -> AABB:
@@ -151,6 +171,9 @@ func renders() -> void:
 	for i in 20:
 		cart.roll(0.,false)
 	lens.fov = 53.
+	for kind in [H.GORILLA, H.BUFFALO, H.OKAPI, H.ELEPHANT, H.SITATUNGA, H.LEOPARD]:
+		cart.load_records([record(kind, 1840)])
+		await show_load(lens, H.IDS[kind], Vector3(-.88, 1.64, 2.53))
 	for scenario in [["juvenile",1],["hippo",2],["bongo",3],["hog",4],["mix",0,1,5,6],
 		["two",0,2],["four",0,2,3,4],["small",5,6]]:
 		var group := []

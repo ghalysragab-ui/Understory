@@ -134,7 +134,7 @@ func _decode(text: String) -> Dictionary:
 	return value if value is Dictionary else {}
 
 
-func save(world, ledger, recovering := false) -> bool:
+func save(world, ledger, pull = null) -> bool:
 	var player = world.player
 	var data := {
 		"version": VERSION, "revision": revision + 1,
@@ -150,9 +150,11 @@ func save(world, ledger, recovering := false) -> bool:
 		"album": album.snapshot(),
 		"trade": ledger.snapshot(world.inventory.slots)
 	}
-	# A tab can close mid-pull. Commit the inevitable rescue, never a
-	# zero-health frame, a camera below water or a half-moved player.
-	if recovering:
+	# A completed escape must survive closing the tab during the recoil.
+	# Otherwise retain the camp checkpoint, never the underwater pose.
+	if pull and pull.outcome > 0:
+		pull.checkpoint(data)
+	elif pull:
 		data.position = player.START
 		data.health = player.health.CAMP_HP
 		data.eye = player.EYE

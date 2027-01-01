@@ -182,8 +182,9 @@ func trial(k: int) -> void:
 		session.encounter.update_focus(.1, false)
 		session.river.scan(session,.1,true)
 	check(not book.river_hp.has(key) and not book.river_taken.has(key), "Held input alone does not collect " + name)
+	var points: float = session.encounter.event_points(session.encounter.charge, book.stats(id)[2], session.river.notes.framing)
 	primary(false)
-	if not fish:
+	if expected > points:
 		check(book.river_hp.has(key) and not book.river_taken.has(key), "Individual HP " + name)
 		check(book.xp == prior and book.tracks.all(func(t): return t.item.kind != River.BASE+k), "No premature reward")
 		var remaining: float = session.river.fraction()
@@ -193,33 +194,66 @@ func trial(k: int) -> void:
 		check(is_equal_approx(remaining,session.river.fraction()), "No duplicate event")
 		var saved := book.snapshot(world.inventory.slots)
 		check(book.valid(saved), "Valid injured save")
+		check(session.save(), "Save timed river encounter")
+		var checkpoint: Dictionary = session.saves.latest(world, book)
 		var restored := Trade.new()
 		var slots: Array[StringName] = []
-		restored.restore(saved, slots)
+		restored.restore(checkpoint.trade, slots)
+		check(restored.river_hp == book.river_hp, "Timed state survives the save codec")
 		var now: float = world.clock.elapsed_days
-		check(restored.river_loss(key, now) == session.river.POINTS and restored.river_loss(key+1, now) == 0., "Identity on reload")
+		check(is_equal_approx(restored.river_loss(key, now), points) and restored.river_loss(key+1, now) == 0., "Identity on reload")
 		restored.age_bodies(now+1.1)
 		check(restored.river_hp.is_empty(), "Healed with calendar")
-		for invalid in [[-1.,0.], [INF,0.], [20.,-1.], ["bad"], "bad"]:
+		var invalid_book: Dictionary = saved.duplicate(true)
+		invalid_book.river_seen.erase(River.IDS[k])
+		check(not book.valid(invalid_book), "Delayed rewards require a journal page")
+		saved.river_hp[key].loss_rate = NAN
+		check(not book.valid(saved), "Invalid status rejected")
+		saved.river_hp[key] = [36.,now]
+		check(book.valid(saved), "Previous HP format")
+		for invalid in [[-1.,0.], [INF,0.], [20.,-1.], ["bad"], "bad", [5.,now,-1.,.5], [5.,now,2.,NAN]]:
 			saved.river_hp[key] = invalid
 			check(not book.valid(saved), "Invalid health rejected")
 		player.camera.rotation.y += PI
 		session.encounter.cooldown = 0.
 		primary(true)
 		primary(false)
-		check(book.river_loss(key,now) == session.river.POINTS, "Re-check current view on event")
+		check(is_equal_approx(book.river_loss(key,now), points), "Re-check current view on event")
 		player.camera.look_at(center)
 		session.river.scan(session,.1,true)
 		check(is_equal_approx(remaining,session.river.fraction()), "Reacquiring retains individual HP")
 		panel._duration = 0.
 		panel.queue_redraw()
 		await shot("hp-%d" % k,"river-access")
-		for i in 9:
+		# Progress can continue while watching a different subject. A
+		# recovered individual is still present, without yielding a reward.
+		session.river.reset()
+		session.river.advance(session,.4)
+		check(book.river_loss(key,now) > points, "Common ongoing health update " + name)
+		if not fish:
+			session.river.advance(session,61.)
+			check(not book.river_hp.has(key) and not book.river_taken.has(key), "Surviving a minor event " + name)
+			# A swimmer that has streamed out must never complete twice,
+			# reward an absent visitor, or interrupt another resident.
+			var missing := key ^ 0x2468135
+			var original := book.xp
+			book.river_hp[missing] = {"maximum": expected, "day": now, "health": .001, "progress": .9, "left": .1, "loss_rate": .01}
+			session.river.advance(session,.2)
+			check(not book.river_hp.has(missing) and book.xp == original, "Unplaced timer retired without reward")
+		for i in 18:
 			if book.river_taken.has(key):
 				break
 			session.encounter.cooldown = 0.
 			primary(true)
+			var partial: float = session.encounter.event_points(0., book.stats(id)[2], session.river.notes.framing)
 			primary(false)
+			if i == 0 and not fish:
+				check(is_equal_approx(book.river_loss(key, now), partial) and partial < points, "Variable event score " + name)
+			if book.river_loss(key, now) > expected * .66:
+				session.river.reset()
+				session.river.advance(session,61.)
+				check(book.river_taken.has(key), "Delayed completion without looking " + name)
+				break
 	check(not book.river_hp.has(key), "Closed health record")
 	if not book.river_taken.has(key):
 		check(false, "No completed river record " + name)

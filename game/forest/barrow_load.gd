@@ -2,6 +2,11 @@ extends "res://fauna/resting_body.gd"
 ## The stowed pose belongs to the cart alone. Leave the field figure, saved
 ## mass/genetics and the cabinet miniature independent of deck space.
 const NILE := RiverArt.River.BASE + RiverArt.River.NILE
+const HIPPO := RiverArt.River.BASE + RiverArt.River.HIPPO
+const STRADDLE := [H.HOG, H.GIANT_HOG, H.YELLOW_BACK, H.BUFFALO, H.BONGO, H.OKAPI,
+	H.SITATUNGA, H.CHIMP, H.GORILLA, H.LEOPARD, H.ELEPHANT, HIPPO]
+var _joints: Array[MeshInstance3D] = []
+var _pivots := PackedVector3Array()
 var _head: MeshInstance3D
 var _tail: MeshInstance3D
 var _tip: MeshInstance3D
@@ -19,18 +24,89 @@ var _bulk := 1.
 func stow(item: Dictionary, row: int) -> void:
 	_side = 1. if row % 2 == 0 else -1.
 	var id := String(item.id).get_slice("/", 1).to_int()
-	if item.kind == RiverArt.River.BASE + RiverArt.River.HIPPO:
-		# Present the feet, ear and profile to the walker. The field pose
-		# may rest on either side, according to the individual's saved ID.
-		_side = 1. if id & 1 else -1.
 	if item.young:
 		_bulk = clampf(item.get("natural_scale", .78), .78, 1.)
 	_phase = float(id % 64) * TAU / 64.
 	if item.kind == NILE:
 		_crocodile(item, id)
+		_on_rails = true
 	else:
-		setup(item)
-	_on_rails = _head != null or dimensions.x > .72 or dimensions.z > 1.02 or dimensions.y > .56
+		# Use the field silhouette to test fit before unfolding the legs.
+		var rig := setup(item, item.kind in STRADDLE)
+		_on_rails = dimensions.z > 1.02 or dimensions.x > .72 or dimensions.y > .56
+		if rig:
+			if _on_rails:
+				_saddle(item, rig)
+			rig.free()
+
+
+# Rest the ribcage across the rails. The legs fall away on opposite sides,
+# with the loose lower links hanging from the knee rather than pointing out.
+func _saddle(item: Dictionary, rig) -> void:
+	var k: int = item.kind
+	var ape := k in [H.GORILLA, H.CHIMP]
+	var neck: MeshInstance3D = rig._head if k == HIPPO else rig._neck
+	rig.transform = Transform3D.IDENTITY
+	if k == H.LEOPARD:
+		for i in rig._plume.size():
+			rig._plume[i].rotation = Vector3(.47 if i == 0 else .20, .075 * _side, 0.)
+	var bow := -.92
+	if k in [H.BONGO, H.SITATUNGA, H.OKAPI]:
+		bow = -1.52
+	elif k in [H.HOG, H.GIANT_HOG, H.ELEPHANT]:
+		bow = -.52
+	elif k == HIPPO:
+		bow = -.78
+	neck.rotation = Vector3(bow, .38 * _side, -.20 * _side)
+	if k != HIPPO:
+		rig._face.rotation = Vector3(-.10, .22 * _side, -.09 * _side)
+	var legs: Array = rig._legs if k == HIPPO else rig._upper
+	for i in 4:
+		var leg: MeshInstance3D = legs[i]
+		var reach := 1. if leg.position.z < 0. else -1.
+		var outward := signf(leg.position.x)
+		# Shorter bodies have to reach farther to clear the near rail.
+		var tilt := clampf(1.36 - 1.58 * absf(leg.position.z), .38, 1.02)
+		if ape:
+			tilt = 1.15 if reach > 0. else .94
+		tilt -= .085 * outward * _side
+		leg.rotation = Vector3(tilt * reach, 0., outward * .16)
+		if k != HIPPO:
+			rig._lower[i].rotation = Vector3(-.91 * tilt * reach, 0., -.15 * outward)
+			if i < rig._cannons.size():
+				rig._cannons[i].rotation.x = -.19 * reach
+			rig._hooves[i].rotation = Vector3(-.28 * reach, 0., 0.)
+	# Keep all six surfaces in the original model's coordinate frame. This
+	# lets them share one coat, including the saved markings and weathering.
+	_body.material_override = rig._material
+	if item.has("coat_mark"):
+		Paint.rest(rig, _body, Transform3D.IDENTITY, item.coat_mark)
+	for joint in [neck, legs[0], legs[1], legs[2], legs[3]]:
+		var frame: Transform3D = rig._body.transform if joint.get_parent() == rig._body else Transform3D.IDENTITY
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_collect(surface, joint, frame)
+		var piece := MeshInstance3D.new()
+		piece.mesh = surface.commit()
+		piece.material_override = _body.material_override
+		_body.add_child(piece)
+		_joints.append(piece)
+		_pivots.append(frame * joint.position)
+		joint.hide()
+	var torso := SurfaceTool.new()
+	torso.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_collect(torso, rig, Transform3D.IDENTITY)
+	_body.mesh = torso.commit()
+	_shade.hide()
+	var body: AABB = rig._body.transform * rig._body.mesh.get_aabb()
+	var span := _body.mesh.get_aabb()
+	for part in _joints:
+		span = span.merge(part.mesh.get_aabb())
+	var size := _body.scale.x
+	_rib_height = (body.position.y + .22 * body.size.y) * size
+	_above = body.end.y * size - _rib_height
+	_deck_width = body.size.x * size
+	dimensions = span.size * size
 
 
 # Fold at the animal's actual joints before merging the pieces. Keeping
@@ -151,14 +227,21 @@ func _bend(p: Vector3, radius: float, maximum: float) -> Transform3D:
 
 
 func _span(width: float, height: float, level: int) -> void:
-	if _head:
-		var factor := minf(1., minf(width / _deck_width, height / _above))
+	if _head or not _joints.is_empty():
+		var allowance := 1. if _head else _bulk
+		var factor := minf(1., allowance * minf(width / _deck_width, height / _above))
+		if not _joints.is_empty():
+			# Reserve ground clearance even on the lowest cart tier.
+			factor = minf(factor, .68 / maxf(.01, _rib_height))
 		_body.scale *= factor
 		dimensions *= factor
 		_above *= factor
 		_deck_width *= factor
 		_rib_height *= factor
-		_seat_y = -_rib_height
+		if _head:
+			_seat_y = -_rib_height
+		else:
+			_body.position.y = -_rib_height
 	else:
 		fit(Vector3(width / .72, height * 1.15, 3.06) * _bulk)
 		_deck_width = dimensions.x * .72
@@ -173,6 +256,11 @@ func swing(amount: float, phase: float) -> void:
 		return
 	var beat := amount * sin(phase + _phase)
 	rotation.z = beat*.012
+	for i in _joints.size():
+		var wave := phase + _phase - .63 * i
+		var turn := Basis(Vector3.RIGHT, (.043 if i == 0 else .072) * amount * sin(wave))
+		turn *= Basis(Vector3.BACK, .034 * amount * cos(wave))
+		_joints[i].transform = Transform3D(turn, _pivots[i] - turn * _pivots[i])
 	if _head:
 		_head.rotation.x = -.65 + .038 * beat
 		_tail.rotation.x = .31 + .047 * amount * sin(phase - .65 + _phase)

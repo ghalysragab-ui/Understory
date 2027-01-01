@@ -49,6 +49,7 @@ class School:
 var fish: Array[Fish]
 var observed_young := false
 var observed_fish: Fish
+var framing := 0.
 var _taken := {}
 var _schools: Dictionary[Vector2i, School]
 var _batches: Array[MultiMesh]
@@ -386,6 +387,7 @@ func take_fish(point: Vector3, radius: float) -> bool:
 func observe(camera: Camera3D) -> int:
 	observed_young = false
 	observed_fish = null
+	framing = 0.
 	var eye := camera.global_position
 	var front := -camera.global_basis.z
 	var best := -1
@@ -395,12 +397,15 @@ func observe(camera: Camera3D) -> int:
 		var along := ray.dot(front)
 		if along <= 0. or along >= nearest or along > 5. + f.size * 7.:
 			continue
-		if (ray - front * along).length() > .29 * f.size + .045 * along:
+		var offset := (ray - front * along).length()
+		var radius := .29 * f.size + .045 * along
+		if offset > radius:
 			continue
 		var query := PhysicsRayQueryParameters3D.create(eye, f.position, 1)
 		if camera.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
 			best = f.kind
 			observed_fish = f
+			framing = 1. - offset / radius
 			observed_young = f.family != null and f.family.progress < 1.
 			nearest = along
 	return best

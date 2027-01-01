@@ -1,5 +1,6 @@
 extends "res://ui/field_panel.gd"
 ## Both interiors share the same focus, interaction and resizing rules.
+const Struggle := preload("res://ui/struggle.gd")
 const Focus := preload("res://ui/focus_art.gd")
 const Lodge := preload("res://forest/lodge.gd")
 const Loot := Trade.Loot
@@ -811,8 +812,7 @@ func _hud() -> void:
 	_hit_fade(hp)
 	if session.pull.active:
 		session.pull.paint(self)
-		if session.pull.progress < .79:
-			_pill(Vector2(center.x,54), "Nile crocodile    ·    Pulled under    ·    0 HP", Color("ffc797"))
+		Struggle.paint(self, session.pull, hp)
 		return
 	if session.camera.raised:
 		if hp.remaining > 0.:

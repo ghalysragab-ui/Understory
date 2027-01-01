@@ -95,12 +95,12 @@ func run() -> void:
 	river._cooldown = 0.
 	player.position = world.surface_point(croc.position + Vector3.FORWARD * 3.4)
 	tick(38)
-	check("Nile crocodile" in heard and player.health.points == 0 and session.pull.active, "Warning, lunge and immediate defeat")
+	check("Nile crocodile" in heard and player.health.points == 70 and session.pull.active, "Warning, lunge and struggle")
 	check(croc.state == River.RETREAT, "Contact ends ambush")
 	var during: Vector3 = player.position
 	tick(15)
 	check(player.position.distance_to(during) > .3, "Pulled by the retreating resident")
-	for i in 60:
+	for i in 175:
 		session._physics_process(STEP)
 		if not session.pull.active:
 			break

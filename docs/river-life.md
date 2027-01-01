@@ -24,7 +24,15 @@ These five river species use [a lighter population model](../game/fauna/river_fa
 | [African tigerfish](screens/confluence-tiger.jpg) | Look for the long, striped flank of a larger fish in open current. Hungry tigerfish turn after smaller tetras. |
 | [Peters’ elephantnose](screens/confluence-elephantnose.jpg) | The two curved light bands are easiest to spot near the bed. |
 
-Stay on the bank to watch a pod. An adult may raise its head, open its mouth and charge. Approaching a calf can bring a response from farther away. Several adults can respond in succession. A Nile crocodile can lunge from close range. An unblocked grab drops your health to zero and [pulls you underwater](screens/current-river.jpg). You recover at the landing with 50 HP. Your pack stays with you. A parked wheelbarrow and its load stay where you left them. The landing and open menus give the player a safe pause.
+Stay on the bank to watch a pod. An adult may raise its head, open its mouth and charge. Approaching a calf can bring a response from farther away. Several adults can respond in succession. The landing and open menus give the player a safe pause.
+
+### Breaking free
+
+![Four-second crocodile escape at the river](screens/escape-struggle.jpg)
+
+An unblocked grab takes up to 30 HP. Protection reduces the loss. Even a player down to their last HP gets the full four seconds to escape. **Tap X eight times.** Each press lights a segment. Holding the key counts once. Switching out of the game pauses the countdown.
+
+Break free and you [regain your footing](screens/escape-bank.jpg) with the HP you have left. The crocodile retreats. If the timer runs out, you go under and recover at camp with 50 HP. Your pack stays with you. The cart stays where you dropped the handles. Closing the game during an unfinished struggle uses the camp checkpoint. Once the last tap registers, Continue returns you to the escape point.
 
 [At a deep bend](screens/current-water.jpg), the riverbed and animals just beneath the surface are easier to see. Watch how the reflected canopy returns as you look farther along the channel.
 
@@ -59,9 +67,9 @@ The cameras measured contact at South African savanna waterholes. Drinking is on
 
 Keep the animal in view briefly. **O** opens the journal and **R** inside the journal toggles the river log. Each entry retains its first sighting day and the observer's approximate position along the river for that save slot. The same five entries appear in the main book alongside the 123 forest species. Seeing one unlocks its notes. A successful hunt adds a count without erasing the original sighting.
 
-The [river HUD](screens/current-hp.jpg) identifies the individual you are watching and shows current and maximum HP. The camera and journal choose the nearer river subject when a fish overlaps a larger animal. Each individual’s size sets its maximum HP. Only a successful game event changes its HP. Viewing time and the length of a button hold give no progress.
+The [river HUD](screens/escape-hp.jpg) identifies the individual you are watching and shows current and maximum HP. The camera and journal choose the nearer river subject when a fish overlaps a larger animal. Each individual’s size sets its maximum HP. New encounters use the same variable score and health timer as forest animals.
 
-Looking away, switching animals and continuing the slot preserve each animal’s remaining HP. Recovery begins a quarter of a forest day after the last hit and finishes after one full forest day. Each new catch earns XP once.
+Each individual keeps its own health across changes of view and Continue. Minor effects can clear and other encounters can finish over time. Only a resident still present can leave a collectible. Each catch earns XP once. Older saves keep their recorded HP loss and the original calendar recovery until another encounter updates the record.
 
 A gold diamond marks the catch on your bank. Walk up and press **F** to collect it or load it into a nearby wheelbarrow. [Usual carrying limits](trading.md#bringing-animals-back) apply. For loads above 150 kg, check the next capacity in Tools. The final tier holds up to 5,000 kg in total. At the desk you can sell, preserve a miniature or keep one of the [17 new pieces](specimens.md).
 

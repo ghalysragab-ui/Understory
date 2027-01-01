@@ -14,6 +14,7 @@ const QUARRY := [H.CHEVROTAIN, H.SITATUNGA, H.BLUE_DUIKER, H.HOG, H.BABOON, H.BO
 	H.GIANT_HOG, H.BLACK_FRONT, H.DUIKER, H.WATER_RAT, H.GUINEAFOWL, H.CANE_RAT, H.MONGOOSE,
 	H.PEAFOWL, H.GOLIATH, H.PURPLE, H.MONITOR, H.WHITE_BELLY, H.YELLOW_BACK, H.BAY]
 const REACH := 400.
+const GRAB_DAMAGE := 30
 const LOAD_RANGE := 118.
 const UNLOAD_RANGE := 154.
 enum { REST, DISPLAY, CHARGE, RETREAT, FISH, AMBUSH }
@@ -462,7 +463,7 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 			var diff := (visitor - a.position).slide(Vector3.UP)
 			if diff.length() < (2.46 if a.hippo else 1.93) and diff.dot(a.heading) > -.12 and _clear(a, visitor):
 				a.withdraw(4.3)
-				contact.emit(a.label(), 79 if a.hippo else world.player.health.MAX_HP, a)
+				contact.emit(a.label(), 79 if a.hippo else GRAB_DAMAGE, a)
 				if a == pulling:
 					return
 			elif a.wait <= 0. or diff.dot(a.heading) < -1.:
