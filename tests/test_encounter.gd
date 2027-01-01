@@ -149,9 +149,10 @@ func timing() -> void:
 		game.toggle_aim()
 		game.update_focus(.08, true)
 		check(game.steady and is_equal_approx(Engine.time_scale, .4), "Steady effect")
-		check(lens.fov < natural and lens.fov > Encounter.ZOOM_FOV[index], "Smooth transition")
+		var expected: float = {1: 53., 2: 47., 3: rad_to_deg(2. * atan(tan(deg_to_rad(natural * .5)) / 2.)), 4: natural}[index]
+		check(lens.fov <= natural and (is_equal_approx(natural, expected) or lens.fov > expected), "Smooth transition")
 		game.update_focus(.15, true)
-		check(is_equal_approx(lens.fov, Encounter.ZOOM_FOV[index]), "Individual focus view")
+		check(is_equal_approx(lens.fov, expected), "Individual focus view")
 		game.primary(true)
 		game.update_focus(Encounter.CHARGE_TIME * .5, true)
 		if index <= 2:

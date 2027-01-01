@@ -18,7 +18,12 @@ func run() -> void:
 		game.toggle_aim()
 		game.update_focus(.3, false)
 		var style := Trade.archetype(id)
-		check(is_equal_approx(field.player.camera.fov, Encounter.ZOOM_FOV[style]), "Zoom %d" % id)
+		var options := Trade.zoom_options(id)
+		if options.is_empty():
+			check(is_equal_approx(field.player.camera.fov, Encounter.BOW_FOV[style]), "Bow %d" % id)
+		else:
+			var visible := tan(deg_to_rad(field.player.camera.fov * .5))
+			check(is_equal_approx(tan(deg_to_rad(33.5)) / visible, options[0]), "Default zoom %d" % id)
 		var held := style in [1, 2, 10]
 		var previous := feedback.size()
 		game.primary(true)

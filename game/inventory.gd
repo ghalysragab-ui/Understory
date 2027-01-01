@@ -606,6 +606,9 @@ func _draw_gear() -> void:
 		elif item in Trade.GEAR:
 			var book: Trade = expedition.ledger
 			description = "Rank %d / 3   ·   Power %s" % [book.ranks[item], str(book.stats(item)[2])]
+			var zoom := _zoom_label(item)
+			if zoom:
+				_text(Vector2(494, 273), zoom, 15, BRASS, 232)
 		_text(Vector2(472, 293), description, 16, MUTED, 272)
 		if item == Trade.REINFORCEMENT:
 			var fee: int = expedition.ledger.cart_upgrade_cost()

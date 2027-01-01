@@ -21,6 +21,13 @@ const CYCLE := [0] + GEAR
 # controls and animation styles, with individual prices, stats and upgrades.
 const FIRST_UNLOCK := 20
 const UNLOCK_LEVELS := [2, 5, 9, 14, 20, 27, 34, 41, 49, 55, 60, 65]
+# Screen magnifications are part of each design. Keep the control
+# archetype independent so two designs can have different zoom menus.
+const ZOOM_OPTIONS := {
+	3: [2, 4], 4: [1, 2], 11: [4, 8],
+	21: [2, 4], 23: [1, 2], 24: [4, 8], 26: [1, 2, 8, 16],
+	27: [1, 2], 29: [1, 2, 8, 16], 30: [2, 4]
+}
 const ARCHETYPES := [1, 3, 2, 4, 11, 10, 3, 4, 2, 11, 4, 10]
 enum { NIGHT = 12, HEAT, COMPASS, WEATHER, FLAG, LOUPE, FRAME, GUIDE }
 const KIT := [NIGHT, HEAT, COMPASS, WEATHER, FLAG, LOUPE, FRAME, GUIDE]
@@ -99,6 +106,7 @@ var instruments := true
 var flag = null
 var credits := 100
 var equipped := 1
+var zoom_by_item := {}
 var slots: Array = []
 var capacity: int:
 	get:
@@ -146,6 +154,10 @@ static func _settings() -> Array:
 	values.resize(ITEMS.size())
 	values.fill(0)
 	return values
+
+
+static func zoom_options(id: int) -> Array:
+	return ZOOM_OPTIONS.get(id, [])
 
 
 static func archetype(id: int) -> int:
@@ -675,7 +687,8 @@ func snapshot(gear: Array) -> Dictionary:
 		"cart_tier": _cart_tier, "legacy_cart": _remaining_cargo(),
 		"atlas": atlas.snapshot(), "blood_marks": blood.snapshot(),
 		"records": records, "tracks": tracks, "trophies": trophies, "mounts": mounts, "furniture": furniture,
-		"unlocked": unlocked, "ranks": ranks, "modes": modes, "ammo": ammo, "finishes": finishes}.duplicate(true)
+		"unlocked": unlocked, "zoom_by_item": zoom_by_item,
+		"ranks": ranks, "modes": modes, "ammo": ammo, "finishes": finishes}.duplicate(true)
 
 
 static func _valid_river_state(entry: Dictionary) -> bool:
@@ -793,6 +806,15 @@ func valid(data: Dictionary) -> bool:
 		return false
 	if data.equipped and items[data.equipped] not in data.slots:
 		return false
+	# Zoom choices are optional for saves from earlier releases.
+	var zooms = data.get("zoom_by_item", {})
+	if not zooms is Dictionary or zooms.size() > ZOOM_OPTIONS.size():
+		return false
+	for id in zooms:
+		if not id is int or id not in ZOOM_OPTIONS or ITEMS[id] not in data.slots:
+			return false
+		if not zooms[id] is int or zooms[id] not in ZOOM_OPTIONS[id]:
+			return false
 	if not data.get("credits") is int or data.credits < 0 or not data.get("records") is Array:
 		return false
 	var old_limit := 36 if &"folio" in data.slots or ITEMS[6] in data.slots else (24 if ITEMS[5] in data.slots else 12)
@@ -968,6 +990,7 @@ func restore(data: Dictionary, gear: Array) -> void:
 	gear.assign(data.slots)
 	credits = data.credits
 	equipped = data.equipped
+	zoom_by_item = data.get("zoom_by_item", {}).duplicate()
 	if not data.has("version"):
 		# Retire the old keepsakes at their full original value. Their living
 		# subjects remain in the population. The large folio becomes a barrow.

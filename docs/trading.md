@@ -102,6 +102,10 @@ The [desk](screens/guard-shop.jpg) uses original game designs. Stormdrum is now 
 | Shears | 40 | Fur, plume, bristle, quill or fin |
 | Pliers | 50 | Tooth, claw, horn or casque |
 
+### Choosing a zoom level
+
+See the [zoom list](screens/zoom-menu.jpg) below each name at the desk or in the workshop and pack. **E** opens the circular view. Scroll or press **↑** or **↓** to move one step at a time through that design’s [available settings](../README.md#adjustable-zoom). The highlighted number at the bottom right follows each change. Scroll stops at either end of the list. Each design starts on its lowest value and remembers your last choice in that save slot. Switch gear or leave focus to return to the ordinary view. Photo mode has its own lens progression.
+
 ### New equipment
 
 Browse [all 12 new designs](screens/atlas-unlocks.jpg) on pages 3–6 of the [Weapons tab](screens/atlas-shelf.jpg). Use the page buttons, the wheel or Page Up and Page Down. Reaching a level makes its design available to purchase. The first Copper loop earns 45 credits and 150 XP. Claim 15 credits for level 2 in the atlas to reach 160 with the initial 100. Reedwing costs 150.

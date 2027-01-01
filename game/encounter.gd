@@ -32,7 +32,10 @@ var _rest := 0.
 var _natural_fov := 67.
 var _observing := ""
 var _observed := 0.
-const ZOOM_FOV := [67., 53., 47., 32., 50., 0., 0., 0., 0., 0., 43., 41.]
+const BOW_FOV := {1: 53., 2: 47., 10: 43.}
+const ZOOM_SECONDS := .14
+var _from_fov := 0.
+var _zoom_elapsed := ZOOM_SECONDS
 const CHARGE_TIME := 1.1
 var _camera: Camera3D
 var _ray := PhysicsRayQueryParameters3D.new()
@@ -98,6 +101,7 @@ func cancel_input() -> void:
 	_observing = ""
 	_observed = 0.
 	_camera.fov = _natural_fov
+	_zoom_elapsed = ZOOM_SECONDS
 	art.set_focus(0., -1.)
 
 
@@ -121,6 +125,40 @@ func primary(pressed: bool) -> void:
 		attempt()
 
 
+func zoom_power() -> int:
+	var options := Trade.zoom_options(book.equipped)
+	return book.zoom_by_item.get(book.equipped, options[0]) if not options.is_empty() else 1
+
+
+func _lens_fov() -> float:
+	var style := Trade.archetype(book.equipped)
+	if style in BOW_FOV:
+		return BOW_FOV[style]
+	# As in the field camera, 1× is the walker's unmodified perspective.
+	return rad_to_deg(2. * atan(tan(deg_to_rad(_natural_fov * .5)) / zoom_power()))
+
+
+func _zoom_fov() -> float:
+	if _zoom_elapsed >= ZOOM_SECONDS:
+		return _lens_fov()
+	return lerpf(_from_fov, _lens_fov(), smoothstep(0., ZOOM_SECONDS, _zoom_elapsed))
+
+
+func change_zoom(direction: int) -> bool:
+	var options := Trade.zoom_options(book.equipped)
+	if not aiming or options.is_empty() or not direction:
+		return false
+	var at := options.find(zoom_power()) + signi(direction)
+	if at < 0 or at >= options.size():
+		return false
+	# Begin at the current blend even if another scroll event arrived
+	# before the previous transition settled.
+	_from_fov = _zoom_fov()
+	_zoom_elapsed = 0.
+	book.zoom_by_item[book.equipped] = options[at]
+	return true
+
+
 func update_focus(seconds: float, held: bool) -> void:
 	# This clock is real input time, independent of the environmental calendar.
 	zoom = move_toward(zoom, 1. if aiming else 0., seconds * 5.5)
@@ -139,7 +177,8 @@ func update_focus(seconds: float, held: bool) -> void:
 		if _rest <= 0.:
 			breath = minf(book.breath_max(), breath + seconds * .67)
 	var blend := smoothstep(0., 1., zoom)
-	_camera.fov = lerpf(_natural_fov, ZOOM_FOV[Trade.archetype(book.equipped)], blend)
+	_zoom_elapsed = minf(ZOOM_SECONDS, _zoom_elapsed + seconds)
+	_camera.fov = lerpf(_natural_fov, _zoom_fov(), blend) if zoom > 0. else _natural_fov
 	art.set_focus(zoom, charge)
 
 

@@ -54,6 +54,17 @@ done
 
 The gear tests check all 12 unlock thresholds, independent upgrades, 24-slot migration, all 18 sets of controls, shop locks, both pack pages and level 65 after Continue. Use a display and add `-- --capture` for gear_menu, gear_finishes, atlas_walk, trail_display and finish_selection. The atlas test checks every stop with a simulated observer and the real terrain heights. The atlas_sites test streams all 26 destinations, stages each arrival and checks the final save, weather, physical footing, rewards and medals. The main-scene walk test stages the three Copper loop positions and checks ground contact, map pins, input, rewards and Continue. In the browser use **I → A**, **Tab**, then return to Trails and start a walk. Check that closing the pack restores movement. Verify that a loaded legacy cart can unload but cannot add excess cargo and that no purchase removes the weight limit.
 
+## Adjustable zoom
+
+```sh
+for check in gear_zoom gear_input focus_art lens camera controls gear_menu
+do
+  godot --headless --path game --fixed-fps 60 --script "../tests/test_${check}.gd" || exit 1
+done
+```
+
+The zoom test measures the projected width of the same scene interval at each of 24 settings across ten designs. Check both ends of the scroll range, rapid steps, independent zoom memory, invalid saves, Continue, the inventory and field camera. Review the [captured zoom choices](screens/zoom-choices.jpg) for a clear circular view. Bow art and focus should be unchanged.
+
 ## Fieldwork and supply routes
 
 ```sh

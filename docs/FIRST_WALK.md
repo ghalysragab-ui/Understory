@@ -168,4 +168,8 @@ Keep the main body and pearl dimensions at the previous 80% scale. Enlarge only 
 
 Increase wildlife HP by 10%, or 20% total for individuals above the existing 95 kg large-size boundary. Apply the same rule to forest and river residents. Halve the ordinary bleeding rate and stop it after 12 simulation seconds if the animal survives. Preserve every colored rate and duration, including when a normal hit follows a colored one. Preserve active timers across Continue.
 
+## 21 · Adjustable zoom
+
+Offer [four sets of zoom choices](../README.md#adjustable-zoom) across the ten gun designs. Show the values before purchase, highlight the selected magnification during focus and remember it per item. Keep bow focus, photo lenses, non-focus arrow keys and menus independent. Restore the normal view on exit and after Continue.
+
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

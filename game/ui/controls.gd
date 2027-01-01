@@ -18,7 +18,7 @@ const PAGES := [
 		["Field gear",
 			["X", "Cycle gear and free hands"],
 			["Tap X", "Break free from a crocodile’s grip"],
-			["E", "Toggle aim mode"],
+			["E", "Toggle focus · Scroll or ↑ / ↓ to zoom"],
 			["Hold Shift", "Aiming · Steady focus and slow time"],
 			["Left click", "Bows · Hold and release. Others · Click"]],
 		["Pack & camp",

@@ -48,6 +48,13 @@ func _key(at: Vector2, width: float, label: String) -> void:
 	_text(at + Vector2(0, 18), label, 14, PAPER, width)
 
 
+func _zoom_label(id: int) -> String:
+	var choices := PackedStringArray()
+	for factor in Trade.zoom_options(id):
+		choices.append("%d×" % factor)
+	return "Zoom   " + "   ".join(choices) if choices else ""
+
+
 func _badge(item: int, at: Vector2, factor := 1.) -> void:
 	var source := item
 	item = Trade.archetype(source)

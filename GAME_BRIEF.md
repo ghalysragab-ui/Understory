@@ -2,7 +2,13 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
-## Atlas unlocks and wildlife recovery
+## Adjustable game camera zoom
+
+The ten gun designs now have [four different zoom menus](README.md#adjustable-zoom). Press **E** to focus and scroll or tap **↑ / ↓**. The [lower-right selector](docs/screens/zoom-choices.jpg) highlights the current magnification. The [desk](docs/screens/zoom-menu.jpg), pack and workshop list the available choices. Each design remembers its last setting. Older saves default to the lowest zoom for each item. Switching equipment, returning from a menu and loading a save restore the ordinary view. The field camera, bows and encounter scores remain independent.
+
+Godot 4.7.2 measured all 24 magnifications on the ten designs, including the 2× to 8× jump. The packaged game passed the same zoom test with wheel, keyboard, per-item memory, invalid saves, Continue and photo mode. Rendered checks at 1152 × 648 covered the shop, pack, workshop and all four steps on Cloudbreak. The new designs now move the held artwork clear of the circular view. The Web export verified 5,208 joints. No new external assets. The 12 km square map and 214.79 m Copper loop remain unchanged. Mac and Safari performance checks are still open.
+
+## Previous release · Atlas unlocks and wildlife recovery
 
 The [12 new designs](docs/screens/atlas-unlocks.jpg) bring the roster to 18. Each has its own game stats, price, painted details, signature colors and saved upgrades. They share the original six control and animation styles. Open **I → A → Levels** to find [unlock milestones](docs/screens/atlas-progression.jpg) through level 65. Completing the Copper loop and claiming the level 2 reward makes Reedwing affordable with the starting wallet. At the trading desk, use the [Weapons pages](docs/screens/atlas-shelf.jpg), mouse wheel or Page Up and Page Down. **I → Tab** switches between two equipment pages with 24 slots in total. The separate game bag gains two more slots at each of levels 53, 58 and 63.
 

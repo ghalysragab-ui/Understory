@@ -559,7 +559,8 @@ func _stock(list: Array) -> void:
 			_text(Vector2(310, mid + 6), Trade.DESCRIPTIONS[id], 16, MUTED)
 		else:
 			var stats := book.stats(id)
-			_text(Vector2(118, mid + 20), Trade.MOTIF[Trade.GEAR.find(id)], 15, BRASS)
+			var zoom := _zoom_label(id)
+			_text(Vector2(118, mid + 20), zoom if zoom else Trade.MOTIF[Trade.GEAR.find(id)], 15, BRASS)
 			_fit_label(Vector2(308, mid - 16), Trade.DESCRIPTIONS[id], 211, 16, AQUA)
 			_text(Vector2(308, mid + 7), "Range %d   ·   Power %s" % [stats[0], str(stats[2])], 15, MUTED)
 			_text(Vector2(308, mid + 28), "Stability %d   ·   Wear %d" % [stats[1], stats[3]], 15, MUTED)
@@ -592,7 +593,9 @@ func _workshop() -> void:
 	_stripe(156, 90)
 	_badge(id, Vector2(88, 201), 1.1)
 	_text(Vector2(143, 196), Trade.NAMES[id], 23, PAPER)
-	_text(Vector2(143, 220), "Rank %d / 3" % book.ranks[id], 16, AQUA)
+	var rank := "Rank %d / 3" % book.ranks[id]
+	var zoom := _zoom_label(id)
+	_fit_label(Vector2(143, 220), rank + "   ·   " + zoom if zoom else rank, 240., 16, AQUA)
 	if book.ranks[id] < 3:
 		var cost := book.upgrade_cost(id)
 		_button(Rect2(397, 180, 227, 42), "Upgrade    ·    %d cr" % cost, "upgrade", id, cost <= book.credits, cost > book.credits)
@@ -864,6 +867,21 @@ func _wildlife_bar(center: Vector2, health: float) -> void:
 	draw_rect(bar, Color("ffa078").lerp(AQUA, smoothstep(.14, .66, health)))
 
 
+func _zoom_strip(options: Array, current: int) -> void:
+	# Keep the whole selector in the free corner opposite the status panel.
+	var width := 232.
+	var base := Vector2(size.x - width - 24., size.y - 100.)
+	_panel(Rect2(base, Vector2(width, 82)), Color("051a29ef"), Color("897c58"), 8)
+	_text(base + Vector2(15, 25), "ZOOM", 15, BRASS)
+	_text(base + Vector2(106, 25), "Scroll  or  ↑ / ↓", 14, AQUA, 112)
+	var pitch := (width - 20.) / options.size()
+	for i in options.size():
+		var active: bool = options[i] == current
+		var rect := Rect2(base + Vector2(13. + i*pitch, 36.), Vector2(pitch - 6., 34.))
+		_panel(rect, GOLD if active else INK, GOLD if active else Color("49717a"), 5.)
+		_text(rect.position + Vector2(0, 23), "%d×" % options[i], 17, INK if active else MUTED, rect.size.x)
+
+
 func _hud() -> void:
 	var center := size * .5
 	var hp = session.world.player.health
@@ -938,6 +956,9 @@ func _hud() -> void:
 		line = ""
 		if e.aiming:
 			line = ("Steady" if e.steady else "Shift   Steady") + "  %.1f s" % e.breath
+			var options := Trade.zoom_options(book.equipped)
+			if options.size() > 1:
+				_zoom_strip(options, e.zoom_power())
 		if e.charge >= 0.:
 			line += ("     ·     " if line else "") + "Draw   %d%%" % roundi(e.charge * 100.)
 		_pill(center + Vector2(0, 162), line, AQUA, 16)

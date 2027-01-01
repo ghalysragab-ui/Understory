@@ -5,6 +5,17 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
+### Adjustable zoom
+
+Press **E** for the circular view, then scroll or use **↑ / ↓** to change zoom. The [on-screen selector](docs/screens/zoom-choices.jpg) highlights your current choice. The [trading desk](docs/screens/zoom-menu.jpg), workshop and pack show each design’s available settings. Each gun remembers its own zoom between sessions. Bow focus and the field camera are unchanged.
+
+| Game designs | Zoom settings |
+|---|---|
+| Lowland, Hearth, Tamarind | 1×, 2× |
+| Longview, Mistfall, Suncrest | 2×, 4× |
+| Nightjar, Kingfisher | 4×, 8× |
+| Cloudbreak, Malachite | 1×, 2×, 8×, 16× |
+
 ### Twelve new weapons and 65 levels
 
 The [new collection](docs/screens/atlas-unlocks.jpg) brings the roster to **18 weapons**. Open **I → A → Levels** to see upcoming unlocks. Complete the Copper loop and claim the level 2 reward to afford Reedwing with your starting credits. Visit the trading desk with **F** and select [page 3 of Weapons](docs/screens/atlas-shelf.jpg). Browse with the numbered buttons, Page Up, Page Down or the scroll wheel. The last unlock is Crownstar at level 65.

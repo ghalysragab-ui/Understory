@@ -66,6 +66,8 @@ func run() -> void:
 				check(art._energy == 0. and drift.length() < 4., "Resting position")
 			if j == 2:
 				check(art._focus == 1. and drift.x > 0., "Clear space in focus mode")
+				if i in Gear.Trade.ZOOM_OPTIONS:
+					check(drift.y > 240., "No foreground artwork in lens %d" % i)
 			if j == 3:
 				check(art._energy == 1., "Charge animation complete")
 			if capture and j != 2 and not (i == 1 and j in [0, 3, 4]):

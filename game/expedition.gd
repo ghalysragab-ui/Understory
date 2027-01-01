@@ -472,6 +472,13 @@ func _command(key: int) -> void:
 		if key in [KEY_E, KEY_X, KEY_Z, KEY_U, KEY_TAB, KEY_BRACKETLEFT, KEY_BRACKETRIGHT]:
 			camera.lower()
 			return
+	# Raised photo camera, menus and overlays keep their own zoom controls.
+	if key in [KEY_UP, KEY_DOWN]:
+		if not _using_supply and not haul.busy() and encounter.change_zoom(1 if key == KEY_UP else -1):
+			panel.queue_redraw()
+			# Coalesce rapid scroll events into the existing autosave.
+			_stopping = .8
+		return
 	if _using_supply and key in [KEY_E, KEY_X, KEY_Z, KEY_U, KEY_F]:
 		return
 	match key:

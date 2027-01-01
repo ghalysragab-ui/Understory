@@ -126,6 +126,11 @@ func _notification(what):
 
 
 func _input(e):
+	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if focus_mode and e.pressed and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.get_name() == "headless"):
+			command.emit(KEY_UP if e.button_index == MOUSE_BUTTON_WHEEL_UP else KEY_DOWN)
+			get_viewport().set_input_as_handled()
+		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			command.emit(KEY_TAB)
