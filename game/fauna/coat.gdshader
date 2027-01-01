@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "res://environment/paint.gdshaderinc"
 #include "res://fauna/eye.gdshaderinc"
+#include "res://fauna/patches.gdshaderinc"
+uniform vec4 patch_layout = vec4(0.);
 
 // All pieces of a resting animal move together with the wood underfoot.
 // Coat family, contrast, juvenile mix and a phase unique to the individual.
@@ -103,6 +105,7 @@ vec3 pelt(vec3 base,vec2 uv,vec2 tag,float distance_to_eye) {
 }
 
 void vertex(){
+	joint = VERTEX * joint_scale;
 	// Move painted spots and bars very slightly along the contour. The
 	// rosettes remain recognisable. Never move feet, pupils or teeth.
 	if (pattern_shift>0.) {
@@ -114,7 +117,6 @@ void vertex(){
 			VERTEX.z+=pattern_shift*bend;
 		}
 	}
-	joint = VERTEX * joint_scale;
 	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (support.w > 0.0) {
 		float effort = 1.0 - (1.0 - detail) * smoothstep(9.0, 36.0, length(support.xyz - walker));
@@ -379,6 +381,9 @@ void fragment() {
 		vec3 ink_red = mix(vec3(.85,.09,.145),vec3(.35,.016,.06),smoothstep(.17,.9,d));
 		ink_red *= (.55 + .45*sky_tint.r) * (1. + .48*comb + .08*ripple);
 		ALBEDO = mix(ALBEDO,ink_red,wash * (.91 - .68*weathering));
+	}
+	if (patch_layout.x > 0. && !journal_portrait && !display_lamp && !ocular) {
+		ALBEDO = patch_paint(ALBEDO, joint / joint_scale, patch_layout);
 	}
 	EMISSION = ALBEDO;
 }

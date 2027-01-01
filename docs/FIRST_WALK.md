@@ -156,10 +156,10 @@ Offer three supply routes at the trading desk. A crate occupies the whole cart. 
 
 Track eight routes across the basin with 26 observations. Save each stop and a separate first-completion medal on the cabin rail. Use local weather, the shared clock and the player’s stance for observations. Retain partial walks when switching objectives. Follow the [atlas rules](trading.md#field-atlas) for repeat rewards, level grants through 50, new bag slots and painted finishes. Keep the earlier progression and health values.
 
-## 19 · Bloom compass
+## 19 · Painted wildlife patches
 
-Offer an optional four-symbol compass for the current wildlife sighting. Keep it separate from the animal model. Choose the starting layout by individual identity, then rotate the symbols clockwise after each pulse. Use matching arrow keys, shapes and colors. Show damage, remaining HP, recharge and any health or sprint recovery.
+Give each live animal a stable, fictional pattern of pink, blue, coral and mint islands. Anchor the print to the animated model. Keep the eyes readable and let the original surface show through. Share the [color bonuses](../README.md#painted-wildlife-patches) across forest and river wildlife.
 
-Apply the same [Bloom values](../README.md#try-the-bloom-compass) to both wildlife rosters, independent of gear and pose. Confirm the individual again on each input. Preserve journal, XP, collection and save rules. Keep observation passive and reserve the arrow keys for navigation and zoom when another view owns them.
+Use the existing primary action. Read the visible patch at the point of contact, then briefly display its name and bonus. Leave unpainted areas at base damage. Keep observation passive, preserve the journal, XP, collection and saves, and leave menu navigation and camera zoom intact.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.

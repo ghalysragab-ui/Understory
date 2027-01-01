@@ -184,6 +184,9 @@ func trial(k: int) -> void:
 	check(not book.river_hp.has(key) and not book.river_taken.has(key), "Held input alone does not collect " + name)
 	var points: float = session.encounter.event_points(session.encounter.charge, book.stats(id)[2], session.river.notes.framing)
 	primary(false)
+	var color: int = session.encounter.last_patch
+	if color >= 0:
+		points += [16, 12, 8, 4][color]
 	if expected > points:
 		check(book.river_hp.has(key) and not book.river_taken.has(key), "Individual HP " + name)
 		check(book.xp == prior and book.tracks.all(func(t): return t.item.kind != River.BASE+k), "No premature reward")

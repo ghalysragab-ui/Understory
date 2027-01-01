@@ -207,6 +207,7 @@ func _rebuild_rig():
 		rig.silverback(not female)
 	rig._material.set_shader_parameter("moon_mark", Appearance.moonlight(kind))
 	if life:
+		preload("res://fauna/patches.gd").dress(rig, life.individual)
 		var tier := Appearance.morph(life.individual)
 		rig._material.set_shader_parameter("morph", Appearance.TINT[tier])
 	mind._head_yaw = 0.

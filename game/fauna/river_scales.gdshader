@@ -2,10 +2,13 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 
 #include "res://fauna/river_specimen_art.gdshaderinc"
+#include "res://fauna/patches.gdshaderinc"
 global uniform float daylight;
 global uniform vec3 solar;
 global uniform vec3 sky_tint;
 uniform int species;
+uniform float patch_density = 0.;
+varying vec2 patch_offset;
 varying vec3 along;
 varying vec3 world;
 varying float phase;
@@ -14,6 +17,7 @@ varying float phase;
 // to the tail. The CPU advances phase with distance, even during flight.
 void vertex() {
 	along = VERTEX;
+	patch_offset = INSTANCE_CUSTOM.zw;
 	if (specimen) {
 		along.z = UV2.x;
 		phase = UV2.y;
@@ -75,6 +79,11 @@ void fragment() {
 	float rim = edge*edge;
 	vec3 body = pigment * wash * (.84+.26*light+.08*phase);
 	body += pigment*(.28*rim + (.27+.54*(1.-sun))*shine);
+	// Only the live batches enable these markings. Keep the fine ink visible.
+	if (patch_density > 0. && !specimen && abs(UV.x - 1.) > .5) {
+		vec4 pattern = vec4(patch_density, patch_offset, floor(patch_offset.x * 4.));
+		body = patch_paint(body, along, pattern);
+	}
 	float depth = smoothstep(.12,1.8,-world.y);
 	ALBEDO = mix(body,vec3(.025,.17,.24),.39*depth);
 	if (specimen) ALBEDO = specimen_tone(ALBEDO);

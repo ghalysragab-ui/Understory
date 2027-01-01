@@ -9,6 +9,9 @@ const Animal := preload("res://fauna/animal.gd")
 const H := Animal.H
 const Paint := preload("res://fauna/coat_mark.gd")
 const Bleeding := Trade.Bleeding
+const Patches := preload("res://fauna/patches.gd")
+var last_patch := -1
+var patch_time := 0.
 const DELAY := .82
 const MAX_TRAILS := 12
 var book: Trade
@@ -217,6 +220,8 @@ static func event_points(energy: float, value: float, framing: float) -> float:
 func attempt(energy := 1.) -> void:
 	if not book.equipped or cooldown > 0.:
 		return
+	last_patch = -1
+	patch_time = 0.
 	var a := target(energy)
 	if not a:
 		if river_event.is_valid() and river_event.call(energy):
@@ -235,16 +240,17 @@ func attempt(energy := 1.) -> void:
 	_cue()
 	var stats := book.stats(book.equipped)
 	var previous_score: float = trail.progress
-	trail.progress += event_points(energy, stats[2], focus) / Trade.max_health(item.grams)
+	var sample := Paint.sample(a.rig, _camera, _sway(a))
+	var points := event_points(energy, stats[2], focus) + patch_bonus(sample.color)
+	trail.progress += points / Trade.max_health(item.grams)
 	trail.wear += stats[3] + (1. - focus) * 43. + (9. if trail.left > 0. else 0.)
 	trail.item.quality = quality(trail.wear)
 	# Scale only the artwork by screen distance and individual size.
 	var far := clampf(a.position.distance_to(_camera.global_position) / float(stats[0]), 0., 1.)
 	var scale_hint: float = .83 + .085 * Trade.bulk(item) + .035 * (item.kind % 3)
 	trail.trace = clampf(trail.progress * (1. - .26 * far) * scale_hint, .12, 1.)
-	# Stamp the current pose before the reaction starts. The visual sample
-	# never enters the encounter score, condition or recovery calculation.
-	var paint := Paint.stamp(a.rig, _camera, _sway(a))
+	# Save just the cosmetic decal. The color result is transient.
+	var paint: Dictionary = sample.stamp
 	if not paint.is_empty():
 		trail.item.coat_mark = paint
 		Paint.apply(a.rig, paint)
@@ -252,19 +258,12 @@ func attempt(energy := 1.) -> void:
 	_resolve(a, trail, previous_score)
 
 
-func bloom_pulse(a: Animal, subject: String, points: int) -> int:
-	var item := Trade.Value.describe(a)
-	if item.id != subject:
-		return 0
-	var trail := _open_trail(a, item)
-	if trail.is_empty():
-		return 0
-	var maximum := Trade.max_health(item.grams)
-	var previous: float = trail.progress
-	var health: float = trail.get("health", 1. - previous - .08 * a._limp)
-	trail.progress += points / maximum
-	_resolve(a, trail, previous)
-	return mini(points, ceili(health * maximum))
+# One shared score adjustment after the original event has been accepted.
+# Only the generated pigment ID crosses from the art into the game rules.
+func patch_bonus(color: int) -> int:
+	last_patch = color
+	patch_time = 1.7 if color >= 0 else 0.
+	return Patches.BONUS[color] if color >= 0 else 0
 
 
 func _open_trail(a: Animal, item: Dictionary) -> Dictionary:
@@ -423,6 +422,7 @@ func _release(trail: Dictionary) -> void:
 
 
 func _process(dt: float) -> void:
+	patch_time = maxf(0., patch_time - dt / Engine.time_scale)
 	cooldown = maxf(0., cooldown - dt)
 	_age += dt
 	_update += dt

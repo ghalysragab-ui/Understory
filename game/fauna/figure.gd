@@ -79,6 +79,14 @@ class Piece:
 		data[Mesh.ARRAY_INDEX] = indices
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+		if not eye_ranges.is_empty():
+			# Preserve the small animated details that use a separate paint
+			# layer. Store its mask once on the shared mesh, including Web.
+			var tags: PackedVector2Array = data[Mesh.ARRAY_TEX_UV2]
+			var unprinted := PackedByteArray()
+			for i in range(0, indices.size(), 3):
+				unprinted.append(int(tags[indices[i]].y > 3.5))
+			mesh.set_meta("unprinted", unprinted)
 		return mesh
 
 

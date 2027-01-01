@@ -1,6 +1,7 @@
 extends RefCounted
 ## Paint on the already chosen character. This module has no access to encounter
 ## scores, health, equipment, collisions or the other animals in the world.
+const Patches := preload("res://fauna/patches.gd")
 var source: MeshInstance3D
 var part: MeshInstance3D
 var spot: Vector3
@@ -11,11 +12,19 @@ var data: Dictionary
 # The arcade ring can include empty space between pieces of a silhouette.
 # In that case paint the nearest edge of this same model, never another actor.
 static func stamp(rig: Node3D, camera: Camera3D, sway := Vector3.ZERO) -> Dictionary:
+	return sample(rig, camera, sway).stamp
+
+
+# Read the color on the same layer as the artwork. A nearest-edge fallback
+# can carry a cosmetic decal, but is never a printed color under the cursor.
+static func sample(rig: Node3D, camera: Camera3D, sway := Vector3.ZERO, decal := true) -> Dictionary:
+	var result := {"color": -1, "stamp": {}}
 	var eye := camera.global_position - sway
 	var view := -camera.global_basis.z
 	var layers: Array[MeshInstance3D] = []
 	var front: MeshInstance3D
 	var local := Vector3.ZERO
+	var face := -1
 	var depth := INF
 	var span := 0.
 	for piece: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
@@ -39,6 +48,14 @@ static func stamp(rig: Node3D, camera: Camera3D, sway := Vector3.ZERO) -> Dictio
 				depth = z
 				front = piece
 				local = sample.position
+				face = sample.face_index
+	if front:
+		var pattern = rig._material.get_shader_parameter("patch_layout")
+		var mask: PackedByteArray = front.mesh.get_meta("unprinted", PackedByteArray())
+		if pattern is Vector4 and (mask.is_empty() or (face < mask.size() and not mask[face])):
+			result.color = Patches.at(local, pattern)
+	if not decal:
+		return result
 	if not front:
 		var closest := INF
 		for piece in layers:
@@ -57,7 +74,7 @@ static func stamp(rig: Node3D, camera: Camera3D, sway := Vector3.ZERO) -> Dictio
 					front = piece
 					local = vertex
 	if not front:
-		return {}
+		return result
 	# Child indices are stable across Continue. Generated node names are not.
 	var path := PackedByteArray()
 	var node: Node = front
@@ -66,8 +83,9 @@ static func stamp(rig: Node3D, camera: Camera3D, sway := Vector3.ZERO) -> Dictio
 		node = node.get_parent()
 	var bounds := front.get_aabb()
 	var uvw := (local - bounds.position) / bounds.size.max(Vector3.ONE * .000001)
-	return {"path": path, "uvw": uvw.clamp(Vector3.ZERO, Vector3.ONE),
+	result.stamp = {"path": path, "uvw": uvw.clamp(Vector3.ZERO, Vector3.ONE),
 		"radius": clampf(span * .069, .004, .074)}
+	return result
 
 
 static func valid(value) -> bool:

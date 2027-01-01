@@ -12,6 +12,56 @@ const INK := Color("120f33")
 var pen := SurfaceTool.new()
 
 
+## One reusable copy per shoal mesh. Read the same interpolated resting
+## coordinate as the fragment shader without copying the screen or GPU data.
+class Surface:
+	var rest: PackedVector3Array
+	var uv: PackedVector2Array
+	var indices: PackedInt32Array
+	var bent := PackedVector3Array()
+
+	func _init(mesh: Mesh):
+		var arrays := mesh.surface_get_arrays(0)
+		rest = arrays[Mesh.ARRAY_VERTEX]
+		uv = arrays[Mesh.ARRAY_TEX_UV]
+		indices = arrays[Mesh.ARRAY_INDEX]
+		bent.resize(rest.size())
+
+	func sample(view: Transform3D, near_plane: float, phase: float) -> Vector3:
+		# Mirror river_scales.gdshader only when a swatch is requested.
+		var beat := phase * 6.283185
+		for i in rest.size():
+			var v := rest[i]
+			var f := v.z + .5
+			var flex := maxf(0., f - .16)
+			v.x += sin(beat - 6.1 * f) * (.008 + flex * flex * .19)
+			v.y += .008 * cos(beat - 4. * f) * flex
+			if uv[i].x > 1.5:
+				v.y += .13 * sin(beat + .8) * absf(v.x)
+			bent[i] = v
+		var origin := view.origin - view.basis.z * near_plane
+		var direction := -view.basis.z.normalized()
+		var visible := Vector3.INF
+		var nearest := INF
+		for i in range(0, indices.size(), 3):
+			var a := indices[i]
+			var b := indices[i + 1]
+			var c := indices[i + 2]
+			var p = Geometry3D.ray_intersects_triangle(origin, direction, bent[a], bent[b], bent[c])
+			if p == null:
+				continue
+			var depth := origin.distance_squared_to(p)
+			if depth >= nearest:
+				continue
+			nearest = depth
+			if absf(uv[a].x - 1.) <= .5:
+				visible = Vector3.INF
+				continue
+			var w := Geometry3D.get_triangle_barycentric_coords(p, bent[a], bent[b], bent[c])
+			visible = rest[a] * w.x + rest[b] * w.y + rest[c] * w.z
+		return visible
+
+
 func build(kind: int) -> ArrayMesh:
 	pen.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var h: float = HEIGHT[kind]

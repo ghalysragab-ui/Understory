@@ -16,6 +16,7 @@ const LENGTH := [.153, .65, .292]
 const CRUISE := [.32, .72, .22]
 const DEPTH := [.14, .37, .62]
 const SCALES := preload("res://fauna/river_scales.gd")
+const Patches := preload("res://fauna/patches.gd")
 const INTERVAL := 14.
 const RANGE := 19.
 const THINK := .14
@@ -36,6 +37,12 @@ class Fish:
 	var flight := 0.
 	var fed := 0.
 	var key: Vector2i
+	var pattern: Vector4
+
+	func pose() -> Transform3D:
+		var pitch := clampf(velocity.y * .52, -.26, .26)
+		var shape := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
+		return Transform3D(shape.scaled(Vector3.ONE * size), position)
 
 
 class School:
@@ -53,6 +60,7 @@ var framing := 0.
 var _taken := {}
 var _schools: Dictionary[Vector2i, School]
 var _batches: Array[MultiMesh]
+var _surfaces: Array[SCALES.Surface] = []
 var _world
 var _think := 0.
 var _last_stream := Vector3.INF
@@ -68,6 +76,9 @@ func setup(world):
 		batch.use_custom_data = true
 		batch.use_colors = true
 		batch.mesh = SCALES.new().build(kind)
+		var material := batch.mesh.surface_get_material(0) as ShaderMaterial
+		material.set_shader_parameter("patch_density", Patches.layout(0, 1.).x)
+		_surfaces.append(SCALES.Surface.new(batch.mesh))
 		batch.instance_count = 96
 		for i in batch.instance_count:
 			batch.set_instance_color(i, Color.WHITE)
@@ -110,14 +121,19 @@ func _process(delta: float):
 		_swim(f, dt)
 		var batch := _batches[f.kind]
 		var i: int = counts[f.kind]
-		var pitch := clampf(f.velocity.y * .52, -.26, .26)
-		var shape := Basis(Vector3.UP, f.yaw) * Basis(Vector3.RIGHT, pitch)
-		shape = shape.scaled(Vector3.ONE * f.size)
-		batch.set_instance_transform(i, Transform3D(shape, f.position))
-		batch.set_instance_custom_data(i, Color(f.beat, f.phase, 0.))
+		batch.set_instance_transform(i, f.pose())
+		batch.set_instance_custom_data(i, Color(f.beat, f.phase, f.pattern.y, f.pattern.z))
 		counts[f.kind] += 1
 	for k in NAMES.size():
 		_batches[k].visible_instance_count = counts[k]
+
+
+func patch_color(f: Fish, camera: Camera3D) -> int:
+	if not f or f not in fish or not f.family:
+		return -1
+	var view := (global_transform * f.pose()).affine_inverse() * camera.get_camera_transform()
+	var coord := _surfaces[f.kind].sample(view, camera.near, f.beat)
+	return Patches.at(coord, f.pattern) if coord.is_finite() else -1
 
 
 func _stream(at: Vector3):
@@ -171,6 +187,7 @@ func _add_school(key: Vector2i, kind: int, at: Vector3, depth: float):
 		f.phase = rng.randf()
 		f.beat = rng.randf()
 		f.family = Family.nursery(kind, reach, j, now)
+		f.pattern = Patches.layout(f.family.individual, 1.)
 		f.size = LENGTH[kind] * f.family.adult_scale * f.family.growth()
 		f.yaw = group.course + rng.randf_range(-.29, .29)
 		f.velocity = Vector3.FORWARD.rotated(Vector3.UP, f.yaw) * float(CRUISE[kind])
@@ -208,6 +225,7 @@ func _grow(group: School, now: float):
 		var previous := f.family.individual
 		f.family.advance(now)
 		if previous != f.family.individual:
+			f.pattern = Patches.layout(f.family.individual, 1.)
 			f.position = f.nursery
 			f.velocity = Vector3.ZERO
 			f.flight = 0.

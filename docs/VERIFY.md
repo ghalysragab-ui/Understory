@@ -394,17 +394,20 @@ In **I → Dev tools**, place a gorilla **Family** on page 25. Use **J** to prev
 
 Look for [individual ground marks](screens/generations-drops.jpg) along a path. Return after a detour and check that later marks outlast earlier ones in the same weather. Resume an old Web save and save again in the same slot. Confirm the other slots still match.
 
-## Bloom compass
+## Painted wildlife patches
+
+Run the first two checks headlessly. The last two need a display.
 
 ```sh
-godot --headless --path game --fixed-fps 60 --script ../tests/test_bloom.gd
-godot --headless --path game --fixed-fps 60 --script ../tests/test_bloom_roster.gd
-godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_bloom.gd -- --capture
+godot --headless --path game --fixed-fps 60 --script ../tests/test_patches.gd
+godot --headless --path game --fixed-fps 60 --script ../tests/test_patch_roster.gd
+godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_patches.gd -- --capture
+godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_patch_palette.gd
 ```
 
-The first test uses an isolated save and the real walk. It stages a gorilla and all five river species. It checks compass rotation, arrow presses, cooldown, stamina, health, the camera and help screen, changes of subject, saved HP and one-time XP. The roster check stages every forest species and calls the score path directly, with saving and fall rendering disconnected. It checks the reported loss, remaining health, outcome and journal entry for each actor.
+The walk test stages a gorilla and all five river species with an isolated save. It exercises primary input, passive observation, arrow keys, menu and camera ownership, HP, saved progress and rewards. The roster test samples the live meshes of every forest species. The palette test compares the rendered shader with the game’s color calculation on flat swatches, excluding one-pixel transitions where neighboring colors differ.
 
-In a browser, find a [forest animal](screens/bloom-forest.jpg) or [river resident](screens/bloom-river.jpg). Watch the compass while the animal moves. Tap the arrow shown beside the blue wave with stamina below full. Verify the [Tide result](screens/bloom-pulse.jpg), a quarter turn, the cooldown ring and the animal's new HP. Try the green leaf with missing player HP. Look away before pressing another key. No pulse should transfer to another animal. Open the camera and check that the arrows still zoom. Save and continue to check the encounter survives.
+In a browser, check that the [forest print](screens/patches-forest.jpg) follows the animal as it moves. Compare the [color message](screens/patches-result.jpg) with the [bonus table](../README.md#painted-wildlife-patches). Check that ordinary coat gives no extra damage, including on a [river resident](screens/patches-river.jpg). Save and continue. Verify that the camera still zooms and arrow keys alone leave HP unchanged.
 
 ## Publish a completed game update
 

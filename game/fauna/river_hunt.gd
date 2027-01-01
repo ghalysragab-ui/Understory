@@ -3,6 +3,7 @@ extends RefCounted
 ## Elapsed viewing time is used only by the field journal.
 const Trade := preload("res://trade.gd")
 const River := Trade.River
+const Paint := preload("res://fauna/coat_mark.gd")
 var _elapsed := 0.
 var notes := River.new()
 var _kind := -1
@@ -78,21 +79,14 @@ func resolve(energy: float, session) -> bool:
 		return false
 	var book: Trade = session.ledger
 	var score: float = session.encounter.event_points(energy, book.stats(book.equipped)[2], notes.framing)
-	_apply_score(session, score)
+	var camera: Camera3D = session.world.player.camera
+	var color: int
+	if _kind < River.HIPPO:
+		color = session.world.shoals.patch_color(notes.subject, camera)
+	else:
+		color = Paint.sample(notes.subject.rig, camera, Vector3.ZERO, false).color
+	_apply_score(session, score + session.encounter.patch_bonus(color))
 	return true
-
-
-func subject_id() -> String:
-	return "river/" + str(_key) if _kind >= 0 else ""
-
-
-func bloom_pulse(session, subject: String, points: int) -> int:
-	scan(session, 0., true)
-	if subject_id() != subject:
-		return 0
-	var loss := mini(points, ceili(_hp))
-	_apply_score(session, points)
-	return loss
 
 
 func _apply_score(session, score: float) -> void:

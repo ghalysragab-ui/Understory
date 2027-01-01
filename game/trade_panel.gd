@@ -1,6 +1,6 @@
 extends "res://ui/field_panel.gd"
 ## Both interiors share the same focus, interaction and resizing rules.
-const BloomArt := preload("res://ui/bloom_art.gd")
+const Patches := preload("res://fauna/patches.gd")
 const Struggle := preload("res://ui/struggle.gd")
 const Focus := preload("res://ui/focus_art.gd")
 const Lodge := preload("res://forest/lodge.gd")
@@ -31,7 +31,6 @@ var _note := ""
 var _duration := 0.
 var _refresh := 0.
 var _target := {}
-var _subject := ""
 var _in_ring := false
 var _day := 0
 var _gain := ""
@@ -123,7 +122,6 @@ func notice(message: String) -> void:
 
 
 func clear_sighting() -> void:
-	_subject = ""
 	_target.clear()
 	session.river.reset()
 
@@ -151,7 +149,7 @@ func _process(dt: float) -> void:
 		return
 	_refresh -= dt / Engine.time_scale
 	if _refresh > 0.:
-		if session.bloom.turning() or encounter.aiming or encounter.zoom > 0. or encounter.charge >= 0.:
+		if encounter.aiming or encounter.zoom > 0. or encounter.charge >= 0.:
 			queue_redraw()
 		return
 	var elapsed := minf(.25, .085 - _refresh)
@@ -172,7 +170,6 @@ func _process(dt: float) -> void:
 			var strength: float = encounter.charge if encounter.charge >= 0. else 1.
 			_in_ring = encounter.target(strength) == animal
 		_target = Trade.Value.describe(animal)
-	_subject = _target.id if _target else session.river.subject_id()
 	queue_redraw()
 
 
@@ -814,24 +811,6 @@ func _hit_fade(hp) -> void:
 		draw_polygon([a, b, b.lerp(size * .5, .45), a.lerp(size * .5, .45)], [edge, edge, clear, clear])
 
 
-func _bloom_subject() -> String:
-	return _subject if _subject and session.bloom.available(session) else ""
-
-
-func _draw_bloom() -> void:
-	var bloom = session.bloom
-	var subject := _bloom_subject()
-	var at := size - Vector2(155, 155)
-	if subject:
-		BloomArt.paint(self, at, bloom, subject)
-	if bloom.remaining > 0. and bloom.available(session):
-		_pill(at + Vector2(0, 128), bloom.result, BloomArt.TINT[bloom.last], 16)
-	elif subject:
-		_panel(Rect2(at + Vector2(-123, 110), Vector2(246, 34)), Color("051a29ef"), BRASS, 7.)
-		_text(at + Vector2(-119, 132), "Wave  +sprint", 15, BloomArt.TINT[2], 120.)
-		_text(at + Vector2(1, 132), "Leaf  +life", 15, BloomArt.TINT[3], 112.)
-
-
 func _wildlife_bar(center: Vector2, health: float) -> void:
 	var width := minf(size.x * .42, 211.)
 	var bar := Rect2(center + Vector2(-width * .5, 114), Vector2(width, 6))
@@ -866,6 +845,10 @@ func _hud() -> void:
 		_pill(Vector2(center.x, 54), _note, GOLD)
 	if _gain_time > 0.:
 		_pill(Vector2(center.x, 104 if _duration > 0. or hp.remaining > 0. else 54), _gain, AQUA)
+	if e.patch_time > 0. and e.last_patch >= 0:
+		var color: int = e.last_patch
+		_pill(Vector2(center.x, size.y - 70), "%s patch   ·   +%d damage" % [
+			Patches.NAMES[color], Patches.BONUS[color]], Patches.COLORS[color], 18)
 	if _pickup:
 		_pill(Vector2(center.x, size.y - 134), _pickup, PAPER, 17)
 	var base := Vector2(24, size.y - 126)
@@ -882,7 +865,6 @@ func _hud() -> void:
 	_text(base + Vector2(0, 94), footer, 14, GOLD if due else AQUA, w)
 	if book.atlas.active >= 0 and book.runs.current < 0 and not e.aiming:
 		_trail()
-	_draw_bloom()
 	var river_label: String = session.river.prompt(session)
 	if river_label:
 		_pill(center + Vector2(0, 92), river_label, AQUA)
@@ -892,7 +874,7 @@ func _hud() -> void:
 		var state := "Recording…" if not page else ("Hunted × %d" % page.count if page.count else "Seen")
 		var label := "%s    ·    %s %s    ·    %s    ·    %s" % [
 			_target.name, _target.rarity, _target.variant, Trade.weight(_target.grams), state]
-		if _bloom_subject():
+		if session._on_foot():
 			var trail: Dictionary = e.track_for(_target.id)
 			var fraction: float = trail.get("health", 1. - trail.get("progress", 0.))
 			var maximum := Trade.max_health(_target.grams)

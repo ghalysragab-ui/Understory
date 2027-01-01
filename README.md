@@ -5,18 +5,19 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
-### Try the Bloom compass
+### Painted wildlife patches
 
-Look at a forest or river animal on foot. When the [compass](docs/screens/bloom-forest.jpg) appears at the lower right, tap the **arrow key** beside a symbol. The number is its damage. Each pulse turns the compass a quarter turn clockwise. Wait for the center ring to refill and check where the symbols moved. Looking alone is safe.
+[Forest animals](docs/screens/patches-forest.jpg) and [river residents](docs/screens/patches-river.jpg) have colorful markings that move with them. Each individual has its own pattern. Use the normal primary action. A [brief message](docs/screens/patches-result.jpg) names the color and shows the extra damage.
 
-| Symbol | Damage | Recharge | Extra effect |
-| --- | ---: | ---: | --- |
-| Pink flower · Orchid | 42 HP | 4 s | Largest burst |
-| Orange sun · Ember | 18 HP | 1.5 s | Fastest recharge |
-| Blue wave · Tide | 25 HP | 2.75 s | Restores up to 35% of the sprint meter |
-| Green leaf · Fern | 22 HP | 3.25 s | Restores up to 6 player HP |
+| Patch | Extra damage |
+| --- | ---: |
+| Pink | +16 |
+| Blue | +12 |
+| Coral | +8 |
+| Mint | +4 |
+| Plain coat | 0 |
 
-[See Tide in action](docs/screens/bloom-pulse.jpg). Bloom works with free hands. Put away the field camera, leave aim mode and park the wheelbarrow to use it. Open **/** for controls.
+Just looking leaves HP unchanged. Press **/** for the controls.
 
 ### Take the Copper loop
 
