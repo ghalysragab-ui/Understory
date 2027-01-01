@@ -4,6 +4,8 @@
 
 ## Breaking free at the river
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53177754384) of [Pages build 67406d7](https://github.com/ghalysragab-ui/Understory/commit/67406d7d692a9d8af1ce106388ee4a99ffa5b7f4) from [source d64842b](https://github.com/ghalysragab-ui/Understory/commit/d64842b6a239e64cf007b1721d75a8d0e37ce966). All 11 files fetched from the Pages branch matched the tested ZIP byte for byte. Two direct checks from the cloud environment returned HTTP 403. The browser run used the locally served export.
+
 [Struggle](docs/screens/escape-struggle.jpg) · [Back on the bank](docs/screens/escape-bank.jpg) · [Twelve large loads](docs/screens/escape-loads.jpg) · [River health](docs/screens/escape-hp.jpg)
 
 An unblocked crocodile grab takes up to 30 HP. Protective clothing still helps. **Tap X eight times in four seconds** to escape. The countdown pauses when the game loses focus and ignores key repeat. A success returns the player to the original position with their remaining health, even at 1 HP. A timeout pulls the player under and sends them to camp with 50 HP. A save made after the last tap preserves the escape even if the tab closes during the release animation. Earlier interrupted struggles use the camp checkpoint.
