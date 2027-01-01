@@ -4,6 +4,8 @@
 
 ## Along the water’s edge
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53107836308) of [Pages build cfe08cd](https://github.com/ghalysragab-ui/Understory/commit/cfe08cda135481dd16f9c2b609d9793808102ea7) from [source 471c4c0](https://github.com/ghalysragab-ui/Understory/commit/471c4c0d8a9389daee3a9a1ec4cc09c82281329e). All 11 files on the fetched Pages branch matched the Web ZIP byte for byte. The public URL returned HTTP 403 from the cloud network on two attempts. Browser verification used a local server with the same exported files.
+
 [Loaded cart](docs/screens/current-cargo.jpg) · [Sprint meter](docs/screens/current-sprint.jpg) · [Deep water](docs/screens/current-water.jpg) · [River HP](docs/screens/current-hp.jpg) · [Crocodile grab](docs/screens/current-river.jpg) · [Round glass](docs/screens/current-glass.jpg)
 
 Press **Z** near the wheelbarrow, then hold **Shift** as you move. The sprint meter below HP refills faster at rest. The loaded barrow test measured 4.65 m/s empty and 4.18 m/s with 138 kg, below the 6.3 m/s foot sprint. Taking the Storm gap supply route with Shift cut the simulated trip from 50.3 to 36.5 seconds, including exhaustion and recovery.
