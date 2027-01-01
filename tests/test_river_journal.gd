@@ -65,6 +65,10 @@ func run():
 	check(record([hippo]) < 0 and book.river_seen.is_empty(), "No sight through a wall")
 	wall.free()
 	await physics_frame
+	check(watch.frame(camera, schools, [hippo]) == fish.kind and watch.subject == fish, "Fish in front of hippo")
+	hippo.position.z = -2.
+	check(watch.frame(camera, schools, [hippo]) == River.HIPPO and watch.subject == hippo, "Fish behind hippo")
+	hippo.position.z = -11.
 	fish.position.x = 3.
 	hippo.position.x = 4.
 	check(record([hippo]) < 0, "No records outside the field of view")

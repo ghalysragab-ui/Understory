@@ -447,7 +447,7 @@ func toggle() -> void:
 		book.cart_at = _ground(center)
 		_place_cart()
 		_start_work()
-		_done("Pushing wheelbarrow   ·   %s   ·   Z to park" % _cart_status())
+		_done("Cart   ·   %s   ·   Shift to sprint   ·   Z to park" % _cart_status())
 	elif t:
 		var extra: float = book.mass() + t.item.grams - book.drag_limit()
 		feedback.emit("Drop %s from the bag first" % Trade.weight(extra) if t.item.grams <= book.drag_limit() else _load_reason(t, false))
@@ -514,11 +514,25 @@ func unload() -> void:
 	feedback.emit("Wheelbarrow empty")
 
 
-func speed_limit() -> float:
+func can_sprint() -> bool:
+	return book.pushing
+
+
+# The same cargo costs the same effort after a tier upgrade. Even very
+# heavy legacy loads approach a usable lower speed without going below it.
+func _resistance() -> float:
+	var mass := book.cart_mass()
+	return mass / (mass + 300000.)
+
+
+func sprint_seconds() -> float:
+	return 12. - 5. * _resistance()
+
+
+func speed_limit(sprinting := false) -> float:
 	if book.pushing:
-		if book.runs.current >= 0:
-			return 2.55 - .0025 * Trade.Deliveries.MASS[book.runs.current]
-		return 3.45 - .26 * book.cart_count()
+		var effort := _resistance()
+		return 4.65 - 1.5 * effort if sprinting else 2.8 - .7 * effort
 	if _drag:
 		return clampf(1.34 - .78 * _drag.item.grams / book.drag_limit(), .53, 1.25)
 	return INF

@@ -2,6 +2,7 @@ extends RefCounted
 ## Only the expedition resolves contact. The bar, warnings and recovery share
 ## this clock so opening a menu cannot heal the player during a confrontation.
 const MAX_HP := 100
+const CAMP_HP := 50
 const REST := 12.
 const GRACE := 1.6
 const IMPACT := .62
@@ -51,7 +52,7 @@ func hurt(animal: String, damage: int) -> bool:
 
 
 func rescue() -> void:
-	restore(50)
+	restore(CAMP_HP)
 	rescued = true
 	remaining = 4.
 	message = "Back at camp   ·   Recovering"

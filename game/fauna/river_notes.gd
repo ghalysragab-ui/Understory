@@ -70,18 +70,24 @@ func reset() -> void:
 	_held = 0.
 
 
+# Frame, journal and HUD must agree where a fish and a larger animal overlap.
+func frame(camera: Camera3D, schools, crowd: Array) -> int:
+	var kind: int = schools.observe(camera)
+	subject = schools.observed_fish
+	var depth := 36.
+	if subject != null:
+		depth = (subject.position - camera.global_position).dot(-camera.global_basis.z)
+	var giant = _visible_giant(camera, crowd, depth)
+	if giant:
+		subject = giant
+		return HIPPO if giant.hippo else NILE
+	return kind
+
+
 # Require a clear, steady look. A crowd does not multiply the time spent
 # watching, and moving across several members of one pod keeps the sighting.
 func watch(camera: Camera3D, schools, crowd: Array, pages: Dictionary, day: int, dt: float) -> int:
-	var kind: int = schools.observe(camera)
-	subject = schools.observed_fish
-	var young: bool = kind >= 0 and schools.observed_young
-	if kind < 0:
-		var giant = _visible_giant(camera, crowd)
-		if giant:
-			subject = giant
-			kind = HIPPO if giant.hippo else NILE
-			young = giant.young
+	var kind := frame(camera, schools, crowd)
 	if kind < 0 or pages.has(IDS[kind]):
 		_kind = -1
 		_held = 0.
@@ -92,6 +98,7 @@ func watch(camera: Camera3D, schools, crowd: Array, pages: Dictionary, day: int,
 	_held += minf(.15, dt)
 	if _held < .34:
 		return -1
+	var young: bool = subject.young if kind >= HIPPO else schools.observed_young
 	pages[IDS[kind]] = {"day": day + 1, "young": young, "z": clampf(camera.global_position.z, -LIMIT, LIMIT)}
 	# Keep the subject available to the HUD on the frame that unlocks it.
 	_kind = -1
@@ -99,11 +106,10 @@ func watch(camera: Camera3D, schools, crowd: Array, pages: Dictionary, day: int,
 	return kind
 
 
-func _visible_giant(camera: Camera3D, crowd: Array):
+func _visible_giant(camera: Camera3D, crowd: Array, nearest: float):
 	var eye := camera.global_position
 	var front := -camera.global_basis.z
 	var best = null
-	var nearest := 36.
 	for animal in crowd:
 		if not animal.is_visible_in_tree():
 			continue

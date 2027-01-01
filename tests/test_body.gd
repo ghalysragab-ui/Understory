@@ -11,7 +11,10 @@ class Load:
 	func busy() -> bool:
 		return true
 
-	func speed_limit() -> float:
+	func can_sprint() -> bool:
+		return false
+
+	func speed_limit(_sprinting := false) -> float:
 		return .72
 
 	func can_step(_motion: Vector3) -> bool:

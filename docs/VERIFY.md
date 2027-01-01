@@ -357,7 +357,21 @@ done
 
 Visit Reed Pool with **I → Dev tools → H → I**. Stay above the bank, pan across the pod and hold the view on an adult. Open **O → R** and check its date. The log must return with the selected save slot. Repeat with an existing slot that predates the river log. Visit other pools under **Places**, watch for calves following adults and check that walking back inland clears distant residents.
 
-Check that **O** lists 128 species, with **Observe & hunt** on every page. In a spare slot, watch a river animal until the sighting records. Confirm zero XP, then hold the left mouse button and release early. The animal should remain there. Repeat until the bar fills, collect with **F**, deliver and continue the slot. The entry should be in both **Seen** and **Hunted**. Its first day and position should match the sighting. The automated main-scene test stages each of the five species, verifies interruption, physical pickup, trade, delayed population return and Continue. To render the prompt, run `godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_river_access.gd -- --capture` with a display.
+Check that **O** lists 128 species, with **Observe & hunt** on every page. Watch a river animal until its sighting records and confirm zero XP. Check the HP display against the resident’s size. A long button hold by itself must never complete an encounter. Verify separate HP across residents, lost sight, growth, save and Continue. After a completed encounter, collect with **F**, deliver and continue the slot. The entry should appear in both **Seen** and **Hunted**, retaining the original day and position.
+
+### River, cargo and sprint checks
+
+```sh
+for check in stamina cart_sprint wheelbarrow barrow_load river_journal river_access river_pull river_life lens
+do
+  godot --headless --path game --fixed-fps 30 --script "../tests/test_${check}.gd" || exit 1
+done
+godot --headless --path game --fixed-fps 30 --script ../tests/test_deliveries.gd -- --sprint
+```
+
+With a display, repeat the cart sprint, barrow load, river access, river pull and lens tests without `--headless`, adding `--resolution 1152x648` before `--script` and appending `-- --capture`. For six matched river scenes run `godot --path game --fixed-fps 30 --resolution 1152x648 --script ../tests/capture_water_visibility.gd`. These are staged Godot renders.
+
+Check the [loaded cart](screens/current-cargo.jpg) from both ends. The Nile crocodile should extend past the rails, sway over bumps and settle when parked. Check Shift with an empty barrow and a load. Exhaust the meter, keep moving and check for automatic resumption. Check [the lens](screens/current-glass.jpg) when entering and leaving focus and when opening a menu. Stage a crocodile charge at the waterline. Confirm the pull, camera recovery and return of movement at camp. Reload an interrupted pull and check the pack and cart.
 
 Try the same bend at midday, dusk and night. Look for both surface glints and fish below the water. Check muzzle contact and the lookout during a herd visit. A threat at the bank should interrupt the drink. Verify that adult warnings precede contact, a retreat ends a charge, and travel, flight and menus preserve player safety. Compare [the scene captures and ecology notes](river-life.md).
 

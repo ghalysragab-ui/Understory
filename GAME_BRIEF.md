@@ -2,6 +2,20 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Along the water’s edge
+
+[Loaded cart](docs/screens/current-cargo.jpg) · [Sprint meter](docs/screens/current-sprint.jpg) · [Deep water](docs/screens/current-water.jpg) · [River HP](docs/screens/current-hp.jpg) · [Crocodile grab](docs/screens/current-river.jpg) · [Round glass](docs/screens/current-glass.jpg)
+
+Press **Z** near the wheelbarrow, then hold **Shift** as you move. The sprint meter below HP refills faster at rest. The loaded barrow test measured 4.65 m/s empty and 4.18 m/s with 138 kg, below the 6.3 m/s foot sprint. Taking the Storm gap supply route with Shift cut the simulated trip from 50.3 to 36.5 seconds, including exhaustion and recovery.
+
+The staged adult Nile crocodile kept its saved size, spanning 3.2 m across the cart with its tail bent. The head and tail sway independently and settle when parked. Very large or stacked loads still scale down to keep the route visible. Overhangs are visual. The collision footprint stays the same. Small cargo rides on a raised liner.
+
+All five river species now use the existing mass-to-health curve. The earlier guide provided duration values and left river HP blank. A successful arcade event costs 36 HP for any of these animals, independent of equipment. Each individual recovers between a quarter and one full forest day after the last event. Sighting, journal, Continue, collection and delivery still work separately. A crocodile grab outside the guard and contact protection windows immediately empties the health bar. After a 1.85 s pull underwater the player recovers at camp. An interrupted save also resumes safely at camp.
+
+The new water treatment fades into the original reflections by 14 m. Three existing focus styles now have circular painted glass on **E**. This change is cosmetic. The 12 km × 12 km forest, about 138.9 km of trails and the 214.79 m Copper loop plan are unchanged. No new third-party assets.
+
+Godot 4.7.2 ran both directions of the Copper and outer trails, all three supply runs at both paces, the five river encounters, the interrupted rescue and the field camera assignments. The Web pack passed the controls, endurance, cart motion, cargo clearance for both age classes of all 128 species, HP, rescue and lens tests. The strict export verified 5,208 joints. The source ZIP booted from a clean import. The six pictures above are staged renders from the game. In local Chromium 156 the unpacked Web ZIP reached the landing, moved the barrow with Shift, wrote two save generations, released and restored mouse capture around the pack and produced audio. No console errors. This software-rendered Linux test does not measure Mac frame rate or cover Safari.
+
 ## Field atlas and six wheelbarrow tiers
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/52958348413) of [Pages build 3b7fbf7](https://github.com/ghalysragab-ui/Understory/commit/3b7fbf7d4a3f239a2ca4650c83629b0812ca936c) from [source 36c67e1](https://github.com/ghalysragab-ui/Understory/commit/36c67e1829667e1b3cc558e6e0f01e1ffd14d702). All 11 remote Web files matched the tested ZIP. The public URL returned HTTP 403 twice from the cloud environment. Browser verification used the matching package served locally.
@@ -28,7 +42,7 @@ Open **O** and search all 128 species together. Each page now says **Observe & h
 
 The research file previously assigned 119 species to observation and three to contracts. It now lists both actions for each of its original 122 entries. All 123 forest species, including the later gorilla, already supported both in play. The separate [river population](docs/river-life.md#river-log) now supports both too. **R** in the journal still opens its five entries and retains the day and position of each first sighting, including on older walks.
 
-For the Congo tetra, African tigerfish, Peters’ elephantnose, hippopotamus and Nile crocodile, follow the same animal on foot while holding the left mouse button. Release early to cancel. This timed interaction uses visibility and individual identity. When the bar fills, follow the gold diamond to your bank and press **F**. The same size, capacity and pricing rules apply. Heavy loads above 150 kg need the upgraded wheelbarrow. A catch stays out of the live group across travel and Continue until the population refills. The five species add 17 collectible designs. The 12 km × 12 km map and about 138.9 km of trails are unchanged. No new third-party assets were used.
+This release introduced a timed interaction for the Congo tetra, African tigerfish, Peters’ elephantnose, hippopotamus and Nile crocodile. Individual HP has since replaced the timer. After a catch, follow the gold diamond to your bank and press **F**. The same size, capacity and pricing rules apply. Heavy loads above 150 kg need the upgraded wheelbarrow. A catch stays out of the live group across travel and Continue until the population refills. The five species add 17 collectible designs. The 12 km × 12 km map and about 138.9 km of trails are unchanged. No new third-party assets were used.
 
 Godot 4.7.2 verified the combined catalogue and journal filters, both age groups for the new field and cabin figures, the river families, trade and save compatibility. The [main-scene test](tests/test_river_access.gd) stages the camera and river animals, checks cancellation and loss of sight, then follows each species through collection and delivery. It also checks first and repeat XP, Continue and population recovery. The first pass exposed a blocked pickup at the waterline. Bank placement now checks for room beside trees and rocks. The rendered controls guide also exposed a footer overlap which is fixed.
 

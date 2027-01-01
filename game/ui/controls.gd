@@ -11,13 +11,13 @@ const PAGES := [
 		["On foot",
 			["W A S D", "Walk · Move the mouse to look"],
 			["O", "Journal · R inside for the river log"],
-			["Shift", "Hold to sprint"],
+			["Shift", "Hold to sprint · Rest to refill"],
 			["C", "Crouch quietly · Add Shift to run low"],
 			["Space", "Jump    ·    Enter   Field camera"],
 			["Esc", "Release the pointer · Click to resume"]],
 		["Field gear",
 			["X", "Cycle gear and free hands"],
-			["River hunt", "Hold left click and keep it in view"],
+			["River hunt", "Individual health · Observe for free"],
 			["E", "Toggle aim mode"],
 			["Hold Shift", "Aiming · Steady focus and slow time"],
 			["Left click", "Bows · Hold and release. Others · Click"]],
@@ -32,6 +32,7 @@ const PAGES := [
 			["F", "Pick up, load or deliver"],
 			["Z", "Drag or release a body"],
 			["Z", "Push / park cart · 150 kg to start"],
+			["Shift", "Sprint with the cart · Load matters"],
 			["U", "Unload one item"]]
 	],
 	[

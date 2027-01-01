@@ -107,11 +107,7 @@ func _frame() -> void:
 		species = animal.kind
 		_subject = Album.H.NAMES[species]
 	else:
-		var giant = _river._visible_giant(player.camera, world.river_life.active)
-		if giant:
-			river = Trade.River.HIPPO if giant.hippo else Trade.River.NILE
-		else:
-			river = world.shoals.observe(player.camera)
+		river = _river.frame(player.camera, world.shoals, world.river_life.active)
 		if river >= 0:
 			_subject = Trade.River.NAMES[river]
 	_job = album.match_frame(clock.day, _position(), clock.hour, world.weather.rain,

@@ -87,7 +87,10 @@ func load_cart(items: Array):
 		cart.load_records([item])
 		var body = cart._load.get_child(0)
 		var size: Vector3 = body.dimensions
-		check(size.min(Vector3(.72, .56, 1.02)).is_equal_approx(size), "Cart fit " + item.name)
+		if item.kind >= River.BASE + River.HIPPO:
+			check(size.z > 1.85 and body._on_rails, "Overhanging load " + item.name)
+		else:
+			check(size.min(Vector3(.72, .56, 1.02)).is_equal_approx(size), "Cart fit " + item.name)
 		item.age_days = 3.
 		cart.load_records([item])
 		check(cart._load.get_child(0) == body, "Cart reloaded " + item.name)

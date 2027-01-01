@@ -90,6 +90,9 @@ var sightings := {}
 var river_seen := {}
 var last_kind := -1
 var river_taken := {}
+# Only affected individuals occupy a slot. Identity combines species and
+# population generation. Values hold lost HP and time in forest days.
+var river_hp := {}
 var cart_at := CART_HOME
 var cart_yaw := 0.
 var _cart_tier := 1
@@ -144,7 +147,17 @@ static func price(item: Dictionary, day: int, part := -1) -> int:
 	return maxi(1, roundi(quote * Decay.multiplier(item)))
 
 
+func river_loss(key: int, now: float) -> float:
+	if not river_hp.has(key):
+		return 0.
+	var entry: Array = river_hp[key]
+	return float(entry[0]) * (1. - smoothstep(.25,1.,now - float(entry[1])))
+
+
 func age_bodies(elapsed_days: float) -> int:
+	for key in river_hp.keys():
+		if river_loss(key, elapsed_days) <= 0.:
+			river_hp.erase(key)
 	for id in river_taken.keys():
 		if river_taken[id] <= elapsed_days:
 			river_taken.erase(id)
@@ -603,7 +616,7 @@ func _remaining_cargo() -> Dictionary:
 func snapshot(gear: Array) -> Dictionary:
 	return {"version": 4, "supplies": supplies.snapshot(), "kit": kit, "vision": vision, "instruments": instruments, "flag": flag,
 		"slots": gear.duplicate(), "pack": pack, "xp": xp, "journal": journal, "sightings": sightings,
-		"river_seen": river_seen, "last_kind": last_kind, "river_taken": river_taken, "runs": runs.snapshot(),
+		"river_seen": river_seen, "last_kind": last_kind, "river_taken": river_taken, "river_hp": river_hp, "runs": runs.snapshot(),
 		"cart_at": cart_at, "cart_yaw": cart_yaw, "pushing": pushing, "dragging": dragging, "equipped": equipped, "credits": credits,
 		"cart_tier": _cart_tier, "legacy_cart": _remaining_cargo(),
 		"atlas": atlas.snapshot(), "blood_marks": blood.snapshot(),
@@ -673,6 +686,17 @@ func valid(data: Dictionary) -> bool:
 		return false
 	for key in removed:
 		if not key is int or not removed[key] is float or not is_finite(removed[key]) or removed[key] < 0.:
+			return false
+	var injuries = data.get("river_hp", {})
+	if not injuries is Dictionary:
+		return false
+	for key in injuries:
+		if not key is int or key < 0 or (key >> 32) >= River.IDS.size() or removed.has(key):
+			return false
+		var pair = injuries[key]
+		if not pair is Array or pair.size() != 2 or not pair[0] is float or not pair[1] is float:
+			return false
+		if not is_finite(pair[0]) or pair[0] <= 0. or pair[0] >= HEALTH[-1] or not is_finite(pair[1]) or pair[1] < 0.:
 			return false
 	if not River.valid(data.get("river_seen", {})):
 		return false
@@ -900,6 +924,7 @@ func restore(data: Dictionary, gear: Array) -> void:
 	river_seen = data.get("river_seen", {}).duplicate(true)
 	last_kind = data.get("last_kind", -1)
 	river_taken = data.get("river_taken", {}).duplicate(true)
+	river_hp = data.get("river_hp", {}).duplicate(true)
 	atlas.restore(data.get("atlas", {}))
 	blood.restore(data.get("blood_marks", PackedVector4Array()))
 	if not data.has("blood_marks"):

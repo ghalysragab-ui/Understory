@@ -61,9 +61,18 @@ func run() -> void:
 			var dim: Vector3 = item.dimensions
 			var bounds := AABB(item.position - dim * Vector3(.5, 0, .5), dim)
 			check(dim.x > 0 and dim.y > 0 and dim.z > 0, "Nonempty model")
-			check(bounds.position.y == 0 and bounds.end.y <= .561, "On reed mat")
-			check(bounds.position.x >= -.37 and bounds.end.x <= .37, "Within side rails")
-			check(bounds.position.z >= -.52 and bounds.end.z <= .52, "Within front and back")
+			if item._on_rails:
+				check(dim.z > .91, "Large rider spans the side rails")
+				check(item.position.y > 0. and item.position.y + item._above < .99, "Below the push view")
+				# Check packed bearing surfaces. Paws and tails extend past them.
+				bounds = AABB(Vector3(-.41, item.position.y, item.position.z-item._deck_width*.5),
+					Vector3(.82, item._above, item._deck_width))
+			else:
+				var contact: AABB = (item.transform * item._body.transform) * item._body.mesh.get_aabb()
+				check(absf(contact.position.y - cart._insert.position.y + cargo.position.y) < .001 and contact.end.y <= .69, "Small loads on reed mat")
+				check(contact.position.x >= -.37 and contact.end.x <= .37, "Within side rails")
+				check(contact.position.z >= -.52 and contact.end.z <= .52, "Within front and back")
+				bounds = contact
 			for existing in used:
 				check(not bounds.intersects(existing), "Separate loads")
 			used.append(bounds)

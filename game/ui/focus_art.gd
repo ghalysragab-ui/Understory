@@ -8,6 +8,8 @@ const GOLD := Color("ffde83")
 const PAPER := Color("fff5d5")
 const TOP := -PI * .5
 static var _shade: GradientTexture2D
+static var _glass: GradientTexture2D
+const LENSES := [3,4,11]
 
 
 static func paint(
@@ -17,7 +19,11 @@ static func paint(
 	if item not in [1, 2, 3, 4, 10, 11]:
 		return
 	var blend := smoothstep(0., 1., zoom)
-	if blend > .001:
+	if item in LENSES and blend > .001:
+		_lens(canvas, center, item, blend, cooldown, focus)
+		if blend > .54:
+			return
+	elif blend > .001:
 		_vignette(canvas, blend)
 	var energy := clampf(charge, 0., 1.)
 	var ready := 1. - clampf(cooldown, 0., 1.)
@@ -129,3 +135,69 @@ static func _vignette(c: Control, amount: float) -> void:
 		_shade.fill_to = Vector2.ONE
 		_shade.gradient = ramp
 	c.draw_texture_rect(_shade, Rect2(Vector2.ZERO, c.size), false, Color(1., 1., 1., amount))
+
+
+# A painted, uncalibrated glass overlay. Work in screen pixels and draw
+# the dark surround separately so the aperture stays round at any aspect.
+static func _lens(c: Control, p: Vector2, item: int, blend: float, cooldown: float, focus: float) -> void:
+	if not _glass:
+		var ramp := Gradient.new()
+		ramp.offsets = PackedFloat32Array([0., .56, .72, .81, .886, .899, .9, 1.])
+		ramp.colors = PackedColorArray([
+			Color("0a1a2700"), Color("0a1a2700"), Color("0964640b"), Color("0f373e26"),
+			Color("050d1880"), Color("040a10be"), Color("030811"), Color("030811")
+		])
+		_glass = GradientTexture2D.new()
+		_glass.width = 768
+		_glass.height = 768
+		_glass.fill = GradientTexture2D.FILL_RADIAL
+		_glass.fill_from = Vector2(.5,.5)
+		_glass.fill_to = Vector2(1.,.5)
+		_glass.gradient = ramp
+	var alpha := smoothstep(.02,.93,blend)
+	var extent := minf(p.x,p.y)
+	var radius := extent * lerpf(1.26,.895,blend)
+	var half := radius/.9
+	var shade := Color("030811",alpha)
+	var rect := Rect2(p-Vector2.ONE*half,Vector2.ONE*half*2.)
+	c.draw_texture_rect(_glass,rect,false,Color(1.,1.,1.,alpha))
+	if p.x > half:
+		c.draw_rect(Rect2(0,0,p.x-half,c.size.y),shade)
+		c.draw_rect(Rect2(p.x+half,0,p.x-half,c.size.y),shade)
+	if p.y > half:
+		c.draw_rect(Rect2(rect.position.x,0,rect.size.x,p.y-half),shade)
+		c.draw_rect(Rect2(rect.position.x,p.y+half,rect.size.x,p.y-half),shade)
+	if blend <= .36:
+		return
+	var a := smoothstep(.36,.96,blend)
+	var u := maxf(.72,extent/360.)
+	var enamel := Color(JADE if item == 3 else (GOLD if item == 4 else Color("b7b6ff")),a)
+	var rim := Color("426275",a)
+	var dark := Color("020914",a)
+	var gold := Color("d6a568",a)
+	# A thick bevel, fine coloured glass and two reflected slivers of sky.
+	for band in [[9.,16.,Color("101d2a",a)],[17.,2.,rim],[13.,3.,dark],[6.,1.4,gold],[1.,4.,dark]]:
+		c.draw_arc(p,radius+u*band[0],0.,TAU,192,band[2],u*band[1],true)
+	c.draw_arc(p,radius-2.*u,0.,TAU,192,Color(enamel,.53*a),1.7*u,true)
+	c.draw_arc(p,radius+10.*u,3.54,5.13,72,Color(PAPER,.32*a),2.7*u,true)
+	c.draw_arc(p,radius-7.*u,3.73,4.53,48,Color("b5fff8",.24*a),3.*u,true)
+	c.draw_arc(p,radius-6.*u,.26,.84,38,Color("fec484",.22*a),2.*u,true)
+	for i in 4:
+		var axis := Vector2.RIGHT.rotated(i * PI*.5)
+		var side := axis.orthogonal()
+		var inner := p + axis*radius*.59
+		var edge := p + axis*radius
+		var stroke := [inner,inner + axis*radius*.085 + side*3.5*u,edge+side*4.*u,
+			edge-side*4.*u,inner + axis*radius*.085 - side*3.5*u]
+		c.draw_colored_polygon(stroke,dark)
+		c.draw_line(p+axis*9.*u,inner+axis*3.*u,dark,1.75*u,true)
+		c.draw_line(edge-axis*radius*.18,edge-axis*10.*u,enamel,1.*u,true)
+		var tip := edge-axis*radius*.235
+		c.draw_colored_polygon([tip-axis*6.*u,tip+side*2.*u,tip+axis*6.*u,tip-side*2.*u],gold)
+	# Keep information from the ordinary game emblem on the outer glass.
+	if focus >= 0.:
+		c.draw_arc(p,radius+10.*u,TOP-.8,TOP-.8+1.6*clampf(focus,0.,1.),56,gold,3.*u,true)
+	if cooldown > 0.:
+		c.draw_arc(p,radius+10.*u,PI*.5-.8*cooldown,PI*.5+.8*cooldown,56,enamel,3.*u,true)
+	c.draw_circle(p,3.7*u,dark,true,-1.,true)
+	c.draw_circle(p,2.2*u,Color(GOLD,a) if focus >= 0. else enamel,true,-1.,true)

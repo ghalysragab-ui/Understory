@@ -3,6 +3,7 @@ extends Node3D
 ## the axle when the player lifts the handles. Only the wheels spin.
 const Decay := preload("res://fauna/decay.gd")
 const Resting := preload("res://fauna/resting_body.gd")
+const Load := preload("res://forest/barrow_load.gd")
 const RADIUS := .28
 const AXLE := Vector3(0, RADIUS, -.66)
 const FLOOR := .591
@@ -18,6 +19,11 @@ var _load := Node3D.new()
 var _material := ShaderMaterial.new()
 var _items: Array[String] = []
 var _crate: MeshInstance3D
+var _phase := 0.
+var _bounce := 0.
+var _last_rise := 0.
+var _insert: MeshInstance3D
+var _narrow := false
 
 
 func setup() -> void:
@@ -69,11 +75,25 @@ func set_tier(level: int) -> void:
 	if tier >= 3:
 		body.gates(tier)
 	_timber.mesh = body.finish()
+	for i in _load.get_child_count():
+		_load.get_child(i).rail_height(level)
+	if _insert:
+		_insert.position.y = _load.position.y + Load.support(level) - .082
 
 
 func roll(distance: float, pushed: bool) -> void:
 	if not is_zero_approx(distance):
 		_wheel.rotation.x = wrapf(_wheel.rotation.x - distance / RADIUS, -PI, PI)
+	if not _items.is_empty() and (not is_zero_approx(distance) or _bounce > 0.):
+		var dt := get_physics_process_delta_time()
+		var rise := global_position.y - _last_rise if pushed else 0.
+		var bump := clampf(absf(rise) / maxf(.001, dt), 0., 1.) if absf(rise) < .15 else 0.
+		var speed := clampf(absf(distance) / maxf(dt * 3., .001), 0., 1.)
+		_phase = wrapf(_phase + absf(distance) * 3.1 + dt * 5., 0., TAU)
+		_bounce = move_toward(_bounce, speed + .45 * bump, dt * (7. if bump > .25 else 3.))
+		for i in _load.get_child_count():
+			_load.get_child(i).swing(_bounce, _phase)
+	_last_rise = global_position.y
 	var target := -LIFT if pushed else 0.
 	if not is_equal_approx(_frame.rotation.x, target):
 		_frame.rotation.x = move_toward(_frame.rotation.x, target, .72 * get_physics_process_delta_time())
@@ -110,22 +130,33 @@ func load_records(items: Array) -> void:
 		_load.remove_child(child)
 		child.queue_free()
 	_material.set_shader_parameter("loaded", not ids.is_empty())
+	var row := 0
 	for i in ids.size():
-		var model := Resting.new()
-		model.setup(items[i])
+		var model := Load.new()
+		model.stow(items[i], row)
+		row += int(model._on_rails)
 		_weather(model, items[i])
-		# With three items both shorter loads share the right side.
-		var side := 1. if i % 2 or (ids.size() == 3 and i == 2) else -1.
-		var split := ids.size() == 4 or (ids.size() == 3 and i != 0)
-		var width := .72 if ids.size() == 1 else .34
-		model.fit(Vector3(width, .42 if split else .56, .49 if split else 1.02))
-		if ids.size() > 1:
-			model.position.x = side * .184
-		if split:
-			model.position.z = -.26 if i < 2 else .26
-		if i % 2:
-			model.rotation.y = PI
 		_load.add_child(model)
+	Load.arrange(_load.get_children(), tier)
+	_pack_liner(row < ids.size(), row > 0)
+
+
+func _pack_liner(needed: bool, narrow: bool) -> void:
+	if not needed:
+		if _insert:
+			_insert.hide()
+		return
+	if not _insert:
+		_insert = MeshInstance3D.new()
+		_insert.material_override = _material
+		_frame.add_child(_insert)
+	if not _insert.mesh or _narrow != narrow:
+		var mat := Joinery.new()
+		mat.liner(narrow)
+		_insert.mesh = mat.finish()
+		_narrow = narrow
+	_insert.position = _load.position + Vector3.UP * (Load.support(tier) - .082)
+	_insert.show()
 
 
 func _weather(model: Resting, item: Dictionary) -> void:
@@ -225,6 +256,21 @@ class Joinery:
 			_box(Vector3(side * .42, .669, z), Vector3(.018, .091, .091), GOLD, BRASS, ornament)
 			_box(Vector3(side * .43, .669, z), Vector3(.008, .067, .067), RUST, 0, ornament)
 			_box(Vector3(side * .435, .669, z), Vector3(.004, .036, .036), EDGE, 0, ornament)
+
+	# A shallow canvas sling keeps smaller loads visible below the rail.
+	# When a large torso straddles the bed only the handle end is needed.
+	func liner(narrow: bool) -> void:
+		var centre := .366 if narrow else 0.
+		var depth := .298 if narrow else 1.02
+		_box(Vector3(0., -.014, centre), Vector3(.737, .028, depth), HEMP, CANE)
+		for s in SIDES:
+			var lip := Vector3(.369 * s, .01, centre)
+			_box(lip, Vector3(.024, .038, depth), JADE)
+			for k in SIDES:
+				var anchor := lip + Vector3(0., 0., depth * .43 * k)
+				var top := anchor + Vector3(.055 * s, .07, 0.)
+				_tube(anchor, top, .014, .016, RIM, 4, 6)
+				_box(top, Vector3(.04, .03, .035), GOLD, BRASS)
 
 	func frame(level: int) -> void:
 		for s in SIDES:

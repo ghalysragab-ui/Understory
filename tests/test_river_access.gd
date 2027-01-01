@@ -111,7 +111,7 @@ func run() -> void:
 		check(book.xp - prior == Trade.repeat_xp(item.kind, tier, item.grams), "Repeat XP " + item.name)
 		check(book.river_seen[River.IDS[k]].count == 2, "One award per individual")
 	if not failures:
-		print("PASS 5 river species, observation, cancellation, hunt, haul, trade, repeat XP and Continue")
+		print("PASS 5 river species, observation, individual HP, haul, trade, repeat XP and Continue")
 	quit(1 if failures else 0)
 
 
@@ -160,28 +160,67 @@ func trial(k: int) -> void:
 	var first: Dictionary = book.river_seen[River.IDS[k]].duplicate()
 	check(prior == book.xp and first.get("count", 0) == 0, "Sightings give no XP")
 	check(panel._gain_time <= 0., "Observation produced an XP notice")
-	check("Hold left click" in session.river.prompt(session), "No prompt " + name)
+	check("HP" in session.river.prompt(session), "HP prompt " + name)
+	var expected := Trade.max_health(book.river_item(subject.family).grams)
+	if not fish:
+		var age: float = subject.family.progress
+		subject.family.progress = .12
+		session.river.scan(session, 0., true)
+		check(session.river._max_hp < expected, "Same individual at smaller size " + name)
+		subject.family.progress = age
+		session.river.scan(session, 0., true)
+	check(is_equal_approx(session.river._max_hp, expected), "Size-based HP " + name)
+	session.encounter.cooldown = 0.
+	var id := book.equipped
+	book.equipped = 0
 	session._hunt(true)
-	session.river.scan(session, .1, true)
-	check(session.river.progress > 0., "Start pursuit " + name)
 	session._hunt(false)
-	check(session.river.progress == 0. and not book.river_taken.has(key), "Cancelled pursuit")
-	session.river.scan(session, .1, true)
-	session._hunt(true)
-	for i in 5:
-		session.river.scan(session, .10, false)
-	check(session.river.progress == 0. and not book.river_taken.has(key), "Interrupted sighting")
-	session._hunt(false)
-	session.river.scan(session, .1, true)
+	check(not book.river_hp.has(key) and not book.river_taken.has(key), "Observation remains safe")
+	book.equipped = id
 	primary(true)
-	for i in 32:
-		panel._process(.10)
-		if i == 6 and k == River.HIPPO:
-			panel.queue_redraw()
-			await shot("pursuit", "river-access")
-		if book.river_taken.has(key):
-			break
+	for i in 36:
+		session.encounter.update_focus(.1, false)
+		session.river.scan(session,.1,true)
+	check(not book.river_hp.has(key) and not book.river_taken.has(key), "Held input alone does not collect " + name)
 	primary(false)
+	if not fish:
+		check(book.river_hp.has(key) and not book.river_taken.has(key), "Individual HP " + name)
+		check(book.xp == prior and book.tracks.all(func(t): return t.item.kind != River.BASE+k), "No premature reward")
+		var remaining: float = session.river.fraction()
+		check(remaining > 0. and remaining < 1., "Health reduced")
+		session._hunt(true)
+		session._hunt(false)
+		check(is_equal_approx(remaining,session.river.fraction()), "No duplicate event")
+		var saved := book.snapshot(world.inventory.slots)
+		check(book.valid(saved), "Valid injured save")
+		var restored := Trade.new()
+		var slots: Array[StringName] = []
+		restored.restore(saved, slots)
+		var now: float = world.clock.elapsed_days
+		check(restored.river_loss(key, now) == session.river.POINTS and restored.river_loss(key+1, now) == 0., "Identity on reload")
+		restored.age_bodies(now+1.1)
+		check(restored.river_hp.is_empty(), "Healed with calendar")
+		for invalid in [[-1.,0.], [INF,0.], [20.,-1.], ["bad"], "bad"]:
+			saved.river_hp[key] = invalid
+			check(not book.valid(saved), "Invalid health rejected")
+		player.camera.rotation.y += PI
+		session.encounter.cooldown = 0.
+		primary(true)
+		primary(false)
+		check(book.river_loss(key,now) == session.river.POINTS, "Re-check current view on event")
+		player.camera.look_at(center)
+		session.river.scan(session,.1,true)
+		check(is_equal_approx(remaining,session.river.fraction()), "Reacquiring retains individual HP")
+		panel._duration = 0.
+		panel.queue_redraw()
+		await shot("hp-%d" % k,"river-access")
+		for i in 9:
+			if book.river_taken.has(key):
+				break
+			session.encounter.cooldown = 0.
+			primary(true)
+			primary(false)
+	check(not book.river_hp.has(key), "Closed health record")
 	if not book.river_taken.has(key):
 		check(false, "No completed river record " + name)
 		return

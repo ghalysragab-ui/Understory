@@ -13,6 +13,10 @@ const WALK := 2.55
 const SPRINT := 6.3
 const STEALTH := 0.88
 const CROUCH_SPRINT := 2.05
+const SPRINT_SECONDS := 14.
+const LOW_SPRINT_SECONDS := 18.
+const RESUME_STAMINA := .35
+const REST_DELAY := .75
 const FLIGHT_EDGE := preload("res://forest/country.gd").LIMIT
 const START := Vector3(0, 0.55, 31)
 var health := preload("res://player_health.gd").new()
@@ -21,6 +25,9 @@ var hull := CollisionShape3D.new()
 var keys := {}
 var pending_jump := false
 var flying := false
+var stamina := 1.
+var exhausted := false
+var _rest_wait := 0.
 var body := preload("res://player_body.gd").new()
 var step_motion := true
 var _impact := 0.0
@@ -61,6 +68,9 @@ func recover():
 	if porter:
 		porter.disconnect_load()
 	flying = false
+	stamina = 1.
+	exhausted = false
+	_rest_wait = 0.
 	body.show()
 	position = START
 	camera.position.z = 0.0
@@ -310,7 +320,27 @@ func noise_gain() -> float:
 
 
 func _sprint() -> bool:
-	return keys.has(KEY_SHIFT) and not focus_mode and (not porter or not porter.busy())
+	return keys.has(KEY_SHIFT) and not focus_mode and not exhausted and (
+		not porter or not porter.busy() or porter.can_sprint())
+
+
+# Charge for actual travel after collision resolution. Walking restores
+# stamina, and a short reserve prevents flickering between the two gaits.
+func _endurance(delta: float, displacement: Vector3, sprint: bool, crouch: bool) -> void:
+	var moving := Vector2(displacement.x, displacement.z).length_squared() > .01 * delta * delta
+	if moving and sprint:
+		var seconds := LOW_SPRINT_SECONDS if crouch else SPRINT_SECONDS
+		if porter and porter.busy():
+			seconds = porter.sprint_seconds()
+		stamina = maxf(0., stamina - delta / seconds)
+		exhausted = stamina <= 0.
+		_rest_wait = REST_DELAY
+	elif _rest_wait > 0.:
+		_rest_wait = maxf(0., _rest_wait - delta)
+	elif stamina < 1. and is_on_floor():
+		stamina = minf(1., stamina + delta / (8. if moving else 5.))
+		if stamina >= RESUME_STAMINA:
+			exhausted = false
 
 
 func _physics_process(delta):
@@ -338,7 +368,8 @@ func _physics_process(delta):
 	pending_jump = pending_jump or (_jump_wait > 0. and _ground_grace > 0.)
 	_jump_wait = maxf(0., _jump_wait - delta)
 	if porter and porter.busy():
-		speed = minf(speed, porter.speed_limit())
+		var limit: float = porter.speed_limit(sprint)
+		speed = minf(speed, limit) if crouch or focus_mode else limit
 		pending_jump = false
 		_jump_wait = 0.
 	var v := basis * dir.normalized() * speed
@@ -383,6 +414,7 @@ func _physics_process(delta):
 				_impact = 0.0065 if sprint else 0.0035
 			_settle = STEP_DURATION
 		step.emit(body.joints[contact])
+	_endurance(delta, position - before, sprint and not dir.is_zero_approx(), crouch)
 	camera.v_offset = 0.
 	_settle_step(delta)
 	camera.v_offset += _eye_lag

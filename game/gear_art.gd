@@ -193,6 +193,9 @@ func _process(delta: float) -> void:
 	# Make room around the active emblem and ease into a still pose.
 	drift += Vector2(46., 22.) * _focus + Vector2(-7., -12.) * _energy
 	drift.y += 7. * sin(PI * _pulse)
+	if _showing.x in [3,4,11]:
+		# Leave the new circular view free of foreground artwork.
+		drift += Vector2(188.,280.) * smoothstep(.32,.96,_focus)
 	_material.set_shader_parameter("drift", drift)
 	_material.set_shader_parameter("roll", roll)
 	_material.set_shader_parameter("lower", lower)

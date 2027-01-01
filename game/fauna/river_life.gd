@@ -19,6 +19,7 @@ const UNLOAD_RANGE := 154.
 enum { REST, DISPLAY, CHARGE, RETREAT, FISH, AMBUSH }
 var world
 var active: Array[Resident] = []
+var pulling: Node3D
 var _vacant: Array[Resident] = []
 var _taken := {}
 var _ranges := {}
@@ -461,7 +462,9 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 			var diff := (visitor - a.position).slide(Vector3.UP)
 			if diff.length() < (2.46 if a.hippo else 1.93) and diff.dot(a.heading) > -.12 and _clear(a, visitor):
 				a.withdraw(4.3)
-				contact.emit(a.label(), 79 if a.hippo else 56, a)
+				contact.emit(a.label(), 79 if a.hippo else world.player.health.MAX_HP, a)
+				if a == pulling:
+					return
 			elif a.wait <= 0. or diff.dot(a.heading) < -1.:
 				a.withdraw(3.)
 		FISH, AMBUSH:
@@ -557,4 +560,5 @@ func _physics_process(delta: float):
 					_call_delay = _rng.randf_range(12., 28.)
 					break
 	for a in active:
-		_move(a, dt, eye, enabled)
+		if a != pulling:
+			_move(a, dt, eye, enabled)

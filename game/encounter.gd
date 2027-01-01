@@ -14,6 +14,9 @@ const MAX_TRAILS := 12
 var book: Trade
 var world
 var art := preload("res://gear_art.gd").new()
+# The river population uses lightweight individuals outside wildlife.active.
+# Give its adapter a discrete encounter event only when no forest actor owns it.
+var river_event := Callable()
 var cooldown := 0.
 var focus := 0.
 var aiming := false
@@ -210,6 +213,11 @@ func attempt(energy := 1.) -> void:
 		return
 	var a := target(energy)
 	if not a:
+		if river_event.is_valid() and river_event.call():
+			cooldown = DELAY
+			art.pulse()
+			_cue()
+			return
 		feedback.emit("No wildlife in the ring")
 		return
 	var item := Trade.Value.describe(a)

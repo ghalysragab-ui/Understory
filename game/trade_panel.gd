@@ -136,7 +136,7 @@ func _process(dt: float) -> void:
 		if _gain_time <= 0.:
 			queue_redraw()
 	var encounter = session.encounter
-	if trading or session._modal or session.world.inventory.visible:
+	if trading or session.pull.active or session._modal or session.world.inventory.visible:
 		session.river.reset()
 		_target.clear()
 		encounter.observe(null, 0.)
@@ -749,6 +749,28 @@ func _health_bar(at: Vector2, w: float, hp) -> void:
 	_text(at + Vector2(w - 66, 26), "%d HP" % hp.points, 14, PAPER, 60.)
 
 
+func _stamina_bar(at: Vector2, w: float, player) -> void:
+	var fraction: float = player.stamina
+	var tint := Color("ff9177") if player.exhausted else GOLD
+	var bolt := at + Vector2(23, 43)
+	draw_colored_polygon([bolt + Vector2(0,-8), bolt + Vector2(6,-8),
+		bolt + Vector2(1,-1), bolt + Vector2(6,-1), bolt + Vector2(-4,9),
+		bolt + Vector2(-1,2), bolt + Vector2(-6,2)], tint)
+	_text(at + Vector2(40,48), "Rest" if player.exhausted else "Sprint", 14, tint)
+	var bar := Rect2(at + Vector2(95,39), Vector2(w - 167.,8))
+	_panel(bar.grow(2), Color("05121b"), Color("695641"), 3.)
+	draw_rect(bar, Color("353f42"))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * fraction,8)), tint)
+	if player.exhausted:
+		var mark := bar.position + Vector2(roundf(bar.size.x * player.RESUME_STAMINA),0)
+		draw_line(mark - Vector2(0,2), mark + Vector2(0,10), PAPER, 2.)
+	else:
+		for i in range(1,5):
+			var tick := bar.position + Vector2(roundf(bar.size.x * i * .2), 0)
+			draw_line(tick, tick + Vector2(0,4), Color("061828c0"), 2.)
+	_text(at + Vector2(w - 66,48), "%d%%" % ceili(fraction * 100.), 14, tint, 60.)
+
+
 func _supply_status(base: Vector2, w: float) -> void:
 	var belt: Supplies = book.supplies
 	if belt.count.count(0) == belt.count.size():
@@ -787,6 +809,11 @@ func _hud() -> void:
 	var center := size * .5
 	var hp = session.world.player.health
 	_hit_fade(hp)
+	if session.pull.active:
+		session.pull.paint(self)
+		if session.pull.progress < .79:
+			_pill(Vector2(center.x,54), "Nile crocodile    ·    Pulled under    ·    0 HP", Color("ffc797"))
+		return
 	if session.camera.raised:
 		if hp.remaining > 0.:
 			_pill(Vector2(center.x, 115), hp.message, Color("ffb085"))
@@ -806,25 +833,30 @@ func _hud() -> void:
 		_pill(Vector2(center.x, 104 if _duration > 0. or hp.remaining > 0. else 54), _gain, AQUA)
 	if _pickup:
 		_pill(Vector2(center.x, size.y - 134), _pickup, PAPER, 17)
-	var base := Vector2(24, size.y - 130)
+	var base := Vector2(24, size.y - 126)
 	var line := "Lv %d   ·   %s   ·   %s / %d kg" % [
 		book.level(), Trade.NAMES[book.equipped], Trade.weight(book.mass()), int(book.limit()/1000.)]
 	var w := maxf(284., ThemeDB.fallback_font.get_string_size(line, 0, -1., 16).x + 30.)
-	_panel(Rect2(base, Vector2(w, 94)), Color("051a29df"), Color("897c58"), 8)
+	_panel(Rect2(base, Vector2(w, 108)), Color("051a29df"), Color("897c58"), 8)
 	_health_bar(base, w, hp)
+	_stamina_bar(base, w, session.world.player)
 	_supply_status(base, w)
-	_text(base + Vector2(0, 54), line, 16, PAPER, w)
+	_text(base + Vector2(0, 72), line, 16, PAPER, w)
 	var due := book.atlas.claimed < book.level()
 	var footer := "O  Log     /  Help     I  Pack     F1  " + ("Rewards" if due else "Atlas")
-	_text(base + Vector2(0, 78), footer, 14, GOLD if due else AQUA, w)
+	_text(base + Vector2(0, 94), footer, 14, GOLD if due else AQUA, w)
 	if book.atlas.active >= 0 and book.runs.current < 0 and not e.aiming:
 		_trail()
 	var river_label: String = session.river.prompt(session)
 	if river_label:
 		_pill(center + Vector2(0, 92), river_label, AQUA)
-		if session.river.progress > 0.:
-			draw_rect(Rect2(center + Vector2(-94, 114), Vector2(188, 5)), INK)
-			draw_rect(Rect2(center + Vector2(-94, 114), Vector2(188 * session.river.progress, 5)), GOLD)
+		var health: float = session.river.fraction()
+		var width := minf(size.x * .42, 211.)
+		var bar := Rect2(center + Vector2(-width*.5,114), Vector2(width,6))
+		draw_rect(bar.grow(2.), Color("041726e6"))
+		draw_rect(bar, Color("4d4244"))
+		bar.size.x *= health
+		draw_rect(bar, Color("ffa078").lerp(AQUA, smoothstep(.14,.66,health)))
 	elif _target:
 		var page: Dictionary = book.sightings.get(_target.kind, {})
 		var state := "Recording…" if not page else ("Hunted × %d" % page.count if page.count else "Seen")

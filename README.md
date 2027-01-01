@@ -69,7 +69,9 @@ Your bag starts at **70 kg**, increasing to **110 kg** at level 31. The bag plus
 
 Press **O** for the [animal journal](docs/trading.md#animal-journal). Every one of the 128 species supports **Observe & hunt**. Keep a visible animal near the centre of the screen for a moment to unlock **Seen** and its 3D portrait. Looking earns zero XP. A first successful hunt marks the species **Hunted**, grants a first-hunt bonus and starts its count. Further hunts give smaller rewards based on species and coat rarity.
 
-For a [river hunt](docs/river-life.md#river-log), stand on foot and hold the left mouse button while keeping the same fish, hippo or Nile crocodile in view. Release early to cancel. When the bar fills, look on your bank for the gold diamond and press **F** beside the catch. Check the combined load against the [barrow’s capacity](docs/trading.md#bringing-animals-back). Tools offers five upgrades from 150 kg to 5,000 kg.
+The five [river species](docs/river-life.md#river-log) now have individual [HP bars](docs/screens/current-hp.jpg). Looking at an animal records a sighting. Holding a button alone won’t complete a hunt. After a catch, follow the gold diamond to your bank and press **F** beside it. Stay well back from crocodiles. An unblocked grab pulls you under and sends you back to camp.
+
+Take the [wheelbarrow](docs/screens/current-cargo.jpg) handles with **Z**. Hold **Shift** as you move to sprint. Heavier loads slow the cart and use up the [sprint meter](docs/screens/current-sprint.jpg) faster. Walk or pause to recover. Check the [weight limit](docs/trading.md#bringing-animals-back) before setting off. Tools offers five upgrades from 150 kg to 5,000 kg.
 
 ![A Nile crocodile recorded in the main animal journal](docs/screens/journal-every-species.jpg)
 

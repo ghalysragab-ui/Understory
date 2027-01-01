@@ -95,11 +95,22 @@ func run() -> void:
 	river._cooldown = 0.
 	player.position = world.surface_point(croc.position + Vector3.FORWARD * 3.4)
 	tick(38)
-	check("Nile crocodile" in heard and player.health.points == 44, "Warning and lunge")
+	check("Nile crocodile" in heard and player.health.points == 0 and session.pull.active, "Warning, lunge and immediate defeat")
 	check(croc.state == River.RETREAT, "Contact ends ambush")
+	var during: Vector3 = player.position
+	tick(15)
+	check(player.position.distance_to(during) > .3, "Pulled by the retreating resident")
+	for i in 60:
+		session._physics_process(STEP)
+		if not session.pull.active:
+			break
+	check(player.position == player.START and player.health.rescued, "Rescue after the pull")
+	player.position = Vector3(x, .2, home)
+	world.stream_ground(player.position)
 	player.set_flight(true)
+	var hp: int = player.health.points
 	tick(100)
-	check(player.health.points == 44, "Flight safety")
+	check(player.health.points == hp, "Flight safety")
 	world.shoals._process(0.)
 	var count: int = world.shoals.fish.size()
 	check(count > 0, "Channel shoal")

@@ -235,5 +235,14 @@ void fragment() {
 	float through = smoothstep(0.24, 0.88, UV.y) * (1.0 - smoothstep(0.15, 0.78, grazing));
 	float veil = 0.19 + 0.63*depth + 0.28*grazing - through * (backwater ? 0.12 : 0.237);
 	veil -= reach * (.07 + .068 * through) * depth * (1. - smoothstep(.63, .94, grazing));
-	ALPHA = clamp(veil + (0.32 - 0.19*through)*glints + shine + trough + foam,0.0,1.0);
+	// Near a bank a sideways view can cross deep water almost immediately.
+	// Let light through there too, easing back into the reflected treeline
+	// at low angles. Keep the pond slightly darker than moving water.
+	float nearby = (1. - smoothstep(5.5, 14., range)) * (1. - smoothstep(.62, .96, grazing));
+	float local_veil = .14 + depth * (backwater ? .244 : .188) + .14 * grazing;
+	veil = mix(veil, min(veil, local_veil), nearby);
+	// Let the fine sky strokes show over a swimmer without erasing the
+	// silhouette. Foot ripples, stone wakes and sandbar foam stay distinct.
+	float glint_alpha = mix(.32 - .19 * through, .154, nearby);
+	ALPHA = clamp(veil + glint_alpha * glints + shine + trough + foam, 0., 1.);
 }

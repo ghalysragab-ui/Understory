@@ -7,6 +7,7 @@ const GUARD_HINT := "   ·   Tab  Slice Back"
 const Desk := preload("res://forest/trading_desk.gd")
 var saves := preload("res://save_store.gd").new()
 var ledger := Trade.new()
+var pull := preload("res://fauna/river_pull.gd").new()
 var river := preload("res://fauna/river_hunt.gd").new()
 var supply_art := preload("res://supply_art.gd").new()
 var _using_supply := false
@@ -61,6 +62,7 @@ func _ready() -> void:
 	prints.setup(world)
 	world.add_child(encounter)
 	encounter.setup(world, ledger)
+	encounter.river_event = river.resolve.bind(self)
 	world.add_child(supply_art)
 	supply_art.setup(world, encounter.art)
 	world.add_child(haul)
@@ -167,7 +169,7 @@ func _pagehide(_args: Array) -> void:
 
 
 func _on_foot() -> bool:
-	return active and _focused and not (_modal or panel.trading or world.inventory.visible or world.player.flying)
+	return active and _focused and not pull.active and not (_modal or panel.trading or world.inventory.visible or world.player.flying)
 
 
 func _camp() -> bool:
@@ -176,6 +178,18 @@ func _camp() -> bool:
 
 func _physics_process(dt: float) -> void:
 	if not active:
+		return
+	if pull.active:
+		if pull.advance(world, dt):
+			world.player.health.rescue()
+			world.player.recover()
+			world.stream_ground(world.player.position)
+			encounter.refresh()
+			instruments.refresh()
+			panel._duration = 0.
+			panel._refresh = 0.
+			save()
+		panel.queue_redraw()
 		return
 	var walking := _on_foot()
 	var camp := _camp()
@@ -246,6 +260,17 @@ func _resolve_contact(label: String, damage: int, river_actor: Node3D, kind := -
 		hp.last_hit = 0
 		panel.queue_redraw()
 		return
+	# A crocodile grab resolves at contact. Only the journey back to
+	# camp is deferred, so a second contact cannot stack or repeat it.
+	if river_actor and not river_actor.hippo and damage > 0:
+		if hp.hurt(label, hp.points):
+			_end_supply()
+			haul.disconnect_load()
+			pull.begin(world, river_actor)
+			encounter.art.show_gear(0, 0)
+			panel.queue_redraw()
+			save()
+		return
 	var reduced: int = ledger.supplies.reduced(damage)
 	if not hp.hurt(label, reduced):
 		return
@@ -308,7 +333,7 @@ func save(manual := false) -> bool:
 		panel.progress(ledger.xp - _last_xp, ledger.level() > _last_level)
 		_last_xp = ledger.xp
 		_last_level = ledger.level()
-	var ok := saves.save(world, ledger)
+	var ok := saves.save(world, ledger, pull.active)
 	_health_dirty = false
 	if not ok or manual:
 		var message := "Game saved   ·   Slot %d" % (saves.selected + 1) if ok else "Save failed. Check available storage."
@@ -415,7 +440,7 @@ func use_supply(id: int) -> bool:
 
 
 func _command(key: int) -> void:
-	if not active or _modal or panel.trading or world.inventory.visible:
+	if not active or pull.active or _modal or panel.trading or world.inventory.visible:
 		return
 	if key in [KEY_ENTER, KEY_KP_ENTER]:
 		camera.toggle()
@@ -783,17 +808,14 @@ func _refresh_shelves() -> void:
 
 
 func _hunt(pressed: bool) -> void:
-	# A press belongs to its original interaction even if the player
-	# changes mode before letting go.
-	if not pressed and river.input(self, false):
+	if pull.active:
 		return
 	if camera.raised:
 		if pressed and _on_foot():
 			camera.snap()
 		return
 	if active and not _modal and not panel.trading and not world.inventory.visible and not haul.busy() and not _using_supply:
-		if not pressed or not river.input(self, true):
-			encounter.primary(pressed)
+		encounter.primary(pressed)
 
 
 func _notice(message: String) -> void:

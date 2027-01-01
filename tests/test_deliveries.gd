@@ -1,6 +1,7 @@
 extends "test_hauling.gd"
 ## Push all three jobs along the marked routes. Optional --capture takes
 ## staged views without making the software renderer draw every footstep.
+## To drive the same routes holding Shift, run headlessly with -- --sprint.
 const Runs := Trade.Deliveries
 
 
@@ -147,6 +148,12 @@ func drive(points: PackedVector2Array) -> bool:
 	var p = world.player
 	var ticks := 0
 	var hz := Engine.physics_ticks_per_second
+	var sprint := "--sprint" in OS.get_cmdline_user_args()
+	var peak := 0.
+	var tired := false
+	var resumed := false
+	if sprint:
+		key(KEY_SHIFT, true)
 	for goal in points:
 		var best := INF
 		var stalled := 0
@@ -172,6 +179,18 @@ func drive(points: PackedVector2Array) -> bool:
 				p.keys.erase(KEY_W)
 			ticks += 1
 			await physics_frame
+			if sprint:
+				var speed := Vector2(p.velocity.x, p.velocity.z).length()
+				peak = maxf(peak, speed)
+				if p.exhausted:
+					tired = true
+				elif tired and speed > 3.:
+					resumed = true
 	p.keys.erase(KEY_W)
+	if sprint:
+		key(KEY_SHIFT, false)
+		check(peak > 3. and peak < p.SPRINT, "Loaded run stays between push and foot sprint")
+		if session.ledger.runs.current == 2:
+			check(resumed, "Recovery during the long supply run")
 	print("Delivered to ", points[-1], " in %.1f s" % (float(ticks) / hz))
 	return true
