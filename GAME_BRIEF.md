@@ -2,9 +2,35 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Crowded wildlife and patrol balance
+
+The forest still covers 12 km × 12 km, with the same 214.79 m Copper loop, 30-minute day, controls and saves. No assets or placeholders were added. The population, update intervals, animation detail and rendering settings stay the same.
+
+- Animals skip a terrain collision check only when all the ground under the movement is clear. Adjacent tiles, rocks, roots and branches still use their normal checks. Groups avoid extra calculations for distant neighbours. Species water limits are computed once, and a planned hop skips unused height samples.
+- When a new group is just ahead, an exported build can prepare one model resource on a quiet wildlife update. This uses spare time before a group appears. It never creates animals early, and a turn away releases unused resources.
+- Each ranger deals 10 HP per hit before protection, up to four times per second. Multiple rangers count independently. All eight bows remain silent to patrols. Visual encounters still count. Chimpanzees and Grauer’s gorillas get 50% more maximum health at the same individual weight, with saved health fractions preserved.
+
+[The crowded replay](docs/VERIFY.md#check-crowded-wildlife) uses the same 24 extra animals and the same walking route on both builds. Terrain clearance matched full physics in 22,140 tests. In a recorded crowd run 30,001 of 37,333 movement checks could omit the starting terrain tile. Obstacles and adjoining ground still take part in every sweep. The suite also covered 23,616 herd spacing cases, 2,952 family predictions, 86 territory scans, health through growth for 128 species and all four ranger group sizes.
+
+A 960 × 540 desktop Compatibility capture at the landing with 53 active animals matched the previous release pixel for pixel, with 782 draw calls in each. Landing and running behaviour checksums matched. The Web export verified all 250 animal figures. Chromium 156 loaded the compressed Pages package, continued a previous save and verified audio, pointer lock, river movement, pickup and two checkpoints with no console errors. All packages passed, including a clean import and boot of the source ZIP. The remaining device check is sustained frame pacing in a busy part of the forest on the player’s Mac.
+
+We tested the previous Pages pack (`83712a8`) and this export on the same CPU core in Linux with Godot 4.7.2. Each column reports the median of 5 runs in alternating order. The times measure elapsed work inside wildlife updates with an average of 57.2 active animals and a peak of 64. The first update includes population activation. Browser rendering and other systems take additional time.
+
+| Wildlife work | Previous | Updated |
+|---|---:|---:|
+| Mean | 18.47 ms | 14.78 ms |
+| Median | 11.99 ms | 10.13 ms |
+| 95th percentile | 52.90 ms | 40.40 ms |
+| 99th percentile | 90.43 ms | 65.84 ms |
+| Longest update | 208.03 ms | 212.16 ms |
+| Updates over 33.33 ms out of 480 | 73 | 46 |
+| First activation | 204.95 ms | 212.16 ms |
+
+All ten runs reproduced the same positions, targets, states, random sequences and sampled poses. The separate WebAssembly benchmark did not return timings. These are headless engine measurements and are subject to variation on the shared host. First activation still caused a pause and took about 7 ms longer in the median run.
+
 ## Faster startup and smoother terrain streaming
 
-The [Pages build](https://ghalysragab-ui.github.io/Understory/) downloads the engine and the forest together. Browsers with streaming gzip support fetch **49.10 MB** of engine and game data, down from **70.93 MB** in the previous Pages package. These counts are the actual asset sizes before any additional compression by the host. Older browsers can load the raw 79.69 MB version. The full Web ZIP and offline HTML include the new prebuilt resources as well.
+The [Pages build](https://ghalysragab-ui.github.io/Understory/) downloads the engine and the forest together. Browsers with streaming gzip support fetch **49.11 MB** of engine and game data, down from **70.93 MB** in the previous Pages package. These counts are the actual asset sizes before any additional compression by the host. Older browsers can load the raw 79.69 MB version. The full Web ZIP and offline HTML include the new prebuilt resources as well.
 
 Godot 4.7.2 now prepares the trail grids, forest placements, loose leaves, starting terrain, map and river animal geometry during export. The source project still generates these from the same seeds. A new walk gets its own movable leaves and resumes the same animation sequence. Terrain streaming builds nearby tiles first. The walking surface reuses their heights, including the original diagonal across each cell. As the player moves the minimap samples only the newly visible strips and skips paths outside the local view.
 
@@ -141,7 +167,7 @@ Godot 4.7.2 passed the headless and rendered main-scene tests with a staged rest
 
 Eight four-person crews work by day, six by night. I used 06:00 and 19:00 on the existing clock for shift changes. The reserve cars have directional motors, working night lamps, four riders and a shield on each map view within 200 m. Use **M** for the full map. The investigation covers roughly 100 m around the reported spot. Crews drive, park, spread out on foot, search together and return to the car. A search can continue through a save, including the last sighting. A loud event alone does not cause damage. The restricted-species list matches the desk for both forest and river wildlife, including cart and vehicle cargo.
 
-The ranger-only visual effect is a fictional automatic pulse. Each ranger contributes 15 HP per contact before protection, up to six contacts per second. Overlapping contributions count independently. A depleted health bar returns the walk to camp. **F** at the desk opens **Weapons → Longview → Shortwing**, a reversible handgun appearance sharing the Longview slot and finishes. Existing equipment mechanics were unchanged.
+The ranger-only visual effect is a fictional automatic pulse. Each ranger contributes 10 HP per contact before protection, up to four contacts per second. Overlapping contributions count independently. A depleted health bar returns the walk to camp. **F** at the desk opens **Weapons → Longview → Shortwing**, a reversible handgun appearance sharing the Longview slot and finishes. Existing equipment mechanics were unchanged.
 
 The original procedural models use the player's image for colour and silhouette. Uniforms and badges are fictional. Requests for uniform photographs from the parks and Wikimedia were blocked from the cloud environment. The car uses the expedition's motor loop, wheel meshes, steering and terrain alignment. The new electronic cue is synthesized locally. There are no placeholder assets. Native captures use staged crews and equipment. The browser screenshot shows a fresh game.
 

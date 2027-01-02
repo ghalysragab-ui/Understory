@@ -79,6 +79,9 @@ func run() -> void:
 	var sample := specimen(H.HOG, 74000.)
 	session.encounter.recorded.emit(sample, spot)
 	check(team.pursuing == -1, "Ordinary encounter")
+	session.equip(1)
+	session.encounter._cue()
+	check(park._noise_delay == 0. and team.pursuing < 0, "Silent starter")
 	var restricted := specimen(H.CHIMP, 38000.)
 	session.encounter.recorded.emit(restricted, spot)
 	check(team.pursuing == 0, "Restricted encounter")
@@ -113,10 +116,10 @@ func run() -> void:
 	for i in 90:
 		park.advance(DT, false)
 	check(team.elapsed == t and player.health.points == 100, "Paused during menu")
-	session.park_contact(15)
+	session.park_contact(Watch.POINTS)
 	session._process(.62)
 	var checkpoint: Dictionary = session.saves.latest(world, session.ledger)
-	check(checkpoint.get("health") == 85 and Watch.valid(checkpoint.park), "Nonfatal contact checkpoint")
+	check(checkpoint.get("health") == 90 and Watch.valid(checkpoint.park), "Nonfatal contact checkpoint")
 	player.health.restore(100)
 	check_group_rate()
 	# Report the entire encounter once through recovery.
@@ -144,12 +147,7 @@ func run() -> void:
 	book.pushing = false
 	park.end_chase()
 	team.arrange_car(spot + Vector3.FORWARD * 115., Vector3.BACK)
-	park._rng.seed = 1004
-	for i in 8:
-		park._noise_delay = 0.
-		session.encounter.loud_event.emit(spot)
-		if team.members(0)[0].investigating:
-			break
+	check_audio_events()
 	check(team.members(0)[0].investigating and team.pursuing == -1, "Noise gets checked separately")
 	test_cadence()
 	if not failures:
@@ -157,22 +155,47 @@ func run() -> void:
 	quit(int(failures > 0))
 
 
-# Exercise the actual four-person response and health path at a steady
-# physics rate. Restore HP between frames to measure a full second.
+# Exercise the real audio callback for every design, including cached cues.
+func check_audio_events() -> void:
+	const SILENT := [1, 2, 10, 20, 22, 25, 28, 31]
+	var book: Trade = session.ledger
+	var equipped := book.equipped
+	var reports := PackedVector3Array()
+	var record := func(at: Vector3): reports.append(at)
+	session.encounter.loud_event.connect(record)
+	for id in Trade.GEAR:
+		book.equipped = id
+		for visit in 2:
+			var before := reports.size()
+			session.encounter._cue()
+			check(reports.size() - before == (0 if id in SILENT else 1), "Audio event for " + Trade.NAMES[id])
+			check(session.encounter._sound.stream != null, "Player audio for " + Trade.NAMES[id])
+			session.encounter._sound.stop()
+	check(reports.size() == 20 and reports[0] == player.position, "Patrol cue locations")
+	session.encounter.loud_event.disconnect(record)
+	book.equipped = equipped
+
+
+# Restore HP between frames to measure a full second of contacts for
+# each possible number of active crew members after the initial travel.
 func check_group_rate() -> void:
 	var cooldowns: Array = park._cooldown.duplicate()
-	for row in team.members(0):
-		park._contacts[row.member] = row
-		park._cooldown[row.member] = 0.
-	var events := 0
-	for i in 85:
-		park._respond(DT)
-		var points: int = 100 - player.health.points
-		if i >= 25 and points > 0:
-			check(points == 60, "Four simultaneous contacts")
-			events += 1
-		player.health.restore(100)
-	check(events == 6, "Each ranger keeps an independent cadence")
+	var rows: Array = team.members(0)
+	check(rows.size() == 4, "Full crew at the start")
+	for count in range(1, rows.size() + 1):
+		park._stop_fx()
+		for row in rows.slice(0, count):
+			park._contacts[row.member] = row
+			park._cooldown[row.member] = 0.
+		var events := 0
+		for i in 85:
+			park._respond(DT)
+			var points: int = 100 - player.health.points
+			if i >= 25 and points > 0:
+				check(points == count * 10, "Simultaneous contacts from %d rangers" % count)
+				events += 1
+			player.health.restore(100)
+		check(events == 4, "Four contacts per ranger at group size %d" % count)
 	park._cooldown = cooldowns
 	park._stop_fx()
 	park._check = 0.
@@ -183,7 +206,7 @@ func test_cadence() -> void:
 	hp.restore(100)
 	for i in 4:
 		hp.pulse(Watch.POINTS)
-	check(hp.points == 40 and hp.stun == 0., "Four independent contacts")
+	check(hp.points == 60 and hp.stun == 0., "Four independent contacts")
 	var fx = park.pulses[0]
 	var actor := preload("res://forest/ranger_art.gd").new()
 	world.add_child(actor)
@@ -193,9 +216,9 @@ func test_cadence() -> void:
 	for i in 78:
 		if fx.animate(DT, player.camera.global_position):
 			count += 1
-		if i < 60 and i % 10 == 0:
+		if i < 60 and i % 15 == 0:
 			fx.start(actor)
-	check(count == 6, "Six independent pulses arrive")
+	check(count == 4, "Four independent pulses arrive")
 	fx.clear()
 	actor.queue_free()
 

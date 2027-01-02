@@ -137,7 +137,7 @@ func toggle_aim() -> void:
 func primary(pressed: bool) -> void:
 	if not book.equipped or cooldown > 0.:
 		return
-	if Trade.archetype(book.equipped) in [1, 2, 10]:
+	if Trade.is_bow(book.equipped):
 		if pressed:
 			charge = 0.
 		elif charge >= 0.:
@@ -543,7 +543,9 @@ func _diamond(p: Vector3, x: Vector3, y: Vector3, tint: Color) -> void:
 
 # A brief original percussion cue, mixed below the forest ambience.
 func _cue() -> void:
-	if Trade.archetype(book.equipped) in [3, 4, 11]:
+	# The local audio cue is separate from the patrol event. Use the same
+	# classification as primary input, including all unlockable designs.
+	if book.equipped in Trade.GEAR and not Trade.is_bow(book.equipped):
 		loud_event.emit(world.player.position)
 	if _sounds.has(book.equipped):
 		_sound.stream = _sounds[book.equipped]

@@ -28,6 +28,15 @@ var voices := preload("res://fauna/voices.gd").new()
 var population_seed: int = randi()
 var sites: Array[Site] = []
 var _index := {}
+# Let a few metres of travel absorb the cost of opening a new pack of
+# joint meshes. Only use a tick with under 3 ms of wildlife work so far.
+const Figure := preload("res://fauna/figure.gd")
+const ARRIVAL_BAND := 5.
+const QUIET_TICK_US := 3000
+var _packed_rigs := false
+var _ahead := Vector3.INF
+var _approaching: Dictionary[String, float] = {}
+var _prepared: Dictionary[String, Resource] = {}
 # A short walk can reuse the same ordered subset of each cell. Only the
 # candidate list is cached, never the result of a visibility or wake check.
 const WALK_BUFFER := 16.
@@ -92,6 +101,7 @@ func _init():
 
 func setup(world):
 	forest = world
+	_packed_rigs = ResourceLoader.exists(Figure.baked_path(H.IDS[0]))
 	foraging = Forage.new()
 	add_child(foraging)
 	foraging.setup(world)
@@ -306,6 +316,23 @@ func _candidate(random: RandomNumberGenerator, index: int, bank: bool, kind: int
 	return (p - Vector2(0.5, 0.5)) * 384.
 
 
+func _founder_age(kind: int, member: int, flock: int, id: int) -> float:
+	if member == flock - 1 and flock >= 3 and kind in Party.FAMILY:
+		return 0.08 + 0.42 * float(id % 101) / 100.
+	if flock == 1 and id % 6 == 0:
+		# Independently travelling subadults, never unattended newborns.
+		return 0.6 + 0.29 * float(id % 83) / 82.
+	if member == flock - 1 and flock >= 2 and (kind in H.BIRDS or kind == H.BLUE_DUIKER) and id % 4 == 1:
+		return .36
+	return 1.
+
+
+func _family_rng(site: Site, day: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = population_seed + 72431 + day * 10009 + site.kind * 1607 + site.index * 59
+	return rng
+
+
 # Draw a site's identities just once per walk. Later dates can affect
 # occupancy, but cannot change sex, reverse growth or revive eaten animals.
 func _family(site: Site, rng: RandomNumberGenerator):
@@ -313,22 +340,39 @@ func _family(site: Site, rng: RandomNumberGenerator):
 	var flock := Party.count(site.kind, rng)
 	for member in flock:
 		var id := rng.randi()
-		var age := 1.
-		if member == flock - 1 and flock >= 3 and site.kind in Party.FAMILY:
-			age = 0.08 + 0.42 * float(id % 101) / 100.
-		elif flock == 1 and id % 6 == 0:
-			# Independently travelling subadults, never unattended newborns.
-			age = 0.6 + 0.29 * float(id % 83) / 82.
-		elif (
-			member == flock - 1
-			and flock >= 2
-			and (site.kind in H.BIRDS or site.kind == H.BLUE_DUIKER)
-			and id % 4 == 1
-		):
-			age = .36
+		var age := _founder_age(site.kind, member, flock, id)
 		site.family.append(Life.new(id, age, Life.now(forest)))
 	site.nest = Cycle.new()
 	site.nest.tick = floori(Life.now(forest) * Cycle.STEPS)
+
+
+# Only warm the compressed joint resources for nearby occupied sites. A
+# private RNG predicts the age keys without creating actors or families.
+func _expect_family(site: Site, day: int, gap: float) -> void:
+	if not site.family.is_empty() or not H.occupied(site.kind, site.index, day, population_seed):
+		return
+	var rng := _family_rng(site, day)
+	var flock := Party.count(site.kind, rng)
+	for member in flock:
+		var age := _founder_age(site.kind, member, flock, rng.randi())
+		var key: String = H.IDS[site.kind] + ("/young" if age < 1. else "")
+		if not Figure._library.has(key):
+			_approaching[key] = minf(gap, _approaching.get(key, INF))
+
+
+# Keep a short-lived reference so Figure can reuse ResourceLoader's cache.
+# Once out of range, a missed encounter holds no meshes in memory.
+func _prepare_arrival() -> void:
+	var nearest := ""
+	var gap := INF
+	for key in _approaching:
+		if _approaching[key] < gap and not _prepared.has(key):
+			gap = _approaching[key]
+			nearest = key
+	if nearest:
+		var path := Figure.baked_path(nearest)
+		if ResourceLoader.exists(path):
+			_prepared[nearest] = load(path)
 
 
 func _settle(site: Site, day: int):
@@ -347,9 +391,7 @@ func _settle(site: Site, day: int):
 	if not H.occupied(site.kind, site.index, day, population_seed):
 		return
 	if site.family.is_empty():
-		var rng := RandomNumberGenerator.new()
-		rng.seed = population_seed + 72431 + day * 10009 + site.kind * 1607 + site.index * 59
-		_family(site, rng)
+		_family(site, _family_rng(site, day))
 	var born := _advance_nest(site, Life.now(forest))
 	var remembered := site.last_seen == day and not site.snapshots.is_empty()
 	var survivors := 0
@@ -684,6 +726,12 @@ func _wake_near(candidates: Array, eye: Vector3, day: int):
 		if distance <= radius:
 			_awake.append(site)
 			_settle(site, day)
+		elif (
+			_packed_rigs
+			and distance <= radius + ARRIVAL_BAND
+			and _ahead.distance_to(site.anchor) <= radius
+		):
+			_expect_family(site, day, distance - radius)
 
 
 # The central layout depends on terrain and canopy queries. Save those exact
@@ -846,6 +894,8 @@ func restore_state(data: Dictionary) -> void:
 	_scan_origin = Vector3.INF
 	_known.clear()
 	_explored.clear()
+	_approaching.clear()
+	_prepared.clear()
 	population_seed = data.seed
 	_seconds = data.seconds
 	var recoveries: Dictionary = data.get("recoveries", {})
@@ -936,6 +986,8 @@ func _stream(eye: Vector3, day: int):
 		_resume_nearby()
 	if _last_day != day:
 		_wandered.clear()
+	_approaching.clear()
+	_ahead = eye + _last_pos.direction_to(eye) * ARRIVAL_BAND if _last_pos.is_finite() else eye
 	_last_pos = eye
 	_last_day = day
 	var days := Life.now(forest)
@@ -1004,6 +1056,9 @@ func _stream(eye: Vector3, day: int):
 			_wake_near(_near_sites(key, eye), eye, day)
 			if _wandered.has(key):
 				_wake_near(_wandered[key], eye, day)
+	for key in _prepared.keys():
+		if not _approaching.has(key):
+			_prepared.erase(key)
 	var edge := maxf(absf(eye.x), absf(eye.z)) > EDGE_START
 	for site in _awake:
 		if site.residents.is_empty():
@@ -1070,6 +1125,7 @@ func _physics_process(delta: float):
 		return
 	var dt := _step
 	_step = 0.0
+	var tick_start := Time.get_ticks_usec() if _prepared.size() < _approaching.size() else -1
 	_seconds += dt
 	_feeding_sites(dt)
 	var player = forest.player
@@ -1078,6 +1134,7 @@ func _physics_process(delta: float):
 	# A pursuit can leave the active area even if the observer stands still.
 	_resident_check -= dt
 	if _resident_check <= 0. or _last_day != day or pos.distance_squared_to(_last_pos) > 4.0:
+		tick_start = -1
 		_stream(pos, day)
 		_resident_check = 1.
 	_scent_time -= dt
@@ -1130,3 +1187,5 @@ func _physics_process(delta: float):
 			)
 			animal.accumulated = 0.0
 	voices.mix(eye, dt)
+	if tick_start >= 0 and Time.get_ticks_usec() - tick_start < QUIET_TICK_US:
+		_prepare_arrival()

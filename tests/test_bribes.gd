@@ -11,7 +11,7 @@ func catch_up(group: int) -> void:
 	var towards := Vector3(-8., 0., -2.).normalized()
 	session.park.patrols.arrange(spot - towards*4., towards, group)
 	session.park._pursue(group, spot)
-	session.park_contact(15)
+	session.park_contact(session.park.POINTS)
 
 
 func run() -> void:

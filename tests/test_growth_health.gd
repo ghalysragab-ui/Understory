@@ -26,6 +26,7 @@ func _initialize() -> void:
 		var small := grow(k, .96)
 		var large := grow(k, 1.04)
 		check(large > small, "Inherited adult build should influence HP for " + Value.NAMES[k])
+	ape_save()
 	tiny_save()
 	if not failures:
 		print("PASS %d forest and %d river species at five ages, two builds, adult plateau and small-fish save" % [H.IDS.size(), River.IDS.size()])
@@ -69,6 +70,8 @@ func grow(kind: int, frame: float) -> float:
 		check(row.id == identity, "Identity changed during growth for " + name)
 		var maximum := Trade.max_health(row.grams, row.kind)
 		var factor := 3. if kind == H.ELEPHANT else 1.
+		if kind in [H.CHIMP, H.GORILLA]:
+			factor = 1.5
 		check(maximum == factor * Trade.max_health(row.grams), "Species bonus for " + name)
 		if stage < 5:
 			check(row.grams > grams and maximum > hp, "Flat mass or HP for %s at stage %d" % [name, stage])
@@ -81,6 +84,31 @@ func grow(kind: int, frame: float) -> float:
 	if frame > 1. and kind in [H.MOUSE, H.CHIMP, H.GORILLA, H.ELEPHANT, River.BASE]:
 		print(name, " young → halfway → adult   ", " → ".join(samples))
 	return hp
+
+
+# Existing field records store a fraction. A rebalance should neither
+# reset the encounter nor apply the species multiplier twice on Continue.
+func ape_save() -> void:
+	var book := Trade.new()
+	var gear: Array[StringName] = [&"trail_map"]
+	book.start(gear)
+	for kind in [H.CHIMP, H.GORILLA]:
+		var life := Life.new(1740 + kind, 0., 0.)
+		life.frame = 1.
+		life.advance(kind, Life.DAYS[kind])
+		var item := Value.describe({"kind": kind, "life": life, "natural_size": life.frame})
+		item.merge({"quality": 2, "young": false, "taken": []}, true)
+		book.tracks.append({"item": item, "health": .75, "progress": .25, "wear": 0.,
+			"ready": false, "at": Vector3.ZERO, "points": PackedVector3Array(), "left": 5., "loss_rate": .01})
+	var snapshot: Dictionary = bytes_to_var(var_to_bytes(book.snapshot(gear)))
+	check(book.valid(snapshot), "Ape health save")
+	var copy := Trade.new()
+	copy.restore(snapshot, [])
+	check(copy.tracks.size() == 2, "Continue missing ape entries")
+	for trail in copy.tracks:
+		var row: Dictionary = trail.item
+		var remaining: float = trail.health * Trade.max_health(row.grams, row.kind)
+		check(is_equal_approx(remaining, .75 * 1.5 * Trade.max_health(row.grams)), "Continue ape HP")
 
 
 func tiny_save() -> void:

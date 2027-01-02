@@ -211,6 +211,29 @@ godot --headless --path "$PWD/build/web" --main-pack "$PWD/build/web/index.pck" 
 
 The test uses seed 61283, ten seconds at the landing and a 30-second sprint along the original trail at midday. It times the wildlife controller at 30 Hz and terrain requests at 60 Hz. The first update is reported separately. Check the mean, the slower 1% of updates and the number of active residents. Compare rendering separately with the performance scene below. The Web export also checks every packaged [joint mesh](appearance.md) against the procedural originals.
 
+### Check crowded wildlife
+
+Export before testing. Keep the old and new `index.pck` files in separate directories. Run this same script against each pack with Godot 4.7.2, alternating order on the same idle machine. Compare the median result across at least three runs per build.
+
+```sh
+pack="$PWD/build/web"
+godot --headless --path "$pack" --main-pack "$pack/index.pck" --fixed-fps 60 --script "$PWD/tests/performance_crowd.gd" -- --verbose-ticks
+for check in terrain_clearance herd_spacing arrival_cache navigation territory_cache growth_health park_watch bribes
+do
+  godot --headless --path "$pack" --main-pack "$pack/index.pck" --fixed-fps 60 --script "$PWD/tests/test_$check.gd" || break
+done
+```
+
+The replay adds 24 developer animals to the usual residents at midday. It measures 480 wildlife updates at a simulated 30 Hz, including the first activation, periodic footsteps, group reactions, navigation and posing. The player stands for 1.5 seconds and then travels at 4.5 m/s. Terrain streaming, rendering, log output and checksums are outside the timed section. A tick over 33.33 ms exhausts a full 30 Hz budget on wildlife alone. Check the slower 5% and 1% as well as the mean. This cannot predict a browser frame rate.
+
+With the current seeds, expect 27,474 active and 5,235 fleeing animal samples, decision checksum `835315490` and pose checksum `262298423`. Both builds should also agree on the separate landing and sprint replay above. Inspect any differences before using timings. The clearance check compares actual physics queries with and without the terrain shortcut. The arrival test checks both a turn away from a herd and a return to it.
+
+To compare pictures on the same renderer, pass an output PNG path instead of the timing flag. The capture uses a fixed view and prints the active count and draw calls. Compare the output files before publishing.
+
+```sh
+godot --audio-driver Dummy --path "$pack" --main-pack "$pack/index.pck" --fixed-fps 60 --resolution 960x540 --script "$PWD/tests/performance_crowd.gd" -- "$PWD/crowd.png"
+```
+
 ### Check startup and streaming
 
 Use Godot 4.7.2 and the same computer for each run. Keep a copy of the previous Web pack outside the export directory. Change `pack` to that directory for the baseline. Run one measurement at a time, with no other builds running.

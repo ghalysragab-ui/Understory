@@ -108,6 +108,7 @@ const LARGE_GRAMS := 95000.
 const HEALTH := [6., 15., 25., 42., 69., 79., 118., 160., 225.]
 const MIN_HEALTH := 1.
 const ELEPHANT_HEALTH_FACTOR := 3.
+const APE_HEALTH_FACTOR := 1.5
 const SIZE_XP := [0., 0., 12., 45., 125., 175., 265., 330., 435.]
 const XP := {"pack": 5, "drag": 8,
 	"load": 10, "delivery": 15, "sale": 10, "preserve": 18}
@@ -179,6 +180,10 @@ static func zoom_options(id: int) -> Array:
 
 static func archetype(id: int) -> int:
 	return ARCHETYPES[id - FIRST_UNLOCK] if id >= FIRST_UNLOCK and id < ITEMS.size() else id
+
+
+static func is_bow(id: int) -> bool:
+	return archetype(id) in [1, 2, 10]
 
 
 static func required_level(id: int) -> int:
@@ -440,9 +445,13 @@ static func max_health(grams: float, kind := -1) -> float:
 		hp = remap(grams, GRAMS[-2], GRAMS[-1], HEALTH[-2], HEALTH[-1])
 	else:
 		hp = _size_value(grams, HEALTH)
-	# Preserve the existing size-class bonus before the elephant factor.
+	# Apply species balance once, after growth, individual weight and size class.
 	hp *= 1.20 if grams > LARGE_GRAMS else 1.10
-	return hp * ELEPHANT_HEALTH_FACTOR if kind == Value.H.ELEPHANT else hp
+	if kind == Value.H.ELEPHANT:
+		return hp * ELEPHANT_HEALTH_FACTOR
+	if kind == Value.H.CHIMP or kind == Value.H.GORILLA:
+		return hp * APE_HEALTH_FACTOR
+	return hp
 
 
 static func health_label(current: float, maximum: float) -> String:

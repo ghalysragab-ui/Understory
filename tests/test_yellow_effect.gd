@@ -66,7 +66,7 @@ func exercise(actor: Animal, shapes: Array[Transform3D], index: int, label: Stri
 		check(false, "No active event for " + label)
 		return
 	var base: float = encounter.event_points(energy, book.stats(book.equipped)[2], encounter.focus)
-	var expected := 3. * base / Trade.max_health(item.grams)
+	var expected := 3. * base / Trade.max_health(item.grams, item.kind)
 	check(encounter.last_zone == Zones.YELLOW and encounter.zone_time > 0., label + " HUD feedback")
 	check(encounter.zone_title == "Headshot", label + " yellow title")
 	check(is_equal_approx(trail.progress - previous, expected), label + " x3 score")

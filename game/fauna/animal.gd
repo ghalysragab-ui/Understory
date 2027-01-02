@@ -339,6 +339,45 @@ func _waterline(anchor: Vector3) -> Vector3:
 	return Vector3.INF
 
 
+# Species limits are immutable. A fleeing group can test the same limit
+# thousands of times while searching for a route beside the river.
+static var _water_limits := _build_water_limits()
+
+
+static func _build_water_limits() -> PackedFloat64Array:
+	var limits := PackedFloat64Array()
+	for species in H.IDS.size():
+		limits.append(_water_limit(species))
+	return limits
+
+
+static func _water_limit(species: int) -> float:
+	if species >= H.WHITE_BELLY and species in H.WADERS:
+		return -.28 * H.HEIGHT[species]
+	if species in [H.MONITOR, H.WATER_SNAKE, H.PYTHON] or species in H.FROGS:
+		return -.73 * H.HEIGHT[species]
+	match species:
+		H.BLACK_FRONT:
+			return -0.085
+		H.IBIS, H.OLIVE_IBIS:
+			return -0.04
+		H.HERON:
+			return -0.082
+		H.WATER_RAT:
+			return -0.009
+		H.BUFFALO:
+			return -0.16
+		H.CHEVROTAIN:
+			return -0.095
+		H.MONGOOSE:
+			return -0.065
+		H.SITATUNGA:
+			return -0.37
+		H.ELEPHANT:
+			return -0.45
+	return 0.022
+
+
 func _acceptable(p: Vector3) -> bool:
 	if swimmer:
 		return swimmer.fits(self, p)
@@ -346,49 +385,42 @@ func _acceptable(p: Vector3) -> bool:
 		return false
 	if absf(p.x) < 2.42 and absf(p.z - 31.25) < 3.48:
 		return false
-	if kind >= H.WHITE_BELLY and kind in H.WADERS:
-		return p.y > -.28 * H.HEIGHT[kind]
-	if kind in [H.MONITOR, H.WATER_SNAKE, H.PYTHON] or kind in H.FROGS:
-		return p.y > -.73 * H.HEIGHT[kind]
-	match kind:
-		H.BLACK_FRONT:
-			return p.y > -0.085
-		H.IBIS, H.OLIVE_IBIS:
-			return p.y > -0.04
-		H.HERON:
-			return p.y > -0.082
-		H.WATER_RAT:
-			return p.y > -0.009
-		H.BUFFALO:
-			return p.y > -0.16
-		H.CHEVROTAIN:
-			return p.y > -0.095
-		H.MONGOOSE:
-			return p.y > -0.065
-		H.SITATUNGA:
-			return p.y > -0.37
-		H.ELEPHANT:
-			return p.y > -0.45
-	return p.y > 0.022
+	return p.y > _water_limits[kind]
 
 
 func _blocked(p: Vector3, from := Vector3.INF) -> bool:
+	if not group.is_empty() and _crowded(p, from):
+		return true
+	return nav.blocked(self, p, from)
+
+
+func _crowded(p: Vector3, from: Vector3) -> bool:
+	var moving := from.is_finite() and from != p
+	var stride2 := from.distance_squared_to(p) if moving else 0.
+	var width: float = H.WIDTH[kind] * size
 	for other in group:
 		if other == self or not is_instance_valid(other):
 			continue
-		var radius: float = 1.375 * (H.WIDTH[kind] * size + H.WIDTH[other.kind] * other.size)
-		var near := p
-		if from.is_finite() and from != p:
-			near = Geometry3D.get_closest_point_to_segment(other.position, from, p)
-		if near.distance_squared_to(other.position) < radius * radius:
+		var center: Vector3 = other.position
+		var radius: float = 1.375 * (width + H.WIDTH[other.kind] * other.size)
+		var radius2 := radius * radius
+		var d2 := p.distance_squared_to(center)
+		# The whole segment is out of reach if the endpoint is farther
+		# than stride length + radius. Use (a+b)^2 <= 2(a^2+b^2).
+		if d2 > 2. * (stride2 + radius2) + .000001:
+			continue
+		var nearest := d2
+		if moving:
+			nearest = Geometry3D.get_closest_point_to_segment(center, from, p).distance_squared_to(center)
+		if nearest < radius2:
 			# Give neighbours room, but let two close animals separate.
 			var origin := from if from.is_finite() else position
-			var initial := origin.distance_squared_to(other.position)
-			if not rig or initial >= radius * radius or initial >= p.distance_squared_to(other.position):
+			var initial := origin.distance_squared_to(center)
+			if not rig or initial >= radius2 or initial >= d2:
 				return true
-			if from.is_finite() and near.distance_squared_to(other.position) + 0.000001 < initial:
+			if from.is_finite() and nearest + .000001 < initial:
 				return true
-	return nav.blocked(self, p, from)
+	return false
 
 
 func _occluded(start: Vector3, end: Vector3) -> bool:
@@ -909,9 +941,9 @@ func _choose(flee: bool):
 		var last := position
 		var candidate: Crossing
 		for i in steps:
-			var ground := _floor(position + line * (i + 1) * step)
 			if candidate and (i + 1) * step <= (last - position).dot(line) + 0.002:
 				continue
+			var ground := _floor(position + line * (i + 1) * step)
 			if flee and ground.distance_to(_threat) < danger - minf(0.16, danger * 0.09):
 				break
 			if not _step_clear(ground, last, step):

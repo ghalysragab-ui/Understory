@@ -2,6 +2,7 @@ extends RefCounted
 ## Local clearance and short detours. The resident owns its own small route
 ## cache. No baked map, global planner or extra physics nodes are required.
 const H := preload("res://fauna/habitats.gd")
+const Basin := preload("res://forest/basin.gd")
 const SEARCH_LIMIT := 64
 const STEPS := [
 	Vector2i(0, 1),
@@ -13,6 +14,8 @@ const STEPS := [
 	Vector2i(-1, -1),
 	Vector2i(0, -1)
 ]
+var _excluded := RID()
+var _foot_center := 0.
 var _shape := CapsuleShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
 var _goal := Vector3.INF
@@ -65,6 +68,7 @@ func _resize(a):
 	_shape.height = maxf(2. * radius, H.HEIGHT[a.kind] * a.size)
 	_short = _shape.height < 1.0
 	_offset = Vector3.UP * (_shape.height * 0.5 + radius * 0.16)
+	_foot_center = _offset.y - .5 * _shape.height + radius
 	_wood_origin = Vector3.INF
 
 
@@ -110,6 +114,15 @@ func blocked(a, end: Vector3, start: Vector3 = Vector3.INF) -> bool:
 		_resize(a)
 	var moving := start.is_finite() and start != end
 	var origin := start if moving else end
+	# Omit just the starting tile when every triangle under the sweep
+	# lies below the capsule. Keep the real physics sweep for all other
+	# contacts, including adjacent terrain, roots, rocks and low branches.
+	var skip := RID()
+	if moving and a.forest is Basin:
+		skip = a.forest.clear_terrain_body(start, end, _shape.radius, _foot_center)
+	if skip != _excluded:
+		_excluded = skip
+		_query.exclude = [skip] if skip else []
 	_query.transform = Transform3D(Basis.IDENTITY, origin + _offset)
 	_query.motion = end - origin
 	var space: PhysicsDirectSpaceState3D = a.get_world_3d().direct_space_state

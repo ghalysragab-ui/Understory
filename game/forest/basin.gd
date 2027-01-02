@@ -594,6 +594,87 @@ func surface_point(at: Vector3) -> Vector3:
 	return at
 
 
+# Bound every triangle in the sweep's footprint with one supporting plane.
+# A capsule lies entirely above it if the lower sphere clears at both ends,
+# since height above a plane varies linearly along the sweep. The corner
+# samples only choose a slope. Every covered vertex must pass the test.
+func clear_terrain_body(start: Vector3, end: Vector3, radius: float, lift: float) -> RID:
+	var cell := Vector2i(floori(start.x / TILE), floori(start.z / TILE))
+	if not ground.has(cell) or not _samples.has(cell):
+		return RID()
+	# Stay clear of the numerical tolerance of the physics solver. Leave
+	# adjacent tiles active even when part of the motion crosses an edge.
+	var pad := radius + .0015
+	var x := cell.x * DIVISIONS
+	var z := cell.y * DIVISIONS
+	var left := maxi(x, floori((minf(start.x, end.x) - pad) * 2.))
+	var right := mini(x + DIVISIONS, ceili((maxf(start.x, end.x) + pad) * 2.))
+	var top := maxi(z, floori((minf(start.z, end.z) - pad) * 2.))
+	var bottom := mini(z + DIVISIONS, ceili((maxf(start.z, end.z) + pad) * 2.))
+	var width := right - left
+	var depth := bottom - top
+	if width <= 0 or depth <= 0:
+		return RID()
+	var h := _samples[cell]
+	var first := (top - z + 1) * STRIDE + left - x + 1
+	var last := first + depth * STRIDE
+	var across := h[last + width] - h[first]
+	var back := h[first + width] - h[last]
+	# Grid spacing is half a metre, so the mean of the two edge slopes
+	# in each direction is the sum of their height differences / cells.
+	var sx := (across + back) / width
+	var sz := (across - back) / depth
+	var a := start.y - sx * (start.x - .5 * left) - sz * (start.z - .5 * top)
+	var b := end.y - sx * (end.x - .5 * left) - sz * (end.z - .5 * top)
+	var low := minf(a, b) + lift - pad * sqrt(1. + sx * sx + sz * sz)
+	for row in depth + 1:
+		var limit := low + .5 * row * sz
+		var offset := first + row * STRIDE
+		for col in width + 1:
+			if h[offset + col] >= limit + .5 * col * sx:
+				if not _above_squares(start, end, pad, lift, left, top, width, depth, h, first):
+					return RID()
+				return ground[cell].get_child(0).get_rid()
+	return ground[cell].get_child(0).get_rid()
+
+
+# Curved ground may need a different supporting plane for each half-metre
+# square. Opposite corners have equal height relative to its mean slope,
+# so the higher of the two diagonals bounds both triangles.
+func _above_squares(
+	start: Vector3, end: Vector3, pad: float, lift: float, left: int, top: int,
+	width: int, depth: int, h: PackedFloat64Array, first: int
+) -> bool:
+	var x0 := start.x - .5 * left
+	var z0 := start.z - .5 * top
+	var x1 := end.x - .5 * left
+	var z1 := end.z - .5 * top
+	for row in depth:
+		var off := first + row * STRIDE
+		for col in width:
+			var pt := off + col
+			var h0 := h[pt]
+			var h1 := h[pt + 1]
+			var h2 := h[pt + STRIDE]
+			var h3 := h[pt + STRIDE + 1]
+			var sx := h1 - h0 + h3 - h2
+			var sz := h2 - h0 + h3 - h1
+			var a := start.y - sx * (x0 - .5 * col) - sz * (z0 - .5 * row)
+			var b := end.y - sx * (x1 - .5 * col) - sz * (z1 - .5 * row)
+			var low := minf(a, b) + lift - pad * sqrt(1. + sx * sx + sz * sz)
+			if low > maxf(h0, h1 - .5 * sx):
+				continue
+			# At the sides the rounded foot cannot reach as far down.
+			# Bound its vertical extent at the nearest possible distance
+			# from the swept centre's bounding rectangle to this square.
+			var dx := maxf(0., maxf(minf(x0, x1) - .5 * (col + 1), .5 * col - maxf(x0, x1)))
+			var dz := maxf(0., maxf(minf(z0, z1) - .5 * (row + 1), .5 * row - maxf(z0, z1)))
+			var sq := pad * pad - dx * dx - dz * dz
+			if sq > 0. and minf(start.y, end.y) + lift <= maxf(maxf(h0, h1), maxf(h2, h3)) + sqrt(sq):
+				return false
+	return true
+
+
 func _build_rows(job: TerrainJob, rows: int):
 	var start := job.cell * TILE
 	var baked := _landing_tiles.has(job.cell)
