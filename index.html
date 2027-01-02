@@ -118,7 +118,7 @@ const engine = new Engine(GODOT_CONFIG);
 async function startPages(options) {
 	const pack = 'index.pck';
 	const data = new Uint8Array(GODOT_CONFIG.fileSizes[pack]);
-	const parts = [["pack-c5b9c23cf42ae4b8.bin", 0, 10485760], ["pack-78f3782fd13694cf.bin", 10485760, 10485760], ["pack-18d8e4b43e307967.bin", 20971520, 10410516]];
+	const parts = [["pack-c5b9c23cf42ae4b8.bin", 0, 10485760], ["pack-78f3782fd13694cf.bin", 10485760, 10485760], ["pack-a1eb484d00eb8ebf.bin", 20971520, 10410516]];
 	let loaded = 0;
 	async function loadPart([url, offset, size]) {
 		const response = await fetch(url);
