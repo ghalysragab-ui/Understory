@@ -111,7 +111,7 @@ body {
 		</div>
 
 		<script>
-const pageFiles = [{"size": 39514754, "raw": "index.wasm", "gzip": "pack-77889eadc0b60fba.bin"}, {"size": 10485760, "raw": "pack-b1bdc63556336179.bin", "offset": 0, "gzip": "pack-509eeef682df3c93.bin"}, {"size": 10485760, "raw": "pack-78f3782fd13694cf.bin", "offset": 10485760}, {"size": 10485760, "raw": "pack-53dadbc497e6c5c4.bin", "offset": 20971520}, {"size": 8798388, "raw": "pack-5bbbf2699973fba3.bin", "offset": 31457280}];
+const pageFiles = [{"size": 39514754, "raw": "index.wasm", "gzip": "pack-77889eadc0b60fba.bin"}, {"size": 10485760, "raw": "pack-f98c31659df8e25e.bin", "offset": 0, "gzip": "pack-cbb261be05b8ccf8.bin"}, {"size": 10485760, "raw": "pack-78f3782fd13694cf.bin", "offset": 10485760}, {"size": 10485760, "raw": "pack-4f0b0417b994e416.bin", "offset": 20971520}, {"size": 8798772, "raw": "pack-016627fcbe802181.bin", "offset": 31457280}];
 const pageGzip = typeof DecompressionStream === 'function' && typeof TransformStream === 'function';
 for (const file of pageFiles) {
     file.url = (pageGzip && file.gzip) || file.raw;
@@ -125,7 +125,7 @@ for (const file of pageFiles) {
 </script>
 <script src="index.js?v=85039f24c0508933"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":40255668,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":40256052,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 let pageRuntime, pageFailure;

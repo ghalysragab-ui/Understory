@@ -51,7 +51,7 @@ All 123 species use original procedural geometry, vertex colours and articulated
 
 ### Park patrols
 
-During a ranger pursuit, Tab uses a stamina counter. Each ranger has a separate 100 HP bar. At the end of a stop, payment starts at 5,000 credits and increases by 2,000 after each payment. Declining or falling short returns you to camp with no credits or carried items. Cargo is lost. You retain your vehicle, cabin, stored trophies, field map and progression. Reclaim the free starter at the trading desk.
+During a ranger pursuit, Tab uses a stamina counter. Each ranger has a separate 300 HP bar. At the end of a stop, payment starts at 5,000 credits and increases by 2,000 after each payment. Declining or falling short returns you to camp with no credits or carried items. Cargo is lost. You retain your vehicle, cabin, stored trophies, field map and progression. Reclaim the free starter at the trading desk.
 
 The ranger figures, fictional park crest, uniforms, four-seat vehicle, signal props, pulse effects and Shortwing are original procedural models and illustrations. The motor loop and pulse tones are synthesized in Godot. The signal prop uses the player-supplied cartoon image as a colour and shape reference. No real park insignia or imported ranger assets appear in the game.
 
