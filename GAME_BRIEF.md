@@ -2,6 +2,20 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Ranger crews, patrol cars and midnight
+
+[Ranger health display](docs/screens/ranger-status.jpg) · [Patrol car interior](docs/screens/ranger-drive.jpg)
+
+At midnight, one to three defeated rangers return alongside the survivors. The survivors keep their positions, HP, active effects and car. Only a crew that lost all four members returns together on a randomly chosen road. Continuing the same day or leaving the area keeps defeated members out of action. Each ranger uses the same model while seated and walking.
+
+All 18 equipment items and the **Tab** counter affect individual 100 HP bars. The five color effects, ordinary bleeding and recovery apply independently. Ranger encounters grant no wildlife rewards.
+
+After all four members are defeated, use **Z** beside their car to take it. Use **W/S** to drive or reverse, **A/D** to steer, **Shift** for extra speed and **Z** to park. The car stays separate when the crew returns. If another patrol spots you driving it, they give chase. They have to bring your HP to zero before you return to camp. The usual defeat losses apply and this pursuit skips the bribe.
+
+Godot 4.7.2 passed the health, equipment, calendar, car and counter tests in the source and the exported pack. The tests covered one, two, three and four missing members, same-day Continue, stolen and parked cars, nonfatal contacts and defeat. Native captures used staged encounters. The strict Web export checked 5,208 joints. Chromium loaded the split Pages build locally, opened the map, entered the forest and wrote two save generations without console errors.
+
+The 12 km × 12 km forest, 214.79 m Copper loop and 30-minute day are unchanged. The update uses the existing original rigs and procedural game graphics. No temporary assets were added. The remaining visual check is a playthrough on Mac Safari.
+
 ## Hotbar, ranger counters and defeat
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53294269146) of [Pages build 64b1520](https://github.com/ghalysragab-ui/Understory/commit/64b15209653419c25e7c994934185309b164cdae) from [source 3a26bc4](https://github.com/ghalysragab-ui/Understory/commit/3a26bc43ac9d9089d8e0edc041463da6ff73d827). All 13 files retrieved from the Pages branch matched the Chromium-tested ZIP byte for byte. The main and outer trail traversals passed in both directions along with the recovery, clock and weather checks. The public URL returned HTTP 403 twice from this environment. Live playback on a Mac remains unverified.

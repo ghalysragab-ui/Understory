@@ -13,9 +13,17 @@ Four rangers ride in each of the reserve’s cars. Eight teams patrol by day and
 
 Use **1–6** to change what you’re holding on the [hotbar](docs/screens/hotbar-full.jpg). Press the same key again or choose an empty slot for free hands. Press **I**, select an item and press a number or click a [numbered slot](docs/screens/hotbar-bindings.jpg) to assign it. Repeat to clear. The first six lighting and weather presets now use **Shift+1–6**.
 
-During a pursuit, **Tab** triggers a counter even with empty hands. The [four bars](docs/screens/park-counter.jpg) track the crew’s individual HP. A counter costs 16% stamina and takes half a second to recharge. Rangers withdraw at zero HP.
+During a pursuit, **Tab** triggers a counter even with empty hands. The [four bars](docs/screens/park-counter.jpg) track the crew’s individual HP. A counter costs 16% stamina and takes half a second to recharge. Rangers sit out at zero HP. The 18 equipment items and the counter share the same health bars. Equipment can trigger the [five color effects](#hidden-wildlife-colors). Ordinary bleeding lasts up to 12 seconds. A surviving ranger recovers 2 HP per second after bleeding stops.
 
-A [ranger stop](docs/screens/bribe-pay.jpg) offers a way to stay in the forest before the final hit if you have enough credits. The first bribe costs **5,000 credits**. Each payment adds **2,000** to the next price in this save. Select **Pay bribe** with a click or press **Tab**, then **Enter**. The crew leaves. You keep your current HP, location and cargo. Press **Esc** to decline. Declining or having too few credits returns you to camp. A ranger defeat costs all credits, carried gear, supplies, mushrooms and loaded cargo. You keep your vehicle where you left it, your cabin, stored trophies, map and progression. Use **Reclaim** at the desk to replace the starter for free. Only a successful payment changes the price.
+### Patrol cars and the next day
+
+When **all four** crew members are defeated, stand beside their car and press **Z** to take it. Use **W/S** to drive or reverse, **A/D** to steer, **Shift** for extra speed and **Z** to park. Your original cart and its load stay where you left them. You can return to the parked patrol car and drive it again.
+
+Another patrol spotting you in a stolen car starts a pursuit. You stay in control and keep your HP until the patrol makes contact. Reaching zero HP sends you back to camp with the usual defeat losses. A stolen car pursuit has no payment option.
+
+At the start of the next forest day, any defeated rangers rejoin their surviving teammates. If all four were defeated, the crew returns together on a randomly selected road. A car you took remains separate from the returning crew’s vehicle.
+
+In an ordinary pursuit, a [ranger stop](docs/screens/bribe-pay.jpg) offers a way to stay in the forest before the final hit if you have enough credits. The first bribe costs **5,000 credits**. Each payment adds **2,000** to the next price in this save. Select **Pay bribe** with a click or press **Tab**, then **Enter**. The crew leaves. You keep your current HP, location and cargo. Press **Esc** to decline. Declining or having too few credits returns you to camp. A ranger defeat costs all credits, carried gear, supplies, mushrooms and loaded cargo. You keep your vehicle where you left it, your cabin, stored trophies, map and progression. Use **Reclaim** at the desk to replace the starter for free. Only a successful payment changes the price.
 
 At the landing, use **F** to open the desk. **Weapons → Longview → [Shortwing](docs/screens/park-choice.jpg)** selects a compact [handgun illustration](docs/screens/park-shortwing.jpg). It shares Longview’s slot, upgrades, finishes and game rules. Choosing the original style again is free. The patrol’s glowing prop is exclusive to the rangers.
 

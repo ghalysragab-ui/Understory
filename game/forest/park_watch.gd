@@ -2,6 +2,8 @@ extends Node3D
 ## The expedition owns patrols. A photo walk, menu or title scene can
 ## still load the surrounding forest without creating a second clock.
 const Patrols := preload("res://forest/ranger_patrols.gd")
+const Ring := preload("res://forest/ranger_ring.gd")
+const Rides := preload("res://forest/patrol_rides.gd")
 const Fleet := preload("res://forest/ranger_fleet.gd")
 const Pulse := preload("res://forest/park_pulses.gd")
 const Trade := preload("res://trade.gd")
@@ -13,6 +15,8 @@ const COUNTER_DELAY := .5
 
 var patrols := Patrols.new()
 var fleet := Fleet.new()
+var rides := Rides.new()
+var theft_chase := false
 var pulses: Array[Pulse] = []
 var last_known := Vector3.ZERO
 var remembered := -1
@@ -36,6 +40,8 @@ func setup(session) -> void:
 	add_child(patrols)
 	add_child(fleet)
 	fleet.setup(session.haul)
+	rides.setup(session.haul)
+	session.haul.patrol_moved.connect(_align_ride)
 	for i in Patrols.CREW:
 		var pulse := Pulse.new()
 		add_child(pulse)
@@ -48,6 +54,11 @@ func begin(data: Dictionary) -> void:
 	patrols.configure(_session.world, seed_id)
 	if not data.is_empty():
 		patrols.restore(data.units)
+		if not data.units.has("day"):
+			patrols.day = _session.world.clock.day
+		if data.has("rides"):
+			rides.restore(data.rides)
+		theft_chase = data.get("theft_chase", false)
 		last_known = data.spot
 		remembered = data.memory
 		awaiting_bribe = data.get("awaiting_bribe", false)
@@ -62,11 +73,16 @@ func begin(data: Dictionary) -> void:
 func snapshot() -> Dictionary:
 	return {"units": patrols.snapshot(), "spot": last_known, "memory": remembered,
 		"awaiting_bribe": awaiting_bribe, "counter_delay": counter_delay,
+		"rides": rides.snapshot(), "theft_chase": theft_chase,
 		"lost": _lost, "cooldowns": _cooldown.duplicate(), "state": _rng.state}
 
 
 static func valid(data) -> bool:
 	if not data is Dictionary or not data.get("units") is Dictionary or data.units.is_empty() or not Patrols.valid(data.units):
+		return false
+	if data.has("rides") and not Rides.valid(data.rides):
+		return false
+	if not data.get("theft_chase", false) is bool:
 		return false
 	if not data.get("spot") is Vector3 or not data.spot.is_finite() or data.spot.length() > 9000.:
 		return false
@@ -77,8 +93,10 @@ static func valid(data) -> bool:
 		return false
 	if not data.get("awaiting_bribe", false) is bool:
 		return false
+	if data.get("theft_chase", false) and (data.memory < 0 or data.get("awaiting_bribe", false)):
+		return false
 	if data.get("awaiting_bribe", false):
-		if data.memory < 0 or data.units.groups[data.memory].mode != Patrols.PURSUING:
+		if data.get("rides", {}).get("active", -1) >= 0 or data.memory < 0 or data.units.groups[data.memory].mode != Patrols.PURSUING:
 			return false
 	for i in data.units.groups.size():
 		if data.units.groups[i].mode == Patrols.PURSUING and data.memory != i:
@@ -91,6 +109,76 @@ static func valid(data) -> bool:
 		if not t is float or not is_finite(t) or t < 0. or t > 5.:
 			return false
 	return true
+
+
+func _align_ride(at: Vector3, frame: Basis) -> void:
+	var car := fleet.visual(rides.active)
+	if car:
+		car.global_transform = Transform3D(frame, at)
+
+
+func ride_prompt() -> String:
+	if not _live or not _session._on_foot():
+		return ""
+	var car := rides.closest(patrols)
+	if car.is_empty():
+		return ""
+	return "Z   Take patrol car" if car.group < Patrols.COUNT else "Z   Drive patrol car"
+
+
+func toggle_ride() -> bool:
+	if not _live or not _session._on_foot() or not rides.toggle(patrols, fleet):
+		return false
+	advance(0., false)
+	_session.panel._refresh = 0.
+	return true
+
+
+func subject(energy: float, animal) -> Dictionary:
+	var book: Trade = _session.ledger
+	if not _live or not book.equipped or not _session._on_foot() or _session.camera.raised or _session.haul.busy() or _session._using_supply:
+		return {}
+	var camera: Camera3D = _session.world.player.camera
+	var reach := float(book.stats(book.equipped)[0]) * lerpf(.33, 1., energy)
+	var limit := INF
+	if animal:
+		limit = camera.global_position.distance_to(_session.encounter._centre(animal))
+	return Ring.find(self, camera, reach, limit)
+
+
+func resolve(energy: float, animal) -> bool:
+	var person := subject(energy, animal)
+	if person.is_empty():
+		return false
+	var e = _session.encounter
+	var book: Trade = _session.ledger
+	var color := Ring.color(person.token)
+	e.focus = person.framing
+	var points: float = e.zone_score(e.event_points(energy, book.stats(book.equipped)[2], e.focus), color)
+	var group: int = person.group
+	patrols.apply_points(group, person.member, points, color)
+	var state := patrols.condition(group, person.member)
+	if not person.mounted and state.hp > 0.:
+		person.art.recoil_from_counter()
+	if state.hp == 0.:
+		if patrols.vacant(group):
+			_clear_defeated(group)
+			e.feedback.emit("Crew defeated   ·   Patrol car available")
+		else:
+			e.feedback.emit("Ranger defeated")
+	else:
+		e.feedback.emit("Ranger %d   ·   %s" % [group * Patrols.CREW + person.member + 1, Trade.health_label(state.hp, state.MAX_HP)])
+	_session.panel._refresh = 0.
+	return true
+
+
+func _clear_defeated(group: int) -> void:
+	if remembered == group:
+		_stop_fx()
+		remembered = -1
+		theft_chase = false
+		_lost = 0.
+	_pending = true
 
 
 func _night() -> bool:
@@ -106,10 +194,18 @@ func advance(dt: float, walking: bool) -> void:
 	var night := _night()
 	var step := dt if walking or world.player.flying else 0.
 	if step > 0. or dt == 0.:
+		if world.clock.day > patrols.day:
+			patrols.next_day(world.clock.day)
+			_pending = true
 		patrols.tick(step, pos, 6 if night else 8, last_known)
+		if remembered >= 0 and patrols.vacant(remembered):
+			_clear_defeated(remembered)
+			_session._notice("Crew defeated   ·   Patrol car available")
 		var cars := patrols.nearby_cars(pos, Fleet.HORIZON)
-		world.minimap.patrol_cars = cars
+		rides.add_to(cars, pos, Fleet.HORIZON)
+		world.minimap.patrol_cars = cars.filter(func(car): return not car.get("driving", false))
 		fleet.sync(cars, pos, step, night, not world.weather.muted)
+		patrols.sync_riders(fleet)
 	if not walking or step <= 0.:
 		return
 	counter_delay = maxf(0., counter_delay - step)
@@ -133,7 +229,7 @@ func sound_event(at: Vector3) -> void:
 	# to its vehicle. Route changes belong to the patrol simulation.
 	var groups := {}
 	for w in patrols.nearby(at, Fleet.HORIZON):
-		if w.hp > 0 and not patrols.dismissed(w.group):
+		if not patrols.dismissed(w.group):
 			groups[w.group] = true
 	for group in groups:
 		if group == remembered or _rng.randf() < .86:
@@ -148,7 +244,7 @@ func recorded(item: Dictionary, point: Vector3) -> void:
 		return
 	var p: Vector3 = _session.world.player.position
 	for member in patrols.nearby(p, 58.):
-		if member.hp > 0 and not patrols.dismissed(member.group) and _visible(member) and _clear(member, point + Vector3.UP*.55):
+		if not patrols.dismissed(member.group) and _visible(member) and _clear(member, point + Vector3.UP*.55):
 			_pursue(member.group, p)
 			return
 
@@ -189,9 +285,11 @@ func _observe(pos: Vector3) -> void:
 		return
 	if remembered != -1 and patrols.pursuing < 0:
 		var team := patrols.members(remembered)
-		if not team.any(func(m): return m.investigating):
+		if not team.any(func(member): return member.investigating):
 			remembered = -1
+			theft_chase = false
 	var ledger = _session.ledger
+	var riding := rides.active >= 0
 	var cargo := false
 	if ledger.pushing:
 		for item in ledger.cargo():
@@ -202,23 +300,24 @@ func _observe(pos: Vector3) -> void:
 	var looking := -1
 	for member in patrols.nearby(pos, 58.):
 		var group: int = member.group
-		if member.hp == 0 or patrols.dismissed(group):
+		if patrols.dismissed(group):
 			continue
 		if patrols.pursuing >= 0 and group != patrols.pursuing:
 			continue
-		if not (cargo or group == remembered or member.investigating or member.pursuing):
+		if not (riding or cargo or group == remembered or member.investigating or member.pursuing):
 			continue
 		if not _visible(member):
 			continue
 		if member.pursuing:
 			_contacts[member.member] = member
-		if group == remembered or member.pursuing or (cargo and _clear(member, ledger.cart_at + Vector3.UP*.98)):
+		if riding or group == remembered or member.pursuing or (cargo and _clear(member, ledger.cart_at + Vector3.UP*.98)):
 			seen = group
 			if not member.pursuing:
 				break
 		elif member.investigating:
 			looking = group
 	if seen != -1:
+		theft_chase = theft_chase or riding
 		if patrols.pursuing != seen:
 			_pursue(seen, pos)
 		last_known = pos
@@ -250,7 +349,7 @@ func _pursue(group: int, pos: Vector3) -> void:
 	_contacts.clear()
 	for i in Patrols.CREW:
 		_cooldown[i] = 1.12 + i*.09
-	_session._notice("Park rangers   ·   Restricted wildlife")
+	_session._notice("Park rangers   ·   Stolen patrol car" if theft_chase else "Park rangers   ·   Restricted wildlife")
 
 
 func _respond(step: float) -> void:
@@ -263,6 +362,10 @@ func _respond(step: float) -> void:
 			fx.clear()
 			continue
 		var member: Dictionary = _contacts[i]
+		if patrols.condition(member.group, i).hp <= 0.:
+			_contacts.erase(i)
+			fx.clear()
+			continue
 		if not is_instance_valid(member.art) or p.position.distance_squared_to(member.position) > 30.*30.:
 			fx.clear()
 			continue
@@ -299,9 +402,9 @@ func counter() -> bool:
 	player.stamina = maxf(0., player.stamina - COUNTER_COST)
 	counter_delay = COUNTER_DELAY
 	_check = 0.
-	if not patrols.members(group).any(func(m): return m.hp > 0):
-		end_chase(true)
-		_session._notice("Patrol withdrawing")
+	if patrols.vacant(group):
+		_clear_defeated(group)
+		_session._notice("Crew defeated   ·   Patrol car available")
 	else:
 		_session._notice("Counter   ·   Rangers staggered")
 	_pending = true
@@ -321,6 +424,7 @@ func hold_offer() -> void:
 
 
 func end_chase(dismiss_crew := false) -> void:
+	theft_chase = false
 	awaiting_bribe = false
 	if remembered < 0 and patrols.pursuing < 0:
 		return

@@ -76,6 +76,7 @@ func _ready() -> void:
 	haul.setup(world, ledger)
 	world.add_child(park)
 	park.setup(self)
+	encounter.ranger_event = park.resolve
 	encounter.loud_event.connect(park.sound_event)
 	encounter.recorded.connect(park.recorded)
 	encounter.falling.connect(haul.begin_fall)
@@ -366,7 +367,8 @@ func park_contact(points: int) -> void:
 	if not _on_foot() or _camp():
 		return
 	# Stop before a fatal contact so a saved choice never has zero HP.
-	if points >= hp.points and park.patrols.pursuing >= 0 and ledger.credits >= Trade.bribe_price(ledger.bribes_paid):
+	var stolen := park.theft_chase or haul.in_patrol
+	if not stolen and points >= hp.points and park.patrols.pursuing >= 0 and ledger.credits >= Trade.bribe_price(ledger.bribes_paid):
 		park.hold_offer()
 		_offer_bribe()
 		save()
@@ -378,7 +380,7 @@ func park_contact(points: int) -> void:
 	if _park_save <= 0.:
 		_park_save = .56
 	if hp.points == 0:
-		_ranger_defeat(true)
+		_ranger_defeat(not stolen)
 	panel.queue_redraw()
 
 
@@ -407,12 +409,15 @@ func _settle_bribe(pay: bool) -> void:
 
 
 func _ranger_defeat(short_funds: bool) -> void:
+	var theft := park.theft_chase or haul.in_patrol
 	park.end_chase()
 	_cancel_focus()
 	_end_supply()
 	var hp = world.player.health
 	hp.rescue()
 	var reason := "Needed %d cr" % Trade.bribe_price(ledger.bribes_paid) if short_funds else "Bribe declined"
+	if theft:
+		reason = "Patrol car pursuit"
 	hp.message = reason + "   ·   Lost credits, gear and cargo"
 	ledger.lose_carried_goods()
 	world.player.caps.pouch.fill(0)
@@ -640,7 +645,10 @@ func _command(key: int) -> void:
 			_interact()
 		KEY_Z:
 			_cancel_focus()
-			haul.toggle()
+			if park.toggle_ride():
+				_haul_changed()
+			else:
+				haul.toggle()
 		KEY_U:
 			haul.unload()
 		KEY_K:

@@ -34,6 +34,7 @@ var _note := ""
 var _duration := 0.
 var _refresh := 0.
 var _target := {}
+var _ranger := {}
 var _in_ring := false
 var _day := 0
 var _gain := ""
@@ -128,6 +129,7 @@ func notice(message: String) -> void:
 
 func clear_sighting() -> void:
 	_target.clear()
+	_ranger.clear()
 	session.river.reset()
 
 
@@ -174,14 +176,25 @@ func _process(dt: float) -> void:
 			_cap_kind = cluster.kind
 			_pickup = "%s  ·  %s  ·  %s  %d s     F  Eat    Shift+F  Pack" % [
 				Caps.NAMES[_cap_kind], Caps.RARITY[_cap_kind], Caps.EFFECTS[_cap_kind], Caps.DURATIONS[_cap_kind]]
+	var ride_hint: String = session.park.ride_prompt()
+	if ride_hint:
+		_pickup = ride_hint
 	_target = {}
 	var animal = encounter.target(1., true)
+	var strength: float = encounter.charge if encounter.charge >= 0. else 1.
+	_ranger = session.park.subject(strength, animal)
+	if _ranger:
+		encounter.focus = _ranger.framing
+		encounter.observe(null, 0.)
+		session.river.reset()
+		_in_ring = true
+		queue_redraw()
+		return
 	encounter.observe(animal, elapsed)
 	session.river.scan(session, elapsed, animal == null)
 	_in_ring = false
 	if animal:
 		if book.equipped and not session.camera.raised:
-			var strength: float = encounter.charge if encounter.charge >= 0. else 1.
 			_in_ring = encounter.target(strength) == animal
 		_target = Trade.Value.describe(animal)
 	queue_redraw()
@@ -1001,7 +1014,7 @@ func _hud() -> void:
 	var e = session.encounter
 	if not session._using_supply and book.equipped:
 		Focus.paint(self, center, book.equipped, e.zoom, e.charge, e.cooldown / e.DELAY,
-			e.focus if _target and _in_ring else -1.)
+			e.focus if (_target or _ranger) and _in_ring else -1.)
 	elif not session._using_supply and not session.haul.busy():
 		draw_circle(center, 2.4, INK)
 		draw_circle(center, 1.5, PAPER)
@@ -1035,7 +1048,17 @@ func _hud() -> void:
 	if book.atlas.active >= 0 and book.runs.current < 0 and not e.aiming:
 		_trail()
 	var river_label: String = session.river.prompt(session)
-	if river_label:
+	if _ranger:
+		var state = session.park.patrols.condition(_ranger.group, _ranger.member)
+		var number: int = _ranger.group * session.park.patrols.CREW + _ranger.member + 1
+		var label := "Ranger %d   ·   %s" % [number, Trade.health_label(state.hp, state.MAX_HP)]
+		if state.left > 0.:
+			label += "   ·   Bleeding"
+		elif state.hp > 0. and state.hp < state.MAX_HP and not (state.counter_only and _ranger.pursuing):
+			label += "   ·   Recovering"
+		_pill(center + Vector2(0, 92), label, AQUA)
+		_wildlife_bar(center, state.hp / state.MAX_HP)
+	elif river_label:
 		_pill(center + Vector2(0, 92), river_label, AQUA)
 		_wildlife_bar(center, session.river.fraction())
 	elif _target:

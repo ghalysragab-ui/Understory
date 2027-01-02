@@ -1,6 +1,8 @@
 extends "res://fauna/figure.gd"
 ## Original field uniforms and four reusable character rigs. All positions in
-## metres from the soles. Local -Z is forward. The patrol owns update timing.
+## metres from the ground or the seated hip. Local -Z is forward.
+## The patrol owns update timing.
+enum Posture { WALKING, SEATED, RESTING }
 const SIDES := [-1., 1.]
 const PINE := Color("254a3f")
 const FOREST := Color("364838")
@@ -29,7 +31,12 @@ var _wrists: Array[MeshInstance3D] = []
 var _legs: Array[MeshInstance3D] = []
 var _shins: Array[MeshInstance3D] = []
 var _boots: Array[MeshInstance3D] = []
+var _tracker: MeshInstance3D
+var _pack: MeshInstance3D
+var _shadow: MeshInstance3D
 var _signal: StandardMaterial3D
+var _posture := Posture.WALKING
+var _seat := -1
 var _last_time := -1.
 var _step := 0.
 var _lift := 0.
@@ -41,67 +48,18 @@ var tagged := false:
 			_signal.albedo_color = Color("ffffdd") if tagged else GOLD
 
 
-static var _seats := {}
-
-
-# Seated figures have fixed poses, so collapse all their surfaces into one
-# draw each. The hips sit at the origin and the knees are forward along -Z.
-static func seated(variant: int) -> MeshInstance3D:
-	var result := MeshInstance3D.new()
-	var style := posmod(variant, 4)
-	if not _seats.has(style):
-		var rig = new()
-		rig._build(style, true)
-		_seats[style] = rig._merge_seat(style)
-		rig.free()
-	result.mesh = _seats[style]
-	return result
-
-
-func _merge_seat(place: int) -> ArrayMesh:
-	var seat := Piece.new()
-	# In the front left seat the palms meet the steering wheel. The other
-	# riders rest their hands on their laps and glance out to either side.
-	_head.rotation.y = [0., -.45, .74, -.66][place]
-	for i in 2:
-		_legs[i].rotation.x = PI*.5
-		_shins[i].rotation.x = -PI*.5
-		_arms[i].rotation.x = .61 if place == 0 else .15
-		_wrists[i].rotation.x = 1.27 if place == 0 else 1.22
-		_wrists[i].rotation.z = 0. if place == 0 else -SIDES[i] * .24
-	for p in _parts:
-		var transform_to_hip := p.transform
-		var joint := p.get_parent()
-		while joint != self:
-			transform_to_hip = joint.transform * transform_to_hip
-			joint = joint.get_parent()
-		var source: Piece = _draft[p]
-		var first := seat.points.size()
-		for j in source.points.size():
-			seat.vertex(transform_to_hip * source.points[j], transform_to_hip.basis * source.normals[j], source.pigment[j])
-		for index in source.indices:
-			seat.indices.append(first + index)
-	var mesh := seat.bake(0)
-	mesh.surface_set_material(0, _material)
-	return mesh
-
-
 func setup(variant: int) -> void:
-	_build(variant, false)
-
-
-func _build(variant: int, passenger: bool) -> void:
 	var style := posmod(variant, 4)
 	_material = ShaderMaterial.new()
 	_material.shader = preload("res://forest/ranger_art.gdshader")
 	_material.set_shader_parameter("dye", sin(variant * 3.71))
 	_key = "ranger_%d" % style
-	_meshes = [] if passenger else _library.get(_key, [])
+	_meshes = _library.get(_key, [])
 	var make := _meshes.is_empty()
 	_body = part(self, Vector3.ZERO)
 	_head = part(_body, Vector3(0., .555, -.025))
 	if make:
-		_uniform(style, passenger)
+		_uniform(style)
 		_portrait(style)
 	for s: float in SIDES:
 		_arms.append(part(_body, Vector3(s * .213, .456, 0.)))
@@ -112,15 +70,17 @@ func _build(variant: int, passenger: bool) -> void:
 		if make:
 			_sleeve(_arms.back(), _wrists.back(), s)
 			_trousers(_legs.back(), _shins.back(), _boots.back(), s)
-	if passenger:
-		return
+	# Stow these with the car without replacing a joint or the uniform.
+	_pack = part(_body, Vector3.ZERO)
+	_tracker = part(_wrists[1], Vector3.ZERO)
 	if make:
-		_scanner(_wrists[1])
+		_daypack(_pack, style)
+		_scanner(_tracker)
 		bake()
 	# The tracker has a separate light so highlighting one ranger does not
 	# alter another instance's shared geometry.
 	var lamp := MeshInstance3D.new()
-	_wrists[1].add_child(lamp)
+	_tracker.add_child(lamp)
 	lamp.position = LENS
 	var glass := SphereMesh.new()
 	glass.radial_segments = 12
@@ -133,16 +93,16 @@ func _build(variant: int, passenger: bool) -> void:
 	glass.material = _signal
 	lamp.mesh = glass
 	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var shadow := MeshInstance3D.new()
+	_shadow = MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	var ink := ShaderMaterial.new()
 	ink.shader = preload("res://fauna/shadow.gdshader")
 	plane.size = Vector2(.84, .99)
 	plane.material = ink
-	shadow.mesh = plane
-	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	shadow.position.y = .012
-	add_child(shadow)
+	_shadow.mesh = plane
+	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shadow.position.y = .012
+	add_child(_shadow)
 	var build_width := (.953 if style % 2 else 1.046) + .034 * sin(variant * 1.82)
 	scale = Vector3(build_width, .986 + .035 * cos(variant * 1.64), build_width)
 	_head.scale.x = 1. / sqrt(build_width)
@@ -151,7 +111,56 @@ func _build(variant: int, passenger: bool) -> void:
 
 
 func beacon_position() -> Vector3:
-	return _wrists[1].to_global(LENS)
+	return _tracker.to_global(LENS)
+
+
+# A seat is anchored at the hips. Reset all rotations that can carry over
+# from a stride. The driver reaches forward and the others rest their hands.
+func pose_seated(place: int) -> void:
+	place = posmod(place, 4)
+	if _posture == Posture.SEATED and _seat == place:
+		return
+	_posture = Posture.SEATED
+	_seat = place
+	_tracker.hide()
+	_pack.hide()
+	_shadow.hide()
+	_body.transform = Transform3D.IDENTITY
+	_head.rotation = Vector3(0., [0., -.45, .74, -.66][place], 0.)
+	for i in 2:
+		_legs[i].position.y = 0.
+		_legs[i].rotation.x = PI * .5
+		_shins[i].rotation.x = -PI * .5
+		_boots[i].rotation.x = 0.
+		_arms[i].rotation = Vector3.RIGHT * (.61 if place == 0 else .15)
+		_wrists[i].rotation = Vector3(1.27 if place == 0 else 1.22, 0., 0. if place == 0 else -SIDES[i] * .24)
+
+
+# Sit on the ground, leaning over bent knees. Each ankle returns to the
+# same height despite the two different knee angles.
+func pose_defeated() -> void:
+	if _posture == Posture.RESTING:
+		return
+	_posture = Posture.RESTING
+	_tracker.hide()
+	_pack.show()
+	_shadow.show()
+	_shadow.position.z = -.29
+	_shadow.scale.z = 1.44
+	var hip := .106
+	_body.position = Vector3.UP * hip
+	_body.rotation = Vector3(-.20, 0., 0.)
+	_head.rotation = Vector3(-.26, .09, .05)
+	for i in 2:
+		var thigh := PI * .5 + (.4 if i == 0 else .27)
+		var shin := acos((hip - .10) / LENGTH - cos(thigh))
+		_legs[i].position.y = hip
+		_legs[i].rotation.x = thigh
+		_shins[i].rotation.x = shin - thigh
+		_boots[i].rotation.x = 1.17 - shin
+		var arm := 1.04 if i == 0 else .89
+		_arms[i].rotation = Vector3(arm - _body.rotation.x, 0., -SIDES[i] * .18)
+		_wrists[i].rotation = Vector3(1.24 - arm, 0., -SIDES[i] * .14)
 
 
 func recoil_from_counter() -> void:
@@ -161,6 +170,15 @@ func recoil_from_counter() -> void:
 
 
 func pose(elapsed: float, speed: float, alert: bool, phase: float) -> void:
+	if _posture != Posture.WALKING:
+		_posture = Posture.WALKING
+		_tracker.show()
+		_pack.show()
+		_shadow.show()
+		_shadow.position.z = 0.
+		_shadow.scale.z = 1.
+		_last_time = -1.
+		_counter_age = FLINCH_TIME
 	# Integrate cadence so accelerating never snaps between parts of a gait.
 	var dt := clampf(elapsed - _last_time, 0., .25)
 	var moving := smoothstep(0., 1.05, speed)
@@ -223,7 +241,7 @@ func pose(elapsed: float, speed: float, alert: bool, phase: float) -> void:
 			elbow = lerpf(elbow, PI * .5 - arm - _body.rotation.x, reach)
 		_arms[i].rotation = Vector3(arm - .13 * flinch, -_body.rotation.y * reach,
 			s * (.103 + run * .052 + .17 * flinch))
-		_wrists[i].rotation.x = elbow + .21 * flinch
+		_wrists[i].rotation = Vector3.RIGHT * (elbow + .21 * flinch)
 
 
 # Small solid flaps, buckles and pouches share the garment's mesh.
@@ -261,7 +279,7 @@ func _badge(p: MeshInstance3D, at: Vector3, toward: Vector3, r: float):
 			Vector2(r * .18, r * .59), GOLD if s > 0 else MINT, s * .5, 0.)
 
 
-func _uniform(style: int, passenger: bool):
+func _uniform(style: int):
 	var p := _body
 	tube(p, [Vector3(0., -.09, 0.), Vector3.ZERO, Vector3.UP*.082],
 		[Vector2(.127,.092), Vector2(.186,.139), Vector2(.178,.13)], DRILL, 16)
@@ -305,8 +323,9 @@ func _uniform(style: int, passenger: bool):
 	for i in 5:
 		fleck(p, Vector3(0., .161+.064*i, -.123-.007*i), Vector3.FORWARD, Vector2.ONE*.006, BOOT)
 	tube(p, [Vector3.UP*.49, Vector3(0., .605, -.025)], [.068,.061], SKINS[style], 12)
-	if passenger:
-		return
+
+
+func _daypack(p: MeshInstance3D, style: int):
 	# Fitted canvas daypack with top roll and webbing.
 	var pack := Vector3(0.,.306,.162)
 	_box(p, pack, Vector3(.295,.346,.139), PINE)

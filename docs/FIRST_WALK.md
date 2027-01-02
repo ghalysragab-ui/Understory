@@ -221,3 +221,11 @@ Use **1–6** to switch held items. Select a piece of equipment in the inventory
 Each ranger wears long sleeves and gloves, has 100 HP and can withdraw independently. Show a four-person meter during a pursuit. **Tab** uses a stamina counter that works even with free hands. Preserve the crew’s health and cooldown across Continue.
 
 Only a ranger defeat removes credits, carried items, mushroom stock and effects, and all loaded cargo. Leave the vehicle, cabin, stored trophies, field map and progression intact. Offer a free starter replacement at camp so a player can continue with an empty wallet.
+
+## 28 · Persistent ranger crews and patrol cars
+
+Keep one animated character per ranger as the crew boards, walks and returns. Store each member’s health, timed effect and defeated state by crew and seat. All 18 equipment items share the wildlife color bonuses, ordinary bleeding and timer rules. Keep the Tab counter and use the same HP meter. Keep rangers out of the wildlife ledger and rewards.
+
+Leave a crew’s vehicle available to the player only after all four members are defeated. Use Z for taking, parking and resuming a ride. Keep each taken car separate from personal hauling and preserve parked and active cars across Continue. A second patrol that spots the player driving a stolen car starts a pursuit. Use the existing contact and HP rules. Return to camp only after defeat and skip the bribe dialog for that pursuit.
+
+Use the existing forest calendar. At midnight replace missing members alongside their current teammates. Preserve the survivors, their location, their car and their active effects. If no one survived, return all four together with a vehicle on a new randomly chosen road location.

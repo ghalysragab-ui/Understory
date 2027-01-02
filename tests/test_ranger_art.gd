@@ -1,5 +1,5 @@
 extends SceneTree
-## Exercise all forty identities and both poses without spawning patrol AI.
+## Exercise all forty identities and all three poses without spawning patrol AI.
 const Art := preload("res://forest/ranger_art.gd")
 const OUT := "res://../build/shots/ranger-art/"
 var failures := 0
@@ -15,25 +15,19 @@ func check(ok: bool, reason: String):
 		push_error(reason)
 
 
-# Walking rigs have separate forearm surfaces. Check the same painted glove
-# and buttoned cuff survive flattening into a single mesh for each passenger.
-func covered(mesh: Mesh, seated: bool) -> bool:
-	var arrays := mesh.surface_get_arrays(0)
-	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var paint: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+# Each pose keeps its uniform, including the gloves and buttoned cuffs.
+func covered(mesh: Mesh) -> bool:
+	var paint: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	var cuff := 0
 	var glove := 0
-	for j in points.size():
-		if seated and points[j].y >= .47:
-			continue
-		if paint[j] in Art.SKINS:
+	for color in paint:
+		if color in Art.SKINS:
 			return false
-		if paint[j] == Art.CUFF:
+		if color == Art.CUFF:
 			cuff += 1
-		if paint[j] == Art.GLOVE:
+		if color == Art.GLOVE:
 			glove += 1
-	var hands := 2 if seated else 1
-	return cuff >= 16 * hands and glove >= 64 * hands
+	return cuff >= 16 and glove >= 64
 
 
 func counter_check(ranger: Art, t: float, speed: float):
@@ -67,18 +61,24 @@ func counter_check(ranger: Art, t: float, speed: float):
 
 func run():
 	var heads := {}
-	var seats := {}
+	var trackers := {}
 	for variant in 40:
 		var ranger := Art.new()
 		root.add_child(ranger)
 		ranger.setup(variant)
 		ranger.position = Vector3(5., 0., 2.)
-		check(ranger._parts.size() == 12, "Twelve articulated surfaces")
+		check(ranger._parts.size() == 14, "Twelve body pieces plus scanner and daypack")
 		heads[ranger._head.mesh] = true
+		trackers[ranger._tracker.mesh] = true
+		var joints := ranger._parts.duplicate()
+		var meshes := []
+		var standing := []
 		for segment in ranger._parts:
+			meshes.append(segment.mesh)
+			standing.append(segment.transform)
 			check(segment.mesh != null and segment.mesh.get_surface_count() == 1, "Single surface per joint")
 		for wrist in ranger._wrists:
-			check(covered(wrist.mesh, false), "Full sleeves and gloves on foot")
+			check(covered(wrist.mesh), "Full sleeves and gloves on foot")
 		var t := 0.
 		for speed: float in [0., 1.6, 5., 0.]:
 			for frame in 32:
@@ -95,19 +95,43 @@ func run():
 			counter_check(ranger, t, 5.)
 		ranger.tagged = true
 		check(ranger._signal.albedo_color.g > .98, "Lit lens")
+		# Cycle between all poses on the same instance, including a seat change.
+		for place in [0, 3, variant % 4]:
+			ranger.pose_seated(place)
+			check(ranger._body.position.is_zero_approx(), "Seated hip origin")
+			check(not ranger._shadow.visible and not ranger._tracker.visible and not ranger._pack.visible,
+				"Passenger accessories stowed")
+			check(not ranger._tracker.get_child(0).is_visible_in_tree(), "No floating beacon")
+			check(is_zero_approx(ranger._head.rotation.y) == (place == 0), "Driver looks forward")
+			for i in 2:
+				var wrist := ranger._wrists[i]
+				check(wrist.is_visible_in_tree() and covered(wrist.mesh), "Both gloves and sleeves when seated")
+				var foot := ranger.to_local(ranger._boots[i].global_position)
+				check(is_equal_approx(foot.z, -Art.LENGTH) and is_equal_approx(foot.y, -Art.LENGTH),
+					"Seated knees and feet")
+			check(joints == ranger._parts, "Rider keeps existing joints")
+		ranger.pose_defeated()
+		check(ranger._body.position.y < .12 and ranger._head.rotation.x < 0., "Seated at rest")
+		check(not ranger._tracker.visible and ranger._shadow.visible, "Resting without scanner")
+		for i in 2:
+			var heel := ranger._boots[i].to_global(Vector3(0., -.078, .069))
+			check(absf(heel.y) < .015, "Resting heel on ground")
+			var hand := ranger._wrists[i].to_global(Vector3.DOWN * .276)
+			var knee := ranger._shins[i].global_position
+			check(hand.y < .37 and hand.z < knee.z, "Arms resting over knees")
+		check(joints == ranger._parts, "Resting ranger keeps existing joints")
+		ranger.pose(0., 0., false, 0.)
+		check(ranger._tracker.visible and ranger._shadow.visible and ranger._pack.visible, "Walking accessories")
+		check(joints == ranger._parts, "Walking ranger keeps existing joints")
+		for i in joints.size():
+			check(joints[i].mesh == meshes[i], "Mesh identity retained")
+			check(joints[i].transform.is_equal_approx(standing[i]), "Restore joint %d after pose changes" % i)
 		ranger.free()
-		var seat := Art.seated(variant)
-		seats[seat.mesh] = true
-		var bounds := seat.mesh.get_aabb()
-		check(bounds.position.z < -.55 and bounds.position.y < -.49 and bounds.end.y > .77, "Seated hip origin")
-		check(seat.mesh.get_surface_count() == 1, "One draw per passenger")
-		check(covered(seat.mesh, true), "Both gloves and sleeves when seated")
-		seat.free()
-	check(heads.size() == 4 and seats.size() == 4, "Reuse across patrols")
+	check(heads.size() == 4 and trackers.size() == 4, "Reuse across patrols")
 	if "--capture" in OS.get_cmdline_user_args():
 		await capture()
 	if not failures:
-		print("PASS four cached walking and seated figures, long sleeves, full gloves, gait, signal and flinch")
+		print("PASS four cached styles, persistent joints, walking, seated, resting, full sleeves, gloves, signal and flinch")
 	quit(int(failures > 0))
 
 
@@ -148,11 +172,18 @@ func capture():
 		patrol[i].pose(0.,0.,false,.5)
 		await photo(camera, "portrait%d" % i, point + Vector3(0.,.164,-1.), point, 48.)
 		patrol[i].hide()
-		var rider := Art.seated(i)
-		root.add_child(rider)
-		rider.position = Vector3((1.5-i)*.861,.52,0.)
+	for i in 4:
+		var rider := patrol[i]
+		rider.show()
+		rider.pose_seated(i)
+		rider.position = Vector3((1.5-i)*.861,.54,0.)
 		rider.rotation.y = -.47
-	await photo(camera, "seats", Vector3(0.,1.14,-3.42), Vector3.UP*.67, 35.)
+	await photo(camera, "seats", Vector3(0.,1.14,-3.92), Vector3.UP*.67, 35.)
+	for i in 4:
+		patrol[i].position = Vector3.RIGHT * (1.5-i) * 1.06
+		patrol[i].rotation.y = [-1.14, -.62, -.17, .55][i]
+		patrol[i].pose_defeated()
+	await photo(camera, "resting", Vector3(0.,1.35,-5.14), Vector3.UP*.43, 35.)
 
 
 func photo(camera: Camera3D, label: String, at: Vector3, to: Vector3, fov: float):

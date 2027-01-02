@@ -1,11 +1,12 @@
 extends Node3D
-## Sparse road traffic. Only people who have left a car need a walking
-## rig. The car bodies and their seated passengers belong to the caller.
+## A persistent crew owns its four character rigs and health records.
+## Vehicles and walking paths can change independently of those slots.
 const Ranger := preload("res://forest/ranger_art.gd")
+const Health := preload("res://forest/ranger_health.gd")
 const Lodge := preload("res://forest/lodge.gd")
 const COUNT := 8
 const CREW := 4
-const MAX_HP := 100
+const MAX_HP := int(Health.MAX_HP)
 const NEAR := 72.
 const FOOT_SPEED := 5.15
 # Leave room for the rearmost passenger beyond the 200 m car horizon.
@@ -22,15 +23,12 @@ class Walker:
 	var steer := 1.
 	var wait := 0.
 	var blocked := Vector3.ZERO
-	var art: Ranger
 
 
 class Patrol:
 	var id: int
 	var enabled := true
 	var departing := false
-	# Fixed seat indices survive transitions between riding and walking.
-	var hp := PackedInt32Array([MAX_HP, MAX_HP, MAX_HP, MAX_HP])
 	var mode := DRIVING
 	var path: Curve2D
 	var length: float
@@ -51,6 +49,24 @@ class Patrol:
 	var extended := false
 	var sweep := PackedVector3Array()
 	var crew: Array[Walker] = []
+	# Seats survive boarding, dismounting and the replacement of visual rigs.
+	var conditions: Array[Health] = []
+	var models: Array[Ranger] = []
+	var fallen := PackedVector3Array()
+	var taken := false
+	var road := 0
+
+	func _init() -> void:
+		models.resize(CREW)
+		fallen.resize(CREW)
+		for i in CREW:
+			conditions.append(Health.new())
+
+	func on_duty() -> bool:
+		for state in conditions:
+			if state.hp > 0.:
+				return true
+		return false
 
 	func sample(metres: float) -> Vector3:
 		var d := length - absf(length - fposmod(metres, length * 2.))
@@ -58,6 +74,9 @@ class Patrol:
 		return Vector3(p.x, 0., p.y)
 
 
+var day := 0
+var _seed := 0
+var _roads: Array = []
 var pursuing := -1
 var elapsed := 0.
 var _units: Array[Patrol] = []
@@ -68,8 +87,12 @@ var _body := PhysicsShapeQueryParameters3D.new()
 
 func configure(world, patrol_seed: int, start := 0.) -> void:
 	for u in _units:
-		_board(u)
+		for model in u.models:
+			if model:
+				model.queue_free()
 	_units.clear()
+	_seed = patrol_seed
+	day = 0
 	pursuing = -1
 	elapsed = start
 	_world = world
@@ -98,7 +121,7 @@ func configure(world, patrol_seed: int, start := 0.) -> void:
 	west.append_array(world.frontier.slice(0, 6))
 	west.append_array(PackedVector2Array([Vector2(-163, -32), Vector2(-177, -44)]))
 	west.append_array(paths[1].slice(1, 23))
-	var roads := [
+	_roads = [
 		west, world.frontier.slice(35, 74),
 		paths[17].slice(0, 160), paths[19],
 		paths[36], paths[37],
@@ -110,7 +133,8 @@ func configure(world, patrol_seed: int, start := 0.) -> void:
 		var u := Patrol.new()
 		u.id = i
 		u.cruise = rng.randf_range(5.4, 7.2)
-		_route(u, roads[i])
+		u.road = i
+		_route(u, _roads[i])
 		u.cursor = fposmod(rng.randf() * 2. * u.length + elapsed * u.cruise, 2. * u.length)
 		u.at = u.sample(u.cursor)
 		u.forward = _tangent(u)
@@ -155,7 +179,7 @@ func _seat(u: Patrol, i: int, side: float) -> Vector3:
 func _car_info(u: Patrol) -> Dictionary:
 	return {
 		"group": u.id, "position": _ground(u.at), "forward": u.forward, "speed": u.speed,
-		"mounted": u.crew.is_empty(), "pursuing": u.mode == PURSUING,
+		"mounted": u.crew.is_empty() and u.on_duty(), "vacant": not u.on_duty() and not u.taken, "pursuing": u.mode == PURSUING,
 		"investigating": u.mode == INVESTIGATING or u.mode == APPROACH, "returning": u.mode == RETURNING,
 		"extended": u.extended, "focus": u.focus
 	}
@@ -164,7 +188,7 @@ func _car_info(u: Patrol) -> Dictionary:
 func nearby_cars(player_pos: Vector3, radius: float) -> Array:
 	var cars := []
 	for u in _units:
-		if u.enabled and _flat(u.at - player_pos).length_squared() <= radius * radius:
+		if u.enabled and not u.taken and _flat(u.at - player_pos).length_squared() <= radius * radius:
 			cars.append(_car_info(u))
 	return cars
 
@@ -178,21 +202,25 @@ func members(group: int) -> Array:
 	for i in CREW:
 		var person := data.duplicate()
 		person.member = i
-		person.hp = u.hp[i]
-		if person.hp == 0:
+		var state := u.conditions[i]
+		person.hp = state.hp
+		person.bleeding = state.left
+		person.art = u.models[i]
+		if state.hp == 0.:
 			person.pursuing = false
 			person.investigating = false
-			person.returning = not person.mounted
-		if u.crew.is_empty():
+			person.returning = false
+			person.mounted = false
+			person.speed = 0.
+			person.position = u.fallen[i]
+		elif u.crew.is_empty():
 			person.position = _seat(u, i, .32)
 			person.position.y = data.position.y
-			person.art = null
 		else:
 			var w := u.crew[i]
 			person.position = w.at
 			person.forward = w.forward
 			person.speed = w.speed
-			person.art = w.art
 		team.append(person)
 	return team
 
@@ -205,9 +233,152 @@ func nearby(player_pos: Vector3, radius: float) -> Array:
 		if u.crew.is_empty() and _flat(u.at - player_pos).length_squared() > (radius + 2.) ** 2:
 			continue
 		for person in members(u.id):
+			if person.hp == 0.:
+				continue
 			if player_pos.distance_squared_to(person.position) <= radius * radius:
 				persons.append(person)
 	return persons
+
+
+func condition(group: int, member: int) -> Health:
+	return _units[group].conditions[member]
+
+
+func vacant(group: int) -> bool:
+	return group >= 0 and group < _units.size() and not _units[group].taken and not _units[group].on_duty()
+
+
+func take_car(group: int) -> void:
+	if vacant(group):
+		_units[group].taken = true
+
+
+func _defeated(u: Patrol, i: int) -> void:
+	var at := _ground(_seat(u, i, 1.27)) if u.crew.is_empty() else u.crew[i].at
+	u.fallen[i] = at
+	if u.models[i]:
+		u.models[i].hide()
+	if u.on_duty():
+		return
+	if pursuing == u.id:
+		pursuing = -1
+	_board(u)
+	u.speed = 0.
+	u.departing = false
+	u.remaining = 0.
+
+
+func apply_points(group: int, member: int, points: float, color: int) -> void:
+	var state := condition(group, member)
+	if state.hp <= 0.:
+		return
+	state.apply(points, color)
+	if state.hp == 0.:
+		_defeated(_units[group], member)
+
+
+# A partial crew keeps its exact route, car, movement and surviving health.
+# Replace only missing slots at the current location of their teammates.
+func next_day(today: int) -> void:
+	if today <= day:
+		return
+	day = today
+	for u in _units:
+		if not u.on_duty():
+			_redeploy(u)
+		var anchor := -1
+		for i in CREW:
+			if u.conditions[i].hp > 0.:
+				anchor = i
+				break
+		for i in CREW:
+			if u.conditions[i].hp > 0.:
+				continue
+			u.conditions[i] = Health.new()
+			u.fallen[i] = Vector3.ZERO
+			if u.models[i]:
+				u.models[i].hide()
+			if not u.crew.is_empty():
+				var w := u.crew[i]
+				w.at = _free_spot(u, u.crew[anchor].at)
+				w.goal = w.at
+				w.wait = 0.
+				w.speed = 0.
+				w.forward = u.crew[anchor].forward
+
+
+func _redeploy(u: Patrol) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([_seed, day, u.id])
+	var previous := u.at
+	var original := [u.path, u.length, u.road, u.cursor, u.arranged]
+	u.taken = false
+	u.enabled = true
+	u.check_road = 0.
+	for attempt in 64:
+		u.road = rng.randi_range(0, _roads.size() - 1)
+		_route(u, _roads[u.road])
+		u.cursor = rng.randf() * 2. * u.length
+		u.at = u.sample(u.cursor)
+		if u.at.distance_squared_to(previous) < 30. * 30. or not _dry(_ground(u.at)):
+			continue
+		if not _clear(_ground(u.at)) or not _road_clear(u):
+			continue
+		if _units.any(func(other): return other != u and other.at.distance_squared_to(u.at) < 100.):
+			continue
+		u.arranged = false
+		u.forward = _tangent(u)
+		u.speed = u.cruise
+		return
+	# Keep the previous road if the streamed terrain rejects every candidate.
+	u.path = original[0]
+	u.length = original[1]
+	u.road = original[2]
+	u.cursor = original[3]
+	u.arranged = original[4]
+	u.at = previous
+	u.speed = u.cruise
+
+
+# Materialize a character once, then pose the same node for every transition.
+func _model(u: Patrol, i: int) -> Ranger:
+	if not u.models[i]:
+		var model := Ranger.new()
+		add_child(model)
+		model.setup(u.id * CREW + i)
+		u.models[i] = model
+	return u.models[i]
+
+
+func sync_riders(fleet) -> void:
+	for u in _units:
+		if not u.crew.is_empty() or not u.on_duty():
+			continue
+		var car: Node3D = fleet.visual(u.id)
+		for i in CREW:
+			if u.conditions[i].hp <= 0.:
+				continue
+			if not u.enabled or not car or not car.is_visible_in_tree():
+				if u.models[i]:
+					u.models[i].hide()
+				continue
+			var model := _model(u, i)
+			model.pose_seated(i)
+			model.global_position = car.to_global(Vector3(-.32 if i % 2 == 0 else .32, .911, .96 if i > 1 else 0.))
+			model.global_rotation = car.global_rotation
+			model.show()
+
+
+func _show_fallen(u: Patrol, i: int, player: Vector3) -> void:
+	if u.fallen[i].distance_squared_to(player) > NEAR * NEAR:
+		if u.models[i]:
+			u.models[i].hide()
+		return
+	var model := _model(u, i)
+	model.position = u.fallen[i]
+	model.rotation = Vector3(0., i * 1.57, 0.)
+	model.pose_defeated()
+	model.show()
 
 
 func tick(delta: float, player_pos: Vector3, count := COUNT, last_known := Vector3.INF) -> void:
@@ -217,16 +388,24 @@ func tick(delta: float, player_pos: Vector3, count := COUNT, last_known := Vecto
 	var off := COUNT - clampi(count, 0, COUNT)
 	for i in range(COUNT - 1, -1, -1):
 		var u := _units[i]
-		u.enabled = off == 0 or u.mode != DRIVING or u.departing
+		for slot in CREW:
+			var state := u.conditions[slot]
+			if state.hp > 0. and state.hp < Health.MAX_HP:
+				state.advance(delta, u.mode == PURSUING)
+				if state.hp == 0.:
+					_defeated(u, slot)
+			if state.hp == 0.:
+				_show_fallen(u, slot, player_pos)
+		u.enabled = off == 0 or u.mode != DRIVING or u.departing or not u.on_duty()
+		if not u.on_duty():
+			continue
 		if not u.enabled:
 			off -= 1
 			continue
 		if u.crew.is_empty():
 			_drive(u, delta, player_pos)
-			if u.mode == DRIVING and (u.departing or u.hp.count(MAX_HP) < CREW):
-				if _flat(player_pos - u.at).length_squared() > DEPARTURE * DEPARTURE:
-					u.departing = false
-					u.hp.fill(MAX_HP)
+			if u.departing and _flat(player_pos - u.at).length_squared() > DEPARTURE * DEPARTURE:
+				u.departing = false
 		else:
 			_walk(u, delta, player_pos, last_known)
 
@@ -337,10 +516,9 @@ func _dismount(u: Patrol, positions: Array = []) -> void:
 
 
 func _board(u: Patrol) -> void:
-	for w in u.crew:
-		if w.art:
-			w.art.hide()
-			w.art.queue_free()
+	for model in u.models:
+		if model:
+			model.hide()
 	u.crew.clear()
 	u.mode = DRIVING
 	u.timer = 0.
@@ -354,7 +532,7 @@ func investigate(pos: Vector3, group: int) -> bool:
 	if not pos.is_finite() or group < 0 or group >= _units.size():
 		return false
 	var u := _units[group]
-	if not u.enabled or u.mode == PURSUING or u.departing:
+	if not u.enabled or u.mode == PURSUING or u.departing or not u.on_duty():
 		return false
 	_search(u, pos, false)
 	return true
@@ -464,6 +642,8 @@ func _inspect(u: Patrol, distance: float, dt: float) -> void:
 func pursue(group: int) -> void:
 	if group < 0 or group >= _units.size() or group == pursuing or dismissed(group):
 		return
+	if not _units[group].on_duty():
+		return
 	release()
 	pursuing = group
 	var u := _units[group]
@@ -479,20 +659,17 @@ func pursue(group: int) -> void:
 		w.wait = 0.
 
 
-## Arcade counter points belong to one ranger in the current pursuit.
-## Returns true only when HP changed. The caller settles the group outcome.
+# The stamina counter shares each slot's HP and adds no timed effect.
 func counter(group: int, member: int, points: int) -> bool:
 	if group < 0 or group != pursuing or member < 0 or member >= CREW or points <= 0:
 		return false
 	var u := _units[group]
-	if u.mode != PURSUING or u.hp[member] <= 0:
+	var state := u.conditions[member]
+	if u.mode != PURSUING or state.hp <= 0.:
 		return false
-	u.hp[member] = maxi(0, u.hp[member] - points)
-	if u.hp[member] == 0:
-		var w := u.crew[member]
-		w.speed = 0.
-		w.wait = 0.
-		w.blocked = Vector3.ZERO
+	state.counter(points)
+	if state.hp == 0.:
+		_defeated(u, member)
 	return true
 
 
@@ -599,40 +776,37 @@ func _walk(u: Patrol, dt: float, player: Vector3, last_known := Vector3.INF) -> 
 	var nearest := INF
 	for i in CREW:
 		var w := u.crew[i]
+		if u.conditions[i].hp <= 0.:
+			continue
 		var dest: Vector3 = target - advance * [.78, 1.4, 1.7, 2.8][i] + right * [0., 1.5, -1.5, .25][i]
 		var speed := FOOT_SPEED if u.mode == PURSUING else 3.3
-		var withdrawn := u.hp[i] == 0
 		var spread := u.mode == INVESTIGATING and not u.sectors.is_empty()
 		if spread:
 			dest = u.sectors[i]
-		if returning or withdrawn:
+		if returning:
 			# Use the nearest door. Nobody needs to go through the car.
 			var side := _seat(u, i, 1.18)
 			var opposite := _seat(u, i ^ 1, 1.18)
 			dest = side if side.distance_squared_to(w.at) < opposite.distance_squared_to(w.at) else opposite
 			speed = 2.64
-		if not withdrawn and u.mode == INVESTIGATING and u.linger > 0.:
+		if u.mode == INVESTIGATING and u.linger > 0.:
 			w.speed = 0.
 			w.wait = 0.
 			w.forward = w.forward.rotated(Vector3.UP, dt * 1.7 * sin(elapsed * 2. + i * 1.5))
 		else:
 			_step(u, w, dest, speed, dt)
-		if not withdrawn:
-			nearest = minf(nearest, _flat(w.at - (dest if spread else target)).length())
+		nearest = minf(nearest, _flat(w.at - (dest if spread else target)).length())
 		if returning and _flat(w.at - u.at).length_squared() > 2.35 * 2.35:
 			arrived = false
 		if w.at.distance_squared_to(player) < NEAR * NEAR:
 			in_view = true
-			if not w.art:
-				w.art = Ranger.new()
-				add_child(w.art)
-				w.art.setup(u.id * CREW + i)
-			w.art.show()
-			w.art.position = w.at
-			w.art.rotation.y = atan2(-w.forward.x, -w.forward.z)
-			w.art.pose(elapsed, w.speed, u.mode == PURSUING and not withdrawn, 1.57 * i)
-		elif w.art:
-			w.art.hide()
+			var model := _model(u, i)
+			model.show()
+			model.position = w.at
+			model.rotation = Vector3(0., atan2(-w.forward.x, -w.forward.z), 0.)
+			model.pose(elapsed, w.speed, u.mode == PURSUING, 1.57 * i)
+		elif u.models[i]:
+			u.models[i].hide()
 	if u.mode == INVESTIGATING:
 		_inspect(u, nearest, dt)
 	elif returning and (arrived or (not in_view and _flat(u.at - player).length() > 110.)):
@@ -653,7 +827,6 @@ func arrange_car(point: Vector3, forward: Vector3, group := 0) -> void:
 		release()
 	_board(u)
 	u.departing = false
-	u.hp.fill(MAX_HP)
 	u.enabled = true
 	u.at = _flat(point)
 	u.forward = _flat(forward).normalized()
@@ -689,16 +862,20 @@ func snapshot() -> Dictionary:
 		var crew := []
 		for w in u.crew:
 			crew.append({"at": w.at, "forward": w.forward, "door": w.door})
+		var conditions := []
+		for state in u.conditions:
+			conditions.append(state.snapshot())
 		groups.append({
+			"conditions": conditions, "fallen": u.fallen.duplicate(), "taken": u.taken, "road": u.road,
 			"cursor": u.cursor, "forward": u.forward, "enabled": u.enabled,
 			"mode": u.mode, "timer": u.timer, "linger": u.linger, "speed": u.speed,
 			"focus": u.focus, "crew": crew, "sweep": u.sweep.duplicate(),
 			"extended": u.extended, "closest": u.closest, "sectors": u.sectors.duplicate(), "origin": u.origin,
-			"remaining": u.remaining, "departing": u.departing, "hp": u.hp.duplicate()
+			"remaining": u.remaining, "departing": u.departing
 		})
 		if u.arranged:
 			groups[-1]["fixture"] = [u.sample(0.), u.sample(u.length)]
-	return {"elapsed": elapsed, "groups": groups}
+	return {"elapsed": elapsed, "groups": groups, "day": day}
 
 
 static func _point(p) -> bool:
@@ -712,6 +889,8 @@ static func _facing(p) -> bool:
 static func valid(data: Dictionary) -> bool:
 	if data.is_empty():
 		return true
+	if not data.get("day", 0) is int or data.get("day", 0) < 0:
+		return false
 	if not data.get("elapsed") is float or not is_finite(data.elapsed) or data.elapsed < 0.:
 		return false
 	if not data.get("groups") is Array or data.groups.size() != COUNT:
@@ -722,12 +901,6 @@ static func valid(data: Dictionary) -> bool:
 			return false
 		if not row.get("enabled") is bool or not _facing(row.get("forward")) or not _point(row.get("focus")):
 			return false
-		if row.has("hp"):
-			if not row.hp is PackedInt32Array or row.hp.size() != CREW:
-				return false
-			for points in row.hp:
-				if points < 0 or points > MAX_HP:
-					return false
 		if not row.get("departing", false) is bool:
 			return false
 		if row.get("departing", false) and row.mode not in [RETURNING, DRIVING]:
@@ -751,6 +924,31 @@ static func valid(data: Dictionary) -> bool:
 			return false
 		if not row.get("crew") is Array or row.crew.size() != (0 if row.mode in [DRIVING, APPROACH] else CREW):
 			return false
+		if not row.get("road", 0) is int or row.get("road", 0) < 0 or row.get("road", 0) >= COUNT:
+			return false
+		if not row.get("taken", false) is bool:
+			return false
+		if row.has("hp"):
+			if row.has("conditions") or not row.hp is PackedInt32Array or row.hp.size() != CREW:
+				return false
+			for points in row.hp:
+				if points < 0 or points > MAX_HP:
+					return false
+		if row.has("conditions") or row.has("fallen") or row.has("taken"):
+			if not row.get("fallen") is PackedVector3Array or row.fallen.size() != CREW:
+				return false
+			for at in row.fallen:
+				if not _point(at):
+					return false
+			if not row.get("conditions") is Array or row.conditions.size() != CREW:
+				return false
+			var on_duty := false
+			for state in row.conditions:
+				if not Health.valid(state):
+					return false
+				on_duty = on_duty or state.hp > 0.
+			if (not on_duty and row.mode != DRIVING) or (on_duty and row.get("taken", false)):
+				return false
 		if row.has("fixture"):
 			var ends = row.fixture
 			if not ends is Array or ends.size() != 2 or not _point(ends[0]) or not _point(ends[1]):
@@ -770,11 +968,23 @@ static func valid(data: Dictionary) -> bool:
 func restore(data: Dictionary) -> void:
 	if data.is_empty() or not valid(data):
 		return
+	day = data.get("day", 0)
 	elapsed = data.elapsed
 	pursuing = -1
 	for u in _units:
 		_board(u)
 		var row: Dictionary = data.groups[u.id]
+		u.road = row.get("road", u.id)
+		u.arranged = false
+		_route(u, _roads[u.road])
+		u.taken = row.get("taken", false)
+		u.fallen.fill(Vector3.ZERO)
+		if row.has("fallen"):
+			u.fallen = row.fallen.duplicate()
+		for i in CREW:
+			u.conditions[i] = Health.new()
+			if row.has("conditions"):
+				u.conditions[i].restore(row.conditions[i])
 		if row.has("fixture"):
 			var ends = row.fixture
 			arrange_car(ends[0].lerp(ends[1], .5), ends[0].direction_to(ends[1]), u.id)
@@ -784,10 +994,6 @@ func restore(data: Dictionary) -> void:
 		u.speed = row.speed
 		u.enabled = row.enabled
 		u.departing = row.get("departing", false)
-		if row.has("hp"):
-			u.hp = row.hp.duplicate()
-		else:
-			u.hp.fill(MAX_HP)
 		u.mode = row.mode
 		u.focus = row.focus
 		u.timer = row.timer
@@ -807,3 +1013,9 @@ func restore(data: Dictionary) -> void:
 			w.door = member.door
 			w.goal = w.at
 			u.crew.append(w)
+		# Migrate saves from the original integer counter meter.
+		if row.has("hp"):
+			for i in CREW:
+				u.conditions[i].counter(MAX_HP - row.hp[i])
+				if row.hp[i] == 0:
+					_defeated(u, i)

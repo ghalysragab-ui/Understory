@@ -242,6 +242,12 @@ func _valid(data: Dictionary, world, ledger) -> bool:
 	if not data.get("position") is Vector3 or not data.position.is_finite():
 		return false
 	var p: Vector3 = data.position
+	var rides: Dictionary = data.get("park", {}).get("rides", {})
+	if rides.get("active", -1) >= 0:
+		if data.flying or not data.get("trade") is Dictionary or data.trade.get("pushing", false) or data.trade.get("dragging", "") != "":
+			return false
+		if p.distance_squared_to(rides.cars[rides.active].at) > 4.:
+			return false
 	if maxf(absf(p.x), absf(p.z)) > world.player.FLIGHT_EDGE + 1. or p.y < -4. or p.y > 62.:
 		return false
 	if not _matches(data.get("clock"), world.clock, CLOCK) or not _matches(data.get("sky"), world.weather, SKY):

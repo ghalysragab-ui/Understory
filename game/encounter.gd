@@ -22,6 +22,7 @@ var art := preload("res://gear_art.gd").new()
 # The river population uses lightweight individuals outside wildlife.active.
 # Give its adapter a discrete encounter event only when no forest actor owns it.
 var river_event := Callable()
+var ranger_event := Callable()
 var cooldown := 0.
 var focus := 0.
 var aiming := false
@@ -283,13 +284,19 @@ func attempt(energy := 1.) -> void:
 	last_zone = -1
 	zone_time = 0.
 	var a := target(energy)
+	if ranger_event.is_valid() and ranger_event.call(energy, a):
+		cooldown = DELAY
+		art.pulse()
+		_cue()
+		changed.emit()
+		return
 	if not a:
 		if river_event.is_valid() and river_event.call(energy):
 			cooldown = DELAY
 			art.pulse()
 			_cue()
 			return
-		feedback.emit("No wildlife in the ring")
+		feedback.emit("Nothing in the ring")
 		return
 	var item := Trade.Value.describe(a)
 	var trail := _open_trail(a, item)

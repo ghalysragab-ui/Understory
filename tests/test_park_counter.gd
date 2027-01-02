@@ -57,7 +57,7 @@ func run() -> void:
 	for i in 29:
 		watch.advance(1. / 60., true)
 	tap(KEY_TAB)
-	check(watch.patrols.dismissed(0) and watch.patrols.pursuing == -1, "Crew withdraws")
+	check(watch.patrols.vacant(0) and watch.patrols.pursuing == -1, "Car left behind")
 	check(book.bribes_paid == 0 and book.credits == 100, "Counter costs no credits")
 	await process_frame
 	await process_frame

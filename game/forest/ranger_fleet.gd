@@ -1,7 +1,6 @@
 extends Node3D
 ## A car can be audible before it needs any visible bodywork.
 const Art := preload("res://forest/patrol_car_art.gd")
-const Crew := preload("res://forest/ranger_art.gd")
 const HORIZON := 200.
 var _chassis: ArrayMesh
 var _wheel: ArrayMesh
@@ -41,7 +40,7 @@ func _build(group: int) -> Node3D:
 		_light.vertex_color_use_as_albedo = true
 		_light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var body := Node3D.new()
-	_part(body, _chassis, Vector3.ZERO, _paint)
+	_cars[group].shell = _part(body, _chassis, Vector3.ZERO, _paint)
 	_part(body, _steering, Art.HELM + Vector3.LEFT*.32, _paint).rotation.x = Art.TILT
 	var wheels := []
 	for front in [true, false]:
@@ -52,13 +51,6 @@ func _build(group: int) -> Node3D:
 	var shade := ShaderMaterial.new()
 	shade.shader = preload("res://fauna/shadow.gdshader")
 	_part(body, shadow, Vector3(0., .018, .21), shade)
-	var crew := Node3D.new()
-	body.add_child(crew)
-	for i in 4:
-		var rider := Crew.seated(group * 4 + i)
-		rider.position = Vector3(-.32 if i%2 == 0 else .32, .911, .96 if i > 1 else 0.)
-		crew.add_child(rider)
-	_cars[group].riders = crew
 	_cars[group].wheels = wheels
 	_cars[group].glow = glow
 	_cars[group].motor.add_child(body)
@@ -75,6 +67,24 @@ func _add(group: int) -> void:
 	add_child(motor)
 	_cars[group] = {"motor": motor, "visual": null, "slope": Basis.IDENTITY,
 		"last": Vector3.INF, "next": 0., "active": false}
+
+
+func visual(group: int) -> Node3D:
+	return _cars[group].visual if _cars.has(group) else null
+
+
+func occludes(eye: Vector3, view: Vector3, distance: float) -> bool:
+	const Ring := preload("res://forest/ranger_ring.gd")
+	for entry in _cars.values():
+		if entry.visual and Ring._depth(entry.shell, eye, view) < distance:
+			return true
+	return false
+
+
+func transfer(group: int, car_id: int) -> void:
+	if _cars.has(group):
+		_cars[car_id] = _cars[group]
+		_cars.erase(group)
 
 
 func sync(cars: Array, player: Vector3, dt: float, night: bool, sound: bool) -> void:
@@ -108,8 +118,12 @@ func sync(cars: Array, player: Vector3, dt: float, night: bool, sound: bool) -> 
 			entry.visual = _build(group)
 		var body: Node3D = entry.visual
 		body.show()
-		entry.riders.visible = car.mounted
 		entry.glow.visible = night or car.investigating or car.pursuing
+		if car.get("driving", false):
+			body.basis = _grounding.patrol_basis
+			for wheel in entry.wheels:
+				wheel.rotation.x = wrapf(wheel.rotation.x - car.speed * dt / Art.wheel_radius(false), -PI, PI)
+			continue
 		var yaw := atan2(-car.forward.x, -car.forward.z)
 		# Fit the wheelbase to the road at low frequency. Avoid new
 		# ground queries for parked vehicles or at large distances.

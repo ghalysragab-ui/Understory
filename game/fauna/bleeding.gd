@@ -6,6 +6,10 @@ const Zones := preload("res://fauna/inner_zones.gd")
 const RECOVERY_SECONDS := 12.
 
 
+static func duration(severity: float, stamina := .5) -> float:
+	return 14. + 34. * severity + 9. * stamina
+
+
 static func begin(t: Dictionary, previous_score: float, recovering: float, rate_scale := Zones.NORMAL_RATE) -> void:
 	var health: float = t.get("health", 1. - previous_score - .08 * recovering)
 	t.health = maxf(0., health - (t.progress - previous_score))
@@ -16,10 +20,12 @@ static func begin(t: Dictionary, previous_score: float, recovering: float, rate_
 		t.left = minf(t.left, t.health / maxf(t.loss_rate, .000001))
 		return
 	var severity := clampf(t.progress, 0., 1.)
-	# River entries follow the forest roster. Their sheets have no
-	# endurance rating, so use the midpoint of the same normalized curve.
-	var stamina := smoothstep(1., 4.2, H.ENDURANCE[t.item.kind]) if t.item.kind < H.ENDURANCE.size() else .5
-	var window := 14. + 34. * severity + 9. * stamina
+	# Rangers and river residents share the midpoint of the endurance curve.
+	# Only forest wildlife has an entry in the species table.
+	var stamina := .5
+	if t.has("item") and t.item.kind < H.ENDURANCE.size():
+		stamina = smoothstep(1., 4.2, H.ENDURANCE[t.item.kind])
+	var window := duration(severity, stamina)
 	t.loss_rate = rate_scale * severity * lerpf(.89, .77, stamina) / window
 	# Shorten the duration only after computing the rate. Surviving
 	# individuals leave the encounter when their timer runs out.

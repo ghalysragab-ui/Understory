@@ -4,12 +4,17 @@ extends Node3D
 ## the parked barrow, and market stock stays on the landing.
 signal feedback(message: String)
 signal changed
+signal patrol_moved(at: Vector3, frame: Basis)
+signal patrol_parked(at: Vector3, yaw: float)
 const Trade := preload("res://trade.gd")
 const Falling := preload("res://fauna/falling_body.gd")
 const Body := preload("res://fauna/resting_body.gd")
 const Barrow := preload("res://forest/wheelbarrow.gd")
 const Desk := preload("res://forest/trading_desk.gd")
 const Cabin := preload("res://forest/lodge.gd")
+const PatrolArt := preload("res://forest/patrol_car_art.gd")
+const DRIVER_OFFSET := Vector3.LEFT * .32
+const SAFARI_SPEED := 10.5
 const CART_OFFSET := 1.38
 const REACH := 2.15
 const SPAWN_DISTANCE := 115.
@@ -31,6 +36,13 @@ var _road_speed := 0.
 var _steering := 0.
 var _rolling := 0.
 var _motor_audio: AudioStreamPlayer
+# The patrol keeps its own car. Only the driver controls are shared with
+# the player's cart, whose location, cargo and upgrades stay in the ledger.
+var in_patrol := false
+var patrol_at := Vector3.ZERO
+var patrol_yaw := 0.
+var patrol_speed := 0.
+var patrol_basis := Basis.IDENTITY
 
 
 func setup(forest, ledger: Trade) -> void:
@@ -70,7 +82,7 @@ func start() -> void:
 
 
 func busy() -> bool:
-	return book.pushing or not _drag.is_empty()
+	return in_patrol or book.pushing or not _drag.is_empty()
 
 
 func refresh() -> void:
@@ -198,7 +210,8 @@ func after_decay() -> void:
 
 
 func _place_cart() -> void:
-	book.cart_at = _ground(book.cart_at)
+	if not in_patrol:
+		book.cart_at = _ground(book.cart_at)
 	if motorized():
 		# Keep the horizon readable over roots. The more widely spaced
 		# wheel pairs follow the long slope, independent of camera pitch.
@@ -248,7 +261,7 @@ func motorized() -> bool:
 
 
 func near_cart() -> bool:
-	return book.pushing or _reachable(book.cart_at, 2.95 if motorized() else 2.24)
+	return not in_patrol and (book.pushing or _reachable(book.cart_at, 2.95 if motorized() else 2.24))
 
 
 func _landing(at: Vector3) -> bool:
@@ -289,6 +302,8 @@ func _deliver_first(cart: bool, can_load: bool) -> bool:
 
 
 func hint(by_desk: bool, cabin: bool) -> String:
+	if in_patrol:
+		return "Patrol car   ·   %d km/h     Z   Park" % roundi(absf(patrol_speed) * 3.6)
 	var action_word := "Drive" if motorized() else "Push"
 	var name_lower := book.cart_name().to_lower()
 	if player.flying:
@@ -388,6 +403,9 @@ func deliver_bag() -> void:
 
 # Returns false if the desk, cabin or another local interaction should take F.
 func interact(by_desk := false) -> bool:
+	if in_patrol:
+		feedback.emit("Z   Park the patrol car first")
+		return true
 	if player.flying:
 		return false
 	if _drag:
@@ -436,6 +454,10 @@ func interact(by_desk := false) -> bool:
 
 
 func toggle() -> void:
+	if in_patrol:
+		park_patrol()
+		_done("Patrol car parked")
+		return
 	if player.flying:
 		return
 	if busy():
@@ -492,6 +514,9 @@ func _start_work() -> void:
 
 
 func disconnect_load() -> void:
+	if in_patrol:
+		park_patrol()
+		return
 	if player.driving:
 		_park()
 	book.dragging = ""
@@ -512,7 +537,7 @@ func _drop_point() -> Vector3:
 
 
 func drop_item(index: int) -> bool:
-	if player.flying or index < 0 or index >= book.pack.size():
+	if player.flying or in_patrol or index < 0 or index >= book.pack.size():
 		return false
 	var at := _drop_point()
 	if not at.is_finite():
@@ -546,7 +571,7 @@ func unload() -> void:
 
 
 func can_sprint() -> bool:
-	return book.pushing
+	return in_patrol or book.pushing
 
 
 # The same cargo costs the same effort after a tier upgrade. Even very
@@ -561,9 +586,11 @@ func sprint_seconds() -> float:
 
 
 func speed_limit(sprinting := false) -> float:
+	if in_patrol:
+		return SAFARI_SPEED * (1. if sprinting else .67)
 	if book.pushing:
 		if motorized():
-			var fast := 16.5 if book.cart_tier() == Trade.TRUCK else 10.5
+			var fast := 16.5 if book.cart_tier() == Trade.TRUCK else SAFARI_SPEED
 			var load_ratio := clampf(book.cart_mass() / book.cart_limit(), 0., 1.)
 			return fast * (1. if sprinting else .67) * (1. - .12 * load_ratio)
 		var effort := _resistance()
@@ -609,7 +636,8 @@ func _unobstructed(ground: Vector3, radius: float) -> bool:
 
 func can_step(motion: Vector3) -> bool:
 	if player.driving:
-		return _lane_clear(player.position + motion, book.cart_yaw, -1. if _road_speed >= 0. else 1.)
+		var yaw := patrol_yaw if in_patrol else book.cart_yaw
+		return _lane_clear(player.position + motion, yaw, -1. if _road_speed >= 0. else 1.)
 	if book.pushing:
 		var heading := Basis(Vector3.UP, book.cart_yaw)
 		return _clear(book.cart_at + motion, .38) and _clear(book.cart_at + motion - heading.z * .53, .25)
@@ -684,7 +712,11 @@ func _physics_process(delta: float) -> void:
 	if _drag:
 		_update_drag()
 	_speed = move_toward(_speed, clampf(travel.length() / maxf(.001, delta) * .85, 0., 1.), 5. * delta)
-	if player.driving:
+	if in_patrol:
+		var wheel := patrol_basis * Basis(Vector3.RIGHT, PatrolArt.TILT)
+		var grip_at := patrol_at + patrol_basis * (PatrolArt.HELM + DRIVER_OFFSET)
+		_arms.pose("drive", grip_at, -wheel.z, _speed, delta, wheel.x)
+	elif player.driving:
 		_arms.pose("drive", barrow.grip(0.), -barrow._helm.global_basis.z, _speed, delta, barrow._helm.global_basis.x)
 	elif book.pushing:
 		_arms.pose("push", barrow.grip(0.), -barrow.global_basis.z, _speed, delta, barrow.global_basis.x)
@@ -709,51 +741,102 @@ func _board(resume := false) -> void:
 		elif not _clear(at, player.RADIUS):
 			feedback.emit("No room at the driver's seat   ·   Recall the empty cart at camp")
 			return
-		_start_work()
-		player.camera.rotation.x = -.174
 	book.pushing = true
-	player.driving = true
-	player.rotation.y = book.cart_yaw
-	player.position = at
-	player.velocity = Vector3.ZERO
-	player.set_height(player.EYE)
-	player.camera.position.z = 0.
-	player.body.hide()
 	book.cart_at = at
-	_last_player = at
-	_road_speed = 0.
-	_steering = 0.
-	_rolling = 0.
+	_take_seat(at, book.cart_yaw, resume)
 	barrow.set_tier(book.cart_tier())
 	_place_cart()
 	if not resume:
 		_done("%s   ·   W / S drive   ·   A / D steer   ·   Shift faster   ·   Z park" % book.cart_name())
 
 
+func board_patrol(at: Vector3, yaw: float, resume := false) -> bool:
+	if busy() or player.flying or not at.is_finite() or not is_finite(yaw):
+		return false
+	if not resume and not _clear(at, player.RADIUS):
+		feedback.emit("No room at the driver's seat")
+		return false
+	in_patrol = true
+	patrol_at = _ground(at)
+	patrol_yaw = yaw
+	patrol_speed = 0.
+	_take_seat(patrol_at, yaw, resume)
+	_align_patrol()
+	if not resume:
+		feedback.emit("Patrol car   ·   W / S drive   ·   A / D steer   ·   Shift faster   ·   Z park")
+	return true
+
+
+func _align_patrol() -> void:
+	var slope := road_basis(patrol_at, patrol_yaw, .88)
+	patrol_basis = Basis(Vector3.UP, patrol_yaw).slerp(slope, .67)
+	# Fleet normally updates before the walker. Keep the wheel and the
+	# driver's hands on the same physics frame, including during turns.
+	patrol_moved.emit(patrol_at, patrol_basis)
+
+
+func _take_seat(at: Vector3, yaw: float, resume: bool) -> void:
+	if not resume:
+		_start_work()
+		player.camera.rotation.x = -.174
+	else:
+		book.equipped = 0
+	player.driving = true
+	player.rotation.y = yaw
+	player.position = at
+	player.velocity = Vector3.ZERO
+	player.set_height(player.EYE)
+	_arms.position = DRIVER_OFFSET if in_patrol else Vector3.ZERO
+	player.camera.position.x = _arms.position.x
+	player.camera.position.z = 0.
+	player.body.hide()
+	_last_player = at
+	_road_speed = 0.
+	_steering = 0.
+	_rolling = 0.
+
+
+func park_patrol() -> void:
+	if not in_patrol:
+		return
+	_park()
+	in_patrol = false
+	patrol_speed = 0.
+	patrol_parked.emit(patrol_at, patrol_yaw)
+
+
 func _park() -> void:
+	var parked := patrol_at if in_patrol else book.cart_at
 	player.driving = false
+	player.camera.position.x = 0.
+	_arms.position = Vector3.ZERO
+	_arms.pose("", Vector3.ZERO, Vector3.FORWARD, 0., 0.)
 	player.body.show()
 	player.clear_keys()
 	player.velocity = Vector3.ZERO
 	_road_speed = 0.
 	if _motor_audio:
 		_motor_audio.stop()
-	if player.position.distance_squared_to(book.cart_at) < .25:
+	if player.position.distance_squared_to(parked) < .25:
 		# Exit beside the seat. Try the opposite door and bonnet if a tree
 		# blocks the first side. Preserve the exact vehicle position.
 		for angle in [0., PI, .78, PI - .78, PI * .5]:
-			var d := 1.42 if book.cart_tier() == Trade.TRUCK else 1.15
+			var d := 1.42 if _driving_truck() else 1.15
 			if angle > 0. and angle < PI:
 				d = 2.1
-			var at := _ground(book.cart_at + player.basis.x.rotated(Vector3.UP, angle) * d)
+			var at := _ground(parked + player.basis.x.rotated(Vector3.UP, angle) * d)
 			if _clear(at, .323) and _reachable(at, 2.54):
 				player.position = at + Vector3.UP * .029
 				break
 	player.body.reset()
 
 
+func _driving_truck() -> bool:
+	return not in_patrol and book.cart_tier() == Trade.TRUCK
+
+
 func _lane_clear(center: Vector3, yaw: float, end: float) -> bool:
-	var truck := book.cart_tier() == Trade.TRUCK
+	var truck := _driving_truck()
 	var radius := .852 if truck else .606
 	var axle := (.78 if truck else .64) if end < 0. else (1.15 if truck else .99)
 	var edge := center + Basis(Vector3.UP, yaw).z * (axle * end)
@@ -767,7 +850,7 @@ func _lane_clear(center: Vector3, yaw: float, end: float) -> bool:
 
 
 func drive_input(dir: Vector3, maximum: float, dt: float) -> Vector3:
-	var truck := book.cart_tier() == Trade.TRUCK
+	var truck := _driving_truck()
 	var reverse := dir.z > 0. or (dir.z == 0. and _road_speed < 0.)
 	var target := -dir.z * maximum * (.48 if reverse else 1.)
 	var braking := target * _road_speed <= 0. or absf(target) < absf(_road_speed)
@@ -782,14 +865,18 @@ func drive_input(dir: Vector3, maximum: float, dt: float) -> Vector3:
 	# predictable, and allow slow in-place pivots to leave a tight corner.
 	var turn := (1.66 if truck else 2.22) / (1. + .047 * absf(_road_speed))
 	var heading: float = player.rotation.y + dir.x * (1. if reverse else -1.) * turn * dt
-	var yaw := rotate_toward(book.cart_yaw, heading, turn * dt)
-	var change := angle_difference(book.cart_yaw, yaw)
+	var current := patrol_yaw if in_patrol else book.cart_yaw
+	var yaw := rotate_toward(current, heading, turn * dt)
+	var change := angle_difference(current, yaw)
 	if not is_zero_approx(change) and _lane_clear(player.position, yaw, -1.) and _lane_clear(player.position, yaw, 1.):
-		book.cart_yaw = yaw
+		if in_patrol:
+			patrol_yaw = yaw
+		else:
+			book.cart_yaw = yaw
 		_steering = clampf(change / maxf(.001, turn * dt), -1., 1.)
 	else:
 		_steering = 0.
-	player.rotation.y = book.cart_yaw
+	player.rotation.y = patrol_yaw if in_patrol else book.cart_yaw
 	var motion: Vector3 = -player.basis.z * _road_speed
 	if is_zero_approx(_road_speed) or can_step(motion * dt):
 		return motion
@@ -807,17 +894,23 @@ func drive_input(dir: Vector3, maximum: float, dt: float) -> Vector3:
 
 
 func _drive(travel: Vector3, dt: float) -> void:
-	book.cart_at = _ground(player.position)
-	_place_cart()
+	var at := _ground(player.position)
 	var distance := travel.dot(-player.basis.z)
-	var speed := absf(distance) / maxf(dt, .001)
+	var signed_speed := distance / maxf(dt, .001)
+	var speed := absf(signed_speed)
 	var throttle := clampf(speed / speed_limit(true), 0., 1.)
-	barrow.steer(_steering, throttle)
-	barrow.roll(distance, true)
+	if in_patrol:
+		patrol_at = at
+		patrol_speed = signed_speed
+		_align_patrol()
+	else:
+		book.cart_at = at
+		_place_cart()
+		barrow.steer(_steering, throttle)
+		barrow.roll(distance, true)
 	_rolling += absf(distance)
 	if _rolling > 1.8:
 		_rolling -= 1.8
-		var at := book.cart_at
 		world.wildlife.footfall(at, world.surface_at(at))
 		if at.y < .025:
 			world.step_ring(at, player.velocity)
@@ -830,7 +923,7 @@ func _drive(travel: Vector3, dt: float) -> void:
 		add_child(_motor_audio)
 		_motor_audio.stream = engine_note()
 	_motor_audio.volume_db = -34. + throttle * 7.
-	_motor_audio.pitch_scale = (.67 if book.cart_tier() == Trade.TRUCK else .93) + throttle * .71
+	_motor_audio.pitch_scale = (.67 if _driving_truck() else .93) + throttle * .71
 	if not _motor_audio.playing:
 		_motor_audio.play()
 

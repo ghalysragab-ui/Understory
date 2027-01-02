@@ -36,8 +36,8 @@ func _process(dt: float) -> void:
 	if _check <= 0. or delay > _delay:
 		_check = .08
 		for member in _session.park.patrols.members(group):
-			if _hp[member.member] != member.hp:
-				_hp[member.member] = member.hp
+			if _hp[member.member] != ceili(member.hp):
+				_hp[member.member] = ceili(member.hp)
 				refresh = true
 	_delay = delay
 	_ready_cost = enough

@@ -199,16 +199,16 @@ func check_counters(patrols: Patrols, field: Field) -> void:
 		and team[3].hp == 100 and patrols.members(1)[0].hp == 100, "Only selected HP changed")
 	var partial := patrols.snapshot()
 	check(patrols.counter(0, 0, 80) and not patrols.counter(0, 0, 1), "Clamp and retire")
-	check(partial.groups[0].hp[0] == 64, "Snapshot independent of live HP")
+	check(partial.groups[0].conditions[0].hp == 64, "Snapshot independent of live HP")
 	var saved: Dictionary = bytes_to_var(var_to_bytes(patrols.snapshot()))
 	check(Patrols.valid(saved), "Individual HP save")
 	patrols.restore(saved)
 	for i in 300:
 		patrols.tick(DT, visitor)
 	team = patrols.members(0)
-	check(team[0].hp == 0 and not team[0].pursuing and team[0].returning
-		and team[0].position.distance_to(car) < 2.5 and team[1].pursuing
-		and team[1].position.distance_to(visitor) < 3., "One walks back while others continue")
+	check(team[0].hp == 0 and not team[0].pursuing and not team[0].investigating
+		and team[0].position == saved.groups[0].fallen[0] and team[1].pursuing
+		and team[1].position.distance_to(visitor) < 3., "One inactive while others continue")
 	patrols.search_last_seen(visitor, 0)
 	team = patrols.members(0)
 	check(not team[0].investigating and team[1].investigating and team[1].hp == 52
@@ -216,26 +216,31 @@ func check_counters(patrols: Patrols, field: Field) -> void:
 	patrols.pursue(0)
 	for i in range(1, 4):
 		check(patrols.counter(0, i, 100), "Other members withdraw independently")
-	check(patrols.pursuing == 0 and not patrols.dismissed(0), "The caller settles the pursuit")
-	patrols.dismiss(0)
+	check(patrols.pursuing == -1 and patrols.vacant(0), "Full defeat ends pursuit")
 	for i in 480:
 		patrols.tick(DT, visitor)
 	var road := patrols.snapshot()
 	patrols.restore(road)
 	team = patrols.members(0)
-	check(team[0].mounted and team[0].hp == 0 and team[1].hp == 0, "No refresh at boarding")
+	check(not team[0].mounted and team[0].hp == 0 and team[1].hp == 0, "No refresh at boarding")
 	patrols.tick(DT, visitor + Vector3.RIGHT * 230.)
 	for person in patrols.members(0):
-		check(person.hp == 100, "Refresh after leaving the area")
+		check(person.hp == 0, "Leaving the area cannot reset a defeated member")
 	for row in saved.groups:
-		row.erase("hp")
+		row.erase("conditions")
+		row.erase("fallen")
+		row.erase("taken")
 	check(Patrols.valid(saved), "HP optional in older saves")
 	patrols.restore(saved)
 	check(patrols.members(0)[0].hp == 100, "Older saves start with full HP")
-	partial.groups[0].hp[0] = 101
-	check(not Patrols.valid(partial), "HP over cap rejected")
-	partial.groups[0].hp = PackedInt32Array([70])
-	check(not Patrols.valid(partial), "Invalid crew HP length rejected")
+	saved.groups[0].hp = PackedInt32Array([0, 34, 55, 100])
+	check(Patrols.valid(saved), "Integer HP save")
+	patrols.restore(saved)
+	check(patrols.members(0)[0].hp == 0 and is_equal_approx(patrols.members(0)[1].hp, 34.), "Legacy meter migration")
+	saved.groups[0].hp[0] = 101
+	check(not Patrols.valid(saved), "HP over cap rejected")
+	saved.groups[0].hp = PackedInt32Array([70])
+	check(not Patrols.valid(saved), "Invalid crew HP length rejected")
 
 
 func check_roads() -> void:
