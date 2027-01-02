@@ -12,6 +12,8 @@ The 12 km × 12 km forest, 214.79 m Copper loop and 30-minute day are unchanged.
 
 All 17 checks against the Web pack passed. In Chromium 156 a separate test scene used the exported pack to repeat the five buffalo cases and restore a half-health ranger from an old save. The regular Pages package continued an older walk with a mushroom timer at 58.05 seconds. Pressing **B** switched off walking bob, and the hallucination continued to 52.45 seconds across two checkpoints. Audio, pointer capture, river drift and pickup passed with no console errors.
 
+[Source `597831d`](https://github.com/ghalysragab-ui/Understory/commit/597831dc3284dd95c7f7e0a66878ea0b44cb5a84) is on `codex/first-walk`. All 16 files from the tested Pages package matched [`gh-pages` revision `ae0e4e1`](https://github.com/ghalysragab-ui/Understory/commit/ae0e4e194d4b818e4d2dc0d686b91f132b966fac). GitHub [confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53324862902) for that revision. The cloud environment received HTTP 403 on both attempts to open the public site. A live check from the player’s network remains open.
+
 ## Smoother first wildlife load
 
 After the first title frame, the menu prepares nearby adult and juvenile models for the selected save or a new walk. It can open up to two packs per frame, checking a 2 ms budget between reads. One synchronous read can still take longer. Selecting the map immediately skips any remaining preparation. The game creates the animals at the usual time.
