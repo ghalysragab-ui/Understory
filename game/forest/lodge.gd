@@ -1,6 +1,7 @@
 extends Node3D
 ## A stilt cabin and L-shaped jetty, level with the original landing. From
-## the door the six mounts read left to right, with a clear central aisle.
+## the door each row reads left to right, with a clear central aisle.
+signal tier_changed(value: int)
 const Art := preload("res://forest/lodge_art.gd")
 const CENTRE := Vector3(7.25, .55, 34.5)
 const FURNITURE_NAMES := ["Cane chair", "Travel trunk", "Potted palm", "Lantern table"]
@@ -14,6 +15,8 @@ const SIZES := [
 	Vector3(.45, 1.14, .45), Vector3(.72, .78, .57),
 ]
 
+var tier := 0
+var _cabin: MeshInstance3D
 var _material := ShaderMaterial.new()
 var _mounts: Array[Node3D] = []
 var _props: Array[StaticBody3D] = []
@@ -47,15 +50,39 @@ func trophy_slots() -> Array[Node3D]:
 	return _mounts
 
 
+# Rebuild only on purchase or slot change. Older exhibits keep their mount
+# and follow it to the new shelf. The original cabinet footprint, photo
+# panels, furniture anchors and route behind the house remain clear.
+func set_tier(value: int) -> void:
+	if value == tier or value < 1 or value > Art.SHELVES.size():
+		return
+	tier = value
+	var art := Art.new()
+	art.cabin(tier)
+	_cabin.mesh = art.finish()
+	var rows: Array = Art.SHELVES[tier - 1]
+	var count := rows.size() * 6
+	while _mounts.size() > count:
+		_mounts.pop_back().free()
+	while _mounts.size() < count:
+		var mount := Node3D.new()
+		mount.rotation.y = PI
+		add_child(mount)
+		_mounts.append(mount)
+	for i in count:
+		_mounts[i].position = Vector3(i % 6 - 2.5, rows[i / 6], -2.05)
+		_mounts[i].scale = Vector3.ONE * Art.SCALES[tier - 1]
+	tier_changed.emit(tier)
+
+
 func setup(world: Node3D) -> void:
 	position = CENTRE
 	rotation.y = -PI * .5
 	_material.shader = preload("res://forest/lodge.gdshader")
 	_material.set_shader_parameter("ink", preload("res://forest/ink.png"))
 	_material.set_shader_parameter("centre", CENTRE)
-	var art := Art.new()
-	art.cabin()
-	_mesh(self, art.finish(), 90.)
+	_cabin = _mesh(self, null, 90.)
+	set_tier(1)
 	var sign := Label3D.new()
 	sign.position = Vector3(0, 2.655, 2.864)
 	var face := FontVariation.new()
@@ -72,14 +99,6 @@ func setup(world: Node3D) -> void:
 	sign.double_sided = false
 	sign.visibility_range_end = 32.
 	add_child(sign)
-	# Child -Z faces into the room. The base of each mount sits 1 m
-	# above the floor and has room for a .90 by .70 m display.
-	for i in 6:
-		var mount := Node3D.new()
-		mount.position = Vector3(i - 2.5, 1., -2.05)
-		mount.rotation.y = PI
-		add_child(mount)
-		_mounts.append(mount)
 	for pos in SPOTS:
 		var prop := StaticBody3D.new()
 		prop.position = pos
@@ -91,12 +110,13 @@ func setup(world: Node3D) -> void:
 	_collisions(world)
 
 
-func _mesh(parent: Node3D, mesh: Mesh, distance: float) -> void:
+func _mesh(parent: Node3D, mesh: Mesh, distance: float) -> MeshInstance3D:
 	var model := MeshInstance3D.new()
 	model.mesh = mesh
 	model.material_override = _material
 	model.visibility_range_end = distance
 	parent.add_child(model)
+	return model
 
 
 func furnish(layout: Array) -> void:

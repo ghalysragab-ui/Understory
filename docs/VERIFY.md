@@ -43,6 +43,29 @@ python3 -m http.server 4182 --bind 127.0.0.1 --directory build/web
 
 Read the logs for script, shader and resource errors. Open the served index.html from a browser on the same host or use the environment's supported preview. A remote loopback address will not open on a different Mac. Keep all export companions together. A source ZIP should have project.godot at its root, include all runtime files and exclude .godot caches, reference art and credentials.
 
+## Collector requests, cabin, vehicles and the mushroom pouch
+
+Run after the project import. For multiple walk tests use a separate Godot process per script.
+
+```sh
+for check in trading gallery market specimens trophies pantry glade_lights mushrooms cap_art defence stealth health vehicle_routes
+do
+  godot --headless --path game --fixed-fps 60 --script "../tests/test_${check}.gd" || exit 1
+done
+for check in safari hauling cart_sprint starter_barrow deliveries
+do
+  godot --headless --path game --fixed-fps 30 --script "../tests/test_${check}.gd" || exit 1
+done
+```
+
+Run `trading`, `pantry`, `safari` and `gallery` again with a graphical display, leaving out `--headless` and adding `--resolution 1280x720 -- --capture` after the script name. Check the following in the running game.
+
+* Test **Shift+F** on Moonbell. Check the missing patch, unopened effect and pouch count. Use **I** then **C**, choose a mushroom and press **Enter**. Confirm the original **F** shortcut still works at another cluster. Try consuming Rushcap while walking, stunned and carrying a load. Check a full stack, saves from the six-mushroom release and Continue.
+* Check the desk's offer for the same individual whole, as a set and as a matching preserved trophy. Try a nonmatching trophy, a second sale, expiration while viewing the quote and Continue with a completed request. Verify that a sold trophy leaves its shelf after Godot processes the pending removal and other displays keep their occupants.
+* Check the actual cabin at all three tiers with furniture and exhibits. Confirm two upgrade payments, 6, 12 and 18 numbered shelves, an insufficient balance and no further charge at maximum.
+* Buy all upgrades through Tools and test each vehicle with **Z**, **W/S**, **A/D** and **Shift**. Test reverse, parking, steering, loaded Continue, a gap 1.51 m wide and the three marked supply routes with a crate. Verify the truck is faster than the cart.
+* Approach an adult ape slowly, then at a sprint. Verify stronger contact, a warning shortened by rapid approach, a surviving hit with a five-second stun, and retreat when given space. Also check stealth and blocked approaches.
+
 ## Defensive contact and luminous mushrooms
 
 Run the following from the repository root after import.

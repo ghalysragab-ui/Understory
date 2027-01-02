@@ -191,3 +191,13 @@ On a damaging defensive hit the player survives, limit movement to 32% of the cu
 Place six [fictional fungi](../README.md#glowing-mushrooms) on the bank and across the forest with stable locations, distinct markings and a soft glow. Make a visible cluster within reach pickable with F. Give existing camp, cargo and camera interactions priority. Remove the cluster immediately, leave nearby fireflies alone and regrow the cluster after one day on the forest clock.
 
 Show the effect and duration before collection, active timers during the walk and all six entries in the field guide. Use active play time for powers and stun, independent of slow motion. Pause timers in menus. Preserve harvested clusters and remaining time per save. Allow earlier walks to start without any pending timers.
+
+## 24 · Collectors, transport and the cabin
+
+Give each glowing cluster two choices. **F** eats immediately. **Shift+F** saves it in the pouch for later use with **I** then **C**. Reduce the density of wild patches. Mosslace is common. Moonbell, Sunburst and dark red Rushcap are uncommon. Duskfold and Emberveil are rare. Pink Roseheart is extra rare. Keep Rushcap distinct from healing and limit its speed bonus to unencumbered movement on foot.
+
+Provide species and variant premiums for restricted game in the fictional economy. Show the whole offer, combined value of parts, tool availability and preservation fees before the first exchange. Keep existing piece IDs stable. Preserve individual trophies for display or a matching timed collector request. Show the exact specimen and payment, expire requests after two elapsed forest days and prevent repeat payments. See [Trading](trading.md#trading).
+
+Allow four manual wheelbarrow upgrades, then a motorized safari cart and a faster, wider truck. Preserve existing cargo, supply runs, parking location and the prior top tier. The trophy cabin gains two permanent expansions with six additional positions each. Keep furniture and unsold exhibits when moving, selling or expanding.
+
+Make apes stand their ground more readily and shorten the warning when the player is rapidly approaching. Keep cover, stealth, retreat and the existing five-second stun. Preserve the elephant response.

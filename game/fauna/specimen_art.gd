@@ -26,6 +26,10 @@ func _init(species: int, part: int):
 			_scutes(part)
 		Y.HORN, Y.CLAW, Y.TOOTH:
 			_points(part)
+		Y.TUSK:
+			_tusks()
+		Y.BONE:
+			_bone()
 		Y.CASQUE:
 			_bill()
 		Y.FIN:
@@ -143,6 +147,33 @@ func _spray(part: int):
 			if not locks:
 				_stroke(a, b, .017, .017, BONE.lerp(accent, t))
 	_stroke(Vector2(-.18 if count > 1 else -.08, -.73), Vector2(.18 if count > 1 else .04, -.71), .037, .036, AMBER)
+
+
+func _tusks():
+	for side in [-1., 1.]:
+		var prev := Vector2(.19 * side, .79)
+		for j in range(1, 26):
+			var t := j / 25.
+			var p := Vector2((.19 + .74 * t * t) * side, .79 - 1.6 * sin(1.79 * t))
+			var w := .175 * (1. - t) + .012
+			var edge := (p - prev).normalized() * .012
+			_stroke(prev - edge, p + edge, w + .008, w, AMBER.lerp(BONE, .3 + .67 * t))
+			_stroke(prev, p, .42 * w, .37 * w, BONE.lightened(.25))
+			prev = p
+
+
+func _bone():
+	var axis := Vector2(.64, .77)
+	var side := axis.orthogonal()
+	for sign in [-1., 1.]:
+		var tip: Vector2 = axis * .75 * sign
+		_stroke(Vector2.ZERO, tip, .108, .18, AMBER)
+		_stroke(Vector2.ZERO, tip, .07, .13, BONE)
+		for j in [-1., 1.]:
+			var p: Vector2 = tip + side * .144 * j
+			_stroke(p - axis * .14, p + axis * .14, .116, .14, BONE)
+			_stroke(p - axis * .09, p + axis * .09, .047, .08, BONE.lightened(.5))
+	_stroke(-.1 * axis, .1 * axis, .13, .13, accent)
 
 
 func _points(part: int):

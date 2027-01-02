@@ -2,6 +2,26 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Trading, transport and the expanded cabin
+
+[Collector requests](docs/screens/deals-board.jpg) · [A matching trophy](docs/screens/deals-sale.jpg) · [Set prices](docs/screens/deals-parts.jpg) · [Cabin exterior](docs/screens/deals-cabin.jpg) · [18 displays](docs/screens/deals-gallery.jpg)
+
+[Safari cart](docs/screens/deals-cart.jpg) · [Trail truck](docs/screens/deals-truck.jpg) · [Mushroom pouch](docs/screens/deals-pouch.jpg) · [Rushcap](docs/screens/deals-rushcap.jpg) · [Gorilla contact](docs/screens/deals-gorilla.jpg)
+
+**F** eats a cluster. **Shift+F** packs it. Open the inventory with **I**, then press **C** for up to nine of each mushroom. Click or use arrows and **Enter**. Dark red Rushcap adds 30% speed on foot for 60 seconds unless stunned or hauling. The [guide](docs/screens/deals-guide.jpg) includes all seven. In 10,000 lowland test cells, 3,195 had a wild cluster. The weights are 32% Mosslace, 16% each Moonbell, Sunburst and Rushcap, 9% each Emberveil and Duskfold, and 2% Roseheart. Hand-placed sites are separate.
+
+At the landing desk, **Trading** shows three requests for whole trophies and one for a signature piece. Four different buyers pay once each over two elapsed forest days. The offer includes the preservation fee and a premium based on the specific trophy. Selling a mounted trophy frees its shelf. Existing collections qualify. The Black market pays extra for 21 restricted species and their variants, with a higher preservation fee. There are 414 named collectibles including 16 additions. The [economy guide](docs/trading.md#trading) covers the offer breakdown and timing. All rates are fictional game values.
+
+**Tools** offers four wheelbarrow upgrades, then a 5,000 kg safari cart for 9,000 credits and a 10,000 kg trail truck for 32,000 more. Previous tier 6 walks receive the cart. **Z** boards or parks, **W/S** drives or reverses, **A/D** or mouse steers and **Shift** accelerates. Inside the cabin use **F** and [Expand cabin](docs/screens/deals-expand.jpg). Buy 12 shelves for 6,500 credits, then [18 shelves](docs/screens/deals-shelves.jpg) for 21,000 more.
+
+Adult apes now stand sooner and shorten their warning when approached quickly. A gorilla deals 62 HP and a chimpanzee 44 HP before protection. In 120 direct sprint approaches in an isolated glade, contacts rose from 1 to 91. This comparison applies only to that staged approach. Retreat, cover and interrupted approaches remain possible.
+
+The 12 km × 12 km forest, about 138.9 km of trails, 214.79 m Copper loop and 30-minute day are unchanged. This update builds on 66d6604. New art and the motor sound are procedural and original. The images show the running game with staged equipment, encounters, credits and collections. The [vehicle views](docs/screens/deals-vehicles.jpg) show the cart and a loaded truck with the final removable cargo supports. There are no placeholder assets.
+
+Godot 4.7.2 verified the full desk and cabin flow, repeat-sale prevention, rollover, display removal after the frame boundary, legacy saves, pack and cabinet restoration. For all 128 species and four variants at nominal mass and pristine condition on day one, every complete set outpaid the immediate whole offer. The lowest whole request paid more than the set after preservation. Both vehicles reached all three marked supply destinations with cargo. Only the smaller one fit through a 1.51 m test gate. These route tests cover the three delivery paths. A vehicle can still be blocked by obstacles elsewhere.
+
+In a [local browser playthrough](docs/screens/deals-browser.jpg) at `/Understory/`, Chromium 156 saved one Moonbell with **Shift+F** and no active effect. **I**, **C**, then **Enter** consumed exactly one and started 90 seconds of night vision. Audio playback, pointer capture, two save generations and resuming from the pack passed without console errors. The strict Web export verified 246 figures and 5,208 packaged joints. Eight checks passed against the exported pack. A fresh source ZIP imported and booted for 120 frames. Next is visual review on a Mac.
+
 ## Luminous mushrooms and recovery after contact
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53224631272) of [Pages build 803bd83](https://github.com/ghalysragab-ui/Understory/commit/803bd83c0de97d6219f6c23f832ac2ebf0980a6f) from [source c0d319f](https://github.com/ghalysragab-ui/Understory/commit/c0d319fe4e297bd5fea17f8e64495463775258e6). All 13 files retrieved from the Pages branch matched the browser-tested ZIP byte for byte. Both public URL checks from the cloud environment returned HTTP 403. Next is a live playthrough on a Mac.

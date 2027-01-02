@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Glade := preload("res://forest/glade_lights.gd")
+const Caps := preload("res://forest/caps.gd")
 const Palette := preload("res://environment/palette.gd")
 var player := {"position": Vector3(0., 2.2, 31.)}
 var failures := 0
@@ -29,11 +30,22 @@ func run():
 	check(landing.x >= 18 and landing.y >= 15, "Bank clusters present")
 	var cap: Mesh = scene._caps.mesh
 	check(cap.get_aabb().size.y > .22 and cap.get_aabb().size.x > .12, "Gills and fluted cap have volume")
-	for i in 110:
+	var histogram := [0, 0, 0, 0, 0, 0, 0]
+	var total := 0
+	for i in 400:
 		var eye := Vector3(2819.3 * cos(i), 1., 2907. * sin(i))
 		scene.update_patches(eye)
+		for cluster in scene.clusters:
+			histogram[cluster.kind] += 1
+			total += 1
 		for data in [scene._caps, scene._lights]:
 			check(data.visible_instance_count >= 0 and data.visible_instance_count <= data.instance_count, "Bounded patch size")
+	# Deterministic sample of 10,000 all-lowland cells outside the starter sites.
+	check(total > 2900 and total < 3500, "Lowland availability near 32 percent")
+	for i in histogram.size():
+		var observed: float = histogram[i] * 100. / maxf(1., total)
+		check(absf(observed - Caps.WEIGHTS[i]) < 2.5, "Observed frequency of " + Caps.NAMES[i])
+	print("Lowland sample ", total, " / 10000, counts ", histogram)
 	scene.update_patches(player.position)
 	check(landing == Vector2i(scene._caps.visible_instance_count, scene._lights.visible_instance_count), "Clusters repeat after travel")
 	var palette := Palette.new()

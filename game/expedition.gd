@@ -632,7 +632,7 @@ func _interact() -> void:
 	else:
 		var cluster := nearby_cap()
 		if cluster:
-			_pick_cap(cluster)
+			_pick_cap(cluster, world.player.keys.has(KEY_SHIFT))
 		else:
 			_notice("Move closer to interact   ·   R for camp   ·   / Controls")
 
@@ -663,16 +663,41 @@ func nearby_cap() -> Dictionary:
 	return result
 
 
-func _pick_cap(cluster: Dictionary) -> void:
+func _pick_cap(cluster: Dictionary, store := false) -> void:
 	var player = world.player
 	var caps: Caps = player.caps
-	if not caps.harvest(cluster, player, world.clock.elapsed_days):
+	var kind: int = cluster.kind
+	if not caps.harvest(cluster, player, world.clock.elapsed_days, store):
+		if store and caps.pouch[kind] == Caps.STACK:
+			_notice("%s pouch full   ·   F to eat here" % Caps.NAMES[kind])
 		return
 	world.forest_lights.sync_harvest(caps.picked)
-	encounter.set_deep_focus(caps.has(Caps.FOCUS))
-	instruments.refresh()
 	panel._refresh = 0.
-	var kind: int = cluster.kind
+	if store:
+		_notice("Packed %s  ×%d   ·   I then C to eat" % [Caps.NAMES[kind], caps.pouch[kind]])
+		save()
+	else:
+		_cap_eaten(kind)
+
+
+func eat_cap(kind: int) -> void:
+	var pack = world.inventory
+	if not active or _modal or panel.trading or not _focused or pull.active or not pack.visible or not pack.caps_open:
+		return
+	if world.player.flying or haul.busy() or _using_supply:
+		pack.save_message = "Return to walking before eating"
+		pack.queue_redraw()
+		return
+	if not world.player.caps.eat(kind, world.player):
+		return
+	pack.close(true)
+	_cancel_focus()
+	_cap_eaten(kind)
+
+
+func _cap_eaten(kind: int) -> void:
+	encounter.set_deep_focus(world.player.caps.has(Caps.FOCUS))
+	instruments.refresh()
 	_notice("%s   ·   %s   ·   %d s" % [Caps.NAMES[kind], Caps.EFFECTS[kind], Caps.DURATIONS[kind]])
 	save()
 
@@ -701,7 +726,7 @@ func dispatch(id: int) -> String:
 	if not at_desk() or panel.tab != panel.RUNS or id < -1 or id >= Runs.SITES.size():
 		return "Visit the trading desk"
 	if haul.busy() or ledger.cart_count():
-		return "Park and empty the wheelbarrow first"
+		return "Park and empty the cart first"
 	var runs := ledger.runs
 	if id < 0:
 		if runs.current >= 0:
@@ -716,14 +741,14 @@ func dispatch(id: int) -> String:
 	elif not runs.available(id, world.clock.day):
 		return "Supplied today   ·   New order tomorrow"
 	elif not haul._landing(ledger.cart_at):
-		return "Recall the empty wheelbarrow first"
+		return "Recall the empty cart first"
 	else:
 		runs.returning = runs.stocked(id)
 		runs.current = id
 	haul.refresh()
 	_change_pin()
 	if id < 0:
-		return "Empty wheelbarrow returned to camp"
+		return "Empty cart returned to camp"
 	if runs.current < 0:
 		return "Supply run cancelled"
 	return "Crate loaded   ·   Z to push   ·   Follow the turquoise route and press F at the post"
@@ -896,6 +921,31 @@ func trade(index: int, part: int, keep: bool) -> bool:
 	return true
 
 
+func sell_trophy(request: int, index: int, expected_round: int) -> int:
+	if not at_desk() or panel.tab != panel.TRADING:
+		return 0
+	var amount := ledger.trade_trophy(request, index, world.clock.elapsed_days, expected_round)
+	if amount > 0:
+		# The display cache also stores array indices. Retain the existing
+		# models for every trophy except the one the player just sold.
+		for i in _displayed.size():
+			if _displayed[i] > index:
+				_displayed[i] -= 1
+		_refresh_shelves()
+		save()
+	return amount
+
+
+func upgrade_cabin() -> bool:
+	if not active or not in_cabin() or not panel.trading or not panel.decorating:
+		return false
+	if not ledger.expand_house():
+		return false
+	_refresh_shelves()
+	save()
+	return true
+
+
 func decorate(spot: int, id: int) -> bool:
 	if not in_cabin() or not panel.trading or not panel.decorating:
 		return false
@@ -916,6 +966,10 @@ func decorate(spot: int, id: int) -> bool:
 
 
 func _refresh_shelves() -> void:
+	lodge.set_tier(ledger.house)
+	while _displayed.size() < ledger.mounts.size():
+		_displayed.append(-1)
+	_displayed.resize(ledger.mounts.size())
 	var shelves := lodge.trophy_slots()
 	for i in shelves.size():
 		var id: int = ledger.mounts[i]

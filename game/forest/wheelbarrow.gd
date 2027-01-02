@@ -3,6 +3,8 @@ extends Node3D
 ## the axle when the player lifts the handles. Only the wheels spin.
 const Decay := preload("res://fauna/decay.gd")
 const Resting := preload("res://fauna/resting_body.gd")
+const Motor := preload("res://forest/safari_art.gd")
+const Trade := preload("res://trade.gd")
 const Load := preload("res://forest/barrow_load.gd")
 const RADIUS := .28
 const AXLE := Vector3(0, RADIUS, -.66)
@@ -24,6 +26,12 @@ var _bounce := 0.
 var _last_rise := 0.
 var _insert: MeshInstance3D
 var _narrow := false
+var _shade := MeshInstance3D.new()
+var _saddle: MeshInstance3D
+var _rear: MeshInstance3D
+var _helm: MeshInstance3D
+var _needle: MeshInstance3D
+var _radius := RADIUS
 
 
 func setup() -> void:
@@ -44,7 +52,7 @@ func setup() -> void:
 	_load.name = "Cargo"
 	_load.position = Vector3.UP * FLOOR - AXLE
 	_frame.add_child(_load)
-	var shadow := MeshInstance3D.new()
+	var shadow := _shade
 	var ellipse := PlaneMesh.new()
 	ellipse.size = Vector2(1.23, 1.93)
 	shadow.mesh = ellipse
@@ -55,35 +63,83 @@ func setup() -> void:
 	add_child(shadow)
 
 
+func _instrument(at: Vector3, mesh: ArrayMesh) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	add_child(part)
+	part.material_override = _material
+	part.position = at
+	part.mesh = mesh
+	return part
+
+
+func _motor(truck: bool) -> void:
+	_radius = Motor.wheel_radius(truck)
+	_wheel.rotation.x = 0.
+	_wheel.position = Motor.axle(truck, true)
+	_wheel.mesh = Motor.new().wheels(truck)
+	_rear = _instrument(Motor.axle(truck, false), _wheel.mesh)
+	_helm = _instrument(Motor.HELM, Motor.new().steering())
+	_helm.rotation.x = Motor.TILT
+	_needle = _instrument(Motor.DIAL + Vector3.BACK * .01, Motor.new().needle())
+	_timber.mesh = Motor.new().chassis(truck)
+	_load.position = (Motor.BED_TRUCK if truck else Motor.BED) - AXLE
+	_shade.scale = Vector3(1.87, 1., 2.34) if truck else Vector3(1.44, 1., 1.96)
+	_shade.position.z = .28
+
+
+func steer(turn: float, speed: float) -> void:
+	var dt := get_physics_process_delta_time()
+	var angle := move_toward(_helm.rotation.z, turn * .38, dt * 2.1)
+	_helm.basis = Basis(Vector3.RIGHT, Motor.TILT) * Basis(Vector3.BACK, angle)
+	_needle.rotation.z = move_toward(_needle.rotation.z, 2.33 - 4.66 * clampf(speed, 0., 1.), dt * 9.)
+
+
 func set_tier(level: int) -> void:
-	# Always two meshes, including the twin wheels. Retain the cargo,
-	# handles, wheel rotation and ground clearance when fitting new parts.
+	# Share the cargo node across upgrades, including a loaded vehicle
+	# arriving in an older walk. Rebuild the chassis only on tier changes.
 	if tier == level:
 		return
-	var wheel := Joinery.new()
-	if level >= 4:
-		wheel.wheel(-.205)
-		wheel.wheel(.205)
-	else:
-		wheel.wheel()
-	_wheel.mesh = wheel.finish()
 	tier = level
-	var body := Joinery.new()
-	body.frame(tier)
-	if tier >= 2:
-		body.braces(tier)
-	if tier >= 3:
-		body.gates(tier)
-	_timber.mesh = body.finish()
+	for widget in [_rear, _helm, _needle]:
+		if is_instance_valid(widget):
+			widget.free()
+	_frame.rotation.x = 0.
+	if level >= Trade.SAFARI:
+		_motor(level == Trade.TRUCK)
+	else:
+		_wheel.position = AXLE
+		_radius = RADIUS
+		_shade.scale = Vector3.ONE
+		_shade.position.z = -.085
+		_load.position = Vector3.UP * FLOOR - AXLE
+		var wheel := Joinery.new()
+		if level >= 4:
+			wheel.wheel(-.205)
+			wheel.wheel(.205)
+		else:
+			wheel.wheel()
+		_wheel.mesh = wheel.finish()
+		var body := Joinery.new()
+		body.frame(tier)
+		if tier >= 2:
+			body.braces(tier)
+		if tier >= 3:
+			body.gates(tier)
+		_timber.mesh = body.finish()
 	for i in _load.get_child_count():
 		_load.get_child(i).rail_height(level)
 	if _insert:
-		_insert.position.y = _load.position.y + Load.support(level) - .082
+		_insert.position = _load.position + Vector3.UP * (Load.support(level) - .082)
+	if _crate:
+		_crate.position = _load.position
+	_cargo_rack()
 
 
 func roll(distance: float, pushed: bool) -> void:
 	if not is_zero_approx(distance):
-		_wheel.rotation.x = wrapf(_wheel.rotation.x - distance / RADIUS, -PI, PI)
+		_wheel.rotation.x = wrapf(_wheel.rotation.x - distance / _radius, -PI, PI)
+		if tier >= Trade.SAFARI:
+			_rear.rotation.x = _wheel.rotation.x
 	if not _items.is_empty() and (not is_zero_approx(distance) or _bounce > 0.):
 		var dt := get_physics_process_delta_time()
 		var rise := global_position.y - _last_rise if pushed else 0.
@@ -94,12 +150,14 @@ func roll(distance: float, pushed: bool) -> void:
 		for i in _load.get_child_count():
 			_load.get_child(i).swing(_bounce, _phase)
 	_last_rise = global_position.y
-	var target := -LIFT if pushed else 0.
+	var target := -LIFT if pushed and tier < Trade.SAFARI else 0.
 	if not is_equal_approx(_frame.rotation.x, target):
 		_frame.rotation.x = move_toward(_frame.rotation.x, target, .72 * get_physics_process_delta_time())
 
 
 func grip(side: float) -> Vector3:
+	if tier >= Trade.SAFARI:
+		return _helm.to_global(Vector3(.222 * side, 0., 0.))
 	var local := GRIP_START.lerp(GRIP_END, .7475)
 	local.x *= side
 	return _frame.to_global(local - AXLE)
@@ -139,6 +197,16 @@ func load_records(items: Array) -> void:
 		_load.add_child(model)
 	Load.arrange(_load.get_children(), tier)
 	_pack_liner(row < ids.size(), row > 0)
+	_cargo_rack()
+
+
+func _cargo_rack() -> void:
+	var fitted := tier >= Trade.SAFARI and not _items.is_empty()
+	if fitted and not _saddle:
+		_saddle = _instrument(Vector3.ZERO, Motor.new().saddle())
+	if _saddle:
+		_saddle.position = _load.position + AXLE
+		_saddle.visible = fitted
 
 
 func _pack_liner(needed: bool, narrow: bool) -> void:
@@ -168,7 +236,7 @@ class Joinery:
 	const RUBBER := Color("23213a")
 	const RUST := Color("b94829")
 	const HEMP := Color("cf8c48")
-	const LACQUER := [TEAL, JADE, Color("20655e"), Color("327aa4"), Color("ac452d"), Color("59417d")]
+	const LACQUER := [TEAL, JADE, Color("20655e"), Color("327aa4"), Color("ac452d")]
 	var _hub := Vector3.ZERO
 
 	# Revolution around X keeps the tire, metal bands, recessed sidewall
@@ -330,12 +398,3 @@ class Joinery:
 					_box(p, Vector3(.046, .096, .444), enamel, WOOD)
 					_box(p, Vector3(.056, .094, .204), RUBY, CLOTH)
 					_box(p + Vector3.UP * .114, Vector3(.067, .018, .212), GOLD, BRASS)
-			if level == 6:
-				var top := Vector3(.417 * s, 1.011, 0.)
-				_box(top, Vector3(.047, .047, 1.185), JADE, WOOD)
-				_box(top + Vector3.UP * .026, Vector3(.036, .009, 1.19), EDGE, BRASS)
-				for u in [-.516, -.26, 0., .26, .516]:
-					var p: Vector3 = top + Vector3.BACK * u
-					_box(p - Vector3.UP * .033, Vector3(.059, .101, .044), GOLD, BRASS)
-					_box(p, Vector3(.069, .053, .053), GOLD, BRASS, edge)
-					_box(p, Vector3(.078, .031, .031), enamel, 0, edge)

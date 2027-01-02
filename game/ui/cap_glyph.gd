@@ -1,8 +1,8 @@
 extends RefCounted
 ## A small botanical plate, shared by the guide and active-effect readout.
 const Caps := preload("res://forest/caps.gd")
-const WIDTH := [.78, .98, .71, 1., .92, .82]
-const HEIGHT := [.9, .67, 1.07, .49, .84, .77]
+const WIDTH := [.78, .98, .71, 1., .92, .82, .78]
+const HEIGHT := [.9, .67, 1.07, .49, .84, .77, 1.12]
 
 
 static func draw(c: CanvasItem, kind: int, at: Vector2, r: float) -> void:
@@ -38,7 +38,10 @@ static func draw(c: CanvasItem, kind: int, at: Vector2, r: float) -> void:
 	c.draw_colored_polygon(dome, dye.darkened(.25))
 	c.draw_polyline(dome, dye, pen * 1.2, true)
 	c.draw_polyline(rim, bright, pen, true)
-	if kind == Caps.HEAT and r > 16.:
+	if kind == Caps.SPEED:
+		for i in [3, 10, 17]:
+			c.draw_polyline([dome[11], dome[i + 4].lerp(rim[i], .43), rim[i]], Color("ff9a58"), pen, true)
+	elif kind == Caps.HEAT and r > 16.:
 		for s in [.34, .65]:
 			var bands := PackedVector2Array()
 			for point in dome:

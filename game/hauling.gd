@@ -27,6 +27,10 @@ var _obstacle := PhysicsShapeQueryParameters3D.new()
 var _ray := PhysicsRayQueryParameters3D.new()
 var _last_hint := 0.
 var _speed := 0.
+var _road_speed := 0.
+var _steering := 0.
+var _rolling := 0.
+var _motor_audio: AudioStreamPlayer
 
 
 func setup(forest, ledger: Trade) -> void:
@@ -55,6 +59,12 @@ func start() -> void:
 			_drag = t
 	if busy() and (player.flying or player.position.distance_to(book.cart_at if book.pushing else _drag.at) > 4.):
 		disconnect_load()
+	if book.pushing and motorized():
+		# Current saves resume in the driver's seat. Very old loaded
+		# barrows saved the player behind the handles instead.
+		book.cart_at = _ground(player.position)
+		book.cart_yaw = player.rotation.y
+		_board(true)
 	refresh()
 	set_physics_process(true)
 
@@ -189,6 +199,13 @@ func after_decay() -> void:
 
 func _place_cart() -> void:
 	book.cart_at = _ground(book.cart_at)
+	if motorized():
+		# Keep the horizon readable over roots. The more widely spaced
+		# wheel pairs follow the long slope, independent of camera pitch.
+		var frame := _slope(book.cart_at, book.cart_yaw, 1.02)
+		var upright := Basis(Vector3.UP, book.cart_yaw)
+		barrow.transform = Transform3D(upright.slerp(frame, .67), book.cart_at)
+		return
 	var frame := _slope(book.cart_at, book.cart_yaw, .61)
 	var axle := frame * Barrow.AXLE
 	var wheel := _ground(book.cart_at + axle)
@@ -226,8 +243,12 @@ func nearest() -> Dictionary:
 	return best
 
 
+func motorized() -> bool:
+	return book.cart_tier() >= Trade.SAFARI
+
+
 func near_cart() -> bool:
-	return book.pushing or _reachable(book.cart_at, 2.24)
+	return book.pushing or _reachable(book.cart_at, 2.95 if motorized() else 2.24)
 
 
 func _landing(at: Vector3) -> bool:
@@ -246,9 +267,9 @@ func _load_reason(t: Dictionary, cart: bool) -> String:
 	# Use the same gate for the field prompt and F. Avoid sending players
 	# back for the starter if this individual could never fit inside.
 	if not cart:
-		return "Bring wheelbarrow" if book.fits_empty_cart(t.item) else book.cart_requirement(t.item)
+		return "Bring " + book.cart_name().to_lower() if book.fits_empty_cart(t.item) else book.cart_requirement(t.item)
 	if not _beside_cart(t):
-		return "Move the wheelbarrow closer"
+		return "Move the " + book.cart_name().to_lower() + " closer"
 	return book.cart_needs(t.item)
 
 
@@ -268,6 +289,8 @@ func _deliver_first(cart: bool, can_load: bool) -> bool:
 
 
 func hint(by_desk: bool, cabin: bool) -> String:
+	var action_word := "Drive" if motorized() else "Push"
+	var name_lower := book.cart_name().to_lower()
 	if player.flying:
 		return ""
 	if _drag:
@@ -275,21 +298,21 @@ func hint(by_desk: bool, cabin: bool) -> String:
 			return "F   Deliver to camp     ·     Z   Drop"
 		if near_cart() and _beside_cart(_drag):
 			if book.cart_needs(_drag.item):
-				return "No room in wheelbarrow   ·   Z   Drop, then U   Unload"
-			return "F   Load wheelbarrow     ·     Z   Drop"
+				return "No room in " + name_lower + "   ·   Z   Drop, then U   Unload"
+			return "F   Load " + name_lower + "     ·     Z   Drop"
 		return "Pulling   ·   %s     ·     Z   Drop" % Trade.weight(_drag.item.grams)
 	var t := nearest()
 	var cart := near_cart()
 	var need := _load_reason(t, cart) if t else ""
 	if _deliver_first(cart, t and not need):
-		var other := "Drag" if t and book.can_drag(t.item) else "Push"
+		var other := "Drag" if t and book.can_drag(t.item) else action_word
 		return "F   Deliver   ·   %s     Z   %s" % [_cart_status(), "Park" if book.pushing else other]
 	if t:
 		var label := "%s   ·   %s" % [t.item.name, Trade.weight(t.item.grams)]
 		if Trade.Decay.progress(t.item) > 0.:
 			label += "   ·   " + Trade.Decay.status(t.item)
 		if not need:
-			var action := "Drag" if book.can_drag(t.item) else "Push"
+			var action := "Drag" if book.can_drag(t.item) else action_word
 			return label + "     F   Load     Z   " + ("Park" if book.pushing else action)
 		if book.pushing:
 			return need + "     ·     Z   Park"
@@ -303,14 +326,17 @@ func hint(by_desk: bool, cabin: bool) -> String:
 			return label + "     ·     I   Lighten bag"
 		return label + "     ·     " + need
 	if book.pushing:
-		return "Wheelbarrow   ·   %s     Z   Park" % _cart_status() + ("     U   Unload one" if book.cart_count() else "")
+		var readout := book.cart_name()
+		if motorized():
+			readout += "   %d km/h" % roundi(absf(_road_speed) * 3.6)
+		return readout + "   ·   %s     Z   Park" % _cart_status() + ("     U   Unload one" if book.cart_count() else "")
 	if by_desk:
 		var label := "F   Trading desk" if book.pack.is_empty() else "F   Deliver bag & trade"
-		return label + ("     ·     Z   Push wheelbarrow   ·   " + _cart_status() if cart else "")
+		return label + ("     ·     Z   %s %s   ·   " % [action_word, name_lower] + _cart_status() if cart else "")
 	if cabin:
 		return "F   Decorate cabin"
 	if cart:
-		return "Z   Push wheelbarrow   ·   " + _cart_status() + ("     U   Unload one" if book.cart_count() else "")
+		return "Z   %s %s   ·   " % [action_word, name_lower] + _cart_status() + ("     U   Unload one" if book.cart_count() else "")
 	return ""
 
 
@@ -330,7 +356,7 @@ func _retire(t: Dictionary) -> void:
 func _load(t: Dictionary) -> void:
 	var need := book.cart_needs(t.item)
 	if need:
-		feedback.emit("No room in wheelbarrow   ·   Z to drop first" if _drag else need)
+		feedback.emit("No room for cargo   ·   Z to drop first" if _drag else need)
 		return
 	t.loaded = true
 	t.points.clear()
@@ -347,7 +373,7 @@ func _deliver_cart() -> void:
 			_retire(t)
 			book.deposit(t.item)
 			number += 1
-	book.pushing = false
+	disconnect_load()
 	_done("Delivered %d to the trading desk" % number)
 
 
@@ -373,7 +399,7 @@ func interact(by_desk := false) -> bool:
 		elif near_cart() and _beside_cart(_drag):
 			_load(_drag)
 		else:
-			feedback.emit("Drag to the landing or beside your wheelbarrow")
+			feedback.emit("Drag to the landing or beside your " + book.cart_name().to_lower())
 		return true
 	var t := nearest()
 	var cart := near_cart()
@@ -415,7 +441,7 @@ func toggle() -> void:
 	if busy():
 		var was_pushing := book.pushing
 		disconnect_load()
-		_done("Wheelbarrow parked" if was_pushing else "Released on the ground")
+		_done(book.cart_name() + " parked" if was_pushing else "Released on the ground")
 		return
 	var t := nearest()
 	if t and book.can_drag(t.item):
@@ -427,6 +453,9 @@ func toggle() -> void:
 		_start_work()
 		_done("Dragging " + t.item.name + "   ·   Back up to pull")
 	elif near_cart():
+		if motorized():
+			_board()
+			return
 		var approach: Vector3 = book.cart_at - player.position
 		approach.y = 0.
 		# At the starting mooring, take the handles facing out along the
@@ -452,7 +481,7 @@ func toggle() -> void:
 		var extra: float = book.mass() + t.item.grams - book.drag_limit()
 		feedback.emit("Drop %s from the bag first" % Trade.weight(extra) if t.item.grams <= book.drag_limit() else _load_reason(t, false))
 	else:
-		feedback.emit("Move beside a body or your wheelbarrow")
+		feedback.emit("Move beside a body or your " + book.cart_name().to_lower())
 
 
 func _start_work() -> void:
@@ -463,6 +492,8 @@ func _start_work() -> void:
 
 
 func disconnect_load() -> void:
+	if player.driving:
+		_park()
 	book.dragging = ""
 	book.pushing = false
 	_drag = {}
@@ -511,7 +542,7 @@ func unload() -> void:
 			t.yaw = player.rotation.y
 			_done("Unloaded " + t.item.name)
 			return
-	feedback.emit("Wheelbarrow empty")
+	feedback.emit(book.cart_name() + " empty")
 
 
 func can_sprint() -> bool:
@@ -531,6 +562,10 @@ func sprint_seconds() -> float:
 
 func speed_limit(sprinting := false) -> float:
 	if book.pushing:
+		if motorized():
+			var fast := 16.5 if book.cart_tier() == Trade.TRUCK else 10.5
+			var load_ratio := clampf(book.cart_mass() / book.cart_limit(), 0., 1.)
+			return fast * (1. if sprinting else .67) * (1. - .12 * load_ratio)
 		var effort := _resistance()
 		return 4.65 - 1.5 * effort if sprinting else 2.8 - .7 * effort
 	if _drag:
@@ -573,6 +608,8 @@ func _unobstructed(ground: Vector3, radius: float) -> bool:
 
 
 func can_step(motion: Vector3) -> bool:
+	if player.driving:
+		return _lane_clear(player.position + motion, book.cart_yaw, -1. if _road_speed >= 0. else 1.)
 	if book.pushing:
 		var heading := Basis(Vector3.UP, book.cart_yaw)
 		return _clear(book.cart_at + motion, .38) and _clear(book.cart_at + motion - heading.z * .53, .25)
@@ -638,14 +675,18 @@ func _physics_process(delta: float) -> void:
 	if _poll <= 0.:
 		_poll = .33
 		refresh()
-	if book.pushing:
+	if player.driving:
+		_drive(travel, delta)
+	elif book.pushing:
 		_update_cart(delta)
 	elif barrow.visible:
 		barrow.roll(0., false)
 	if _drag:
 		_update_drag()
 	_speed = move_toward(_speed, clampf(travel.length() / maxf(.001, delta) * .85, 0., 1.), 5. * delta)
-	if book.pushing:
+	if player.driving:
+		_arms.pose("drive", barrow.grip(0.), -barrow._helm.global_basis.z, _speed, delta, barrow._helm.global_basis.x)
+	elif book.pushing:
 		_arms.pose("push", barrow.grip(0.), -barrow.global_basis.z, _speed, delta, barrow.global_basis.x)
 	elif _drag and bodies.has(book.dragging):
 		var body: Body = bodies[book.dragging]
@@ -653,3 +694,160 @@ func _physics_process(delta: float) -> void:
 		_arms.pose("drag", grip, -body.basis.z, _speed, delta)
 	else:
 		_arms.pose("", Vector3.ZERO, -player.basis.z, 0., delta)
+
+
+# Motor upgrades use the existing cart position, loading rules and saves.
+# The player's hull drives the suspension over roots. The wider axle probes
+# prevent the truck from entering paths designed for a single walker.
+func _board(resume := false) -> void:
+	var at := book.cart_at
+	if not resume:
+		# Pull out of the left-hand berth onto the clear centre of the pier.
+		if at.is_equal_approx(Trade.CART_HOME):
+			at = Vector3(-.10, .55, 31.72)
+			book.cart_yaw = 0.
+		elif not _clear(at, player.RADIUS):
+			feedback.emit("No room at the driver's seat   ·   Recall the empty cart at camp")
+			return
+		_start_work()
+		player.camera.rotation.x = -.174
+	book.pushing = true
+	player.driving = true
+	player.rotation.y = book.cart_yaw
+	player.position = at
+	player.velocity = Vector3.ZERO
+	player.set_height(player.EYE)
+	player.camera.position.z = 0.
+	player.body.hide()
+	book.cart_at = at
+	_last_player = at
+	_road_speed = 0.
+	_steering = 0.
+	_rolling = 0.
+	barrow.set_tier(book.cart_tier())
+	_place_cart()
+	if not resume:
+		_done("%s   ·   W / S drive   ·   A / D steer   ·   Shift faster   ·   Z park" % book.cart_name())
+
+
+func _park() -> void:
+	player.driving = false
+	player.body.show()
+	player.clear_keys()
+	player.velocity = Vector3.ZERO
+	_road_speed = 0.
+	if _motor_audio:
+		_motor_audio.stop()
+	if player.position.distance_squared_to(book.cart_at) < .25:
+		# Exit beside the seat. Try the opposite door and bonnet if a tree
+		# blocks the first side. Preserve the exact vehicle position.
+		for angle in [0., PI, .78, PI - .78, PI * .5]:
+			var d := 1.42 if book.cart_tier() == Trade.TRUCK else 1.15
+			if angle > 0. and angle < PI:
+				d = 2.1
+			var at := _ground(book.cart_at + player.basis.x.rotated(Vector3.UP, angle) * d)
+			if _clear(at, .323) and _reachable(at, 2.54):
+				player.position = at + Vector3.UP * .029
+				break
+	player.body.reset()
+
+
+func _lane_clear(center: Vector3, yaw: float, end: float) -> bool:
+	var truck := book.cart_tier() == Trade.TRUCK
+	var radius := .852 if truck else .606
+	var axle := (.78 if truck else .64) if end < 0. else (1.15 if truck else .99)
+	var edge := center + Basis(Vector3.UP, yaw).z * (axle * end)
+	var here := _ground(center)
+	var ahead := _ground(edge)
+	if absf(ahead.y - here.y) > .92 or absf(here.y - player.position.y) > 1.05:
+		return false
+	# Ignore small roots below the axles. Check both the driver's span
+	# and the leading axle, so backing away from a blocked nose stays easy.
+	return _unobstructed(here + Vector3.UP * .076, radius) and _unobstructed(ahead + Vector3.UP * .076, radius)
+
+
+func drive_input(dir: Vector3, maximum: float, dt: float) -> Vector3:
+	var truck := book.cart_tier() == Trade.TRUCK
+	var reverse := dir.z > 0. or (dir.z == 0. and _road_speed < 0.)
+	var target := -dir.z * maximum * (.48 if reverse else 1.)
+	var braking := target * _road_speed <= 0. or absf(target) < absf(_road_speed)
+	var rate := 29. if braking else (14. if truck else 12.)
+	_road_speed = move_toward(_road_speed, target, rate * dt)
+	if player.health.stun > 0.:
+		_road_speed = clampf(_road_speed, -maximum, maximum)
+	if not player.is_processing_input() or world.inventory.visible:
+		_road_speed = 0.
+		return Vector3.ZERO
+	# Keyboard or mouse steering. Limit high-speed turning to keep steering
+	# predictable, and allow slow in-place pivots to leave a tight corner.
+	var turn := (1.66 if truck else 2.22) / (1. + .047 * absf(_road_speed))
+	var heading: float = player.rotation.y + dir.x * (1. if reverse else -1.) * turn * dt
+	var yaw := rotate_toward(book.cart_yaw, heading, turn * dt)
+	var change := angle_difference(book.cart_yaw, yaw)
+	if not is_zero_approx(change) and _lane_clear(player.position, yaw, -1.) and _lane_clear(player.position, yaw, 1.):
+		book.cart_yaw = yaw
+		_steering = clampf(change / maxf(.001, turn * dt), -1., 1.)
+	else:
+		_steering = 0.
+	player.rotation.y = book.cart_yaw
+	var motion: Vector3 = -player.basis.z * _road_speed
+	if is_zero_approx(_road_speed) or can_step(motion * dt):
+		return motion
+	# Ease the outside wheel along an oblique obstacle, like the lamp on
+	# the landing. Each shorter stride still tests the full axle width.
+	for angle in [.28, -.28, .64, -.64, 1.04, -1.04]:
+		var slide: Vector3 = motion.rotated(Vector3.UP, angle) * cos(angle)
+		if can_step(slide * dt):
+			return slide
+	_road_speed = 0.
+	if _last_hint <= 0.:
+		feedback.emit("Path blocked   ·   Reverse or turn, or press Z to park")
+		_last_hint = 2.
+	return Vector3.ZERO
+
+
+func _drive(travel: Vector3, dt: float) -> void:
+	book.cart_at = _ground(player.position)
+	_place_cart()
+	var distance := travel.dot(-player.basis.z)
+	var speed := absf(distance) / maxf(dt, .001)
+	var throttle := clampf(speed / speed_limit(true), 0., 1.)
+	barrow.steer(_steering, throttle)
+	barrow.roll(distance, true)
+	_rolling += absf(distance)
+	if _rolling > 1.8:
+		_rolling -= 1.8
+		var at := book.cart_at
+		world.wildlife.footfall(at, world.surface_at(at))
+		if at.y < .025:
+			world.step_ring(at, player.velocity)
+	if speed < .18:
+		if _motor_audio:
+			_motor_audio.stop()
+		return
+	if not _motor_audio:
+		_motor_audio = AudioStreamPlayer.new()
+		add_child(_motor_audio)
+		_motor_audio.stream = _engine_note()
+	_motor_audio.volume_db = -34. + throttle * 7.
+	_motor_audio.pitch_scale = (.67 if book.cart_tier() == Trade.TRUCK else .93) + throttle * .71
+	if not _motor_audio.playing:
+		_motor_audio.play()
+
+
+# A quiet, seamless one-second engine loop. It shares the game's mute bus.
+func _engine_note() -> AudioStreamWAV:
+	var audio := AudioStreamWAV.new()
+	audio.mix_rate = 11025
+	audio.format = AudioStreamWAV.FORMAT_16_BITS
+	audio.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	audio.loop_end = audio.mix_rate
+	var samples := PackedByteArray()
+	samples.resize(audio.mix_rate * 2)
+	for i in audio.mix_rate:
+		var phase := TAU * i / audio.mix_rate
+		var hum := 66. * phase + .18 * sin(phase * 11.)
+		var note := sin(hum) + .31 * sin(2. * hum) + .085 * sin(5. * hum)
+		samples.encode_s16(i * 2, roundi(note * (14900. + 2650. * cos(phase * 22.))))
+	audio.data = samples
+	return audio

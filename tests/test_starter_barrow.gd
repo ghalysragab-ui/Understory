@@ -100,9 +100,9 @@ func run() -> void:
 	panel._select(panel.TOOLS)
 	await select_button("buy", Trade.REINFORCEMENT)
 	check("370" in panel._note and book.cart_tier() == 2 and not book.credits, "Exact shortfall and no charge")
-	book.credits = 4000
+	book.credits = 44000
 	var balance := book.credits
-	for price in [370, 620, 950, 1450]:
+	for price in [370, 620, 950, 9000, 32000]:
 		check(book.cart_upgrade_cost() == price, "Next step price")
 		var before := book.cart_at
 		await select_button("buy", Trade.REINFORCEMENT)
@@ -111,14 +111,14 @@ func run() -> void:
 		check(book.cart_mass() == 202000. and book.cart_at.is_equal_approx(before), "Upgrade preserves location and load")
 		if book.cart_tier() == 4:
 			await shot("tier-4", "barrow")
-	check(book.cart_tier() == 6 and book.cart_limit() == 5000000., "Maximum tier")
+	check(book.cart_tier() == 7 and book.cart_limit() == 10000000., "Maximum tier")
 	await shot("max", "barrow")
 	tap(KEY_F)
 	if not await resume_walk():
 		quit(1)
 		return
 	book = session.ledger
-	check(book.cart_tier() == 6 and session.haul.barrow.tier == 6, "Continue keeps the twin wheels")
+	check(book.cart_tier() == 7 and session.haul.barrow.tier == 7, "Continue keeps the truck")
 	check(book.cart_mass() == 202000. and book.credits == balance, "Continue keeps cargo and change")
 	if failures == 0:
 		print("PASS free barrow, exact weight, overage, unloading, Continue, delivery and reinforcement")

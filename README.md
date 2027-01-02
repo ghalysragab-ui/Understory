@@ -5,20 +5,27 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
+### New at the landing
+
+* Press **F** at the desk and select [Trading](docs/screens/deals-board.jpg). Four collectors post requests every two forest days. Preserve the matching whole trophy or named piece with **Keep**. Open the request to see [the exact payout](docs/screens/deals-sale.jpg) and choose which trophy to sell. **Parts** compares the [whole offer and the combined set](docs/screens/deals-parts.jpg).
+* Under **Tools**, four manual upgrades take the wheelbarrow from 150 to 2,200 kg. Then buy the [safari cart](docs/screens/deals-cart.jpg) for 9,000 credits and the [trail truck](docs/screens/deals-truck.jpg) for another 32,000. **Z** boards or parks. Use **W/S** to drive or reverse, **A/D** or the mouse to steer and **Shift** to go faster. The truck is quicker but needs more clearance.
+* Inside the cabin, press **F** and select [Expand cabin](docs/screens/deals-expand.jpg). The first expansion costs 6,500 credits for 12 shelves. A further 21,000 gives you the [18-shelf gallery](docs/screens/deals-gallery.jpg). Your exhibits and furniture stay with your walk.
+
 ### Glowing mushrooms
 
-Walk a few metres straight ahead from camp. Look down a little to the left for [the first blue cluster](docs/screens/caps-pick.jpg). Press **F** when its name appears. The power starts immediately. Open **/** and select **Mushrooms** for the [illustrated field guide](docs/screens/caps-guide.jpg).
+Walk a few metres forward from camp and look down to the left for Moonbell. Press **F** to eat immediately or **Shift+F** to store the cluster. Open **I** then **C** for the [mushroom pouch](docs/screens/deals-pouch.jpg). Select a type and press **Enter** or click **Eat one**. The pouch holds nine of each kind. Press **/** for the [illustrated guide](docs/screens/deals-guide.jpg).
 
-| Mushroom | Effect | Duration |
-| --- | --- | --- |
-| Light blue · Moonbell | Night vision | 90 s |
-| Orange · Emberveil | Heat vision | 60 s |
-| Purple · Duskfold | Hold **Shift** in focus for twice the breath time at one-fifth game speed | 90 s |
-| Green · Mosslace | Footsteps make half as much noise | 90 s |
-| Gold · Sunburst | Refill stamina and sprint without draining it | 60 s |
-| Pink · Roseheart | Recover 20 HP immediately, then 1 HP each second | 30 s |
+| Mushroom | Wild rarity | Effect | Duration |
+| --- | --- | --- | --- |
+| Light blue · Moonbell | Uncommon | Night vision | 90 s |
+| Orange · Emberveil | Rare | Heat vision | 60 s |
+| Purple · Duskfold | Rare | Hold **Shift** in focus for twice the breath at one-fifth game speed | 90 s |
+| Green · Mosslace | Common | Halve footstep noise | 90 s |
+| Gold · Sunburst | Uncommon | Restore stamina and sprint without drain | 60 s |
+| Pink · Roseheart | Extra rare | Heal 20 HP immediately and 1 HP each second | 30 s |
+| Deep red · [Rushcap](docs/screens/deals-rushcap.jpg) | Uncommon | Move 30% faster on foot unless stunned or hauling | 60 s |
 
-You can combine powers. Picking another of the same kind refreshes its timer. The two vision modes replace each other. **K** ends mushroom vision early and restores your previous goggles setting. Active powers and picked clusters stay with each save. Each [cluster](docs/screens/caps-colonies.jpg) grows back one forest day after you pick it.
+You can combine powers. Eating another of the same kind refreshes its timer. The two vision modes replace each other. **K** ends mushroom vision early and restores your previous goggles setting. Active powers, stored mushrooms and picked clusters stay with each save. Each cluster grows back one forest day after you pick it.
 
 If an animal lands a hit and you survive, [the sprint bar counts down](docs/screens/caps-stun.jpg) for five seconds. You move at 32% speed, the view sways gently and sprinting is unavailable, even with Sunburst. **B** toggles walking bob and the sway together. Warnings, misses and blocks leave you free to move. You still have a chance to escape a crocodile before the stun begins. A direct elephant stomp still sends you straight back to camp.
 
@@ -34,7 +41,7 @@ Press **M** while walking or in the pack. The [forest map](docs/screens/stands-f
 
 Hold **C** to crouch. A coffee bush or tall grass between you and an animal can hide your silhouette. Standing up, moving quickly, or making noise can give you away. Sand is quieter than dry leaves. Your steps can also disturb nearby fish. A distant sound may only make an animal stop and look around.
 
-Adult gorillas and chimpanzees usually leave first. If you keep closing the gap or crowd their young, one adult may turn, warn you and rush. Backing off gives the group room to leave. Buffalo, hogs and baboons can also stand their ground. [An elephant lifts its trunk](docs/screens/stands-elephant.jpg) before charging. A direct stomp sends you [back to camp](docs/screens/stands-camp.jpg) even at full health.
+Adult apes can stand their ground sooner when you get close or crowd their young. Running straight at them shortens the warning. A [gorilla hit](docs/screens/deals-gorilla.jpg) costs 62 HP and a chimpanzee hit costs 44 HP before protection. Backing off gives the group room to leave. Buffalo, hogs and baboons can also stand their ground. [An elephant lifts its trunk](docs/screens/stands-elephant.jpg) before charging. A direct stomp sends you [back to camp](docs/screens/stands-camp.jpg) even at full health.
 
 All 128 species gain weight as they grow, with inherited differences between individuals. Health scales with that weight. An elephant has three times the usual HP for its weight, including the existing size bonus.
 
@@ -126,7 +133,7 @@ The [health bar](docs/screens/guard-health.jpg) starts at 100 HP. After twelve q
 
 ![A bongo horn pair, a patterned pelt and a peafowl plume on the cabin wall](docs/screens/field-shelf.jpg)
 
-At the desk, **Parts** shows a species note, individual prices and a signature collectible. There are [398 named pieces across 128 species](docs/specimens.md). Keep one, walk to the cabin and press **F** to arrange it. Whole animals still have individual miniatures. [Browse the illustrated field guide (PDF)](docs/landing-collection.pdf).
+At the desk, **Parts** shows a species note, individual prices and a signature collectible. There are [414 named pieces across 128 species](docs/specimens.md). Keep one, walk to the cabin and press **F** to arrange it. Whole animals still have individual miniatures. [Browse the original illustrated field guide (PDF)](docs/landing-collection.pdf).
 
 The [Field kit](docs/trading.md#field-kit) includes eight purchases. Use **I then K** to see what you own. In the forest **K** cycles [night vision](docs/screens/field-night.jpg), [thermal vision](docs/screens/field-thermal.jpg) and normal sight. The comma key places a trail flag. Press it near the flag to remove it, or elsewhere to move it. Period hides or restores the instrument readout.
 
@@ -140,7 +147,7 @@ If a [Nile crocodile grabs you](docs/screens/escape-struggle.jpg), **tap X eight
 
 The five [river species](docs/river-life.md#river-log) share the forest animals’ health and recovery rules. Looking at an animal records a sighting. After a catch, follow the gold diamond to your bank and press **F** beside it.
 
-Take the [wheelbarrow](docs/screens/escape-loads.jpg) handles with **Z**. Hold **Shift** as you move to sprint. Heavier loads slow the cart and use up the [sprint meter](docs/screens/current-sprint.jpg) faster. Walk or pause to recover. Check the [weight limit](docs/trading.md#bringing-animals-back) before setting off. Tools offers five upgrades from 150 kg to 5,000 kg.
+Take the [wheelbarrow](docs/screens/escape-loads.jpg) handles with **Z**. Hold **Shift** as you move to sprint. Heavier loads slow the cart and use up the [sprint meter](docs/screens/current-sprint.jpg) faster. Walk or pause to recover. Check the [weight limit](docs/trading.md#bringing-animals-back) before setting off. The final two upgrades are motor vehicles with 5,000 and 10,000 kg of capacity.
 
 ![A Nile crocodile recorded in the main animal journal](docs/screens/journal-every-species.jpg)
 

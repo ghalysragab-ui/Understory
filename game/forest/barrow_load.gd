@@ -176,7 +176,7 @@ func _crocodile(item: Dictionary, individual: int) -> void:
 
 static func support(level: int) -> float:
 	# Bearing surface above the lower mat, rising with the side rails.
-	return .209 if level == 1 else (.456 if level == 6 else .367)
+	return .209 if level == 1 else (.456 if level >= 6 else .367)
 
 
 func rail_height(level: int) -> void:

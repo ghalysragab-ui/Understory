@@ -35,9 +35,12 @@ void vertex() {
 	} else if (kind < 4.5) {
 		lift += .042 * r;
 		scallop += .19 * cos(a * 9.);
-	} else {
+	} else if (kind < 5.5) {
 		lift -= .035 * r - .014 * cos(a * 5.);
 		scallop += .13 * cos(a * 5.);
+	} else {
+		lift -= .045 * (1. - r) + .018 * cos(a * 6. + r * 2.);
+		scallop += .14 * cos(a * 6. + r * 2.);
 	}
 	VERTEX.xz += (VERTEX.xz - vec2(UV2.x, 0.)) * scallop * cap;
 	VERTEX.y += lift * r * cap;
@@ -75,8 +78,13 @@ void fragment() {
 		motif = smoothstep(.12,.25,cos(a * 8.)) * smoothstep(-.28,.15,sin(r * 24. + cos(a * 8.)));
 	} else if (kind < 4.5) {
 		motif = smoothstep(.25, .81, cos(a * 9.)) * (1. - smoothstep(.52, .96, r));
-	} else {
+	} else if (kind < 5.5) {
 		motif = smoothstep(.56, .85, sin(r * 12. + cos(a * 5.) * 1.74));
+	} else {
+		// Six swept streaks on a wine-red crown.
+		motif = smoothstep(.61, .89, cos(a * 6. + 6. * r)) * smoothstep(.13, .45, r);
+		light = vec3(1., .30, .135);
+		ink = vec3(.16, .004, .025);
 	}
 	float crown = 1. - smoothstep(.12, .65, r);
 	float border = 1. - smoothstep(.0, .047, abs(r - .92 + .025 * sin(a * 8.)));

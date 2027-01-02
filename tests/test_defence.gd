@@ -102,6 +102,7 @@ func run():
 	for kind in Defence.APES:
 		adult(kind)
 		approach(kind)
+		running_approach(kind)
 		protection(kind)
 		counter(kind)
 	elephants()
@@ -151,7 +152,7 @@ func adult(kind: int):
 # Start outside the response radius. Only normal motion, footfalls and
 # observation should turn an interrupted escape into a brief stand.
 func approach(kind: int):
-	for gap in [5., 15.]:
+	for gap in [5., 11., 15.]:
 		reset()
 		var a := resident(kind, gap)
 		glade.player.velocity = Vector3.BACK * 2.3
@@ -169,10 +170,34 @@ func approach(kind: int):
 			if not calls.is_empty():
 				glade.player.velocity = Vector3.ZERO
 		check(fleeing, "Avoidance first")
-		if gap < 6.:
+		if gap < 12.:
 			check(hits.size() == 1, "Repeated approach after escape")
 		else:
 			check(calls.is_empty(), "Distant animal preferred escape")
+
+
+# Keep moving at the normal player sprint pace instead of stopping when
+# warned. The first display should finish before the visitor passes.
+func running_approach(kind: int):
+	for gap in [5., 8., 9.5]:
+		reset()
+		var a := resident(kind, gap)
+		glade.player.velocity = Vector3.BACK * preload("res://walker.gd").SPRINT
+		var warning := -1
+		var contact := -1
+		for frame in 80:
+			glade.player.position += glade.player.velocity * DT
+			if frame % 5 == 0:
+				a.hear(glade.player.position, 2.25)
+			advance(1)
+			if warning < 0 and calls:
+				warning = frame
+			if hits:
+				contact = frame
+				break
+		check(warning >= 0 and contact - warning >= 12, "A sprint still gets a warning")
+		check(hits == [62 if kind == H.GORILLA else 44], "A direct sprint meets the adult")
+		check(a.position.distance_to(glade.player.position) <= wild.defence._reach, "Physical contact required")
 
 
 func protection(kind: int):

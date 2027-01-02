@@ -73,7 +73,7 @@ func checks() -> void:
 	var before := []
 	for model in cart._load.get_children():
 		var packed := extents(model)
-		check(packed.position.y > 0. and packed.end.z < .8, "Balanced mixed load")
+		check(packed.position.y > 0. and packed.end.z < Barrow.Motor.BED.z + .8, "Balanced mixed load")
 		before.append(packed)
 	check(before[0].size.x > 2. and before[1].size.x < before[0].size.x, "Recognisable family")
 	cart.load_records([])
@@ -88,7 +88,7 @@ func checks() -> void:
 			check(width > 1.4, "Large silhouette " + str(sample.kind))
 		else:
 			check(width < .72 and packed.size.z < 1.03, "Small specimen")
-		check(packed.end.z < 1., "Handle clearance")
+		check(packed.end.z < Barrow.Motor.BED.z + 1., "Tailgate clearance")
 	check(samples == snapshot, "Layout leaves saved entries untouched")
 	# Exercise both age classes for the full catalogue. The tray and rail
 	# poses must clear the ground and the push handles at either rail height.

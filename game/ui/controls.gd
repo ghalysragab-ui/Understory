@@ -8,14 +8,6 @@ const TITLE := preload("res://ui/Cinzel.ttf")
 const Caps := preload("res://forest/caps.gd")
 const Glyph := preload("res://ui/cap_glyph.gd")
 const TABS := ["Walking", "Forest", "Fieldwork", "Mushrooms"]
-const POWERS := [
-	["See in the dark with a green tint.", "K ends the effect early."],
-	["See warm animals against cool trees.", "K ends the effect early."],
-	["Hold Shift in focus for 2× breath", "and one-fifth speed."],
-	["Your steps make half as much noise.", "Crouch for an even quieter approach."],
-	["Refill stamina and sprint without drain.", "Stuns still stop you sprinting."],
-	["Recover 20 HP as soon as you pick it,", "then 1 HP each second."]
-]
 const PAGES := [
 	[
 		["On foot",
@@ -35,14 +27,14 @@ const PAGES := [
 			["I", "Inventory · A inside for field atlas"],
 			["I then B", "Game bag · I then F for fieldwork"],
 			["P", "Save this walk"],
-			["F", "Open the desk or decorate the cabin"],
+			["F", "Desk · Decorate or Expand cabin"],
 			["Tab", "Switch pack pages or desk sections"],
 			["R", "Return to camp"]],
 		["Hauling",
 			["F", "Pick up, load or deliver"],
 			["Z", "Drag or release a body"],
-			["Z", "Push / park cart · 150 kg to start"],
-			["Shift", "Sprint with the cart · Load matters"],
+			["Z", "Push, drive or park your vehicle"],
+			["Shift", "Sprint or drive faster"],
 			["U", "Unload one item"]]
 	],
 	[
@@ -87,14 +79,14 @@ const PAGES := [
 			["Click print", "Download a JPG in the browser"],
 			["F at desk", "File prints for credits and XP"]],
 		["Supply runs",
-			["F", "Open the trading desk at camp"],
+			["F", "Desk · Trading for special requests"],
 			["Runs", "Pick a job with an empty cart"],
 			["Load", "Strap the crate into the cart"],
-			["Z", "Push the cart along the green route"],
+			["Z", "Follow the green route with cargo"],
 			["F at post", "Deliver the crate and open the post"]],
 		["After delivery",
 			["Resupply", "Return each forest day for XP and pay"],
-			["Z", "Park the wheelbarrow"],
+			["Z", "Park the cart or truck"],
 			["F", "Take one bandage per post each day"],
 			["R", "Return to camp without the cart"],
 			["Recall", "Bring an empty cart back from Runs"],
@@ -105,7 +97,7 @@ const NOTE := [
 	["I then V   Supplies    ·    Tab or right-click   Slice Back", "[  Bandage     ]  First aid kit     ·     Wear protection in Supplies"],
 	["Field kit    ·    K  Goggles    ,  Flag    .  Instruments", "A day lasts 30 minutes. After a time preset, press T to restart."],
 	["Look for a new daily walk each forest day.", "Six Walk prints fill the cabin gallery."],
-	["F   Pick a glowing cluster to start its effect.", "One vision at a time. Clusters regrow after one forest day."]
+	["F   Eat now    ·    Shift+F   Pack    ·    I then C   Pouch", "One vision at a time. Clusters regrow after one forest day."]
 ]
 const PAGE := Vector2(920, 574)
 const NARROW := Vector2(470, 1040)
@@ -257,15 +249,20 @@ func _section(x: int, y: int, section: Array, step: int) -> int:
 func _fungi(col: int, top: int) -> void:
 	var x := 28 if _stack else 29 + 450 * col
 	var y := top + 7 + (407 * col if _stack else 0)
-	for row in 3:
-		var kind := col * 3 + row
-		var pos := Vector2(x, y + row * 134)
-		var tint: Color = Caps.COLORS[kind]
+	for row in 4:
+		var kind := col * 4 + row
+		var pos := Vector2(x, y + row * 100)
 		if row:
 			draw_line(pos + Vector2(0, 1), pos + Vector2(410, 1), RULE, 1.)
-		Glyph.draw(self, kind, pos + Vector2(40, 67), 31.)
-		draw_string(TITLE, pos + Vector2(99, 36), Caps.NAMES[kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, tint)
-		_text(pos + Vector2(350, 35), "%d s" % Caps.DURATIONS[kind], 16, tint, 55)
-		_text(pos + Vector2(99, 60), Caps.EFFECTS[kind], 16, PAPER)
+		if kind >= Caps.NAMES.size():
+			_text(pos + Vector2(14, 30), "Your mushroom pouch", 17, GOLD)
+			_text(pos + Vector2(14, 55), "Keep up to nine of each kind. Select a mushroom", 15, MUTED)
+			_text(pos + Vector2(14, 76), "and press Enter to eat it from your inventory.", 15, MUTED)
+			continue
+		var tint := Caps.ink(kind)
+		Glyph.draw(self, kind, pos + Vector2(40, 49), 28.)
+		draw_string(TITLE, pos + Vector2(87, 26), Caps.NAMES[kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, tint)
+		_text(pos + Vector2(287, 25), Caps.RARITY[kind], 15, tint, 120)
+		_text(pos + Vector2(87, 47), "%s    ·    %d s" % [Caps.EFFECTS[kind], Caps.DURATIONS[kind]], 16, PAPER)
 		for j in 2:
-			_text(pos + Vector2(99, 86 + j * 21), POWERS[kind][j], 15, MUTED)
+			_text(pos + Vector2(87, 68 + j * 19), Caps.DESCRIPTIONS[kind][j], 15, MUTED)

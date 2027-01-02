@@ -27,6 +27,7 @@ var hull := CollisionShape3D.new()
 var keys := {}
 var pending_jump := false
 var flying := false
+var driving := false
 var stamina := 1.
 var exhausted := false
 var _rest_wait := 0.
@@ -96,6 +97,9 @@ func set_height(eye: float):
 
 # Keep the eye inside the capsule but ahead of the chest when looking down.
 func _lean_camera(low: float):
+	if driving:
+		camera.position.z = 0.
+		return
 	camera.position.z = -(0.267 + low * 0.008) * smoothstep(0.35, 1.35, -camera.rotation.x)
 
 
@@ -324,6 +328,8 @@ func _fly(delta: float):
 
 # A low ceiling can keep the body crouched even after releasing C.
 func noise_gain() -> float:
+	if driving:
+		return 3.6
 	var gain := .5 if caps.has(caps.QUIET) else 1.
 	if keys.has(KEY_C) or _low_ceiling:
 		return gain * (.65 if _sprint() else .22)
@@ -331,7 +337,7 @@ func noise_gain() -> float:
 
 
 func _sprint() -> bool:
-	return health.stun <= 0. and keys.has(KEY_SHIFT) and not focus_mode and not exhausted and (
+	return health.stun <= 0. and keys.has(KEY_SHIFT) and not focus_mode and (driving or not exhausted) and (
 		not porter or not porter.busy() or porter.can_sprint())
 
 
@@ -375,7 +381,7 @@ func _physics_process(delta):
 	_low_ceiling = (
 		not keys.has(KEY_C) and eye < EYE and test_move(global_transform, Vector3.UP * (EYE - eye))
 	)
-	var crouch := keys.has(KEY_C) or _low_ceiling
+	var crouch := not driving and (keys.has(KEY_C) or _low_ceiling)
 	var transition := clampf((eye - LOW) / (EYE - LOW), 0., 1.)
 	var pace := 1.55 + 2.55 * sin(PI * transition)
 	# Straighten gradually when wading, even while moving quietly.
@@ -398,8 +404,12 @@ func _physics_process(delta):
 		_jump_wait = 0.
 	if health.stun > 0.:
 		speed *= STUN_SPEED
+	elif caps.has(caps.SPEED) and not (porter and porter.busy()):
+		speed *= caps.HASTE
 	var v := basis * dir.normalized() * speed
-	if porter and porter.busy() and not v.is_zero_approx() and not porter.can_step(v * delta):
+	if driving:
+		v = porter.drive_input(dir, speed, delta)
+	elif porter and porter.busy() and not v.is_zero_approx() and not porter.can_step(v * delta):
 		v = Vector3.ZERO
 	velocity.x = v.x
 	velocity.z = v.z
@@ -425,7 +435,7 @@ func _physics_process(delta):
 	_eye_lag = move_toward(_eye_lag, 0., delta * clampf(absf(_eye_lag) * 10., .15, 2.05))
 	var low := inverse_lerp(EYE, LOW, camera.position.y)
 	_lean_camera(low)
-	var contact := body.advance(delta, position - before, is_on_floor(), low, sprint, crouch)
+	var contact := body.advance(delta, Vector3.ZERO if driving else position - before, is_on_floor(), low, sprint, crouch)
 	# A small weight transfer follows the planted foot. Keep the horizon
 	# steady and the focus view still. The existing motion switch covers both.
 	var sway := 0.
@@ -433,14 +443,14 @@ func _physics_process(delta):
 		var width := lerpf(.008 + .004 * body._run, .004, low)
 		sway = -sin(PI * (body._phase + body._moving)) * width
 	camera.h_offset = move_toward(camera.h_offset, sway, delta * .16)
-	if contact >= 0:
+	if contact >= 0 and not driving:
 		if step_motion:
 			_impact = 0.017 if sprint else 0.011
 			if crouch:
 				_impact = 0.0065 if sprint else 0.0035
 			_settle = STEP_DURATION
 		step.emit(body.joints[contact])
-	_endurance(delta, position - before, sprint and not dir.is_zero_approx(), crouch)
+	_endurance(delta, position - before, sprint and not driving and not dir.is_zero_approx(), crouch)
 	camera.v_offset = 0.
 	_settle_step(delta)
 	camera.v_offset += _eye_lag

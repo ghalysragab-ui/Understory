@@ -21,15 +21,37 @@ func check_catalogue():
 	var labels := {}
 	var notes := {}
 	var saved := PackedStringArray()
+	# New pieces follow the original IDs in these sets.
+	const ADDED := {
+		H.ELEPHANT: Y.TUSK,
+		H.GORILLA: Y.BONE,
+		H.CHIMP: Y.PELT,
+		H.MONGOOSE: Y.CLAW,
+		H.PANGOLIN: Y.BONE,
+		H.TREE_PANGOLIN: Y.PATTERN,
+		H.CROWNED: Y.PLUME,
+		H.FISH_EAGLE: Y.BONE,
+		H.GOLIATH: Y.PLUME,
+		H.SADDLE: Y.PATTERN,
+		H.MONITOR: Y.SKIN,
+		H.PYTHON: Y.SKIN,
+		H.MAMBA: Y.PATTERN,
+		H.TORTOISE: Y.BONE,
+		H.COBRA: Y.PATTERN,
+		H.SOFTSHELL: Y.SKIN,
+	}
 	for kind in H.IDS.size():
 		var parts := Y.types(kind)
 		var mark := Y.signature(kind)
+		if kind in ADDED:
+			check(parts.back() == ADDED[kind], "New part appended for " + H.IDS[kind])
 		check(mark in parts, "Missing signature for " + H.IDS[kind])
 		check(not notes.has(Y.note(kind)), "Duplicate field note")
 		notes[Y.note(kind)] = true
 		var total := 0.
 		for part in parts:
-			saved.append("%d/%d" % [kind, part])
+			if ADDED.get(kind, -1) != part:
+				saved.append("%d/%d" % [kind, part])
 			var title := Y.label(kind, part)
 			check(not labels.has(title), "Duplicate " + title)
 			labels[title] = true

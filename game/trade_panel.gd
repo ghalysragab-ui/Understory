@@ -8,14 +8,15 @@ const Lodge := preload("res://forest/lodge.gd")
 const Loot := Trade.Loot
 const FRAME := Vector2(820, 548)
 const PER_SHELF := 3
-enum { WEAPONS, TOOLS, MARKET, PRIVATE, TROPHIES, FURNITURE, KIT, SURVIVAL, RUNS }
-const SHOP := [WEAPONS, TOOLS, MARKET, PRIVATE, SURVIVAL, KIT, RUNS]
-const SHOP_WIDTHS := [108, 98, 104, 128, 110, 108, 102]
-const TABS := ["Weapons", "Tools", "Market", "Black market", "Trophies", "Furniture", "Field kit", "Survival", "Runs"]
+enum { WEAPONS, TOOLS, MARKET, PRIVATE, TROPHIES, FURNITURE, KIT, SURVIVAL, RUNS, TRADING }
+const SHOP := [WEAPONS, TOOLS, MARKET, PRIVATE, TRADING, SURVIVAL, KIT, RUNS]
+const SHOP_WIDTHS := [103, 73, 86, 129, 94, 96, 98, 79]
+const TABS := ["Weapons", "Tools", "Market", "Black market", "Trophies", "Furniture", "Field kit", "Survival", "Runs", "Trading"]
 const TINT := {"Common": MUTED, "Uncommon": AQUA, "Rare": Color("b6b0ff"), "Legendary": GOLD}
 var session
 var book: Trade
 var trading := false
+var bulletin := preload("res://ui/collector_board.gd").new()
 var decorating := false
 var tab := WEAPONS
 var page := 0
@@ -106,6 +107,7 @@ func open() -> void:
 
 
 func close(resume: bool) -> void:
+	bulletin.clear()
 	trading = false
 	_duration = 0.
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -138,6 +140,8 @@ func _process(dt: float) -> void:
 			queue_redraw()
 	if trading and not (session.in_cabin() if decorating else session.nearby()):
 		close(false)
+	if trading and tab == TRADING:
+		bulletin.update(self)
 	if _day != session.world.clock.day:
 		_day = session.world.clock.day
 		queue_redraw()
@@ -168,8 +172,8 @@ func _process(dt: float) -> void:
 		var cluster: Dictionary = session.nearby_cap()
 		if cluster:
 			_cap_kind = cluster.kind
-			_pickup = "F   Pick %s    ·    %s    ·    %d s" % [
-				Caps.NAMES[_cap_kind], Caps.EFFECTS[_cap_kind], Caps.DURATIONS[_cap_kind]]
+			_pickup = "%s  ·  %s  ·  %s  %d s     F  Eat    Shift+F  Pack" % [
+				Caps.NAMES[_cap_kind], Caps.RARITY[_cap_kind], Caps.EFFECTS[_cap_kind], Caps.DURATIONS[_cap_kind]]
 	_target = {}
 	var animal = encounter.target(1., true)
 	encounter.observe(animal, elapsed)
@@ -202,10 +206,13 @@ func progress(amount: int, increased: bool) -> void:
 
 
 func _select(id: int) -> void:
+	bulletin.clear()
 	tab = id
 	detail = -1
 	page = 0
 	spot = 0
+	if tab == TRADING:
+		bulletin.update(self)
 	_cursor = -1
 	_buttons.clear()
 	_duration = 0.
@@ -244,7 +251,28 @@ func _activate(action: String, id := -1) -> void:
 			_duration = 0.
 		"spot":
 			spot = id
+		"request":
+			if tab == TRADING:
+				bulletin.choose(self, id)
+				_duration = 0.
+		"choice":
+			if tab == TRADING and detail >= 0:
+				bulletin.choose(self, detail, id)
+		"submit":
+			if tab == TRADING and detail >= 0:
+				bulletin.submit(self, id)
+		"expand":
+			if decorating and detail == book.house and id == book.house:
+				var cost := book.expansion_cost()
+				if session.upgrade_cabin():
+					spot = book.mounts.size() - Trade.SHELVES if tab == TROPHIES else 0
+					detail = -1
+					notice("%s   ·   %d trophy shelves" % [Trade.HOUSE_NAMES[book.house - 1], book.mounts.size()])
+				elif cost > book.credits:
+					notice("You need %d more credits" % (cost - book.credits))
 		"detail":
+			if tab == TRADING:
+				bulletin.clear()
 			detail = id
 			if tab in [MARKET, PRIVATE] and detail >= 0:
 				_detail_id = book.records[detail].id
@@ -272,18 +300,18 @@ func _activate(action: String, id := -1) -> void:
 				if id in Trade.KIT:
 					notice(Trade.NAMES[id] + "   ·   " + _shortcut(id))
 				elif id == Trade.REINFORCEMENT:
-					notice("Wheelbarrow upgraded   ·   Tier %d   ·   %d kg total" % [
-						book.cart_tier(), Trade.CART_KG[book.cart_tier() - 1]])
+					notice("%s   ·   Tier %d   ·   %d kg total" % [
+						book.cart_name(), book.cart_tier(), Trade.CART_KG[book.cart_tier() - 1]])
 				else:
 					notice(Trade.NAMES[id] + (" equipped" if id in Trade.GEAR else " added to your pack"))
 			elif id == Trade.REINFORCEMENT:
 				var cost := book.cart_upgrade_cost()
 				if not cost:
-					notice("Wheelbarrow fully upgraded")
+					notice("Trail truck fully upgraded")
 				elif cost > book.credits:
 					notice("You need %d more credits" % (cost - book.credits))
 				else:
-					notice("Visit the trading desk to upgrade your wheelbarrow")
+					notice("Visit the trading desk to upgrade your transport")
 			else:
 				notice("You need %d more credits" % (Trade.COST[id] - book.credits))
 		"equip":
@@ -388,7 +416,10 @@ func _button(rect: Rect2, label: String, action: String, id := -1, lit := false,
 	if dim:
 		fill = Color("17303a")
 	_panel(rect, fill, GOLD if lit or hot else Color("548a82"), 6, 2. if hot else 1.)
-	_text(rect.position + Vector2(0, rect.size.y * .5 + 6), label, 16,
+	var px := 16
+	while px > 12 and ThemeDB.fallback_font.get_string_size(label, 0, -1, px).x > rect.size.x - 8:
+		px -= 1
+	_text(rect.position + Vector2(0, rect.size.y * .5 + 6), label, px,
 		MUTED if dim else (INK if lit else PAPER), rect.size.x)
 
 
@@ -534,13 +565,16 @@ func _survival() -> void:
 func _cart_offer(mid: float) -> void:
 	var tier := book.cart_tier()
 	var cost := book.cart_upgrade_cost()
-	_text(Vector2(118, mid - 2), "Wheelbarrow", 20, PAPER)
+	_text(Vector2(118, mid - 2), book.cart_name(), 20, PAPER)
 	for i in Trade.CART_KG.size():
 		draw_rect(Rect2(119 + i * 21, mid + 10, 17, 4), GOLD if i < tier else Color("315361"))
 	_text(Vector2(310, mid - 3), "Tier %d / %d   ·   %d kg" % [tier, Trade.CART_KG.size(),
 		Trade.CART_KG[tier - 1]], 16, AQUA)
 	if cost:
-		_text(Vector2(310, mid + 18), "Next capacity   %d kg" % Trade.CART_KG[tier], 15, MUTED)
+		var next := "Next capacity"
+		if tier + 1 >= Trade.SAFARI:
+			next = "Trail truck" if tier + 1 == Trade.TRUCK else "Safari cart"
+		_text(Vector2(310, mid + 18), "%s   ·   %d kg" % [next, Trade.CART_KG[tier]], 15, MUTED)
 		_text(Vector2(536, mid + 6), "%d cr" % cost, 18, GOLD, 108)
 		_button(Rect2(655, mid - 20, 112, 40), "Upgrade", "buy", Trade.REINFORCEMENT,
 			cost <= book.credits, cost > book.credits)
@@ -594,7 +628,12 @@ func _stock(list: Array) -> void:
 	if tools:
 		var places := "Supply crate" if book.runs.current >= 0 else "%d / %d places" % [
 			book.cart_count(), Trade.CART_SLOTS]
-		_hint = "Wheelbarrow   ·   %s   ·   %s   ·   Z to push or park" % [places, book.cart_load_label()]
+		var action := "Z to push or park"
+		if book.cart_tier() == Trade.SAFARI:
+			action = "Z to drive or park   ·   Agile on trails"
+		elif book.cart_tier() == Trade.TRUCK:
+			action = "Z to drive or park   ·   Fast, needs room"
+		_hint = "%s   ·   %s   ·   %s   ·   %s" % [book.cart_name(), places, book.cart_load_label(), action]
 
 
 func _workshop() -> void:
@@ -712,7 +751,7 @@ func _market(list: Array) -> void:
 		_button(Rect2(425, y + 13, 85, 40), "Parts", "detail", idx)
 		if row.taken.is_empty():
 			_button(Rect2(520, y + 13, 121, 40), "Sell  +%d" % Trade.price(row, _day), "sell", idx, true)
-			_button(Rect2(651, y + 13, 119, 40), "Keep  −%d" % Trade.PRESERVE, "keep", idx)
+			_button(Rect2(651, y + 13, 119, 40), "Keep  −%d" % Trade.keep_cost(row), "keep", idx)
 		else:
 			var left: int = Loot.types(row.kind).size() - row.taken.size()
 			_text(Vector2(525, y + 39), "%d parts remaining" % left, 17, AQUA, 240)
@@ -740,19 +779,32 @@ func _parts(row: Dictionary) -> void:
 			_text(Vector2(516, y + 33), "Collected", 17, MUTED, 248)
 		elif book.available(row, part):
 			_button(Rect2(513, y + 8, 126, 39), "Sell  +%d" % Trade.price(row, _day, part), "part_sell", part, true)
-			_button(Rect2(650, y + 8, 119, 39), "Keep  −%d" % Trade.KEEP, "part_keep", part)
+			_button(Rect2(650, y + 8, 119, 39), "Keep  −%d" % Trade.keep_cost(row, part), "part_keep", part)
 		else:
-			_text(Vector2(508, y + 33), "Locked    ·    See Tools", 16, BRASS, 260)
-	_hint = "Taking any part ends the whole-animal offer. Each part can be taken once."
+			_text(Vector2(508, y + 33), "%d cr   ·   Tool required" % Trade.price(row, _day, part), 16, BRASS, 260)
+	var total := 0
+	for part in parts:
+		if part not in row.taken:
+			total += Trade.price(row, _day, part)
+	if row.taken.is_empty():
+		_hint = "Whole   %d cr     ·     All parts   %d cr     ·     Taking a part closes the whole offer." % [Trade.price(row, _day), total]
+	else:
+		_hint = "Remaining parts   %d cr     ·     Each part can be sold or preserved once." % total
 
 
 func _room(list: Array) -> void:
 	var furniture := tab == FURNITURE
 	var slots: Array = book.furniture if furniture else book.mounts
+	if detail >= 0:
+		_expansion()
+		return
+	var pitch := floori(606. / slots.size())
 	for i in slots.size():
-		var pitch := 151 if furniture else 101
-		var label: String = Lodge.SPOT_NAMES[i] if furniture else "Shelf %d" % (i + 1)
-		_button(Rect2(34 + i * pitch, 154, pitch - 7, 37), label, "spot", i, spot == i)
+		var label: String = Lodge.SPOT_NAMES[i] if furniture else ("Shelf %d" if slots.size() == 6 else "%d") % (i + 1)
+		var box := Rect2(34 + i * pitch, 154, pitch - (4 if pitch < 40 else 7), 37)
+		_button(box, label, "spot", i, spot == i)
+		if not furniture and slots[i] >= 0:
+			draw_circle(box.get_center() + Vector2(0, 13), 2.2, INK if spot == i else AQUA)
 	var empty := 0 if furniture else -1
 	_button(Rect2(644, 154, 142, 37), "Clear spot", "place" if slots[spot] != empty else "", empty, false, slots[spot] == empty)
 	if list.is_empty():
@@ -775,6 +827,35 @@ func _room(list: Array) -> void:
 				_text(Vector2(505, y + 37), "Shelf %d" % (slots.find(id) + 1), 16, AQUA)
 		_button(Rect2(614, y + 11, 154, 39), "Placed" if here else action, "" if here else "place", id, false, here)
 	_hint = "Select a spot, then a design. Buy once and reuse." if furniture else "Select a shelf, then a trophy. Replaced trophies go into storage."
+
+
+func _expansion() -> void:
+	var next := book.house + 1
+	var cost := book.expansion_cost()
+	var enough := book.credits >= cost
+	_stripe(157, 306)
+	_text(Vector2(60, 202), Trade.HOUSE_NAMES[next - 1], 26, GOLD)
+	_text(Vector2(60, 244), "%d shelves   →   %d shelves" % [book.mounts.size(), next * Trade.SHELVES], 20, PAPER)
+	_text(Vector2(60, 281), "Add a new row of six displays.", 17, MUTED)
+	_text(Vector2(60, 308), "Keep your furniture and collection.", 17, MUTED)
+	_text(Vector2(60, 352), "Balance after upgrade    %d cr" % (book.credits - cost) if enough else "%d cr still needed" % (cost - book.credits), 16, AQUA if enough else BRASS)
+	_button(Rect2(60, 387, 108, 45), "Back", "detail")
+	_button(Rect2(180, 387, 226, 45), "Upgrade   −%d cr" % cost, "expand" if enough else "", book.house, enough, not enough)
+	var origin := Vector2(444, 363 - (next - 1) * 64)
+	var ridge := origin + Vector2(150, -63)
+	for side in [-1., 1.]:
+		var edge := origin + Vector2(150 + side * 164, 0)
+		draw_line(ridge, edge, BRASS, 5., true)
+		draw_line(ridge + Vector2.DOWN * 10, edge + Vector2.DOWN * 10, BRASS, 1., true)
+	for i in next:
+		var y := origin.y + i * 64
+		var tint := AQUA if i == next - 1 else BRASS
+		for j in Trade.SHELVES:
+			var pos := Vector2(origin.x + 50 * j, y + 16)
+			_panel(Rect2(pos, Vector2(46, 49)), Color("153f4a"), tint, 4.)
+			_text(pos + Vector2(1, 31), "%d" % (i * 6 + j + 1), 16, tint, 44.)
+		draw_line(Vector2(origin.x - 5, y + 67), Vector2(origin.x + 301, y + 67), tint, 3.)
+	_hint = "Cabin upgrades are permanent for this walk."
 
 
 func _empty(label: String, sub: String) -> void:
@@ -927,8 +1008,8 @@ func _hud() -> void:
 			label += "   ·   ×%.0f over time" % Zones.rate_factor(color)
 		_pill(Vector2(center.x, size.y - 70), label, Zones.COLORS[color], 18)
 	if _pickup:
-		var ink: Color = Caps.COLORS[_cap_kind] if _cap_kind >= 0 else PAPER
-		_pill(Vector2(center.x, size.y - 134), _pickup, ink, 17)
+		var ink := Caps.ink(_cap_kind) if _cap_kind >= 0 else PAPER
+		_pill(Vector2(center.x, size.y - 134), _pickup, ink, 15 if _cap_kind >= 0 else 17)
 	var base := Vector2(24, size.y - 126)
 	var line := "Lv %d   ·   %s   ·   %s / %d kg" % [
 		book.level(), Trade.NAMES[book.equipped], Trade.weight(book.mass()), int(book.limit()/1000.)]
@@ -1004,12 +1085,19 @@ func _draw() -> void:
 		tab_x += pitch
 	var info := "%d trophies" % book.trophies.size() if decorating else "At camp   %d" % book.records.size()
 	if decorating:
-		_text(Vector2(622, 121), info, 16, MUTED, 166)
+		var cost := book.expansion_cost()
+		if cost:
+			_button(Rect2(350, 92, 238, 45), "Expand cabin   ·   %d cr" % cost, "detail", book.house, detail != -1)
+		else:
+			_text(Vector2(350, 121), "Grand gallery   ·   18 shelves", 16, GOLD, 238)
+		_text(Vector2(606, 121), info, 16, MUTED, 182)
 	else:
 		_text(Vector2(446, 50), info, 15, MUTED, 130)
 	var list := _entries()
 	if tab == WEAPONS and detail != -1:
 		_workshop()
+	elif tab == TRADING:
+		bulletin.draw(self)
 	elif tab == RUNS:
 		_runs()
 	elif tab == SURVIVAL:

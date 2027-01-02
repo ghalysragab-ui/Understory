@@ -51,7 +51,7 @@ func _switch(mode: String) -> void:
 		parts.forearm.visible = not visible
 		parts.hand.visible = not visible
 		_arms[i].push.visible = mode == "push"
-		_arms[i].drag.visible = mode == "drag"
+		_arms[i].drag.visible = mode in ["drag", "drive"]
 		_arms[i].strap.visible = mode == "drag"
 		_arms[i].tail.hide()
 	_effort = 0.
@@ -66,7 +66,7 @@ func pose(
 	mode: String, end_point: Vector3, direction: Vector3, movement: float,
 	delta: float, cart_right := Vector3.ZERO
 ) -> void:
-	_switch(mode if mode in ["drag", "push"] and _body.visible else "")
+	_switch(mode if mode == "drive" or (mode in ["drag", "push"] and _body.visible) else "")
 	if not visible:
 		return
 	_left_dial.get_child(0).rotation.z = _body._hour_hand.rotation.z
@@ -117,11 +117,15 @@ func pose(
 				rear = Vector3.BACK
 			_span(arm.tail, anchor, guide, right)
 			_span(arm.strap, guide, grip, right)
+		elif mode == "drive":
+			shoulder = Vector3(side * .215, 1.387, .066)
+			grip = anchor + right * (side * .222)
+			rear = forward.cross(right).normalized()
 		var up := rear.cross(right).normalized()
 		if up.is_zero_approx():
 			up = Vector3.UP
 		var axis := Basis(up.cross(rear), up, rear)
-		var hand: Node3D = arm[mode]
+		var hand: Node3D = arm["drag" if mode == "drive" else mode]
 		hand.transform = Transform3D(axis, grip)
 		var wrist := grip + up * (.039 if pulling else .067) + rear * .061
 		var back := Vector3.BACK if pulling else -forward

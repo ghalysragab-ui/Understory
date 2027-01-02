@@ -1,6 +1,8 @@
 extends "res://ui/field_panel.gd"
 ## The field pack is part of the saved expedition. An item stays in its source slot
 ## until a successful drop so cancellation can never lose or duplicate it.
+const Caps := preload("res://forest/caps.gd")
+const Glyph := preload("res://ui/cap_glyph.gd")
 const COLUMNS := 4
 const ROWS := 3
 const PER_PAGE := COLUMNS * ROWS
@@ -10,10 +12,14 @@ const TILE := 94.0
 const PITCH := 104.0
 const GRID := Vector2(36, 98)
 const CLOSE := Rect2(696, 22, 42, 42)
-const SUPPLIES := Rect2(222, 21, 108, 42)
-const KIT := Rect2(336, 21, 107, 42)
-const DEVELOPER := Rect2(449, 21, 116, 42)
-const BAG := Rect2(571, 21, 113, 42)
+const SUPPLIES := Rect2(188, 21, 100, 42)
+const KIT := Rect2(293, 21, 94, 42)
+const POUCH := Rect2(392, 21, 83, 42)
+const DEVELOPER := Rect2(480, 21, 99, 42)
+const BAG := Rect2(584, 21, 104, 42)
+const EAT := Rect2(465, 361, 250, 42)
+var caps_open := false
+var _cap_cursor := 0
 var kit_open := false
 var supplies_open := false
 var _supply_cursor := 0
@@ -89,6 +95,7 @@ func open() -> void:
 	_player.clear_keys()
 	_player.set_process_input(false)
 	save_message = ""
+	caps_open = false
 	supplies_open = false
 	bag.shown = false
 	kit_open = false
@@ -159,7 +166,7 @@ func _slot(i: int) -> Rect2:
 
 
 func _hit(at: Vector2) -> int:
-	if bag.shown or kit_open or supplies_open:
+	if bag.shown or kit_open or supplies_open or caps_open:
 		return -1
 	for i in range(_first_slot(), _first_slot() + PER_PAGE):
 		if _slot(i).has_point(at):
@@ -210,9 +217,14 @@ func _input(event: InputEvent) -> void:
 		elif expedition and key == KEY_K:
 			_toggle_kit()
 		elif expedition and key == KEY_B:
-			kit_open = false
-			supplies_open = false
-			bag.toggle()
+			_toggle_bag()
+		elif expedition and key == KEY_C:
+			_toggle_caps()
+		elif caps_open and key not in [KEY_I, KEY_ESCAPE, KEY_P]:
+			if key in [KEY_UP, KEY_DOWN]:
+				_cap_cursor = posmod(_cap_cursor + (1 if key == KEY_DOWN else -1), Caps.NAMES.size())
+			elif key in [KEY_ENTER, KEY_KP_ENTER]:
+				expedition.eat_cap(_cap_cursor)
 		elif supplies_open and key not in [KEY_I, KEY_ESCAPE, KEY_P]:
 			if key in [KEY_UP, KEY_DOWN]:
 				_supply_cursor = posmod(_supply_cursor + (1 if key == KEY_DOWN else -1), Supplies.ALL.size())
@@ -251,7 +263,7 @@ func _input(event: InputEvent) -> void:
 			elif bag.shown and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 				if event.pressed:
 					bag.key(KEY_LEFT if event.button_index == MOUSE_BUTTON_WHEEL_UP else KEY_RIGHT)
-			elif not (kit_open or supplies_open) and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			elif not (kit_open or supplies_open or caps_open) and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 				if event.pressed:
 					_change_page(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 			elif event.button_index == MOUSE_BUTTON_LEFT:
@@ -270,10 +282,12 @@ func _input(event: InputEvent) -> void:
 	if visible:
 		var button := CLOSE.has_point(_pointer) or DEVELOPER.has_point(_pointer)
 		if expedition:
-			for area in [SAVE, TITLE, BAG, KIT, SUPPLIES, CONTROLS, JOURNAL, FIELDWORK, ATLAS]:
+			for area in [SAVE, TITLE, BAG, KIT, SUPPLIES, POUCH, CONTROLS, JOURNAL, FIELDWORK, ATLAS]:
 				if area.has_point(_pointer):
 					button = true
-		if supplies_open:
+		if caps_open:
+			button = button or _cap_hit() >= 0 or (EAT.has_point(_pointer) and _player.caps.pouch[_cap_cursor] > 0)
+		elif supplies_open:
 			button = button or _supply_hit() != -1
 		elif bag.shown:
 			button = button or bag.mouse(false)
@@ -354,9 +368,9 @@ func _press(index: int) -> void:
 	elif expedition and KIT.has_point(_pointer):
 		_toggle_kit()
 	elif expedition and BAG.has_point(_pointer):
-		supplies_open = false
-		kit_open = false
-		bag.toggle()
+		_toggle_bag()
+	elif expedition and POUCH.has_point(_pointer):
+		_toggle_caps()
 	elif expedition and ATLAS.has_point(_pointer):
 		_cancel()
 		expedition.show_atlas()
@@ -365,6 +379,12 @@ func _press(index: int) -> void:
 		expedition.show_fieldwork()
 	elif expedition and (CONTROLS.has_point(_pointer) or JOURNAL.has_point(_pointer)):
 		_open_guide(JOURNAL.has_point(_pointer))
+	elif caps_open:
+		var id := _cap_hit()
+		if id >= 0:
+			_cap_cursor = id
+		elif EAT.has_point(_pointer):
+			expedition.eat_cap(_cap_cursor)
 	elif supplies_open:
 		var id := _supply_hit()
 		if id != -1:
@@ -465,6 +485,12 @@ func _item_icon(item: StringName, at: Vector2) -> void:
 		_badge(Trade.ITEMS.find(item), at)
 
 
+func _gear_name(item: int) -> String:
+	if expedition and item == Trade.REINFORCEMENT:
+		return expedition.ledger.cart_name()
+	return Trade.NAMES[item]
+
+
 func _draw_slot(index: int) -> void:
 	var rect := _slot(index)
 	var center := rect.get_center()
@@ -478,7 +504,7 @@ func _draw_slot(index: int) -> void:
 		_item_icon(slots[index], center - Vector2(0, 8) if item > 0 else center)
 		if item > 0:
 			var equipped: bool = expedition and expedition.ledger.equipped == item
-			var label: String = Trade.NAMES[item]
+			var label := _gear_name(item)
 			var px := 13 if ThemeDB.fallback_font.get_string_size(label, 0, -1, 13).x <= TILE - 6 else 11
 			_text(rect.position + Vector2(0, 84), label, px, GOLD if equipped else PAPER, TILE)
 			if equipped:
@@ -537,16 +563,21 @@ func _draw() -> void:
 		return
 	_pack()
 	var heading := "Game bag" if bag.shown else ("Field kit" if kit_open else "Inventory")
-	_text(Vector2(81, 52), "Supplies" if supplies_open else heading, 27, PAPER)
+	if caps_open:
+		heading = "Pouch"
+	_text(Vector2(78, 50), "Supplies" if supplies_open else heading, 22 if expedition else 27, PAPER)
 	if expedition:
 		_pack_tab(SUPPLIES, "Supplies", "V", supplies_open)
 		_pack_tab(KIT, "Field kit", "K", kit_open)
 		_pack_tab(BAG, "Game bag", "B", bag.shown)
+		_pack_tab(POUCH, "Caps", "C", caps_open)
 	else:
 		var count := slots.size() - slots.count(&"")
 		_text(Vector2(569, 48), "%d of %d slots" % [count, slots.size()], 16, MUTED)
-	_pack_tab(DEVELOPER, "Dev on" if dev.enabled else "Dev tools", "F2", false)
-	if supplies_open:
+	_pack_tab(DEVELOPER, "Dev on" if dev.enabled else "Dev", "F2", false)
+	if caps_open:
+		_draw_caps()
+	elif supplies_open:
 		_draw_supplies()
 	elif kit_open:
 		_draw_kit()
@@ -557,7 +588,7 @@ func _draw() -> void:
 	draw_line(Vector2(26, 420), Vector2(742, 420), Color("345563"), 1, true)
 	if kit_open:
 		_text(Vector2(36, 452), "K  Goggles    ,  Flag    .  Instruments", 16, AQUA)
-	elif not bag.shown and not supplies_open and slots.size() > PER_PAGE:
+	elif not bag.shown and not supplies_open and not caps_open and slots.size() > PER_PAGE:
 		_key(Vector2(36, 434), 41, "Tab")
 		for page in 2:
 			var area := _page_tab(page)
@@ -568,12 +599,14 @@ func _draw() -> void:
 		_key(Vector2(221, 434), 56, "Enter")
 		_text(Vector2(285, 452), "Place" if held >= 0 else "Pick up", 15, MUTED)
 	else:
-		_key(Vector2(36, 434), 88, "Up / Down" if supplies_open else "Arrows")
+		_key(Vector2(36, 434), 88, "Up / Down" if supplies_open or caps_open else "Arrows")
 		_text(Vector2(134, 452), "Select", 16, MUTED)
 		_key(Vector2(200, 434), 64, "Enter")
 		var action := "Place" if held >= 0 else "Pick up"
 		if supplies_open:
 			action = "Use / wear"
+		elif caps_open:
+			action = "Eat"
 		_text(Vector2(274, 452), "Drop" if bag.shown else action, 16, MUTED)
 	if expedition:
 		for area in [JOURNAL, CONTROLS, FIELDWORK, ATLAS]:
@@ -614,7 +647,7 @@ func _draw_gear() -> void:
 	var gear := item > 0
 	var action := "Hide minimap" if _map.visible else "Show minimap"
 	if gear:
-		_text(Vector2(494, 128), Trade.NAMES[item], 23, PAPER, 232)
+		_text(Vector2(494, 128), _gear_name(item), 23, PAPER, 232)
 		_badge(item, Vector2(610, 213), 1.6)
 		var description: String = Trade.DESCRIPTIONS[item]
 		if item == Trade.REINFORCEMENT:
@@ -651,8 +684,16 @@ func _draw_gear() -> void:
 		_key(ACTION.position + Vector2(183, 8), 33, "X" if gear else "N")
 
 
+func _toggle_bag() -> void:
+	kit_open = false
+	caps_open = false
+	supplies_open = false
+	bag.toggle()
+
+
 func _toggle_kit() -> void:
 	_cancel()
+	caps_open = false
 	supplies_open = false
 	kit_open = not kit_open
 	bag.shown = false
@@ -684,6 +725,7 @@ func _pack_tab(box: Rect2, text: String, key: String, active: bool) -> void:
 
 func _toggle_supplies() -> void:
 	_cancel()
+	caps_open = false
 	kit_open = false
 	bag.shown = false
 	supplies_open = not supplies_open
@@ -741,3 +783,61 @@ func _draw_supplies() -> void:
 			_text(Vector2(577, y + 33), label, 16, INK if lit else PAPER, 141)
 		else:
 			_text(Vector2(580, y + 33), "%d cr at desk" % Supplies.COST[id], 15, MUTED, 141)
+
+
+func _toggle_caps() -> void:
+	_cancel()
+	supplies_open = false
+	kit_open = false
+	bag.shown = false
+	caps_open = not caps_open
+	save_message = ""
+	if caps_open:
+		for i in Caps.NAMES.size():
+			if _player.caps.pouch[i]:
+				_cap_cursor = i
+				break
+
+
+func _cap_row(kind: int) -> Rect2:
+	return Rect2(32, 122 + kind * 41, 383, 37)
+
+
+func _cap_hit() -> int:
+	for i in Caps.NAMES.size():
+		if _cap_row(i).has_point(_pointer):
+			return i
+	return -1
+
+
+func _draw_caps() -> void:
+	var caps: Caps = _player.caps
+	_text(Vector2(36, 107), "Mushrooms", 18, GOLD)
+	_text(Vector2(201, 107), "Shift+F to pack a cluster", 15, MUTED)
+	var hover := _cap_hit()
+	for i in Caps.NAMES.size():
+		var box := _cap_row(i)
+		var at := box.position
+		var picked := i == _cap_cursor
+		var tint := Caps.ink(i)
+		var edge := tint if picked else (BRASS if hover == i else Color("305461"))
+		_panel(box, Color("1b454b") if picked else Color("0b2030"), edge, 6)
+		Glyph.draw(self, i, at + Vector2(23, 18), 13.)
+		_text(at + Vector2(47, 24), Caps.NAMES[i], 16, tint)
+		_text(at + Vector2(175, 24), Caps.RARITY[i], 15, PAPER if caps.pouch[i] else MUTED)
+		_text(at + Vector2(306, 24), "%d / %d" % [caps.pouch[i], Caps.STACK], 16, GOLD if caps.pouch[i] else MUTED, 69)
+	draw_line(Vector2(432, 102), Vector2(432, 398), Color("2b515a"), 1, true)
+	var kind := _cap_cursor
+	var color := Caps.ink(kind)
+	Glyph.draw(self, kind, Vector2(590, 162), 49.)
+	_text(Vector2(440, 248), Caps.NAMES[kind], 23, color, 300)
+	_text(Vector2(440, 275), "%s   ·   %d s" % [Caps.EFFECTS[kind], Caps.DURATIONS[kind]], 17, GOLD, 300)
+	for j in 2:
+		_text(Vector2(440, 307 + j * 20), Caps.DESCRIPTIONS[kind][j], 15, MUTED, 300)
+	var stocked: bool = caps.pouch[kind] > 0
+	var hot := stocked and EAT.has_point(_pointer)
+	var label := "Eat one" if stocked else "None in pouch"
+	if caps.has(kind):
+		label = ("Refresh" if stocked else "Active") + "   ·   %d s left" % ceili(caps.remaining[kind])
+	_panel(EAT, Color("22594f") if hot else INK, color if stocked else Color("305461"))
+	_text(EAT.position + Vector2(0, 27), label, 17, PAPER if stocked else MUTED, EAT.size.x)

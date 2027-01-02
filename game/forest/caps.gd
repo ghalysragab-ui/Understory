@@ -1,20 +1,48 @@
 extends RefCounted
-## Per-walk state for the six fictional luminous fungi. Active effects use
-## real walking seconds. Regrowth follows the forest calendar across chunks.
-enum { NIGHT, HEAT, FOCUS, QUIET, ENERGY, HEAL }
-const NAMES := ["Moonbell", "Emberveil", "Duskfold", "Mosslace", "Sunburst", "Roseheart"]
-const COLORS := [Color("76deff"), Color("ff923e"), Color("c680ff"), Color("62ebb0"), Color("ffe165"), Color("ff7caa")]
-const EFFECTS := ["Night vision", "Heat vision", "Deep focus", "Quiet steps", "Endless sprint", "Regeneration"]
-const DURATIONS := [90., 60., 90., 90., 60., 30.]
+## Stored mushrooms and active powers belong to the current walk. Growth
+## follows the forest calendar while active effects use real walking seconds.
+enum { NIGHT, HEAT, FOCUS, QUIET, ENERGY, HEAL, SPEED }
+const NAMES := ["Moonbell", "Emberveil", "Duskfold", "Mosslace", "Sunburst", "Roseheart", "Rushcap"]
+const COLORS := [Color("76deff"), Color("ff923e"), Color("c680ff"), Color("62ebb0"), Color("ffe165"), Color("ff7caa"), Color("dc1021")]
+const EFFECTS := ["Night vision", "Heat vision", "Deep focus", "Quiet steps", "Endless sprint", "Regeneration", "Swift steps"]
+const DURATIONS := [90., 60., 90., 90., 60., 30., 60.]
+const RARITY := ["Uncommon", "Rare", "Rare", "Common", "Uncommon", "Extra rare", "Uncommon"]
+# Percent of wild colonies. Starter sites are hand placed.
+const WEIGHTS := [16, 9, 9, 32, 16, 2, 16]
+const DESCRIPTIONS := [
+	["See in the dark with a green tint.", "K ends the effect early."],
+	["See warm animals against cool trees.", "K ends the effect early."],
+	["Hold Shift in focus for 2× breath", "and one-fifth speed."],
+	["Your steps make half as much noise.", "Crouch for a quieter approach."],
+	["Refill stamina and sprint without drain.", "Stuns still stop you sprinting."],
+	["Recover 20 HP immediately,", "then 1 HP each second."],
+	["Move 30% faster on foot.", "No boost while hauling or stunned."]
+]
 const REACH := 2.25
 const MAX_PICKED := 2048
+const STACK := 9
 const REGROW := 1.
 const HEAL_NOW := 20
 const FOCUS_SCALE := .2
+const HASTE := 1.3
 
-var remaining := [0., 0., 0., 0., 0., 0.]
+var remaining := [0., 0., 0., 0., 0., 0., 0.]
+var pouch := [0, 0, 0, 0, 0, 0, 0]
 var picked := {}
 var _next_regrowth := INF
+
+
+static func wild_kind(roll: int) -> int:
+	for i in WEIGHTS.size():
+		roll -= WEIGHTS[i]
+		if roll < 0:
+			return i
+	return QUIET
+
+
+# Keep the deep red cap readable on the night-blue UI.
+static func ink(kind: int) -> Color:
+	return Color("ff655b") if kind == SPEED else COLORS[kind]
 
 
 func has(kind: int) -> bool:
@@ -25,10 +53,10 @@ func vision() -> int:
 	return 1 if has(NIGHT) else 2 if has(HEAT) else 0
 
 
-func harvest(cluster: Dictionary, player, day: float) -> bool:
+func harvest(cluster: Dictionary, player, day: float, store := false) -> bool:
 	var id: int = cluster.id
 	var kind: int = cluster.kind
-	if picked.has(id):
+	if picked.has(id) or (store and pouch[kind] >= STACK):
 		return false
 	# A held clock can keep a very long walk on one day. Bound the save
 	# even then, retiring the oldest patch when the history is full.
@@ -36,6 +64,22 @@ func harvest(cluster: Dictionary, player, day: float) -> bool:
 		picked.erase(picked.keys().front())
 	picked[id] = day + REGROW
 	_next_regrowth = minf(_next_regrowth, picked[id])
+	if store:
+		pouch[kind] += 1
+	else:
+		_activate(kind, player)
+	return true
+
+
+func eat(kind: int, player) -> bool:
+	if kind < 0 or kind >= pouch.size() or pouch[kind] <= 0:
+		return false
+	pouch[kind] -= 1
+	_activate(kind, player)
+	return true
+
+
+func _activate(kind: int, player) -> void:
 	match kind:
 		NIGHT, HEAT:
 			end_vision()
@@ -45,7 +89,6 @@ func harvest(cluster: Dictionary, player, day: float) -> bool:
 		HEAL:
 			_heal(player.health, HEAL_NOW)
 	remaining[kind] = DURATIONS[kind]
-	return true
 
 
 func end_vision() -> void:
@@ -94,15 +137,25 @@ func regrow(day: float) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"remaining": remaining.duplicate(), "picked": picked.duplicate()}
+	return {"remaining": remaining.duplicate(), "picked": picked.duplicate(), "pouch": pouch.duplicate()}
 
 
 static func valid(data, day: float) -> bool:
-	if not data is Dictionary or data.size() != 2:
+	if not data is Dictionary:
 		return false
 	var times = data.get("remaining")
 	var logbook = data.get("picked")
-	if not times is Array or times.size() != DURATIONS.size() or not logbook is Dictionary or logbook.size() > MAX_PICKED:
+	if not times is Array or not logbook is Dictionary or logbook.size() > MAX_PICKED:
+		return false
+	# The original six-species release had no pouch.
+	if data.has("pouch"):
+		var stock = data.pouch
+		if data.size() != 3 or times.size() != NAMES.size() or not stock is Array or stock.size() != NAMES.size():
+			return false
+		for count in stock:
+			if not count is int or count < 0 or count > STACK:
+				return false
+	elif data.size() != 2 or times.size() != 6:
 		return false
 	for i in times.size():
 		if not times[i] is float or not is_finite(times[i]) or times[i] < 0. or times[i] > DURATIONS[i]:
@@ -120,10 +173,14 @@ static func valid(data, day: float) -> bool:
 
 func restore(data: Dictionary, day: float) -> void:
 	remaining.fill(0.)
+	pouch.fill(0)
 	picked.clear()
 	_next_regrowth = INF
 	if not data.is_empty():
-		remaining.assign(data.remaining)
+		for i in data.remaining.size():
+			remaining[i] = data.remaining[i]
+		if data.has("pouch"):
+			pouch.assign(data.pouch)
 		picked.assign(data.picked)
 		_next_regrowth = 0.
 		regrow(day)

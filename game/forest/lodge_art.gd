@@ -17,6 +17,10 @@ const JADE := Color("1d6870")
 const TEAL := Color("113c4c")
 const RUBY := Color("a6332a")
 const SIDES := [-1., 1.]
+# The upgrade diagram numbers rows from top to bottom. Leave the bottom
+# .76 m for the six framed photographs.
+const SHELVES := [[1.], [1.78, .79], [2.19, 1.49, .79]]
+const SCALES := [1., .93, .66]
 const DIAMOND := Basis(Vector3.BACK, PI / 4.)
 var _st := SurfaceTool.new()
 var _rng := RandomNumberGenerator.new()
@@ -75,12 +79,16 @@ func _lamp(base: Vector3, s: float) -> void:
 	_tube(base + up * .56, base + up * .63, .065 * s, 0., GOLD, BRASS)
 
 
-func cabin() -> void:
+func cabin(tier := 1) -> void:
 	_floor()
 	_porch()
 	_walls()
 	_roof()
-	_gallery()
+	if tier == 1:
+		_gallery()
+	else:
+		_cases(tier)
+		_portico(tier)
 	# Hand-knotted central runner and ochre fringe.
 	_box(Vector3(0, .008, .44), Vector3(2.13, .016, 3.52), RUBY, CLOTH)
 	for side in SIDES:
@@ -237,12 +245,7 @@ func _gallery() -> void:
 		_box(Vector3(x, h + .03, -2.22), Vector3(1.03, .031, .86), GOLD, BRASS)
 		_box(Vector3(x, h + .088, -2.23), Vector3(1.03, .082, .86), OAK, WOOD)
 		_box(Vector3(x, 1.0 - .01, -2.05), Vector3(.963, .02, .823), INK)
-		_box(Vector3(x, .46, -1.643), Vector3(.904, .52, .07), CEDAR, WOOD)
-		_box(Vector3(x, .46, -1.602), Vector3(.778, .38, .024), OAK, WOOD)
-		for j in 3:
-			var w := .237 - .077 * j
-			_box(Vector3(x, .46, -1.58 + .018 * j), Vector3(w, w, .027),
-				[TEAL, GOLD, RUBY][j], 0, DIAMOND)
+		_door(x)
 		for side in SIDES:
 			var col := Vector3(x + side * .452, 1.54, -2.48)
 			_box(col, Vector3(.026, 1.13, .025), GOLD, BRASS)
@@ -252,6 +255,88 @@ func _gallery() -> void:
 		var h := 2.40 if absf(x) <= 1. else 2.20
 		_box(Vector3(x, h * .5, -2.44), Vector3(.082, h, .214), RIM, WOOD)
 		_box(Vector3(x, .45, -1.6), Vector3(.078, .735, .06), RIM, WOOD)
+
+
+func _door(x: float) -> void:
+	_box(Vector3(x, .46, -1.643), Vector3(.904, .52, .07), CEDAR, WOOD)
+	_box(Vector3(x, .46, -1.602), Vector3(.778, .38, .024), OAK, WOOD)
+	for j in 3:
+		var w := .237 - .077 * j
+		_box(Vector3(x, .46, -1.58 + .018 * j), Vector3(w, w, .027),
+			[TEAL, GOLD, RUBY][j], 0, DIAMOND)
+
+
+# Gold-edged cedar shelves with a different velvet lining on each level.
+# The raised back sits below the rafters and carries the atlas medal rail.
+func _cases(tier: int) -> void:
+	var rows: Array = SHELVES[tier - 1]
+	var top := 2.77 if tier == 2 else 2.96
+	var framing := CEDAR if tier == 2 else Color("633149")
+	var lining := [Color("302550"), TEAL, Color("154945")]
+	_box(Vector3(0, .40, -2.05), Vector3(6.04, .68, .79), OAK, WOOD)
+	for y in [.085, .74]:
+		_box(Vector3(0, y, -2.05), Vector3(6.17, .088, .89), framing, WOOD)
+		_box(Vector3(0, y, -1.598), Vector3(6.16, .019, .018), GOLD, BRASS)
+	for i in 6:
+		_door(i - 2.5)
+	for j in rows.size():
+		var y: float = rows[j]
+		var rise := .99 if tier == 2 else .70
+		var velvet: Color = lining[rows.size() - 1 - j]
+		if j < rows.size() - 1:
+			_box(Vector3(0, y - .046, -2.05), Vector3(6.17, .07, .89), framing, WOOD)
+			_box(Vector3(0, y - .04, -1.596), Vector3(6.16, .023, .018), GOLD, BRASS)
+		for i in 6:
+			var x := i - 2.5
+			_box(Vector3(x, y - .006, -2.05), Vector3(.962, .012, .85), INK)
+			_box(Vector3(x, y + rise * .49, -2.513), Vector3(1., rise, .063), velvet)
+			# Fine fillets over the velvet, terminating in enamel rosettes.
+			for side in SIDES:
+				var foot := Vector3(x + side * .412, y, -2.47)
+				_box(foot + Vector3.UP * rise * .4, Vector3(.014, rise * .68, .015), GOLD, BRASS)
+				_box(foot + Vector3.UP * rise * .74, Vector3(.057, .057, .013), GOLD, BRASS, DIAMOND)
+				_box(foot + Vector3.UP * rise * .74 + Vector3.BACK * .012, Vector3(.034, .034, .013), RUBY, 0, DIAMOND)
+			_box(Vector3(x, y + rise - .09, -2.12), Vector3(.46, .016, .15), EDGE, GLASS)
+	for i in 7:
+		var x := i - 3.
+		_box(Vector3(x, top / 2., -2.465), Vector3(.09, top, .196), RIM, WOOD)
+		_box(Vector3(x, .422, -1.60), Vector3(.064, .61, .06), RIM, WOOD)
+		# Turned pillars rise from the plinth to the cornice.
+		var origin := Vector3(x, .78, -1.72)
+		_tube(origin, Vector3(x, top, -1.72), .037, .035, framing, WOOD)
+		for y in [.81, top - .14]:
+			var p := Vector3(x, y, -1.72)
+			_tube(p, p + Vector3.UP * .07, .05, .047, GOLD, BRASS)
+			_tube(p + Vector3.UP * .034, p + Vector3.UP * .05, .052, .052, INK)
+	_box(Vector3(0, top - .045, -2.05), Vector3(6.17, .085, .89), framing, WOOD)
+	_box(Vector3(0, top - .09, -1.594), Vector3(6.17, .018, .015), GOLD, BRASS)
+	_box(Vector3(0, top + .008, -2.05), Vector3(6.22, .032, .92), GOLD, BRASS)
+	for side in SIDES:
+		for i in 4:
+			var p := Vector3((2.26 + .225 * i) * side, top - .037, -1.595)
+			_box(p, Vector3(.045, .045, .016), EDGE, BRASS, DIAMOND)
+
+
+# The tier is visible from the landing too. Brass fanlights frame the
+# original nameboard. The final renovation adds woven valances and lamps.
+func _portico(tier: int) -> void:
+	for side in SIDES:
+		for i in 3:
+			var p := Vector3(side * (1.70 + .465 * i), 2.655, 2.758)
+			var size := .31 if i == 1 else .22
+			_box(p, Vector3(size, size, .055), GOLD, BRASS, DIAMOND)
+			_box(p + Vector3.BACK * .035, Vector3(size * .8, size * .8, .014), TEAL, 0, DIAMOND)
+			_box(p + Vector3.BACK * .05, Vector3(size * .4, size * .4, .014), EDGE, GLASS, DIAMOND)
+		_box(Vector3(2.17 * side, 2.40, 2.8), Vector3(2.14, .047, .08), GOLD, BRASS)
+		if tier < 3:
+			continue
+		var plinth := Vector3(side * 3.26, 1.80, 3.02)
+		_box(plinth + Vector3(0, -.025, -.13), Vector3(.34, .08, .58), CEDAR, WOOD)
+		_lamp(plinth, .87)
+		var lintel := Vector3(side * 2.17, 2.33, 2.96)
+		_box(lintel, Vector3(1.98, .068, .47), JADE, WOOD, Basis(Vector3.RIGHT, .20))
+		_box(lintel + Vector3(0, -.13, .225), Vector3(2.02, .216, .024), RUBY, CLOTH)
+		_box(lintel + Vector3(0, -.242, .225), Vector3(2.04, .024, .04), GOLD, BRASS)
 
 
 func furniture(id: int) -> void:

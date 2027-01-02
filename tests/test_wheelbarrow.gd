@@ -93,7 +93,7 @@ func run() -> void:
 	cart.load_records(samples.slice(0, 1))
 	var rider := cargo.get_child(0)
 	var original_width := wheel.mesh.get_aabb().size.x
-	for level in range(3, 7):
+	for level in range(3, 6):
 		var old := body.mesh
 		cart.set_tier(level)
 		var current := body.mesh
@@ -107,7 +107,21 @@ func run() -> void:
 		check(cargo.get_child(0) == rider, "No cargo replacement on upgrade")
 		cart.set_tier(level)
 		check(body.mesh == current, "Reuse tier %d" % level)
+	for level in [6, 7]:
+		cart.set_tier(level)
+		check(cart._rear.mesh == wheel.mesh, "Shared axle geometry")
+		check(cart._load.get_child(0) == rider, "Same cargo after motor upgrade")
+		check(cart._load.global_position.z > 1., "Cargo behind seat")
+		check(cart._saddle.visible and cart._saddle.global_position.is_equal_approx(cargo.global_position), "Cargo supports follow the deck")
+		check(absf((wheel.transform * wheel.mesh.get_aabb()).position.y) < .001, "Front tires touch ground")
+		check(absf((cart._rear.transform * wheel.mesh.get_aabb()).position.y) < .001, "Rear tires touch ground")
+		check(body.mesh.get_aabb().size.z > 2.8, "Vehicle chassis")
+		cart.roll(.1, true)
+		check(wheel.rotation.x == cart._rear.rotation.x and is_zero_approx(frame.rotation.x), "Both axles spin with no handle tilt")
+		cart.steer(.5, 1.)
+		check(cart.grip(1.).y > cart.grip(-1.).y, "Wheel and grips turn together")
 	cart.load_records([])
+	check(not cart._saddle.visible, "Clear the rack for freight")
 	cart.set_tier(1)
 	check(body.mesh.get_aabb() == starter.get_aabb(), "Starter frame restored")
 	if "--capture" in OS.get_cmdline_user_args():
@@ -139,7 +153,7 @@ func render() -> void:
 	await view(lens, "empty", Vector3(.61, 1.81, 31.29))
 	cart.set_tier(2)
 	await view(lens, "reinforced", Vector3(.61, 1.81, 31.29))
-	for level in range(3, 7):
+	for level in range(3, 6):
 		cart.set_tier(level)
 		await view(lens, "tier-%d" % level, Vector3(.61, 1.81, 31.29))
 	await view(lens, "wheel", Vector3(-.25, 1., 31.33), -.37)

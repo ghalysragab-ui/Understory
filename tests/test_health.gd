@@ -4,6 +4,7 @@ extends "test_expedition.gd"
 const Animal := preload("res://fauna/animal.gd")
 const H := preload("res://fauna/habitats.gd")
 const Defence := preload("res://fauna/defence.gd")
+var contact_frame := 0
 
 
 func run() -> void:
@@ -29,7 +30,7 @@ func run() -> void:
 		previous.health = invalid
 		check(not store._valid(previous, world, book), "Reject invalid HP")
 	session._physics_process(.05)
-	wildlife.contact.emit(H.CHIMP, 29)
+	wildlife.contact.emit(H.CHIMP, int(Defence.PROFILE[H.CHIMP].w))
 	check(not wildlife.defence_enabled and hp.points == 100, "Landing is safe")
 	session.equip(0)
 	await shot("landing", "guard")
@@ -52,25 +53,25 @@ func run() -> void:
 	tap(KEY_I)
 	tap(KEY_SLASH)
 	session._physics_process(.1)
-	wildlife.contact.emit(H.CHIMP, 29)
+	wildlife.contact.emit(H.CHIMP, int(Defence.PROFILE[H.CHIMP].w))
 	check(not wildlife.defence_enabled and hp.points == 100, "Controls are safe")
 	tap(KEY_ESCAPE)
 	session._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	session._physics_process(.1)
-	wildlife.contact.emit(H.CHIMP, 29)
+	wildlife.contact.emit(H.CHIMP, int(Defence.PROFILE[H.CHIMP].w))
 	check(not wildlife.defence_enabled and hp.points == 100, "Inactive window is safe")
 	session._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	session._physics_process(.1)
 	await encounter()
 	var after: int = hp.points
-	check(after == 58, "Adult gorilla can hurt the player once")
-	wildlife.contact.emit(H.CHIMP, 29)
+	check(after == 38, "Adult gorilla can hurt the player once")
+	wildlife.contact.emit(H.CHIMP, int(Defence.PROFILE[H.CHIMP].w))
 	check(hp.points == after, "Simultaneous contacts are capped")
 	session._process(.01)
 	var saved: Dictionary = store.latest(world, book)
 	check(saved.health == after, "Contact autosaves with the walk")
 	# The last ticks of the ape's recovery already count toward quiet time.
-	check(hp.delay > 11. and hp.delay <= 12., "About twelve seconds of quiet required")
+	check(is_equal_approx(hp.delay, hp.REST - (75 - contact_frame) / 30.), "Twelve seconds from actual contact")
 	session._physics_process(hp.delay)
 	check(hp.points == after, "No early regeneration")
 	session._physics_process(2.)
@@ -81,10 +82,10 @@ func run() -> void:
 	var inventory: Array = world.inventory.slots.duplicate()
 	var credits: int = book.credits
 	wildlife.contact.emit(H.LEOPARD, 37)
-	check(hp.points == 21, "Reduced health")
+	check(hp.points == 1, "Reduced health")
 	session._physics_process(2.)
 	await capture("low")
-	wildlife.contact.emit(H.CHIMP, 29)
+	wildlife.contact.emit(H.CHIMP, int(Defence.PROFILE[H.CHIMP].w))
 	check(hp.rescued and hp.points == 50 and player.position == player.START, "Returned to the landing")
 	check(world.inventory.slots == inventory and book.credits == credits, "Keep possessions")
 	session._process(.01)
@@ -135,6 +136,7 @@ func encounter(with_guard := false) -> void:
 			await shot("blocked", "survival")
 		if not with_guard and not hit and player.health.points < 100:
 			hit = true
+			contact_frame = frame
 			print("Contact at tick ", frame, ", HP ", player.health.points)
 			await capture("contact")
 	check(hit and wild.defence.phase == Defence.IDLE, "Resident broke off after contact")

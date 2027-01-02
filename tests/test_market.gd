@@ -161,14 +161,14 @@ func test_cart_limits() -> void:
 
 func test_cart_tiers() -> void:
 	var book := ledger()
-	# Fill every slot but one. All five upgrades must share this last slot.
+	# Fill every slot but one. All six upgrades must share this last slot.
 	book.xp = Trade._threshold(Trade.MAX_LEVEL - 1)
 	for i in range(2, Trade.ITEMS.size()):
 		if i != Trade.REINFORCEMENT and i not in Trade.KIT:
 			book.slots[book.slots.find(&"")] = Trade.ITEMS[i]
 	check(book.slots.count(&"") == 1, "Exactly one free inventory slot")
-	var limits := [150, 300, 600, 1200, 2200, 5000]
-	var fees := [210, 370, 620, 950, 1450]
+	var limits := [150, 300, 600, 1200, 2200, 5000, 10000]
+	var fees := [210, 370, 620, 950, 9000, 32000]
 	for i in limits.size():
 		var grams: float = limits[i] * 1000.
 		check(book.cart_tier() == i + 1 and book.cart_limit() == grams, "Tier %d" % (i + 1))
@@ -176,7 +176,7 @@ func test_cart_tiers() -> void:
 		check(not book.cart_needs({"grams": grams + .01}).is_empty(), "10 mg over rejected")
 		var data: Dictionary = bytes_to_var(var_to_bytes(book.snapshot(book.slots)))
 		check(book.valid(data), "Valid tier")
-		for bad in [0, 7, 3., "1", null, 1 if i else 2]:
+		for bad in [0, 8, 3., "1", null, 1 if i else 2]:
 			var corrupt := data.duplicate(true)
 			corrupt.cart_tier = bad
 			check(not book.valid(corrupt), "Invalid tier or ownership")

@@ -138,7 +138,7 @@ func run():
 	check(world.player.health.points == 43, "Immediate twenty HP")
 	session._physics_process(2.25)
 	check(world.player.health.points == 45, "One HP each second even before ordinary healing")
-	check(caps.picked.size() == 6 and caps.remaining.count(0.) == 1, "Five effects coexist")
+	check(caps.picked.size() == 6 and caps.remaining.count(0.) == 2, "Five effects coexist")
 	await shot("powers", "caps")
 	tap(KEY_P)
 	var data: Dictionary = store.latest(world, ledger)
@@ -154,7 +154,7 @@ func run():
 	malformed.caps.picked[-42] = 0.
 	check(not store._valid(malformed, world, ledger), "Invalid colony ID")
 	store.restore(old, world, ledger)
-	check(not caps.picked and caps.remaining.count(0.) == 6, "No effects in older save")
+	check(not caps.picked and caps.remaining.count(0.) == Caps.NAMES.size(), "No effects in older save")
 	await load_game()
 	tap(KEY_ENTER)
 	freeze()
@@ -187,7 +187,7 @@ func run():
 	approach(Caps.HEAT)
 	check(session.instruments._mode == 2 and session.ledger.vision == 1, "Temporarily override owned goggles")
 	session._physics_process(100.)
-	check(session.instruments._mode == 1 and caps.remaining.count(0.) == 6, "Previous goggles return on expiry")
+	check(session.instruments._mode == 1 and caps.remaining.count(0.) == Caps.NAMES.size(), "Previous goggles return on expiry")
 	check(world.player.noise_gain() == 1. and world.player.health.points <= 100, "Normal gait and capped health")
 	if not failures:
 		print("PASS all six real pickups, timed powers, unscaled Shift, expiry, gear, validation, Continue and regrowth")

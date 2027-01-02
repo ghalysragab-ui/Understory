@@ -109,7 +109,7 @@ func _draw() -> void:
 		if not caps.has(kind):
 			continue
 		var left: float = caps.remaining[kind]
-		var tint: Color = Caps.COLORS[kind]
+		var tint := Caps.ink(kind)
 		var origin := Vector2(24, top)
 		_panel(Rect2(origin, Vector2(228, 36)), Color("051a29e6"), tint.darkened(.54), 6.)
 		Glyph.draw(self, kind, origin + Vector2(20, 17), 11.)

@@ -1,10 +1,10 @@
 # The landing collection
 
-[Browse the illustrated field guide (PDF)](landing-collection.pdf) · The 123 forest species in alphabetical order with their scientific names, field marks and collectible pieces.
+[Browse the original illustrated field guide (PDF)](landing-collection.pdf) · The 123 forest species in alphabetical order with their scientific names, field marks and collectible pieces.
 
 Each of the 123 forest species has one signature piece. In **Parts**, the gold caption identifies it. The short note under the species name points out a field mark, such as the bongo’s narrow flank stripes. Keep one piece and you can arrange it on any cabin shelf. The label, colours and cut-paper illustration carry over from the desk. Keeping the entire animal still gives you its individual miniature.
 
-The five [river species](river-life.md#river-log) add 17 pieces to the 381 in the forest guide. Look for the tetra’s opal ribbon scales, the tigerfish’s scarlet forked fin, the elephantnose’s ivory double band, the hippo’s rose-dappled hide and the crocodile’s olive ridge scutes.
+There are **414 pieces**. The original PDF covers 381 forest collectibles. The new [collector requests](trading.md#trading) update adds 16 forest pieces, including elephant tusks, a charcoal chimp pelt, gorilla ridge bone, a crowned eagle crest and a python mosaic skin. Chimpanzee teeth are now a signature piece. The five [river species](river-life.md#river-log) add 17 pieces. Look for the tetra’s opal ribbon scales, the tigerfish’s scarlet forked fin, the elephantnose’s ivory double band, the hippo’s rose-dappled hide and the crocodile’s olive ridge scutes.
 
 ![Five river miniatures rendered with their cabin bases](screens/river-specimens.jpg)
 
@@ -34,4 +34,4 @@ The [catalogue](../game/fauna/yields.gd) assigns each piece a share of the indiv
 
 The original part numbers and their order remain stable. Older records, partially collected sets and shelf assignments resolve to the new labels and art on load. No second copy of the catalogue is stored in the save.
 
-Run `godot --headless --path game --script ../tests/test_specimens.gd` to check the 381 forest cards and engravings, price proportions and the saved species and part pairs. With a graphical display, replace `--headless` with `--resolution 1280x720` and append `-- --capture` for two cabinet views, the desk and the shelf selector in `build/field/`.
+Run `godot --headless --path game --script ../tests/test_specimens.gd` to check the 397 forest cards and engravings, price proportions and the saved species and part pairs. With a graphical display, replace `--headless` with `--resolution 1280x720` and append `-- --capture` for two cabinet views, the desk and the shelf selector in `build/field/`.

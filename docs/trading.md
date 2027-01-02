@@ -2,7 +2,7 @@
 
 ![Trading desk and the covered entrance to the trophy cabin](screens/cabin-porch.jpg)
 
-**R** returns you to the landing. Press **F** at the wooden counter for Weapons, Tools, Market, Black market, Survival, Field kit and Runs. **Tab** changes sections. Click the controls or use the arrows and Enter. **F** closes the counter.
+**R** returns you to the landing. Press **F** at the wooden counter for Weapons, Tools, Market, Black market, Trading, Survival, Field kit and Runs. **Tab** changes sections. Click the controls or use the arrows and Enter. **F** closes the counter.
 
 ## Animal journal
 
@@ -97,10 +97,12 @@ The [desk](screens/guard-shop.jpg) uses original game designs. Stormdrum is now 
 | [Nightjar](screens/guard-nightjar.jpg) | 800 | Chestnut hunting rifle |
 | Field bag | 65 | 12 extra slots |
 | Wheelbarrow | Included | Four places, 150 kg in total |
-| Barrow upgrades | 210–1,450 per step | Five upgrades, always four places |
-| Skinning kit | 35 | Pelt, skin, scales, shell or pattern |
+| Barrow upgrades | 210–950 per step | Four manual upgrades, four places |
+| Safari cart | 9,000 | Motorized cart with a tight turning circle |
+| Trail truck | 32,000 | Extra speed and capacity, wider body |
+| Skinning kit | 35 | Pelt, skin, scales, shell, bone or pattern |
 | Shears | 40 | Fur, plume, bristle, quill or fin |
-| Pliers | 50 | Tooth, claw, horn or casque |
+| Pliers | 50 | Tooth, tusk, claw, horn or casque |
 
 ### Choosing a zoom level
 
@@ -218,10 +220,10 @@ Every walk starts with a free **150 kg wheelbarrow** on the landing just behind 
 * Take the handles with **Z** and press **Z** again to park. Hold **Shift** while moving to [sprint with the barrow](screens/current-sprint.jpg). The meter under HP recovers as you walk or rest. If you keep Shift down after tiring, the faster pace returns at 35%. A heavier load shortens each sprint and slows the cart.
 * Small animals sit on a raised liner. The [Nile crocodile](screens/current-cargo.jpg) and [twelve large mammals](screens/escape-loads.jpg) drape over the rails when they outgrow the tray. Their loose limbs, heads or tails respond to bumps and settle when parked. The largest or most crowded loads shrink for visibility. The weight on your ticket and the space you need to steer stay the same.
 * Bring the barrow alongside a body and press **F** to load it. **U** takes one out. Two 75 kg loads fill the starter even with two places open. Push the loaded [wheelbarrow](screens/haul-delivery.jpg) onto the landing and press **F** to deliver. Deliver a dragged body there the same way.
-* Visit **Tools** to [upgrade the cart](screens/atlas-cart.jpg). Every tier has four places. The price buys the next tier. A 280 kg load and a 25 kg load together need at least tier 3. The cart stays where you parked it.
+* Visit **Tools** to upgrade your transport. Every tier has four places. The price buys the next tier. A 280 kg load and a 25 kg load together need at least tier 3. The cart stays where you parked it.
 * **R** returns you and your packed items to the landing. The barrow and any body you were pulling stay behind. Look for the turquoise wheelbarrow and gold camp hut on your map. Arrows at the edge point to them when they are far away.
 
-![Six barrow designs in Godot, read left to right and top to bottom](screens/atlas-barrows.jpg)
+After four manual upgrades, the [safari cart](screens/deals-cart.jpg) adds a steering wheel and motor. The [trail truck](screens/deals-truck.jpg) carries more, accelerates to a higher speed and needs a wider path. Press **Z** to board or park, **W/S** to drive or reverse and **A/D** or the mouse to steer. **Shift** increases speed without using stamina. All three supply runs are reachable in both vehicles. If a narrow gap blocks you, reverse and take the wider route.
 
 | Tier | Total capacity | Upgrade price | Total spent |
 | --- | ---: | ---: | ---: |
@@ -230,25 +232,38 @@ Every walk starts with a free **150 kg wheelbarrow** on the landing just behind 
 | 3 | 600 kg | 370 cr | 580 cr |
 | 4 | 1,200 kg | 620 cr | 1,200 cr |
 | 5 | 2,200 kg | 950 cr | 2,150 cr |
-| 6 | 5,000 kg | 1,450 cr | 3,600 cr |
+| 6 · Safari cart | 5,000 kg | 9,000 cr | 11,150 cr |
+| 7 · Trail truck | 10,000 kg | 32,000 cr | 43,150 cr |
 
 ## Sell, preserve or separate
 
-![Bongo signature piece, four collectible illustrations and offers](screens/field-parts.jpg)
+![Whole and total offers below four elephant collectibles](screens/deals-parts.jpg)
 
-See [the landing collection](specimens.md) for how the 398 pieces were designed and valued.
+See [the landing collection](specimens.md) for how the 414 pieces were designed and valued.
 
 The desk opens on the appropriate buyer for the latest collection. The local Market and Black market never accept the same species. The landing imposes a fictional embargo on species with a game occurrence rate of 0.12 or lower. This flag has no legal meaning outside the game.
 
 * **Sell** accepts the displayed offer in credits.
-* **Keep** preserves a whole animal for 15 credits. Its miniature carries the individual’s markings, colour and age class.
-* **Parts** shows three or four collectibles specific to that species. Sell each separately or pay 5 credits to keep one as a display medallion. The first part taken ends the whole offer. You can come back for the others after buying more tools. Meat and standard feathers need no special unlock. Collectibles share their original animal’s rarity and condition.
+* **Keep** preserves a whole animal for 15 credits on the local Market. The Black market charges a species and variant premium. Both tabs show the full fee before you commit. Its miniature carries the individual’s markings, colour and age class.
+* **Parts** shows three or four collectibles specific to that species. Compare the total with the whole offer at the bottom. Sell each separately or preserve it as a medallion. Keeping a piece costs 5 credits locally and more on the Black market. The first part taken ends the whole offer. You can come back for the others after buying more tools. Meat and standard feathers need no special unlock. Collectibles share their original animal’s rarity and condition.
+
+## Trading
+
+Press **F** at the landing and open [Trading](screens/deals-board.jpg). Every two elapsed forest days, four new collectors ask for three whole trophies and one specific preserved piece. One whole request always features a gorilla, chimpanzee or elephant. The countdown shows forest hours remaining in the current round. The forest clock must be running for offers to rotate. Continuing a walk keeps the same buyers and completed deals.
+
+1. Open a request to see exactly what the buyer wants. Your existing collection counts, including mounted trophies.
+2. For new stock, use **Keep** at the indicated market. Preserving a piece only satisfies a request for that exact piece. A request for a whole trophy needs an intact specimen.
+3. When ready, choose the trophy using the arrows. Check its weight, variant, condition, location and [final price](screens/deals-sale.jpg). Each buyer pays once. A sale clears that exhibit, leaving the others in place. When time expires, the unsold trophy stays yours.
+
+Collectors offer 2.2–3 times the specimen or piece value before daily fluctuations, plus its preservation fee. The rate stays fixed for the round. The usual order from lowest to highest return is selling whole, selling all parts, then fulfilling a whole-trophy request. Individual quotes vary with rounding and condition.
 
 ## Decorate the cabin
 
 Follow the pier behind and to the right of the landing. Stand inside and press **F**. Choose a shelf from left to right and place or move a preserved trophy. Replacing an exhibit returns it to storage. The furniture tab has four positions. Unlock the potted palm for 25 credits, cane chair for 30, travel trunk for 45 or lantern table for 75. Reuse a design at any spot. Step clear before moving furniture into place.
 
-![Six staged specimens in the lit trophy cabin](screens/trophy-cabin.jpg)
+Choose [Expand cabin](screens/deals-expand.jpg) and confirm the price. The first upgrade adds six shelves for 6,500 credits. The second adds another six for 21,000 credits. Existing displays follow their numbered positions. Dots indicate occupied shelves.
+
+![Staged 18-place gallery in the upgraded cabin](screens/deals-gallery.jpg)
 
 [View the furniture panel](screens/cabin-furniture.jpg) or [a shelf with a miniature and collectible medal](screens/cabin-save.jpg). These are actual rendered views from test walks with staged animals.
 
@@ -267,7 +282,7 @@ Follow the pier behind and to the right of the landing. Stand inside and press *
 
 The [variant](../game/fauna/appearance.gd) is stable through growth, streaming and Continue. These fictional colour rolls are independent of the species' existing habitat and occurrence rates. The [nominal masses](../game/fauna/habitats.gd) use the catalogue's milligrams. Of the original 122 entries, 35 are provisional. The additional gorilla uses an estimated game weight. An [inherited adult build](life.md), condition and maturity affect weight. Extra display scale for large characters does not affect it.
 
-[Base value](../game/fauna/valuation.gd) rises with nominal mass, species scarcity, relative weight and colour tier. Market demand for each species sets a daily offer of 90%, 100%, 110% or 125% of that base. The price rounds to whole credits. The condition multiplier is 0.48 for Worn, 0.84 for Fine and 1.25 for Pristine. Each collectible has a separate share. Completing a set can pay more than selling whole.
+[Base value](../game/fauna/valuation.gd) rises with nominal mass, species scarcity, relative weight and colour tier. Market demand for each species sets a daily offer of 90%, 100%, 110% or 125% of that base. The price rounds to whole credits. The condition multiplier is 0.48 for Worn, 0.84 for Fine and 1.25 for Pristine. The 21 Black market species also receive a demand premium. Their Copper, Shadow and Moonlit variants earn another 8%, 24% and 45% respectively on top of the usual variant multiplier. Each collectible has a separate share. Completing a set can pay more than selling whole.
 
 ## Saving
 
@@ -277,7 +292,7 @@ Press **P** to save, or open **I** and choose **Save** or **Save & title**. Auto
 
 Choose one of [three local walks](screens/field-slots.jpg), each with two alternating generations for recovery. The most recently saved walk is selected when you return. Existing single-save games use slot 1. Return in the same browser on the same device. Private browsing, blocked storage or clearing site data can prevent recovery. The native Godot version uses its own local user data folder. Starting a new walk asks for confirmation if the selected slot contains a save. Other slots remain intact.
 
-Walks saved before the free wheelbarrow update receive the starter at camp. Previously purchased unrestricted barrows move to the 5,000 kg tier with their position and cargo intact. An existing overweight load may finish its trip. Each unloaded item loses its exception.
+Walks saved before the free wheelbarrow update receive the starter at camp. Previous tier 6 and formerly unrestricted barrows move to the 5,000 kg safari cart with their position and cargo intact. An existing overweight load may finish its trip. Each unloaded item loses its exception.
 
 When opening a walk from the cabin release, unsold animals move to camp. Previous trophies, stock and ready bodies count as Hunted without retroactive XP. A pending chase counts as Seen. Sold animals that left no saved record cannot be reconstructed.
 

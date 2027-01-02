@@ -1,9 +1,20 @@
 extends MeshInstance3D
-## A cedar award rail above the six trophy niches. The eight sockets follow
+## A cedar award rail above the cabinet. The eight sockets follow
 ## atlas order. A completed walk adds its own enamel and raised brass design.
 const Atlas := preload("res://atlas.gd")
 const Lodge := preload("res://forest/lodge.gd")
 var hung := -1
+
+
+func _ready() -> void:
+	var cabin := get_parent() as Lodge
+	if cabin:
+		cabin.tier_changed.connect(_raise_rail)
+		_raise_rail(cabin.tier)
+
+
+func _raise_rail(tier: int) -> void:
+	position.y = [0., .29, .48][tier - 1]
 
 
 func refresh(atlas: Atlas) -> void:

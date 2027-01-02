@@ -7,13 +7,15 @@ const SIZE := 5
 const RADIUS := 750 # 6,000 metres in cells
 # These IDs are part of the save format. New sites append to the end.
 const BANKS := [
-	Vector2(-1.04, 26.8), Vector2(-2.85, 25.53), Vector2(-1.30, 21.75),
-	Vector2(-.45, 16.35), Vector2(-5.25, 10.54), Vector2(-11.55, 9.92),
-	Vector2(-24., 10.6), Vector2(-30.6, 3.86), Vector2(-74.3, 31.4)
+	Vector2(-1.04, 26.8), Vector2(23.6, -9.), Vector2(-31.6, -14.),
+	Vector2(-.45, 16.35), Vector2(-23.1, 12.), Vector2(-74.3, 31.4),
+	Vector2(-11.55, 9.92), Vector2(20.4, 21.), Vector2(-8.4, -33.)
 ]
+const BANK_KINDS := [Caps.NIGHT, Caps.HEAT, Caps.FOCUS, Caps.QUIET, Caps.ENERGY, Caps.HEAL, Caps.SPEED, Caps.NIGHT, Caps.QUIET]
 const SHAPES := [
 	Vector3(.92, 1.08, .92), Vector3(1.12, .9, 1.12), Vector3(.86, 1.18, .86),
-	Vector3(1.24, .82, 1.24), Vector3(1.06, 1., 1.06), Vector3(1., .94, 1.)
+	Vector3(1.24, .82, 1.24), Vector3(1.06, 1., 1.06), Vector3(1., .94, 1.),
+	Vector3(.85, 1.21, .85)
 ]
 const CROWN := Vector3(.021, .245, 0.)
 var clusters: Array[Dictionary] = []
@@ -150,9 +152,9 @@ func update_patches(eye: Vector3) -> void:
 		var ground: Vector3 = _forest.surface_point(Vector3(p.x, 0., p.y))
 		var hue := _seeded.randf()
 		# Scarcer on dry uplands, still present beyond the central basin.
-		var chance := .42 if ground.y < 2.6 else .22
+		var chance := .32 if ground.y < 2.6 else .165
 		if ground.y > .075 and not _picked.has(id) and (bank or (_seeded.randf() < chance and not _near_bank(p))):
-			var kind := (id - 1) % Caps.NAMES.size() if bank else _seeded.randi_range(0, Caps.NAMES.size() - 1)
+			var kind: int = BANK_KINDS[id - 1] if bank else Caps.wild_kind(_seeded.randi_range(0, 99))
 			counts.x = _colony(id, kind, ground, counts.x)
 		if bank or ground.y < 1.4:
 			# Picking mushrooms must not move the fireflies around the site.

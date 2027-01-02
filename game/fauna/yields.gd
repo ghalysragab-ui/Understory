@@ -6,17 +6,17 @@ const River := Value.River
 const H := Value.H
 enum {
 	MEAT, PELT, FUR, TOOTH, FEATHER, SCALES, SKIN, QUILL,
-	CLAW, SHELL, HORN, PLUME, FIN, BRISTLE, CASQUE, PATTERN
+	CLAW, SHELL, HORN, PLUME, FIN, BRISTLE, CASQUE, PATTERN, TUSK, BONE
 }
 const NAMES := [
 	"Meat", "Pelt", "Fur", "Tooth", "Feather", "Scales", "Skin", "Quill",
-	"Claw", "Shell", "Horn", "Plume", "Fin", "Bristle", "Casque", "Pattern"
+	"Claw", "Shell", "Horn", "Plume", "Fin", "Bristle", "Casque", "Pattern", "Tusk", "Bone"
 ]
 # Free, field kit, shears and pliers, respectively.
-const TOOLS := [0, 1, 2, 3, 0, 1, 1, 2, 3, 1, 3, 2, 2, 2, 3, 1]
+const TOOLS := [0, 1, 2, 3, 0, 1, 1, 2, 3, 1, 3, 2, 2, 2, 3, 1, 3, 1]
 const SHARE := [
 	.43, .44, .40, .34, .38, .44, .41, .34,
-	.35, .45, .37, .36, .33, .35, .38, .33
+	.35, .45, .37, .36, .33, .35, .38, .33, .62, .34
 ]
 
 
@@ -104,16 +104,16 @@ const COLLECTION := {
 		{MEAT: "Servaline genet meat", PELT: "Fine-spotted pelt", TOOTH: "Servaline canine", CLAW: "Genet hook claw"}],
 	H.MONGOOSE: [PELT, "Fleck", Color("573433"), Color("bd8051"),
 		"Dark shaggy hair reaches down to strong forefeet.",
-		{MEAT: "Marsh mongoose meat", PELT: "Dark marsh pelt", TOOTH: "Mongoose canine"}],
+		{MEAT: "Marsh mongoose meat", PELT: "Dark marsh pelt", TOOTH: "Mongoose canine", CLAW: "Marsh mongoose claw"}],
 	H.GOLDEN_CAT: [PELT, "Spot", Color("c87236"), Color("763827"),
 		"Some golden cats have faint spotting on the sides.",
 		{MEAT: "Golden cat meat", PELT: "Burnished cat pelt", TOOTH: "Golden cat canine", CLAW: "Sheathed cat claw"}],
 	H.PANGOLIN: [SCALES, "Chevron", Color("6c4930"), Color("d5a65a"),
 		"Heavy overlapping plates continue down a broad tail.",
-		{MEAT: "Giant pangolin meat", SCALES: "Broad armour scales", CLAW: "Digging claw"}],
-	H.ELEPHANT: [SKIN, "Vein", Color("716766"), Color("a19891"),
+		{MEAT: "Giant pangolin meat", SCALES: "Broad armour scales", CLAW: "Digging claw", BONE: "Giant pangolin tail bone"}],
+	H.ELEPHANT: [TUSK, "Vein", Color("716766"), Color("a19891"),
 		"Round ears flank a high, domed forehead.",
-		{MEAT: "Forest elephant meat", SKIN: "Creased grey hide", BRISTLE: "Elephant tail brush"}],
+		{MEAT: "Forest elephant meat", SKIN: "Creased grey hide", BRISTLE: "Elephant tail brush", TUSK: "Forest elephant tusks"}],
 	H.PLUMED: [PLUME, "Spot", Color("263040"), Color("e7ebde"),
 		"Straight upright feathers form a tall dark tuft.",
 		{MEAT: "Plumed guineafowl meat", FEATHER: "Pearl covert", PLUME: "Straight black crest", PATTERN: "Pearl scatter"}],
@@ -138,9 +138,9 @@ const COLLECTION := {
 	H.LHOEST: [PATTERN, "Bib", Color("373039"), Color("fff8e2"),
 		"A clean white throat patch reaches onto the cheeks.",
 		{MEAT: "L’Hoest’s monkey meat", FUR: "Dark limb fur", PATTERN: "Snow-white bib"}],
-	H.CHIMP: [FUR, "Fleck", Color("28212b"), Color("806050"),
+	H.CHIMP: [TOOTH, "Fleck", Color("28212b"), Color("806050"),
 		"Long arms and a bare, expressive face distinguish this ape.",
-		{MEAT: "Chimpanzee meat", FUR: "Dark shoulder hair", TOOTH: "Broad chimp molar"}],
+		{MEAT: "Chimpanzee meat", FUR: "Dark shoulder hair", TOOTH: "Chimpanzee teeth", PELT: "Charcoal chimp pelt"}],
 	H.LEOPARD: [PELT, "Rosette", Color("edac53"), Color("2d222b"),
 		"Broken rings surround warm centres on the flanks.",
 		{MEAT: "Leopard meat", PELT: "Rosette pelt", TOOTH: "Leopard canine", CLAW: "Leopard hook claw"}],
@@ -155,7 +155,7 @@ const COLLECTION := {
 		{MEAT: "Linsang meat", PELT: "Ring-tail pelt", TOOTH: "Linsang canine", CLAW: "Linsang climbing claw"}],
 	H.TREE_PANGOLIN: [SCALES, "Chevron", Color("986638"), Color("f5d89f"),
 		"A long gripping tail carries rows of small scales.",
-		{MEAT: "Tree pangolin meat", SCALES: "Three-point scales", CLAW: "Tree pangolin claw"}],
+		{MEAT: "Tree pangolin meat", SCALES: "Three-point scales", CLAW: "Tree pangolin claw", PATTERN: "Chestnut scale mosaic"}],
 	H.GUEREZA: [FUR, "Bib", Color("191e2b"), Color("fffff0"),
 		"Long white hair falls like a cape down both sides.",
 		{MEAT: "Guereza meat", FUR: "White mantle fringe", PATTERN: "Mantle border"}],
@@ -278,25 +278,25 @@ const COLLECTION := {
 		{MEAT: "Trumpeter meat", FEATHER: "Trumpeter breast", CASQUE: "Swept casque"}],
 	H.CROWNED: [CLAW, "Band", Color("7e4d31"), Color("f6dfb6"),
 		"Broad barred wings frame a distinctive double crest.",
-		{MEAT: "Crowned eagle meat", FEATHER: "Barred eagle primary", CLAW: "Crowned eagle talon"}],
+		{MEAT: "Crowned eagle meat", FEATHER: "Barred eagle primary", CLAW: "Crowned eagle talon", PLUME: "Crowned eagle crest"}],
 	H.PALM_VULTURE: [FEATHER, "Tip", Color("fff2ce"), Color("252235"),
 		"Dark wing panels contrast with white adult plumage.",
 		{MEAT: "Palm vulture meat", FEATHER: "Black wing panel", CLAW: "Palm vulture talon"}],
 	H.FISH_EAGLE: [FEATHER, "Tip", Color("a24224"), Color("fff8df"),
 		"White head and tail feathers bookend a chestnut body.",
-		{MEAT: "Fish eagle meat", FEATHER: "White tail fan", CLAW: "Fish eagle talon"}],
+		{MEAT: "Fish eagle meat", FEATHER: "White tail fan", CLAW: "Fish eagle talon", BONE: "Fish eagle wishbone"}],
 	H.SPOT_IBIS: [FEATHER, "Spot", Color("443749"), Color("e2d9a5"),
 		"Pale spots fleck the breast of this dark forest ibis.",
 		{MEAT: "Spotted ibis meat", FEATHER: "Pearl breast feather", QUILL: "Spot ibis quill"}],
 	H.GOLIATH: [FEATHER, "Sheen", Color("627082"), Color("c9693c"),
 		"A chestnut neck rises above long slate wings.",
-		{MEAT: "Goliath heron meat", FEATHER: "Slate flight feather", QUILL: "Goliath pinion"}],
+		{MEAT: "Goliath heron meat", FEATHER: "Slate flight feather", QUILL: "Goliath pinion", PLUME: "Chestnut heron plume"}],
 	H.PURPLE: [FEATHER, "Stripe", Color("974c33"), Color("332638"),
 		"Thin dark stripes run along a slender chestnut neck.",
 		{MEAT: "Purple heron meat", FEATHER: "Striped neck feather", QUILL: "Purple heron quill"}],
 	H.SADDLE: [FEATHER, "Tip", Color("1b3034"), Color("fdf0cd"),
 		"A yellow saddle spans a red and black bill.",
-		{MEAT: "Saddle-billed meat", FEATHER: "Saddle stork covert", QUILL: "Stork primary shaft"}],
+		{MEAT: "Saddle-billed meat", FEATHER: "Saddle stork covert", QUILL: "Stork primary shaft", PATTERN: "Stork wing panel"}],
 	H.WOOLLY: [FEATHER, "Bib", Color("263846"), Color("fff6dd"),
 		"Soft white neck feathers stand out against dark wings.",
 		{MEAT: "Woolly-necked meat", FEATHER: "Woolly neck feather", QUILL: "Woolly stork quill"}],
@@ -323,22 +323,22 @@ const COLLECTION := {
 		{MEAT: "Striped skink meat", SCALES: "Satin side stripes", CLAW: "Skink toe claw"}],
 	H.MONITOR: [CLAW, "Spot", Color("3b493b"), Color("f5d260"),
 		"Yellow spots give way to bands along the long tail.",
-		{MEAT: "Nile monitor meat", SCALES: "Gold-spotted scales", CLAW: "Monitor foreclaw"}],
+		{MEAT: "Nile monitor meat", SCALES: "Gold-spotted scales", CLAW: "Monitor foreclaw", SKIN: "Monitor banded hide"}],
 	H.PYTHON: [SCALES, "Saddle", Color("704430"), Color("e9b563"),
 		"Tan blotches cross heavy, muscular coils.",
-		{MEAT: "Rock python meat", SCALES: "Tan saddle scales", TOOTH: "Recurved python tooth"}],
+		{MEAT: "Rock python meat", SCALES: "Tan saddle scales", TOOTH: "Recurved python tooth", SKIN: "Python mosaic skin"}],
 	H.MAMBA: [SCALES, "Sheen", Color("2d774e"), Color("98c14f"),
 		"A green body blends into foliage high above the trail.",
-		{MEAT: "Jameson’s mamba meat", SCALES: "Canopy-green scales", TOOTH: "Mamba fang"}],
+		{MEAT: "Jameson’s mamba meat", SCALES: "Canopy-green scales", TOOTH: "Mamba fang", PATTERN: "Mamba emerald pattern"}],
 	H.TORTOISE: [SHELL, "Chevron", Color("643a25"), Color("e1a050"),
 		"The rear section of the high shell can fold down.",
-		{MEAT: "Hinge-back meat", SHELL: "Hinged carapace", CLAW: "Hinge-back claw"}],
+		{MEAT: "Hinge-back meat", SHELL: "Hinged carapace", CLAW: "Hinge-back claw", BONE: "Hinge-back jawbone"}],
 	H.COBRA: [SCALES, "Band", Color("212734"), Color("ffeabc"),
 		"Pale throat bands contrast with glossy dark scales.",
-		{MEAT: "Forest cobra meat", SCALES: "Pale throat bands", TOOTH: "Forest cobra fang"}],
+		{MEAT: "Forest cobra meat", SCALES: "Pale throat bands", TOOTH: "Forest cobra fang", PATTERN: "Cobra throat pattern"}],
 	H.SOFTSHELL: [SHELL, "Spot", Color("657250"), Color("c8bd72"),
 		"A low leathery shell lies behind the tubular snout.",
-		{MEAT: "Softshell meat", SHELL: "River leather shell", CLAW: "Softshell claw"}],
+		{MEAT: "Softshell meat", SHELL: "River leather shell", CLAW: "Softshell claw", SKIN: "Dappled turtle skin"}],
 	H.DWARF_CLAW: [SKIN, "Fleck", Color("857d66"), Color("dca974"),
 		"Even the forefeet of this small swimmer are webbed.",
 		{MEAT: "Dwarf frog meat", SKIN: "Ochre freckle skin", CLAW: "Dwarf toe claws"}],
@@ -392,7 +392,7 @@ const COLLECTION := {
 		{MEAT: "Long-dorsal barb meat", SCALES: "Olive shoulder scales", FIN: "Extended dorsal fan"}],
 	H.GORILLA: [PATTERN, "Saddle", Color("252237"), Color("adb2c2"),
 		"An adult male wears a silver mantle below huge shoulders.",
-		{MEAT: "Gorilla meat", FUR: "Gorilla arm hair", PATTERN: "Silverback mantle"}],
+		{MEAT: "Gorilla meat", FUR: "Gorilla charcoal fur", PATTERN: "Silverback mantle", BONE: "Gorilla ridge bone"}],
 	River.BASE + River.Schools.TETRA: [SCALES, "Sheen", Color("406ACA"), Color("F4A445"),
 		"One copper ribbon gleams between rows of opalescent scales.",
 		{MEAT: "Congo tetra meat", SCALES: "Opal ribbon scales", FIN: "Violet tetra fan"}],
@@ -438,6 +438,14 @@ static func colours(kind: int) -> Array[Color]:
 
 
 static func share(kind: int, part: int) -> float:
+	# These prices are fractions of the game's current whole offer.
+	# The most sought-after sets earn up to 60% extra together.
+	if kind == H.ELEPHANT:
+		return {MEAT: .18, SKIN: .35, BRISTLE: .20, TUSK: .86}[part]
+	if kind == H.CHIMP:
+		return {MEAT: .19, FUR: .27, TOOTH: .66, PELT: .46}[part]
+	if kind == H.GORILLA:
+		return {MEAT: .20, FUR: .43, PATTERN: .65, BONE: .31}[part]
 	# A characteristic piece commands a higher share. Small species have
 	# less food value. A three-piece set is worth 119% before rounding.
 	var mass: int = Value.MASS_MG[kind]

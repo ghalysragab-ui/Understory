@@ -78,16 +78,22 @@ const BASE := [[], [24, 62, 39, 6], [34, 79, 56, 4], [54, 83, 75, 15], [30, 65, 
 const QUALITY := ["Worn", "Fine", "Pristine"]
 const FACTOR := [.48, .84, 1.25]
 const RATES := [90, 100, 110, 125]
+const Collectors := preload("res://collectors.gd")
+const HOUSE_COST := [6500, 21000]
+const HOUSE_NAMES := ["Trail cabin", "Collector’s lodge", "Grand gallery"]
+const SHELVES := 6
 const FURNITURE_COST := [0, 30, 45, 25, 75]
 const PRESERVE := 15
 const KEEP := 5
 const CART_HOME := Vector3(-1.2, .55, 32.35)
 const CART_SLOTS := 4
-# The starter lives in the world. All five upgrades share the original
+# The starter lives in the world. All six upgrades share the original
 # paid cart slot, so a full inventory never blocks a further upgrade.
 const REINFORCEMENT := 6
-const CART_KG := [150, 300, 600, 1200, 2200, 5000]
-const CART_COST := [COST[REINFORCEMENT], 370, 620, 950, 1450]
+const SAFARI := 6
+const TRUCK := 7
+const CART_KG := [150, 300, 600, 1200, 2200, 5000, 10000]
+const CART_COST := [COST[REINFORCEMENT], 370, 620, 950, 9000, 32000]
 const STARTER_GRAMS := CART_KG[0] * 1000.
 const MAX_LEVEL := Atlas.CAP
 const CARRY_CAP := 31
@@ -136,6 +142,8 @@ var _cart_tier := 1
 var _legacy_cart := {}
 var pushing := false
 var dragging := ""
+var collectors := Collectors.new()
+var house := 1
 var trophies: Array = []
 var tracks: Array = []
 var blood := BloodMarks.new()
@@ -197,7 +205,7 @@ static func weight(grams: float) -> String:
 
 # The landing's fictional embargo follows the game's population table.
 static func restricted(item: Dictionary) -> bool:
-	return Value.RATE[item.kind] <= .12
+	return Collectors.restricted(item.kind)
 
 
 static func rate(item: Dictionary, day: int) -> int:
@@ -206,7 +214,7 @@ static func rate(item: Dictionary, day: int) -> int:
 
 static func price(item: Dictionary, day: int, part := -1) -> int:
 	var share: float = 1. if part < 0 else Loot.share(item.kind, part)
-	var quote: float = item.price * rate(item, day) / 100. * FACTOR[item.quality] * share
+	var quote: float = item.price * rate(item, day) / 100. * FACTOR[item.quality] * share * Collectors.premium(item)
 	return maxi(1, roundi(quote * Decay.multiplier(item)))
 
 
@@ -476,6 +484,10 @@ func cart_tier() -> int:
 	return _cart_tier
 
 
+func cart_name() -> String:
+	return "Trail truck" if _cart_tier == TRUCK else ("Safari cart" if _cart_tier == SAFARI else "Wheelbarrow")
+
+
 func cart_limit() -> float:
 	return CART_KG[_cart_tier - 1] * 1000.
 
@@ -498,7 +510,7 @@ func cart_requirement(item: Dictionary) -> String:
 	for kg in CART_KG:
 		if item.grams <= kg * 1000. + .001:
 			return "Upgrade to %d kg at the desk" % kg
-	return "Too heavy for any wheelbarrow"
+	return "Too heavy even for the trail truck"
 
 
 func cart_needs(item: Dictionary) -> String:
@@ -511,7 +523,7 @@ func cart_needs(item: Dictionary) -> String:
 	if remaining < -.001:
 		return "Old load over limit   ·   Deliver first"
 	if cart_count() >= CART_SLOTS:
-		return "Wheelbarrow full   ·   U to unload one"
+		return cart_name() + " full   ·   U to unload one"
 	if item.grams > remaining + .001:
 		return "%s free   ·   U to unload one" % weight(maxf(remaining, 0.))
 	return ""
@@ -632,6 +644,60 @@ func available(item: Dictionary, part: int) -> bool:
 	return part in Loot.types(item.kind) and part not in item.taken and (not tool(part) or owns(tool(part)))
 
 
+static func keep_cost(item: Dictionary, part := -1) -> int:
+	var flat := PRESERVE if part < 0 else KEEP
+	if not restricted(item):
+		return flat
+	var share := 1. if part < 0 else Loot.share(item.kind, part)
+	return flat * 2 + ceili(item.price * Collectors.premium(item) * share * .135)
+
+
+static func collector_quote(item: Dictionary, offer: Dictionary) -> int:
+	# A collector locks the price for the entire request, independent of
+	# the desk's daily fluctuations. Preserved trophies no longer decay.
+	if not Collectors.matches(offer, item):
+		return 0
+	var share := 1. if item.part == -1 else Loot.share(item.kind, item.part)
+	var value: float = item.price * Collectors.premium(item) * FACTOR[item.quality] * share
+	# Always pay more than the best daily sale plus the preservation fee.
+	return keep_cost(item, item.part) + maxi(2, ceili(value * offer.percent / 100.))
+
+
+func trade_trophy(request: int, index: int, days: float, expected_round: int) -> int:
+	if expected_round != Collectors.period(days) or request < 0 or request >= Collectors.COUNT:
+		return 0
+	if index < 0 or index >= trophies.size() or collectors.filled(request, days):
+		return 0
+	var offer: Dictionary = collectors.offers(days)[request]
+	var amount := collector_quote(trophies[index], offer)
+	if amount <= 0:
+		return 0
+	collectors.receipt(request, days)
+	credits += amount
+	trophies.remove_at(index)
+	for i in mounts.size():
+		if mounts[i] == index:
+			mounts[i] = -1
+		elif mounts[i] > index:
+			mounts[i] -= 1
+	return amount
+
+
+func expansion_cost() -> int:
+	return HOUSE_COST[house - 1] if house <= HOUSE_COST.size() else 0
+
+
+func expand_house() -> bool:
+	var cost := expansion_cost()
+	if cost <= 0 or credits < cost:
+		return false
+	credits -= cost
+	house += 1
+	for i in SHELVES:
+		mounts.append(-1)
+	return true
+
+
 func exchange(index: int, day: int, private_sale: bool, part: int, keep: bool) -> bool:
 	if index < 0 or index >= records.size():
 		return false
@@ -639,7 +705,7 @@ func exchange(index: int, day: int, private_sale: bool, part: int, keep: bool) -
 	if restricted(item) != private_sale or not available(item, part):
 		return false
 	if keep:
-		var fee := PRESERVE if part == -1 else KEEP
+		var fee := keep_cost(item, part)
 		if credits < fee:
 			return false
 		var trophy := item.duplicate()
@@ -708,6 +774,7 @@ func snapshot(gear: Array) -> Dictionary:
 		"cart_at": cart_at, "cart_yaw": cart_yaw, "pushing": pushing, "dragging": dragging, "equipped": equipped, "credits": credits,
 		"cart_tier": _cart_tier, "legacy_cart": _remaining_cargo(),
 		"atlas": atlas.snapshot(), "blood_marks": blood.snapshot(),
+		"house": house, "collectors": collectors.snapshot(),
 		"records": records, "tracks": tracks, "trophies": trophies, "mounts": mounts, "furniture": furniture,
 		"unlocked": unlocked, "zoom_by_item": zoom_by_item,
 		"ranks": ranks, "modes": modes, "ammo": ammo, "finishes": finishes}.duplicate(true)
@@ -765,8 +832,9 @@ static func _valid_cart(data: Dictionary, payload: float, loaded: Dictionary) ->
 	if payload <= CART_KG[tier - 1] * 1000. + .001:
 		return prior.is_empty()
 	# A prior unlimited load may make one last trip. No spare allowance,
-	# altered masses, extra passengers or intermediate tiers qualify.
-	return tier == CART_KG.size() and prior == loaded
+	# altered masses or extra passengers qualify. A paid legacy cart
+	# now has a motor, and can carry that same load through a truck upgrade.
+	return tier >= SAFARI and prior == loaded
 
 
 func valid(data: Dictionary) -> bool:
@@ -934,7 +1002,12 @@ func valid(data: Dictionary) -> bool:
 		elif row.part == -1 or -1 in kept[row.id] or row.part in kept[row.id]:
 			return false
 		kept[row.id].append(row.part)
-	if not _numbers(data.get("mounts"), 6, -1, data.trophies.size() - 1):
+	if data.has("collectors") and not Collectors.valid(data.collectors):
+		return false
+	var tier = data.get("house", 1)
+	if not tier is int or tier < 1 or tier > HOUSE_NAMES.size():
+		return false
+	if not _numbers(data.get("mounts"), SHELVES * tier, -1, data.trophies.size() - 1):
 		return false
 	for t in data.mounts:
 		if t != -1 and data.mounts.count(t) > 1:
@@ -1006,6 +1079,13 @@ static func _condition(row: Dictionary) -> bool:
 
 func restore(data: Dictionary, gear: Array) -> void:
 	migrated_credit = 0
+	house = data.get("house", 1)
+	collectors = Collectors.new()
+	if data.has("collectors"):
+		collectors.restore(data.collectors)
+	else:
+		# Revisiting an old slot shouldn't reroll its first bulletin.
+		collectors.key = hash([data.credits, data.get("xp", 0), data.slots])
 	supplies = Supplies.new()
 	if data.has("supplies"):
 		supplies.restore(data.supplies)
@@ -1063,9 +1143,9 @@ func restore(data: Dictionary, gear: Array) -> void:
 	runs.restore(data.get("runs", {}))
 	cart_at = data.get("cart_at", CART_HOME)
 	cart_yaw = data.get("cart_yaw", 0.)
-	_cart_tier = data.get("cart_tier", CART_KG.size() if ITEMS[REINFORCEMENT] in gear else 1)
+	_cart_tier = data.get("cart_tier", SAFARI if ITEMS[REINFORCEMENT] in gear else 1)
 	_legacy_cart = data.get("legacy_cart", {}).duplicate()
-	if data.get("version", 1) == 3 and _cart_tier == CART_KG.size() and cart_mass() > cart_limit() + .001:
+	if data.get("version", 1) == 3 and _cart_tier == SAFARI and cart_mass() > cart_limit() + .001:
 		for item in cargo():
 			_legacy_cart[item.id] = item.grams
 	pushing = data.get("pushing", false)

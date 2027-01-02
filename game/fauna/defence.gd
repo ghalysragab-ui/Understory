@@ -7,8 +7,8 @@ enum { IDLE, DISPLAY, RUSH, RECOVER, RECOIL, STOMP }
 # Ape contact includes the extended knuckle and the player capsule.
 # Group members alert one another but only one adult commits to a stand.
 const PROFILE := {
-	H.GORILLA: Vector4(8.6, 1.94, 1., 42),
-	H.CHIMP: Vector4(7.9, 1.63, 1., 29),
+	H.GORILLA: Vector4(10.4, 1.94, 1., 62),
+	H.CHIMP: Vector4(9.9, 1.63, 1., 44),
 	H.ELEPHANT: Vector4(11., 1.57, 1., 100),
 	H.BUFFALO: Vector4(6.4, 1.65, .78, 54),
 	H.GIANT_HOG: Vector4(5.2, 1.26, .57, 36),
@@ -69,7 +69,7 @@ func _family_at_risk(a, visitor: Vector3) -> bool:
 		if not is_instance_valid(child) or not child.young or child.dead:
 			continue
 		var gap: float = child.position.distance_to(visitor)
-		var limit := 5.5 if a.kind == H.ELEPHANT else 3.6
+		var limit := 5.5 if a.kind == H.ELEPHANT else 5. if a.kind in APES else 3.6
 		if gap > limit or a._occluded(a._ear(), child._ear()):
 			continue
 		if child._flinch_left > 0. or gap < 1.3 or _aware(child) or _aware(a):
@@ -93,6 +93,13 @@ func _pressing(a, pos: Vector3, velocity: Vector3, gap: float, radius: float) ->
 	if a._age - a._last_advance > .23:
 		a._crowded_since = a._age
 	a._last_advance = a._age
+	if a.kind in APES:
+		# Recognise a sustained advance before the escape planner has run
+		# far enough to carry the whole troop outside the response radius.
+		if approach > 4. or gap < 3.35:
+			return true
+		var pursued: bool = a.state == a.FLEE and a._age - a._crowded_since >= .18
+		return pursued and (gap < .91 * radius or a._pressure >= .4)
 	var close := 3.85 if a.kind == H.ELEPHANT else 2.48
 	if gap < close:
 		return true
@@ -160,17 +167,28 @@ func update(wildlife, dt: float):
 
 func _begin(wildlife, a, pos: Vector3):
 	subject = a
-	a.stand_after = a._age + (9. if a.kind in PROTECTORS else 18.) * a.temper
+	var rest := 9. if a.kind in PROTECTORS else 18.
+	if a.kind in APES:
+		rest = 6.5
+	a.stand_after = a._age + rest * a.temper
 	_planted = false
 	phase = DISPLAY
 	elapsed = 0.
 	_effort = 0.
-	_duration = 1.32 if a.kind == H.GORILLA else 1.17 if a.kind == H.CHIMP else .91
+	_duration = .91
+	_start_gap = a.position.distance_to(pos)
 	_reach = PROFILE[a.kind].y * a.natural_size
+	if a.kind in APES:
+		# Someone running at the group used to be behind the defender by
+		# the end of its full display. Shorten the warning as the gap closes.
+		var velocity: Vector3 = wildlife.forest.player.velocity
+		var closing := velocity.slide(Vector3.UP).dot(pos.direction_to(a.position))
+		_duration = 1.08 if a.kind == H.GORILLA else .96
+		if closing > .35:
+			_duration = clampf((_start_gap - _reach) / closing, .42, _duration)
 	if a.kind == H.ELEPHANT:
 		_duration = 1.48
 		_reach = (a.rig.scale * a.rig.STAMP).length()
-	_start_gap = a.position.distance_to(pos)
 	a.defence = self
 	a._notice(pos, false, true)
 	a._warn_group()
@@ -267,7 +285,10 @@ func _rush(a, dt: float, pos: Vector3):
 	if _impact(a, pos):
 		return
 	var pace: float = H.BURST[a.kind] * a.natural_size
-	a.speed = move_toward(a.speed, pace, dt * H.ACCEL[a.kind])
+	var acceleration: float = H.ACCEL[a.kind]
+	if a.kind in APES:
+		acceleration *= 1.42
+	a.speed = move_toward(a.speed, pace, dt * acceleration)
 	var travel := minf(_remaining, dt * a.speed)
 	while travel > .0001:
 		var stride := minf(.1, travel)
@@ -330,7 +351,8 @@ func _advance(a, dt: float):
 	if a.kind == H.ELEPHANT:
 		# Line up the off-centre foot while the trunk is still raised.
 		heading -= a._heading(a.rig.STAMP) * smoothstep(.69, 1., t)
-	a.rotation.y = rotate_toward(a.rotation.y, heading, H.TURN[a.kind] * dt)
+	var turn: float = H.TURN[a.kind] * (1.32 if a.kind in APES else 1.)
+	a.rotation.y = rotate_toward(a.rotation.y, heading, turn * dt)
 	_effort *= smoothstep(.80, 1., t)
 	if a.kind in APES:
 		a.rig.defending = t
