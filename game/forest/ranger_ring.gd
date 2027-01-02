@@ -1,23 +1,40 @@
 extends RefCounted
-## A camera-facing arcade token follows each uniform in both poses. Its
-## color layout uses a single coordinate system independent of anatomy.
+## The disc follows the uniform and the yellow orb follows the animated
+## head. Both use the same camera plane in the game and the review scene.
 const Zones := preload("res://fauna/inner_zones.gd")
 const Art := preload("res://forest/ranger_art.gd")
 const RADIUS := .20
-const GEM := Vector2(.34, 1.39)
+const PEARL_RADIUS := .055
 const GEM_SIZE := .22 * Zones.YELLOW_SCALE * 1.15
 
 
-static func color(q: Vector2) -> int:
-	if q.distance_squared_to(GEM) <= GEM_SIZE * GEM_SIZE:
+static func gem_offset(model: Art, camera_basis: Basis, radius := RADIUS) -> Vector2:
+	var local := model._head.transform * Zones.head_center(model._head.mesh)
+	var delta := model._body.global_basis * (local - model._body.get_aabb().get_center())
+	return Vector2(delta.dot(camera_basis.x), delta.dot(camera_basis.y)) / radius
+
+
+# Span the visible gap from rim to rim, even as the model turns or leans.
+static func pearls(gem: Vector2) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var gap := gem.length() - 1. - GEM_SIZE
+	if gap > 0.:
+		var direction := gem.normalized()
+		var count := maxi(6, ceili(gap / (1.95 * PEARL_RADIUS)))
+		for i in count:
+			points.append(direction * (1. + gap * (i + .5) / count))
+	return points
+
+
+static func color(q: Vector2, gem: Vector2, beads: PackedVector2Array) -> int:
+	if q.distance_squared_to(gem) <= GEM_SIZE * GEM_SIZE:
 		return Zones.YELLOW
-	for i in 6:
-		var bead := GEM * (.67 + .055 * i)
-		if q.distance_squared_to(bead) <= .055 * .055:
+	for bead in beads:
+		if q.distance_squared_to(bead) <= PEARL_RADIUS * PEARL_RADIUS:
 			return Zones.YELLOW
-	# This token uses camera-up for its top edge. Mirror the sectors with
-	# the pearl strand without changing the wildlife volume axes.
-	return Zones.at(Zones.U * q.x - Zones.V * q.y)
+	# The whole lower half is one red sector on this token.
+	var sector := Zones.at(Zones.U * q.x - Zones.V * q.y)
+	return Zones.RED if sector == Zones.MINT else sector
 
 
 static func center(model: Art) -> Vector3:
@@ -68,4 +85,7 @@ static func find(park, camera: Camera3D, reach: float, limit: float) -> Dictiona
 		return {}
 	var query := PhysicsRayQueryParameters3D.create(eye, eye + view * nearest, 1)
 	query.hit_from_inside = true
-	return result if camera.get_world_3d().direct_space_state.intersect_ray(query).is_empty() else {}
+	if not camera.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+		return {}
+	result.gem = gem_offset(result.art, camera.global_basis)
+	return result

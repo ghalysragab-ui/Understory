@@ -8,9 +8,11 @@
 
 An attack prompts an immediate response from the surviving crew. Sound starts an investigation. Finding injured or dead restricted wildlife starts a longer local search. A crew that then finds the player in the area gives chase. Full-sized bushes provide cover on foot. The existing HP, bribe and stolen-car rules still apply. Continue preserves search progress and each crew’s wildlife reports.
 
-The ranger’s camera-facing token flips vertically. Its yellow orb grows 15% and the main disc keeps its radius. Wildlife keeps its existing yellow placement wherever it fits. Otherwise the fit uses the first connected component of the animated focus mesh, excluding decorations and reducing the radius only when necessary.
+The yellow orb now follows the center of each animated head. The first connected solid defines that center, excluding hats and horns. Schooling fish use the moving center of the front ring. The ranger keeps the 15% larger yellow orb, and the main disc keeps its radius. Yellow shows **Headshot**. Wildlife red shows **Heart shot**. Rangers have a single lower red half labeled **Heartshot**.
 
-Godot 4.7.2 passed the incident, full-sized bush, ranger encounter and wildlife orb checks in source and in the exported pack. Across 250 adult and young models, 46 yellow orbs needed repositioning. Only the adult bongo also needed a smaller radius. The red river hog, giant forest hog and elephant kept their original positions and sizes. The X-rays use the same game transforms. The strict Web export verified 5,208 joints. Chromium opened the packaged Pages build locally, entered the forest and verified two save generations with no console errors. Mac Safari remains unverified. The 12 km × 12 km forest, 214.79 m Copper loop, 30-minute day and controls are unchanged.
+The [wildlife gallery](README.md#hidden-wildlife-colors) shows all 128 adult models. The review renders use the original game models and colors. The adult bongo and both ages of the hippo and crocodile use smaller radii to stay inside the centered mesh. Compact models keep overlapping pearls even when the original span was nearly zero.
+
+Godot 4.7.2 checked 40 ranger variants from four angles, all 250 articulated adult and young wildlife models in two poses, and three schooling fish at two phases. The rendered ranger checks verified both popup titles. The strict Web export verified 5,208 joints. Chromium loaded the packaged Pages build, entered the forest and verified two save generations without console errors. Mac Safari remains unverified. The 12 km × 12 km forest, 214.79 m Copper loop, 30-minute day and controls are unchanged.
 
 ## Recovering a missing patrol car
 

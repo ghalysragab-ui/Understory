@@ -47,7 +47,7 @@ Read the logs for script, shader and resource errors. Open the served index.html
 
 Run `patrol_incident`, `large_bush`, `ranger_encounter` and `park_watch` in the patrol loop below. Repeat with the exported pack. The main-scene incident test covers sound alone, unrestricted wildlife, an injured forest elephant, a later discovery, a river resident, independent crew reports, Continue, payment and a new incident. Check that duplicate reports leave the same search in progress and that older walks load without a reports field.
 
-The foliage test checks full-sized bushes, small plants, grass and streamed patch boundaries. The encounter test checks immediate crew responses, a first member withdrawing, a paid departure, all six upper pearls, the 15% larger ranger yellow orb and the unchanged disc radius. Run the graphics checks under [Hidden wildlife colors](#hidden-wildlife-colors) before replacing the review images.
+The foliage test checks full-sized bushes, small plants, grass and streamed patch boundaries. The encounter test checks immediate crew responses, a first member withdrawing, a paid departure, the moving pearl strand, the 15% larger ranger yellow orb and the unchanged disc radius. Run the graphics checks under [Hidden wildlife colors](#hidden-wildlife-colors) before replacing the review images.
 
 ## Stolen car recovery
 
@@ -55,7 +55,7 @@ Run `patrol_routes`, `patrol_tracking` and `patrol_recovery` on both the source 
 
 ## Ranger health, respawn and vehicle transfer
 
-Run the patrol checks below on the source and the exported pack. The ranger encounter check exercises 18 equipment items, all five color multipliers, an ordinary event and a passive HUD refresh. Use `-- --capture` on a graphics run to review `build/shots/patrol/status.png`. The health check covers non-stacking timers, healing and save validation. The day check covers each number of missing members, rig identity, delayed defeat and separate car ownership. The ride check drives and parks a vehicle using the main scene, reloads a save, advances the day and exercises a second patrol’s pursuit with enough credits for an ordinary bribe. Check that sight alone leaves HP unchanged, that contacts reduce the bar and that only defeat returns the player to camp.
+Run the patrol checks below on the source and the exported pack. The ranger encounter check exercises 18 equipment items, both sides of the merged red sector, the yellow head center, pink, blue, an ordinary event and a passive HUD refresh. Use `-- --capture` on a graphics run to review `status.png`, `headshot.png` and `heartshot.png` in `build/shots/patrol/`. The health check covers non-stacking timers, healing and save validation. The day check covers each number of missing members, rig identity, delayed defeat and separate car ownership. The ride check drives and parks a vehicle using the main scene, reloads a save, advances the day and exercises a second patrol’s pursuit with enough credits for an ordinary bribe. Check that sight alone leaves HP unchanged, that contacts reduce the bar and that only defeat returns the player to camp.
 
 ## Ranger counter, losses and hotbar
 
@@ -523,13 +523,14 @@ godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_pa
 godot --path game --script ../tests/render_inner_zones.gd
 godot --path game --script ../tests/render_orb_comparison.gd
 godot --path game --script ../tests/render_orb_comparison.gd -- --hogs
+godot --path game --script ../tests/render_orb_gallery.gd
 ```
 
 The first test checks four connected, equal-sized sectors throughout the body orb, including the former yellow center. It also checks the tie at the origin and rejects invalid or exterior points. The roster test samples each animated model at both ages, checks consistency under rotation and scaling, and checks three shoals at two phases. The walk test checks a single 25% power reduction across 648 configurations and uses the existing primary action on a gorilla and all five river residents. It covers multipliers at several base values, timer rates, repeat events, neutral events, passive observation, navigation, camera zoom, saves and single rewards.
 
-Review `build/shots/zones/Understory-Orbs.png` against the [four-model X-ray](screens/orb-models.jpg) and `build/shots/zones/Understory-Hogs.png` against the [hog comparison](screens/orb-hogs.jpg). Check the vertically flipped ranger token and verify that the bongo’s decorative horns do not pull the separate orb outside the model. Compare models that already fit with their original placement. Look for a connected pearl strand in both poses and an unchanged main orb.
+Review `build/shots/zones/Understory-Orbs.png` against the [four-model X-ray](screens/orb-models.jpg) and `build/shots/zones/Understory-Hogs.png` against the [hog comparison](screens/orb-hogs.jpg). Check the front and side views of the ranger for a single red lower half and a centered yellow orb. Check the bongo’s horns and the ranger’s hat do not alter the placement. Review the four numbered gallery sheets against all 128 models. Look for a connected pearl strand in both poses and an unchanged main orb.
 
-In normal play, natural coats and scales should stay visible with no review materials. Check the brief result against the [multiplier table](../README.md#hidden-wildlife-colors). The shape test covers a known mesh, both ages in two poses, neighboring overlaps, an empty gap, the halo and a no-decal event. It probes the front surface in 96 directions per model and checks the unchanged hog, elephant and young bongo placements. The input test isolates the yellow orb and a pearl in turn and checks a single ×3, normal rate, cooldown and HUD feedback.
+In normal play, natural coats and scales should stay visible with no review materials. Check the brief result against the [multiplier table](../README.md#hidden-wildlife-colors). The shape test covers a known mesh, both ages in two poses, neighboring overlaps, an empty gap, the halo and a no-decal event. It probes the head surface in 96 directions in each pose and checks measured centers for both hogs, the elephant, bongo and both river giants. The shoal checks use animated vertex midpoints, and the ranger art test covers 40 variants from four angles. The input test isolates the yellow orb and a pearl in turn and checks a single ×3, normal rate, cooldown and HUD feedback.
 
 Use `test_wildlife_health.gd` to check both sides of 95 kg and all 128 nominal species masses. Run `test_blood_marks.gd`, `test_encounter.gd` and `test_river_access.gd` for the half-rate ordinary timer, 12-second recovery, active orb effects, repeated hits and Continue.
 

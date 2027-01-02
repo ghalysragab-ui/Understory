@@ -35,7 +35,7 @@ func run() -> void:
 	check(book.tracks.is_empty() and book.xp == 0, "Sampling must be passive")
 	print("Neutral and four body colors ", histogram)
 	if not failures:
-		print("PASS four body sectors on %d animated rigs across both ages and three shoals" % total)
+		print("PASS four body sectors on %d animated rigs across both ages and three shoals with moving yellow orbs" % total)
 	quit(int(failures > 0))
 
 
@@ -80,18 +80,48 @@ func shoal_coverage(kind: int) -> void:
 	root.add_child(lens)
 	var pose: Transform3D = world.shoals.global_transform * swimmer.pose()
 	lens.global_basis = pose.basis.orthonormalized() * Basis(Vector3.UP, -.5 * PI)
+	# An isolated copy keeps other swimmers from crossing the close view.
+	var solo := River.Schools.new()
+	var copy := River.Schools.Fish.new()
+	copy.kind = kind
+	copy.position = Vector3.UP * 50.
+	copy.size = swimmer.size
+	copy.yaw = swimmer.yaw
+	copy.velocity = swimmer.velocity
+	solo.fish.append(copy)
 	var old: float = swimmer.beat
 	for beat in [.13, .63]:
 		swimmer.beat = beat
-		var counts := [0, 0, 0, 0, 0]
+		var label: String = River.NAMES[kind]
+		var head := River.Schools.yellow_frame(kind, beat)
+		var radius := head.basis.x.length()
+		var counts := [0, 0, 0, 0, 0, 0]
+		copy.beat = beat
+		lens.global_position = copy.pose() * (head.origin + Vector3.LEFT)
+		check(solo.observe(lens) == kind and solo.framing >= 0., "Close view missed " + label)
+		# Independently average opposite vertices from the animated ring.
+		var hull = world.shoals._surfaces[kind]
+		var ends := [INF, -INF]
+		lens.global_position = pose * (head.origin + Vector3.LEFT)
+		check(world.shoals.zone_color(swimmer, lens) == Zones.YELLOW, "Missing yellow " + label)
+		lens.global_position += pose.basis.y * radius * 1.1
+		check(world.shoals.zone_color(swimmer, lens) != Zones.YELLOW, "Large yellow " + label)
+		for index in hull.rest.size():
+			var v: Vector3 = hull.rest[index]
+			if hull.uv[index].x < .5 and is_equal_approx(v.z, -.4) and absf(v.y) < .00001:
+				ends[0] = minf(ends[0], hull.bent[index].x)
+				ends[1] = maxf(ends[1], hull.bent[index].x)
+		var midpoint := Vector3((ends[0] + ends[1]) * .5, 0., -.4)
+		check(head.origin.is_equal_approx(midpoint), "Off-center fish orb " + label)
 		for i in 12:
 			for j in 12:
 				lens.global_position = pose * Vector3(-1., (i - 5.5) / 40., (j - 7.5) / 17.)
 				var color: int = world.shoals.zone_color(swimmer, lens)
-				if color < -1 or color >= Zones.YELLOW:
+				if color < -1 or color > Zones.YELLOW:
 					check(false, "Unexpected shoal color on " + River.NAMES[kind])
 					continue
 				counts[color + 1] += 1
 		check(counts.min() > 0, "Missing shoal color %s %s" % [River.NAMES[kind], counts])
 	swimmer.beat = old
+	solo.free()
 	lens.free()

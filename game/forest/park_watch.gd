@@ -175,9 +175,9 @@ func resolve(energy: float, animal) -> bool:
 		return false
 	var e = _session.encounter
 	var book: Trade = _session.ledger
-	var color := Ring.color(person.token)
+	var color := Ring.color(person.token, person.gem, Ring.pearls(person.gem))
 	e.focus = person.framing
-	var points: float = e.zone_score(e.event_points(energy, book.stats(book.equipped)[2], e.focus), color)
+	var points: float = e.zone_score(e.event_points(energy, book.stats(book.equipped)[2], e.focus), color, true)
 	var group: int = person.group
 	patrols.apply_points(group, person.member, points, color)
 	var state := patrols.condition(group, person.member)

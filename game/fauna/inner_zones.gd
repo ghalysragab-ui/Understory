@@ -11,9 +11,20 @@ const NORMAL_RATE := .5
 const ORB_SCALE := .80
 const YELLOW_SCALE := 1.15 * 1.15
 const ARC_LIFT := .095
+const MAX_INTERVALS := 96
+const RED := 2
+const MINT := 3
 const YELLOW := 4
 const U := Vector3(.6, 0., .8)
 const V := Vector3(.48, .8, -.36)
+
+
+static func popup_name(color: int, ranger: bool) -> String:
+	if color == YELLOW:
+		return "Headshot"
+	if color == RED:
+		return "Heartshot" if ranger else "Heart shot"
+	return NAMES[color] + " zone" if color >= 0 and color < NAMES.size() else ""
 
 
 # Timed effects are refreshed, never compounded on top of a prior rate.
@@ -70,8 +81,6 @@ static func yellow_shapes(rig: Node3D) -> Array[Transform3D]:
 	# Size each pearl from the original span, before moving the two ends
 	# out to the smaller orbs. Reusing the longer span would enlarge it.
 	var pearl_radius := ORB_SCALE * _pearl_radius(end - outer, gem.basis.x.length())
-	if pearl_radius <= 0.:
-		return shapes
 	outer = gem.origin.lerp(outer, ORB_SCALE)
 	end = core.origin.lerp(end, ORB_SCALE)
 	var span := outer.distance_to(end)
@@ -81,7 +90,10 @@ static func yellow_shapes(rig: Node3D) -> Array[Transform3D]:
 	# overlap even on steep poses, with a limit for degenerate art meshes.
 	var slope := Vector3.UP * PI * ARC_LIFT * span
 	var longest := maxf((end - outer + slope).length(), (end - outer - slope).length())
-	var count := clampi(ceili(longest / (1.8 * pearl_radius)), 8, 96)
+	# On compact models the original rims can nearly coincide. Keep the
+	# strand continuous even when its final span needs the full bead budget.
+	pearl_radius = maxf(pearl_radius, longest / (1.8 * MAX_INTERVALS))
+	var count := clampi(ceili(longest / (1.8 * pearl_radius)), 8, MAX_INTERVALS)
 	var bead := Basis.IDENTITY.scaled(Vector3.ONE * pearl_radius)
 	for i in count + 1:
 		var f := float(i) / count
@@ -115,9 +127,36 @@ static func _front_faces(mesh: Mesh) -> PackedVector3Array:
 	return faces
 
 
+# Use the volume of the animated head itself. A long, narrow tip has
+# less influence than the broad part of the mesh. The midpoint is inside
+# these solids and the end caps can have opposite winding to the sides.
+static func head_center(mesh: Mesh) -> Vector3:
+	if mesh.has_meta(&"zone_head_center"):
+		return mesh.get_meta(&"zone_head_center")
+	var faces := _front_faces(mesh)
+	if faces.is_empty():
+		return mesh.get_aabb().get_center()
+	var bounds := AABB(faces[0], Vector3.ZERO)
+	for v in faces:
+		bounds = bounds.expand(v)
+	var pivot := bounds.get_center()
+	var moment := Vector3.ZERO
+	var volume := 0.
+	for i in range(0, faces.size(), 3):
+		var a := faces[i] - pivot
+		var b := faces[i + 1] - pivot
+		var c := faces[i + 2] - pivot
+		var weight := absf(a.dot(b.cross(c)))
+		moment += (a + b + c) * weight
+		volume += weight
+	var center := pivot + moment / (4. * volume) if volume > 0. else pivot
+	mesh.set_meta(&"zone_head_center", center)
+	mesh.set_meta(&"zone_head_room", _clearance(faces, center))
+	return center
+
+
 # Measure the nearest point on the triangles, including their edges.
-# Reject any move that crosses the shell from the known interior midpoint.
-static func _clearance(faces: PackedVector3Array, inside: Vector3, point: Vector3) -> float:
+static func _clearance(faces: PackedVector3Array, point: Vector3) -> float:
 	var nearest := INF
 	for i in range(0, faces.size(), 3):
 		var a := faces[i]
@@ -126,8 +165,6 @@ static func _clearance(faces: PackedVector3Array, inside: Vector3, point: Vector
 		var n := (b - a).cross(c - a)
 		if n.length_squared() == 0.:
 			continue
-		if inside != point and Geometry3D.segment_intersects_triangle(inside, point, a, b, c) != null:
-			return 0.
 		var d := n.dot(point - a)
 		var plane_sq := d * d / n.length_squared()
 		if plane_sq >= nearest:
@@ -141,44 +178,14 @@ static func _clearance(faces: PackedVector3Array, inside: Vector3, point: Vector
 	return sqrt(nearest)
 
 
-# Cache a mesh-local fit. Preserve existing placements wherever the final
-# scaled sphere fits. Only search the symmetry plane for protruding orbs.
+# Preserve the requested radius where it fits. If the head tapers here,
+# limit the size at the center instead of moving the orb off center.
 static func _yellow_frame(mesh: Mesh, long_profile: bool) -> Transform3D:
-	var key := &"zone_long_yellow" if long_profile else &"zone_yellow"
-	if mesh.has_meta(key):
-		return mesh.get_meta(key)
-	var box := mesh.get_aabb()
-	var center := box.get_center()
-	if long_profile:
-		center.z += box.size.z * .16
-	var radius := box.get_shortest_axis_size() * (.185 if long_profile else .22)
-	var faces := _front_faces(mesh)
-	if not faces.is_empty():
-		var bounds := AABB(faces[0], Vector3.ZERO)
-		for vertex in faces:
-			bounds = bounds.expand(vertex)
-		var inside := bounds.get_center()
-		inside.x = 0.
-		var required := radius * ORB_SCALE * YELLOW_SCALE
-		if _clearance(faces, inside, center) < required:
-			center = inside
-			var room := _clearance(faces, inside, center)
-			var step := bounds.size * .15
-			for iteration in 4:
-				if room * .98 >= required:
-					break
-				for offset in [Vector3.UP * step.y, Vector3.BACK * step.z]:
-					var start := center
-					for candidate in [start + offset, start - offset]:
-						var available := _clearance(faces, inside, candidate)
-						if available > room:
-							center = candidate
-							room = available
-				step *= .5
-			radius = minf(radius, room * .98 / (ORB_SCALE * YELLOW_SCALE))
-	var fit := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * radius), center)
-	mesh.set_meta(key, fit)
-	return fit
+	var center := head_center(mesh)
+	var radius := mesh.get_aabb().get_shortest_axis_size() * (.185 if long_profile else .22)
+	var room: float = mesh.get_meta(&"zone_head_room", INF)
+	radius = minf(radius, .98 * room / (ORB_SCALE * YELLOW_SCALE))
+	return Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * radius), center)
 
 
 static func _scaled_orb(shape: Transform3D, extra_scale := 1.) -> Transform3D:

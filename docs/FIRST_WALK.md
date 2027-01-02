@@ -162,7 +162,7 @@ Keep the animal's original materials. Fit the main invisible volume to each anim
 
 Reduce configured power by 25% for all 18 items before scoring. Apply at most one [color multiplier](../README.md#hidden-wildlife-colors) to the primary action. Use the base value outside all zones. Show a brief color name and factor. Keep observation passive and preserve journal, XP, collection, camera, menu and save behavior.
 
-Keep the main body orb and its continuous pearl strand at the same size and position. Enlarge the separate yellow orb by another 15% over its previous size. The [X-ray illustration](screens/inner-zones.jpg) and game use the same shapes. All solid yellow shapes award the same single ×3 bonus with the usual timed rate. Keep the halo and transparency confined to the artwork. Require real model contact and give the three schooling fish species only the four body sectors.
+Preserve the size of the main body orb and keep the pearl strand connected to the separate yellow orb. The [X-ray illustration](screens/orb-models.jpg) and game use the same shapes. All solid yellow shapes award the same single ×3 bonus with the usual timed rate. Keep the halo and transparency confined to the artwork. Require model contact. Schooling fish have a continuous hull and use the front ring for the yellow orb.
 
 ## 20 · Health and recovery
 
@@ -242,4 +242,6 @@ Separate ordinary sound investigations from confirmed wildlife incidents. When a
 
 Start a pursuit when the crew finds the player in the search area. A direct attack on a ranger also prompts an immediate response from any surviving teammates, including a crew leaving after payment. Preserve the existing defeat and bribe rules. Give the player cover on foot inside a full-sized bush. Grass and small shrubs do not count.
 
-Flip the ranger token vertically, enlarge only its yellow orb by 15% and retain the main disc’s size. Preserve wildlife orbs that already fit. For a protruding yellow orb, fit it to the primary connected surface of the animated focus mesh and limit the radius as needed. Keep all X-ray materials in the review scenes.
+Keep the ranger’s 15% yellow size increase and the main disc’s original size. Center the yellow orb on the animated head of each ranger and every wildlife model. Ignore decorations. For wildlife, limit the radius where needed to keep the orb inside the mesh. Keep all X-ray materials in the review scenes.
+
+Show **Headshot** for yellow. Keep the four body sectors on wildlife and label animal red **Heart shot**. Merge the lower two ranger sectors into one red area labeled **Heartshot**, with the same effect on both sides.

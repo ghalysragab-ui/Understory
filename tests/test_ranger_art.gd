@@ -1,6 +1,7 @@
 extends SceneTree
 ## Exercise all forty identities and all three poses without spawning patrol AI.
 const Art := preload("res://forest/ranger_art.gd")
+const Ring := preload("res://forest/ranger_ring.gd")
 const OUT := "res://../build/shots/ranger-art/"
 var failures := 0
 
@@ -59,6 +60,24 @@ func counter_check(ranger: Art, t: float, speed: float):
 	control.free()
 
 
+func check_anchor(ranger: Art) -> void:
+	var local := Ring.Zones.head_center(ranger._head.mesh)
+	check(local.distance_to(Vector3(0., .125, -.005)) < .018, "Head center excludes hats and packs")
+	var delta := ranger._head.to_global(local) - Ring.center(ranger)
+	for angle in [0., PI * .5, PI, -.72]:
+		var view := Basis(Vector3.UP, angle) * Basis(Vector3.RIGHT, .17)
+		var gem := Ring.gem_offset(ranger, view)
+		var expected := Vector2(delta.dot(view.x), delta.dot(view.y))
+		check((gem * Ring.RADIUS).distance_to(expected) < .00001, "Animated head projection")
+		var beads := Ring.pearls(gem)
+		var edge := gem.normalized()
+		for bead in beads:
+			check(bead.distance_to(edge) <= 2. * Ring.PEARL_RADIUS, "Disconnected strand")
+			edge = bead
+		check(gem.length() < 1. or edge.distance_to(gem) <= Ring.GEM_SIZE + Ring.PEARL_RADIUS,
+			"Strand misses yellow orb")
+
+
 func run():
 	var heads := {}
 	var trackers := {}
@@ -84,6 +103,8 @@ func run():
 			for frame in 32:
 				t += .033
 				ranger.pose(t, speed, speed > 2., variant * .7)
+				if frame in [0, 16, 31]:
+					check_anchor(ranger)
 				for boot in ranger._boots:
 					var sole: Vector3 = boot.to_global(Vector3.DOWN * .093)
 					check(sole.is_finite() and sole.y >= -.015 and sole.y < .42, "Stride follows ground")
@@ -98,6 +119,7 @@ func run():
 		# Cycle between all poses on the same instance, including a seat change.
 		for place in [0, 3, variant % 4]:
 			ranger.pose_seated(place)
+			check_anchor(ranger)
 			check(ranger._body.position.is_zero_approx(), "Seated hip origin")
 			check(not ranger._shadow.visible and not ranger._tracker.visible and not ranger._pack.visible,
 				"Passenger accessories stowed")
@@ -111,6 +133,7 @@ func run():
 					"Seated knees and feet")
 			check(joints == ranger._parts, "Rider keeps existing joints")
 		ranger.pose_defeated()
+		check_anchor(ranger)
 		check(ranger._body.position.y < .12 and ranger._head.rotation.x < 0., "Seated at rest")
 		check(not ranger._tracker.visible and ranger._shadow.visible, "Resting without scanner")
 		for i in 2:
@@ -131,7 +154,7 @@ func run():
 	if "--capture" in OS.get_cmdline_user_args():
 		await capture()
 	if not failures:
-		print("PASS four cached styles, persistent joints, walking, seated, resting, full sleeves, gloves, signal and flinch")
+		print("PASS 40 animated head anchors, four views, persistent joints, walking, seated, resting, full sleeves, gloves, signal and flinch")
 	quit(int(failures > 0))
 
 

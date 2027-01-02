@@ -7,7 +7,7 @@ const Paint := preload("res://fauna/coat_mark.gd")
 var failures := 0
 var models := 0
 var pearls := 0
-var relocated := 0
+var centered := 0
 var reduced := 0
 var camera := Camera3D.new()
 
@@ -32,7 +32,7 @@ func run() -> void:
 			for phase in [.1, 1.37]:
 				rig.animate(phase, 1.4, .8, .3, 1.)
 				probe(rig)
-			check_fit(rig, kind, young)
+				check_fit(rig, kind)
 			rig.free()
 			models += 1
 		for hippo in [true, false]:
@@ -42,41 +42,45 @@ func run() -> void:
 			for phase in [.1, 1.37]:
 				rig.pose(phase, .37, .3, .2)
 				probe(rig)
-			check_fit(rig, -1, young, not hippo)
+				check_fit(rig, -1, not hippo)
 			rig.free()
 			models += 1
+	check(centered == models * 2, "Missing centered pose")
 	silhouette()
 	print("Yellow layout on %d rigs, two poses, %d pearls, %d errors" % [models, pearls, failures])
 	if failures == 0:
-		print("PASS yellow fits on %d rigs, %d relocated, %d reduced" % [models, relocated, reduced])
+		print("PASS centered yellow orbs on %d rigs in %d poses, %d poses size-limited" % [models, centered, reduced])
 	quit(int(failures > 0))
 
 
-func check_fit(rig: Node3D, kind: int, young: bool, long_profile := false) -> void:
+func check_fit(rig: Node3D, kind: int, long_profile := false) -> void:
 	var focus := rig.get_focus() as MeshInstance3D
 	var faces := Zones._front_faces(focus.mesh)
 	if faces.is_empty():
 		check(false, "Missing front mesh %d" % kind)
 		return
 	var box := focus.get_aabb()
-	var old := box.get_center()
-	if long_profile:
-		old.z += box.size.z * .16
 	var size := box.get_shortest_axis_size() * (.185 if long_profile else .22) * Zones.ORB_SCALE * Zones.YELLOW_SCALE
 	var local := (rig.global_transform.affine_inverse() * focus.global_transform).affine_inverse() * Zones.yellow_shapes(rig)[0]
 	var radius := local.basis.x.length()
-	var moved := not local.origin.is_equal_approx(old)
-	var smaller := radius < size - .00001
-	relocated += int(moved)
-	reduced += int(smaller)
+	reduced += int(radius < size - .00001)
 	check(radius > 0. and radius <= size + .00001, "Unexpected size %d" % kind)
-	if kind in [Animal.H.HOG, Animal.H.GIANT_HOG, Animal.H.ELEPHANT]:
-		check(not moved and not smaller, "Changed reference model %d" % kind)
-	if kind == Animal.H.BONGO:
-		if young:
-			check(not moved and not smaller, "Changed the already fitted young bongo")
-		else:
-			check(local.origin.y < old.y - box.size.y * .10, "Bongo still follows the horns")
+	check(local.origin.distance_to(Zones.head_center(focus.mesh)) < box.size.length() * .00005,
+		"Animated center drift %d" % kind)
+	# Independent measurements of the primary solid, excluding decorations.
+	# These are the same for either age, even when the horns differ.
+	var samples := {
+		Animal.H.BONGO: Vector3(0., -.0575, -.118),
+		Animal.H.HOG: Vector3(.0002, .0013, -.0754),
+		Animal.H.GIANT_HOG: Vector3(.0002, -.0312, -.1364),
+		Animal.H.ELEPHANT: Vector3(0., .017, -.108),
+	}
+	if kind in samples:
+		check(local.origin.distance_to(samples[kind]) < .0003, "Off-center reference model %d" % kind)
+	if kind < 0:
+		var target := Vector3(0., .0616, -.2256) if long_profile else Vector3(0., .1942, -.3525)
+		check(local.origin.distance_to(target) < .0003, "Off-center river model")
+	centered += 1
 	# Work in final orb units so even the smallest rigs are well above the
 	# engine's absolute triangle intersection tolerances.
 	var surface := ArrayMesh.new()

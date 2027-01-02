@@ -8,11 +8,7 @@ const PAGE := Vector2i(2480, 1940)
 const INK := Color("deeff7")
 const AQUA := Color("75ded4")
 const RULE := Color("245362")
-const DETAIL := Vector2(844., 670.)
-const TOKEN_ORIGIN := Vector2(1., 2.)
-var badge: ImageTexture
-var badge_center: Vector2
-var badge_radius: float
+var badges: Array[Dictionary] = []
 var hogs := false
 
 
@@ -58,7 +54,8 @@ void fragment() {
 		place(Animal.H.HOG, Rect2(85, 274, 1075, 650), 1.83, .08)
 		place(Animal.H.GIANT_HOG, Rect2(1322, 274, 1075, 650), 1.83, .08)
 	else:
-		draw_ranger(Rect2(106, 272, 523, 652))
+		draw_ranger(Rect2(95, 264, 510, 600), PI, 0)
+		draw_ranger(Rect2(630, 264, 510, 600), PI * .5, 2)
 		place(Animal.H.ELEPHANT, Rect2(1322, 274, 1075, 650), 1.82, .08)
 		place(Animal.H.BONGO, Rect2(85, 1102, 1075, 650), 1.85, .08)
 		place(Animal.H.HOG, Rect2(1322, 1102, 1075, 650), 1.83, .08)
@@ -75,16 +72,16 @@ void fragment() {
 	quit(error)
 
 
-func draw_ranger(frame: Rect2) -> void:
+func draw_ranger(frame: Rect2, yaw: float, style: int) -> void:
 	var holder := Node3D.new()
 	plate.add_child(holder)
 	var model := Ranger.new()
 	holder.add_child(model)
-	model.setup(0)
+	model.setup(style)
 	model.pose(.8, 1.5, false, .88)
 	model._shadow.hide()
 	model._tracker.hide()
-	holder.basis = Basis(Vector3.RIGHT, .37) * Basis(Vector3.UP, PI - .105)
+	holder.basis = Basis(Vector3.UP, yaw)
 	var hull := material("""
 render_mode unshaded, depth_draw_never, cull_back;
 void fragment() {
@@ -113,40 +110,44 @@ void fragment() {
 	var center := frame.get_center() - plate.size * .5
 	holder.position = Vector3(center.x, -center.y, 0.) - (low + high) * (.5 * s)
 	var origin := Ring.center(model)
-	badge_center = Vector2(origin.x, -origin.y) + plate.size * .5
-	badge_radius = Ring.RADIUS * s
-	badge = token_texture()
+	var center_2d := Vector2(origin.x, -origin.y) + plate.size * .5
+	var radius := Ring.RADIUS * s
+	var gem := Ring.gem_offset(model, camera.global_basis, radius)
+	var bounds := Rect2(-Vector2.ONE, 2. * Vector2.ONE)
+	var tip := gem * Vector2(1., -1.)
+	bounds = bounds.merge(Rect2(tip - Vector2.ONE * Ring.GEM_SIZE, Vector2.ONE * 2. * Ring.GEM_SIZE))
+	badges.append({"texture": token_texture(gem, bounds),
+		"rect": Rect2(center_2d + bounds.position * radius, bounds.size * radius)})
 
 
-# Sample the actual 2D token in camera coordinates, including the six beads.
-# Only the gloss on top is decorative. Blanks stay transparent.
-func token_texture() -> ImageTexture:
-	const R := 220
-	var img := Image.create(R * 2, R * 3, false, Image.FORMAT_RGBA8)
+# Sample the same camera projection and pearl chain as the game.
+func token_texture(gem: Vector2, bounds: Rect2) -> ImageTexture:
+	const R := 160
+	var beads := Ring.pearls(gem)
+	var pixels := Vector2i((bounds.size * R).ceil())
+	var img := Image.create(pixels.x, pixels.y, false, Image.FORMAT_RGBA8)
 	for y in img.get_height():
 		for x in img.get_width():
-			var q := (Vector2(x + .5, y + .5) / R - TOKEN_ORIGIN) * Vector2(1., -1.)
-			var index := Ring.color(q)
+			var uv := Vector2(x + .5, y + .5) / Vector2(pixels)
+			var q := (bounds.position + uv * bounds.size) * Vector2(1., -1.)
+			var index := Ring.color(q, gem, beads)
 			if index < 0:
 				continue
 			var local := q
 			if index == Zones.YELLOW:
-				local = (q - Ring.GEM) / Ring.GEM_SIZE
+				local = (q - gem) / Ring.GEM_SIZE
 			var normal := Vector3(local.x, local.y, sqrt(maxf(0., 1. - local.length_squared())))
 			var light := normal.dot(Vector3(-.28,.6,.7).normalized())
 			var shine := pow(maxf(0., normal.dot(Vector3(-.3,.52,1.).normalized())), 18.)
 			var rim := .22 * pow(1. - normal.z, 1.4)
 			var ink: Color = Zones.COLORS[index] * (.80 + .22 * light) + Color.WHITE * (rim + .17 * shine)
 			if index != Zones.YELLOW:
-				ink = Color("061726").lerp(ink, smoothstep(.004,.017,minf(absf(q.x), absf(q.y))))
+				var seam := absf(q.y) if index == Zones.RED else minf(absf(q.x), absf(q.y))
+				ink = Color("061726").lerp(ink, smoothstep(.004,.017,seam))
 			ink.a = .94
 			img.set_pixel(x, y, ink)
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
-
-
-func token(at: Vector2, radius: float) -> void:
-	overlay.draw_texture_rect(badge, Rect2(at - TOKEN_ORIGIN * radius, Vector2(2, 3) * radius), false)
 
 
 func captions() -> void:
@@ -166,10 +167,10 @@ func captions() -> void:
 		overlay.draw_string(font, Vector2(x,y), "0%d" % (i+1), 0, -1, 32, AQUA)
 		overlay.draw_string(DISPLAY, Vector2(x+76,y), names[i], 0, -1, 46, INK)
 	if not hogs:
-		token(badge_center,badge_radius)
-		token(DETAIL,badge_radius * 2.5)
-		overlay.draw_string(font, Vector2(DETAIL.x-288, 327), "CAMERA-FACING TOKEN", HORIZONTAL_ALIGNMENT_CENTER, 576, 27, AQUA)
-		overlay.draw_string(font, Vector2(DETAIL.x-288, 922), "2.5× detail", HORIZONTAL_ALIGNMENT_CENTER, 576, 29, INK)
+		for badge in badges:
+			overlay.draw_texture_rect(badge.texture, badge.rect, false)
+		overlay.draw_string(font, Vector2(95, 925), "FRONT", HORIZONTAL_ALIGNMENT_CENTER, 510, 27, AQUA)
+		overlay.draw_string(font, Vector2(630, 925), "PROFILE", HORIZONTAL_ALIGNMENT_CENTER, 510, 27, AQUA)
 	overlay.draw_string(font, Vector2(74, plate.size.y-49), "ORB COLORS", 0, -1, 31, AQUA)
 	for i in Zones.NAMES.size():
 		var p := Vector2(663 + 388 * i, plate.size.y-60)

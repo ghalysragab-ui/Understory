@@ -1026,7 +1026,7 @@ func _hud() -> void:
 		_pill(Vector2(center.x, 104 if _duration > 0. or hp.remaining > 0. else 54), _gain, AQUA)
 	if e.zone_time > 0. and e.last_zone >= 0:
 		var color: int = e.last_zone
-		var label := "%s zone   ·   ×%.2f damage" % [Zones.NAMES[color], Zones.FACTORS[color]]
+		var label := "%s   ·   ×%.2f damage" % [e.zone_title, Zones.FACTORS[color]]
 		if Zones.rate_factor(color) > 1.:
 			label += "   ·   ×%.0f over time" % Zones.rate_factor(color)
 		_pill(Vector2(center.x, size.y - 70), label, Zones.COLORS[color], 18)

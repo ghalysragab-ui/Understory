@@ -17,7 +17,7 @@ Attacking a ranger immediately alerts the surviving crew, even if the first rang
 
 Use **1–6** to change what you’re holding on the [hotbar](docs/screens/hotbar-full.jpg). Press the same key again or choose an empty slot for free hands. Press **I**, select an item and press a number or click a [numbered slot](docs/screens/hotbar-bindings.jpg) to assign it. Repeat to clear. The first six lighting and weather presets now use **Shift+1–6**.
 
-During a pursuit, **Tab** triggers a counter even with empty hands. The [four bars](docs/screens/park-counter.jpg) track the crew’s individual HP. A counter costs 16% stamina and takes half a second to recharge. Rangers sit out at zero HP. The 18 equipment items and the counter share the same health bars. Equipment can trigger the [five color effects](#hidden-wildlife-colors). Ordinary bleeding lasts up to 12 seconds. A surviving ranger recovers 2 HP per second after bleeding stops.
+During a pursuit, **Tab** triggers a counter even with empty hands. The [four bars](docs/screens/park-counter.jpg) track the crew’s individual HP. A counter costs 16% stamina and takes half a second to recharge. Rangers sit out at zero HP. The 18 equipment items and the counter share the same health bars. Equipment can trigger the [ranger color effects](#hidden-wildlife-colors). Ordinary bleeding lasts up to 12 seconds. A surviving ranger recovers 2 HP per second after bleeding stops.
 
 ### Patrol cars and the next day
 
@@ -94,9 +94,13 @@ The equipment inventory now has two pages of 12 slots. Press **I** and then **Ta
 
 [Ranger, forest elephant, bongo and red river hog](docs/screens/orb-models.jpg) · [Red river hog and giant forest hog](docs/screens/orb-hogs.jpg)
 
-The X-ray images show the game's hidden colors. Pink, blue, red and mint meet at the center of the main wildlife orb. The yellow orb and its pearls follow the animated model. Wildlife keeps its existing yellow orb wherever it fits. On models where it protruded, the orb now fits inside the main mesh and shrinks only as needed.
+The full wildlife X-ray gallery covers all 128 adult models. Each model is scaled to fit its panel.
 
-The ranger uses a flat token that faces the camera. Its layout is flipped vertically, with the yellow orb and six pearls above the four-color disc. Only the ranger’s yellow orb grew by 15%. The main disc is the same size. Normal play shows the color and multiplier briefly after an action. Viewing a model leaves HP unchanged.
+[001–032](docs/screens/orb-gallery-01.jpg) · [033–064](docs/screens/orb-gallery-02.jpg) · [065–096](docs/screens/orb-gallery-03.jpg) · [097–128](docs/screens/orb-gallery-04.jpg)
+
+Yellow follows the center of the animated head on rangers and wildlife. Horns, ears and hats are excluded from the center calculation. The three schooling fish use the center of the moving front section of their mesh. The main disc keeps its previous size.
+
+A yellow orb or connecting pearl shows **Headshot**. Animal red shows **Heart shot**, and animals keep their mint sector. Rangers have pink and blue above a single red lower half. Both sides of that red half show **Heartshot**. Colors and multipliers appear briefly after an event. Looking alone leaves HP unchanged.
 
 | Color | Immediate damage | Damage rate over time |
 | --- | ---: | ---: |
@@ -104,10 +108,10 @@ The ranger uses a flat token that faces the camera. Its layout is flipped vertic
 | Red | ×2.50 | ×2 |
 | Blue | ×1.25 | ×2 |
 | Pink | ×1.25 | ×2 |
-| Mint | ×1.10 | ×1 |
+| Mint (wildlife only) | ×1.10 | ×1 |
 | Outside the zones | ×1.00 | ×0.5 |
 
-All 18 weapons use the same 25% power reduction before color multipliers. The shop and workshop show the adjusted power, including upgrades. Yellow takes priority when shapes overlap. Two pearls still give a single ×3 result. The glow around the orb has no effect. The three schooling fish species have only the four body colors.
+All 18 weapons use the same 25% power reduction before color multipliers. The shop and workshop show the adjusted power, including upgrades. Yellow takes priority when shapes overlap. Two pearls still give a single ×3 result. The glow around the orb has no effect.
 
 Wildlife has 10% more HP, or 20% more in total for individuals over 95 kg. **Ordinary bleeding runs at half speed and stops after 12 seconds** from the latest ordinary hit if the animal still has HP. Colored zones keep their existing bleed rates and durations. Ordinary hits cannot cancel or extend an active orb timer. Earlier saves keep any timer already in progress. Press **/** in the game for controls.
 

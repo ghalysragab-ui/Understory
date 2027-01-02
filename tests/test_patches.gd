@@ -19,8 +19,11 @@ func run() -> void:
 			var adjusted: float = session.encounter.zone_score(base, index)
 			check(is_equal_approx(adjusted, base * [1.25, 1.25, 2.50, 1.10, 3.00][index]), "Scale %d" % index)
 			check(session.encounter.zone_time > 0. and session.encounter.last_zone == index, "Feedback %d" % index)
+			check(session.encounter.zone_title == ["Pink zone", "Blue zone", "Heart shot", "Mint zone", "Headshot"][index],
+				"Wildlife label %d" % index)
 	for index in [-1, 5, 99]:
 		check(session.encounter.zone_score(19.5, index) == 19.5 and session.encounter.zone_time == 0., "Unmodified base outside zones")
+		check(session.encounter.zone_title.is_empty(), "Stale popup after ordinary event")
 	configured_power()
 	timed_effects()
 	await forest()

@@ -8,8 +8,15 @@ const FLANK := ["7ed4fe", "8de2db", "483b68"]
 const FIN := ["b181f8", "ff6238", "593878"]
 const HEIGHT := [.145, .114, .123]
 const WIDTH := [.082, .077, .067]
+# Shared front cross-section in the authored hull. The head is part of
+# the continuous swimmer mesh, with no separate node or pivot.
+const HEAD_RING := Vector4(-.4, 0., .78, .66)
 const INK := Color("120f33")
 var pen := SurfaceTool.new()
+
+
+static func bend(v: Vector3, phase: float, fin := false) -> Vector3:
+	return Surface.bend(v, phase, fin)
 
 
 ## One reusable copy per shoal mesh. Interpolate the two sides of the
@@ -27,18 +34,20 @@ class Surface:
 		indices = arrays[Mesh.ARRAY_INDEX]
 		bent.resize(rest.size())
 
-	func inside(view: Transform3D, near_plane: float, phase: float) -> Vector3:
-		# Mirror river_scales.gdshader only during an accepted event.
+	# Match river_scales.gdshader for both the posed shell and its centerline.
+	static func bend(v: Vector3, phase: float, fin := false) -> Vector3:
 		var beat := phase * 6.283185
+		var f := v.z + .5
+		var flex := maxf(0., f - .16)
+		v.x += sin(beat - 6.1 * f) * (.008 + flex * flex * .19)
+		v.y += .008 * cos(beat - 4. * f) * flex
+		if fin:
+			v.y += .13 * sin(beat + .8) * absf(v.x)
+		return v
+
+	func inside(view: Transform3D, near_plane: float, phase: float) -> Vector3:
 		for i in rest.size():
-			var v := rest[i]
-			var f := v.z + .5
-			var flex := maxf(0., f - .16)
-			v.x += sin(beat - 6.1 * f) * (.008 + flex * flex * .19)
-			v.y += .008 * cos(beat - 4. * f) * flex
-			if uv[i].x > 1.5:
-				v.y += .13 * sin(beat + .8) * absf(v.x)
-			bent[i] = v
+			bent[i] = bend(rest[i], phase, uv[i].x > 1.5)
 		var origin := view.origin - view.basis.z * near_plane
 		var direction := -view.basis.z.normalized()
 		var start := Vector3.INF
@@ -81,7 +90,7 @@ func build(kind: int) -> ArrayMesh:
 	var spine := [
 		Vector4(-.5, lip, .21, .085),
 		Vector4(-.471, lip, .47, .28),
-		Vector4(-.4, 0, .78, .66),
+		HEAD_RING,
 		Vector4(-.305, .009, .98, .93),
 		Vector4(-.175, .013, 1., 1.),
 		Vector4(-.04, .009, .88, .9),

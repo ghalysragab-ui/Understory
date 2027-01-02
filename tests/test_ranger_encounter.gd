@@ -2,18 +2,22 @@ extends "test_park_watch.gd"
 ## Exercise the regular game input and HUD in an isolated walk.
 const Ring := preload("res://forest/ranger_ring.gd")
 const Zones := preload("res://fauna/inner_zones.gd")
-const PROBES := [Vector2(-.3, .3), Vector2(.3, .3), Vector2(-.3, -.3), Vector2(.3, -.3), Vector2(.34, 1.39), Vector2(0., -1.75)]
+const PROBES := [Vector2(-.3, .3), Vector2(.3, .3), Vector2(-.3, -.3), Vector2(.3, -.3), Vector2.ZERO, Vector2(0., -1.75)]
 
 
 func run() -> void:
-	check(Ring.color(Vector2(.34, -1.39)) == -1, "Obsolete lower yellow token")
-	check(Ring.color(Vector2(-.34, 1.39)) == -1, "Horizontal offset was mirrored")
-	check(Ring.color(Vector2(.34, 1.71)) == Zones.YELLOW and Ring.color(Vector2(.34, 1.73)) == -1,
-		"Ranger-only yellow enlargement")
-	check(Ring.color(Vector2(.99, 0.)) == 1 and Ring.color(Vector2(1.01, 0.)) == -1, "Unchanged token radius")
-	for i in 6:
-		var pearl := Vector2(.34, 1.39) * (.67 + .055 * i)
-		check(Ring.color(pearl) == Zones.YELLOW, "Upper pearl %d" % i)
+	var sample := Vector2(0., 2.1)
+	var strand := Ring.pearls(sample)
+	for sign_y in [-1., 1.]:
+		check(Ring.color(Vector2(.34, sign_y * 1.39), sample, strand) == -1, "Obsolete fixed yellow token")
+	check(Ring.color(sample + Vector2.RIGHT * .32, sample, strand) == Zones.YELLOW and
+		Ring.color(sample + Vector2.RIGHT * .34, sample, strand) == -1, "Yellow enlargement")
+	check(Ring.color(Vector2(.99, 0.), sample, strand) == 1 and
+		Ring.color(Vector2(1.01, 0.), sample, strand) == -1, "Unchanged disc radius")
+	for x in range(-8, 9):
+		check(Ring.color(Vector2(.1 * x, -.3), sample, strand) == Zones.RED, "Continuous lower red half")
+	for pearl in strand:
+		check(Ring.color(pearl, sample, strand) == Zones.YELLOW, "Missing yellow pearl")
 	await load_game()
 	tap(KEY_ENTER)
 	tap(KEY_ENTER)
@@ -38,14 +42,19 @@ func run() -> void:
 	var equipment := 0
 	session.equip(1)
 	for i in PROBES.size():
-		var expected := i if i < 5 else -1
-		check(Ring.color(PROBES[i]) == expected, "Token color %d" % expected)
-		inspect_token(first.art, PROBES[i])
+		var expected: int = [0, 1, 2, 2, 4, -1][i]
+		if expected == Zones.YELLOW:
+			var head: MeshInstance3D = first.art._head
+			player.camera.look_at(head.to_global(Zones.head_center(head.mesh)))
+		else:
+			inspect_token(first.art, PROBES[i])
 		var person: Dictionary = park.subject(1., null)
 		if person.is_empty():
 			check(false, "No subject for token %d" % expected)
 			continue
-		var color := Ring.color(person.token)
+		var color := Ring.color(person.token, person.gem, Ring.pearls(person.gem))
+		if expected == Zones.YELLOW:
+			check(person.token.distance_to(person.gem) < .001, "Projected yellow center")
 		seen[color] = true
 		check(color == expected, "Projected color %d gave %d" % [expected, color])
 		check(person.group == 0 and person.member == 0, "Wrong model")
@@ -60,19 +69,21 @@ func run() -> void:
 		check(e.last_zone == expected, "HUD color %d" % expected)
 		check(team.pursuing == 0 and park.remembered == 0 and park._cooldown[0] == 0.,
 			"Immediate crew response to an accepted ranger hit")
+		check(e.zone_title == ["Pink zone", "Blue zone", "Heartshot", "Heartshot", "Headshot", ""][i],
+			"Ranger event title %d" % i)
 		var state = team.condition(0, 0)
 		var factor: float = Zones.FACTORS[expected] if expected >= 0 else 1.
 		var score: float = e.event_points(.4, book.stats(1)[2], person.framing)
 		check(is_equal_approx(state.hp, maxf(0., 100. - factor * score)), "Immediate score %d" % expected)
 		check(state.left > 0., "No timed effect")
-		if i == 1:
+		if i in [1, 3, 4]:
 			panel._refresh = 0.
 			panel._process(.1)
-			await shot("status", "patrol")
+			await shot("status" if i == 1 else e.zone_title.to_lower(), "patrol")
 		park.end_chase()
 		team.restore(previous)
 		park.advance(0., false)
-	check(seen.size() == 6, "All five colors and ordinary events")
+	check(seen.size() == 5 and not seen.has(Zones.MINT), "Four ranger colors and ordinary events")
 	for id in Trade.GEAR:
 		if not book.owns(id):
 			check(book.buy(id), "Purchase %d" % id)
@@ -120,7 +131,7 @@ func run() -> void:
 	park.advance(0., false)
 	check(not team.vacant(0) and team.condition(0, 0).hp == 100., "Calendar reset")
 	if not failures:
-		print("PASS %d equipped items, six results, passive HUD, cooldown, independent HP and calendar respawn" % equipment)
+		print("PASS %d equipped items, centered yellow, merged red, popup labels, passive HUD, cooldown, independent HP and calendar respawn" % equipment)
 	quit(int(failures > 0))
 
 

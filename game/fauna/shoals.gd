@@ -129,14 +129,32 @@ func _process(delta: float):
 		_batches[k].visible_instance_count = counts[k]
 
 
+static func body_frame(kind: int) -> Transform3D:
+	var radii := Vector3(SCALES.WIDTH[kind] * .83, SCALES.HEIGHT[kind] * .83, .283)
+	return Transform3D(Basis.IDENTITY.scaled(radii * Zones.ORB_SCALE), Vector3(0., .009, -.157))
+
+
+# The head ring bends with the same wave as the rendered fish. Its orb
+# already overlaps the body orb, so there is no gap to bridge with pearls.
+static func yellow_frame(kind: int, beat: float) -> Transform3D:
+	var ring := SCALES.HEAD_RING
+	var center := SCALES.bend(Vector3(0., ring.y, ring.x), beat)
+	var radius: float = 2. * SCALES.WIDTH[kind] * ring.z * .22 * Zones.ORB_SCALE * Zones.YELLOW_SCALE
+	return Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * radius), center)
+
+
 func zone_color(f: Fish, camera: Camera3D) -> int:
 	if not f or f not in fish or not f.family:
 		return -1
 	var view := (global_transform * f.pose()).affine_inverse() * camera.get_camera_transform()
+	var head := yellow_frame(f.kind, f.beat)
+	var origin := view.origin - view.basis.z * camera.near
+	if Zones.project(origin, -view.basis.z, head.origin, head.basis.get_scale()).length_squared() <= 1.:
+		return Zones.YELLOW
 	var coord := _surfaces[f.kind].inside(view, camera.near, f.beat)
 	# The rest-space hull uses a unit length and species-specific aspect.
-	var radii := Vector3(SCALES.WIDTH[f.kind] * .83, SCALES.HEIGHT[f.kind] * .83, .283)
-	return Zones.at((coord - Vector3(0., .009, -.157)) / (radii * Zones.ORB_SCALE))
+	var body := body_frame(f.kind)
+	return Zones.at((coord - body.origin) / body.basis.get_scale())
 
 
 func _stream(at: Vector3):
@@ -443,12 +461,20 @@ func observe(camera: Camera3D) -> int:
 		var offset := (ray - front * along).length()
 		var radius := .29 * f.size + .045 * along
 		if offset > radius:
-			continue
+			# At close range the front of a side-on fish can extend past
+			# the usual framing circle. Include the animated head there.
+			if offset > .5 * f.size:
+				continue
+			var ring := SCALES.HEAD_RING
+			var head := f.pose() * SCALES.bend(Vector3(0., ring.y, ring.x), f.beat) - eye
+			var head_radius: float = SCALES.WIDTH[f.kind] * ring.z * f.size
+			if head.dot(front) <= 0. or head.cross(front).length_squared() > head_radius * head_radius:
+				continue
 		var query := PhysicsRayQueryParameters3D.create(eye, f.position, 1)
 		if camera.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
 			best = f.kind
 			observed_fish = f
-			framing = 1. - offset / radius
+			framing = maxf(0., 1. - offset / radius)
 			observed_young = f.family != null and f.family.progress < 1.
 			nearest = along
 	return best

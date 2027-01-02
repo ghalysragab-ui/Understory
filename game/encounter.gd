@@ -13,6 +13,7 @@ const Paint := preload("res://fauna/coat_mark.gd")
 const Bleeding := Trade.Bleeding
 const Zones := preload("res://fauna/inner_zones.gd")
 var last_zone := -1
+var zone_title := ""
 var zone_time := 0.
 const DELAY := .82
 const MAX_TRAILS := 12
@@ -282,6 +283,7 @@ func attempt(energy := 1.) -> void:
 	if not book.equipped or cooldown > 0.:
 		return
 	last_zone = -1
+	zone_title = ""
 	zone_time = 0.
 	var a := target(energy)
 	if ranger_event.is_valid() and ranger_event.call(energy, a):
@@ -327,8 +329,9 @@ func attempt(energy := 1.) -> void:
 
 # One percentage adjustment to the existing arcade result. Every
 # population uses the same factors. Keep the notification out of saves.
-func zone_score(base: float, color: int) -> float:
+func zone_score(base: float, color: int, ranger := false) -> float:
 	last_zone = color if color >= 0 and color < Zones.FACTORS.size() else -1
+	zone_title = Zones.popup_name(last_zone, ranger)
 	zone_time = 1.7 if last_zone >= 0 else 0.
 	return base * Zones.FACTORS[last_zone] if last_zone >= 0 else base
 
