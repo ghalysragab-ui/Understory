@@ -49,6 +49,10 @@ Powered by [Godot Engine](https://godotengine.org/license/) under the MIT licens
 All 123 species use original procedural geometry, vertex colours and articulated animation. Grauer’s gorilla is an eastern DRC addition to this fictional forest. The original catalogue supplied the species names, markings, habitat and behaviour cues. Body proportions draw on [PanTHERIA](https://doi.org/10.1890/08-1494.1), [AVONET](https://doi.org/10.1111/ele.13898) and Walker’s Mammals of the World (Nowak, 1999). Some dimensions are estimates. Individual markings, juvenile proportions, growth time, movement, hunting probabilities and occurrence rates are design choices. There are no imported animal models or wildlife sound loops.
 
 
+### Park patrols
+
+The ranger figures, fictional park crest, uniforms, four-seat vehicle, signal props, pulse effects and Shortwing are original procedural models and illustrations. The motor loop and pulse tones are synthesized in Godot. The signal prop uses the player-supplied cartoon image as a colour and shape reference. No real park insignia or imported ranger assets appear in the game.
+
 ### Animal sounds
 
 The sound library has two cues per species and separate answering calls for the hog and guineafowl. The original forty species use recordings and foley. The additional 83 use original synthesized cues from tools/basin_sounds.py. These stylised cues suggest contact calls, alarm notes, disturbed litter and ripples in water. They are unsuitable for identifying species by ear. [Bird credits](https://github.com/ghalysragab-ui/Understory/blob/codex/first-walk/docs/bird-audio.md) and [mammal credits](https://github.com/ghalysragab-ui/Understory/blob/codex/first-walk/docs/mammal-audio.md) list recording authors, source URLs, licenses and edits. [Download the individual edited WAVs](https://github.com/ghalysragab-ui/Understory/tree/codex/first-walk/game/fauna/audio).
