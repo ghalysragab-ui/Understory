@@ -123,12 +123,13 @@ func run() -> void:
 	searching.groups[0].crew[0].at.x = INF
 	check(not Patrols.valid(searching), "Nonfinite position rejected")
 	check_departure(patrols, field)
+	check_counters(patrols, field)
 	if "--forest" in OS.get_cmdline_user_args():
 		field.queue_free()
 		await physics_frame
 		await check_roads()
 	if not failures:
-		print("PASS shift count, streamed crews, investigation, pursuit, dry detours, return, settlement and saves")
+		print("PASS shift count, streamed crews, investigation, pursuit, dry detours, return, settlement, counters and saves")
 	quit(int(failures > 0))
 
 
@@ -177,6 +178,64 @@ func check_departure(patrols: Patrols, field: Field) -> void:
 	check(not Patrols.valid(legacy), "Reject conflicting chase and settlement")
 	leaving.groups[7].departing = 1
 	check(not Patrols.valid(leaving), "Reject invalid settlement value")
+
+
+func check_counters(patrols: Patrols, field: Field) -> void:
+	patrols.configure(field, 1027)
+	var car := Vector3(210., .5, 0.)
+	var visitor := car + Vector3.FORWARD * 14.
+	patrols.arrange_car(car, Vector3.FORWARD)
+	check(not patrols.counter(0, 0, 30), "No counter outside a pursuit")
+	patrols.pursue(0)
+	for i in 180:
+		patrols.tick(DT, visitor)
+	for person in patrols.members(0):
+		check(person.hp == 100, "Each member starts with 100 HP")
+	check(not patrols.counter(1, 0, 20) and not patrols.counter(0, 4, 20)
+		and not patrols.counter(0, -1, 20) and not patrols.counter(0, 0, -1), "Invalid counter")
+	check(patrols.counter(0, 0, 36) and patrols.counter(0, 1, 48), "Independent counters")
+	var team := patrols.nearby(visitor, 6.)
+	check(team.size() == 4 and team[0].hp == 64 and team[1].hp == 52 and team[2].hp == 100
+		and team[3].hp == 100 and patrols.members(1)[0].hp == 100, "Only selected HP changed")
+	var partial := patrols.snapshot()
+	check(patrols.counter(0, 0, 80) and not patrols.counter(0, 0, 1), "Clamp and retire")
+	check(partial.groups[0].hp[0] == 64, "Snapshot independent of live HP")
+	var saved: Dictionary = bytes_to_var(var_to_bytes(patrols.snapshot()))
+	check(Patrols.valid(saved), "Individual HP save")
+	patrols.restore(saved)
+	for i in 300:
+		patrols.tick(DT, visitor)
+	team = patrols.members(0)
+	check(team[0].hp == 0 and not team[0].pursuing and team[0].returning
+		and team[0].position.distance_to(car) < 2.5 and team[1].pursuing
+		and team[1].position.distance_to(visitor) < 3., "One walks back while others continue")
+	patrols.search_last_seen(visitor, 0)
+	team = patrols.members(0)
+	check(not team[0].investigating and team[1].investigating and team[1].hp == 52
+		and not patrols.counter(0, 1, 100), "No reactivation during search")
+	patrols.pursue(0)
+	for i in range(1, 4):
+		check(patrols.counter(0, i, 100), "Other members withdraw independently")
+	check(patrols.pursuing == 0 and not patrols.dismissed(0), "The caller settles the pursuit")
+	patrols.dismiss(0)
+	for i in 480:
+		patrols.tick(DT, visitor)
+	var road := patrols.snapshot()
+	patrols.restore(road)
+	team = patrols.members(0)
+	check(team[0].mounted and team[0].hp == 0 and team[1].hp == 0, "No refresh at boarding")
+	patrols.tick(DT, visitor + Vector3.RIGHT * 230.)
+	for person in patrols.members(0):
+		check(person.hp == 100, "Refresh after leaving the area")
+	for row in saved.groups:
+		row.erase("hp")
+	check(Patrols.valid(saved), "HP optional in older saves")
+	patrols.restore(saved)
+	check(patrols.members(0)[0].hp == 100, "Older saves start with full HP")
+	partial.groups[0].hp[0] = 101
+	check(not Patrols.valid(partial), "HP over cap rejected")
+	partial.groups[0].hp = PackedInt32Array([70])
+	check(not Patrols.valid(partial), "Invalid crew HP length rejected")
 
 
 func check_roads() -> void:

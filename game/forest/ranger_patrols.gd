@@ -5,6 +5,7 @@ const Ranger := preload("res://forest/ranger_art.gd")
 const Lodge := preload("res://forest/lodge.gd")
 const COUNT := 8
 const CREW := 4
+const MAX_HP := 100
 const NEAR := 72.
 const FOOT_SPEED := 5.15
 # Leave room for the rearmost passenger beyond the 200 m car horizon.
@@ -28,6 +29,8 @@ class Patrol:
 	var id: int
 	var enabled := true
 	var departing := false
+	# Fixed seat indices survive transitions between riding and walking.
+	var hp := PackedInt32Array([MAX_HP, MAX_HP, MAX_HP, MAX_HP])
 	var mode := DRIVING
 	var path: Curve2D
 	var length: float
@@ -175,6 +178,11 @@ func members(group: int) -> Array:
 	for i in CREW:
 		var person := data.duplicate()
 		person.member = i
+		person.hp = u.hp[i]
+		if person.hp == 0:
+			person.pursuing = false
+			person.investigating = false
+			person.returning = not person.mounted
 		if u.crew.is_empty():
 			person.position = _seat(u, i, .32)
 			person.position.y = data.position.y
@@ -215,8 +223,10 @@ func tick(delta: float, player_pos: Vector3, count := COUNT, last_known := Vecto
 			continue
 		if u.crew.is_empty():
 			_drive(u, delta, player_pos)
-			if u.departing and _flat(player_pos - u.at).length_squared() > DEPARTURE * DEPARTURE:
-				u.departing = false
+			if u.mode == DRIVING and (u.departing or u.hp.count(MAX_HP) < CREW):
+				if _flat(player_pos - u.at).length_squared() > DEPARTURE * DEPARTURE:
+					u.departing = false
+					u.hp.fill(MAX_HP)
 		else:
 			_walk(u, delta, player_pos, last_known)
 
@@ -469,6 +479,23 @@ func pursue(group: int) -> void:
 		w.wait = 0.
 
 
+## Arcade counter points belong to one ranger in the current pursuit.
+## Returns true only when HP changed. The caller settles the group outcome.
+func counter(group: int, member: int, points: int) -> bool:
+	if group < 0 or group != pursuing or member < 0 or member >= CREW or points <= 0:
+		return false
+	var u := _units[group]
+	if u.mode != PURSUING or u.hp[member] <= 0:
+		return false
+	u.hp[member] = maxi(0, u.hp[member] - points)
+	if u.hp[member] == 0:
+		var w := u.crew[member]
+		w.speed = 0.
+		w.wait = 0.
+		w.blocked = Vector3.ZERO
+	return true
+
+
 func release() -> void:
 	if pursuing != -1:
 		_return(_units[pursuing])
@@ -574,22 +601,24 @@ func _walk(u: Patrol, dt: float, player: Vector3, last_known := Vector3.INF) -> 
 		var w := u.crew[i]
 		var dest: Vector3 = target - advance * [.78, 1.4, 1.7, 2.8][i] + right * [0., 1.5, -1.5, .25][i]
 		var speed := FOOT_SPEED if u.mode == PURSUING else 3.3
+		var withdrawn := u.hp[i] == 0
 		var spread := u.mode == INVESTIGATING and not u.sectors.is_empty()
 		if spread:
 			dest = u.sectors[i]
-		if returning:
+		if returning or withdrawn:
 			# Use the nearest door. Nobody needs to go through the car.
 			var side := _seat(u, i, 1.18)
 			var opposite := _seat(u, i ^ 1, 1.18)
 			dest = side if side.distance_squared_to(w.at) < opposite.distance_squared_to(w.at) else opposite
 			speed = 2.64
-		if u.mode == INVESTIGATING and u.linger > 0.:
+		if not withdrawn and u.mode == INVESTIGATING and u.linger > 0.:
 			w.speed = 0.
 			w.wait = 0.
 			w.forward = w.forward.rotated(Vector3.UP, dt * 1.7 * sin(elapsed * 2. + i * 1.5))
 		else:
 			_step(u, w, dest, speed, dt)
-		nearest = minf(nearest, _flat(w.at - (dest if spread else target)).length())
+		if not withdrawn:
+			nearest = minf(nearest, _flat(w.at - (dest if spread else target)).length())
 		if returning and _flat(w.at - u.at).length_squared() > 2.35 * 2.35:
 			arrived = false
 		if w.at.distance_squared_to(player) < NEAR * NEAR:
@@ -601,7 +630,7 @@ func _walk(u: Patrol, dt: float, player: Vector3, last_known := Vector3.INF) -> 
 			w.art.show()
 			w.art.position = w.at
 			w.art.rotation.y = atan2(-w.forward.x, -w.forward.z)
-			w.art.pose(elapsed, w.speed, u.mode == PURSUING, 1.57 * i)
+			w.art.pose(elapsed, w.speed, u.mode == PURSUING and not withdrawn, 1.57 * i)
 		elif w.art:
 			w.art.hide()
 	if u.mode == INVESTIGATING:
@@ -624,6 +653,7 @@ func arrange_car(point: Vector3, forward: Vector3, group := 0) -> void:
 		release()
 	_board(u)
 	u.departing = false
+	u.hp.fill(MAX_HP)
 	u.enabled = true
 	u.at = _flat(point)
 	u.forward = _flat(forward).normalized()
@@ -664,7 +694,7 @@ func snapshot() -> Dictionary:
 			"mode": u.mode, "timer": u.timer, "linger": u.linger, "speed": u.speed,
 			"focus": u.focus, "crew": crew, "sweep": u.sweep.duplicate(),
 			"extended": u.extended, "closest": u.closest, "sectors": u.sectors.duplicate(), "origin": u.origin,
-			"remaining": u.remaining, "departing": u.departing
+			"remaining": u.remaining, "departing": u.departing, "hp": u.hp.duplicate()
 		})
 		if u.arranged:
 			groups[-1]["fixture"] = [u.sample(0.), u.sample(u.length)]
@@ -692,6 +722,12 @@ static func valid(data: Dictionary) -> bool:
 			return false
 		if not row.get("enabled") is bool or not _facing(row.get("forward")) or not _point(row.get("focus")):
 			return false
+		if row.has("hp"):
+			if not row.hp is PackedInt32Array or row.hp.size() != CREW:
+				return false
+			for points in row.hp:
+				if points < 0 or points > MAX_HP:
+					return false
 		if not row.get("departing", false) is bool:
 			return false
 		if row.get("departing", false) and row.mode not in [RETURNING, DRIVING]:
@@ -748,6 +784,10 @@ func restore(data: Dictionary) -> void:
 		u.speed = row.speed
 		u.enabled = row.enabled
 		u.departing = row.get("departing", false)
+		if row.has("hp"):
+			u.hp = row.hp.duplicate()
+		else:
+			u.hp.fill(MAX_HP)
 		u.mode = row.mode
 		u.focus = row.focus
 		u.timer = row.timer

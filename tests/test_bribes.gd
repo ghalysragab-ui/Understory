@@ -39,7 +39,9 @@ func run() -> void:
 	book.credits = 4999
 	catch_up(0)
 	check(world.player.health.rescued and world.player.position == world.player.START, "Underfunded")
-	check(book.bribes_paid == 0 and book.credits == 4999 and not session.bribe_panel.visible, "No debit")
+	check(book.bribes_paid == 0 and book.credits == 0 and not session.bribe_panel.visible, "No bribe on defeat")
+	check(not book.owns(1) and book.buy(1) and not book.buy(1), "Free replacement, no duplicates")
+	session.equip(0)
 	world.player.position = world.surface_point(SPOT)
 	book.credits = 12000
 	var cargo := place(H.CHIMP, 38000., Vector3.ZERO)
@@ -104,13 +106,13 @@ func run() -> void:
 	check(book.bribes_paid == 2 and book.credits == 0 and session.park.patrols.dismissed(1), "Pointer and exact funds")
 	book.credits = 8999
 	catch_up(2)
-	check(world.player.health.rescued and not ui.visible and book.credits == 8999 and book.bribes_paid == 2, "Rising price enforced")
-	check(not book.pushing and book.cart_count() == 1, "Cart parked on defeat")
+	check(world.player.health.rescued and not ui.visible and book.credits == 0 and book.bribes_paid == 2, "Rising price enforced")
+	check(not book.pushing and book.cart_count() == 0, "Cart parked and emptied on defeat")
 	book.credits = 10000
 	catch_up(3)
 	check(ui.visible and ui._cost == 9000 and ui._next == 11000, "Third price")
 	tap(KEY_ESCAPE)
-	check(not ui.visible and world.player.health.rescued and book.credits == 10000 and book.bribes_paid == 2, "Decline preserves funds and price")
+	check(not ui.visible and world.player.health.rescued and book.credits == 0 and book.bribes_paid == 2, "Decline forfeits credits and preserves price")
 	check(session.saves.latest(world, book).position == world.player.START, "Return saved")
 	var fresh := Trade.new()
 	check(fresh.bribes_paid == 0, "Different walk starts at base price")

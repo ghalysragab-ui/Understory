@@ -630,7 +630,7 @@ func _stock(list: Array) -> void:
 		else:
 			var cost: int = Trade.COST[id]
 			_text(Vector2(536, mid + 6), "%d cr" % cost, 18, GOLD, 108)
-			_button(Rect2(655, mid - 20, 112, 40), "Buy", "buy", id, cost <= book.credits, cost > book.credits)
+			_button(Rect2(655, mid - 20, 112, 40), "Reclaim" if cost == 0 else "Buy", "buy", id, cost <= book.credits, cost > book.credits)
 			if id == Trade.LONGVIEW:
 				_fit_label(Vector2(527, mid + 39), "Includes Shortwing handgun style", 240., 14, AQUA)
 	_hint = "Level %d   ·   %d of %d owned   ·   Scroll to browse" % [

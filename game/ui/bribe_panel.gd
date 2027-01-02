@@ -153,7 +153,7 @@ func _choice(i: int) -> void:
 		draw_circle(dot, 4., tint, true, -1., true)
 	var title := "Decline" if i == 0 else "Pay bribe"
 	_text(box.position + Vector2(42., 33.), title, 21, MUTED if locked else tint)
-	var detail := ["Recover at camp.", "Your cart stays here."] if i == 0 else [
+	var detail := ["Lose credits, gear and cargo.", "Recover at camp."] if i == 0 else [
 		"Stay here with your cargo", "and current health."]
 	for j in 2:
 		_text(box.position + Vector2(18., 61. + j * 24.), detail[j], 17, MUTED if locked else PAPER)

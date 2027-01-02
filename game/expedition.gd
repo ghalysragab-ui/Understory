@@ -14,9 +14,11 @@ var supply_art := preload("res://supply_art.gd").new()
 var _using_supply := false
 var _leaves: Node3D
 var bribe_panel := preload("res://ui/bribe_panel.gd").new()
+var park_meter := preload("res://ui/park_meter.gd").new()
 var park := preload("res://forest/park_watch.gd").new()
 var haul := preload("res://hauling.gd").new()
 var instruments := preload("res://ui/instruments.gd").new()
+var hotbar := preload("res://ui/hotbar.gd").new()
 var controls := preload("res://ui/controls.gd").new()
 var journal
 var world_map
@@ -87,8 +89,12 @@ func _ready() -> void:
 	world.inventory.expedition = self
 	add_child(instruments)
 	instruments.setup(self)
+	add_child(hotbar)
+	hotbar.setup(self)
 	add_child(panel)
 	panel.setup(self)
+	add_child(park_meter)
+	park_meter.setup(self)
 	lodge.add_child(gallery)
 	lodge.add_child(trail_display)
 	world.add_child(posts)
@@ -406,11 +412,20 @@ func _ranger_defeat(short_funds: bool) -> void:
 	_end_supply()
 	var hp = world.player.health
 	hp.rescue()
-	hp.message = "Ranger encounter   ·   Back at camp"
-	if short_funds:
-		hp.message = "Needed %d cr   ·   Back at camp" % Trade.bribe_price(ledger.bribes_paid)
+	var reason := "Needed %d cr" % Trade.bribe_price(ledger.bribes_paid) if short_funds else "Bribe declined"
+	hp.message = reason + "   ·   Lost credits, gear and cargo"
+	ledger.lose_carried_goods()
+	world.player.caps.pouch.fill(0)
+	world.player.caps.remaining.fill(0.)
 	world.player.recover()
-	panel._duration = 0.
+	encounter.set_deep_focus(false)
+	encounter.refresh()
+	_wear()
+	posts.refresh(world, ledger.runs)
+	haul.after_decay()
+	_notice("Reclaim your free starter at the trading desk")
+	# Show the reminder once the recovery banner clears.
+	panel._duration += hp.remaining
 	panel._refresh = 0.
 	instruments.refresh()
 	_health_dirty = true
@@ -601,7 +616,10 @@ func _command(key: int) -> void:
 		return
 	match key:
 		KEY_TAB:
-			use_supply(Supplies.BRIAR)
+			if park.patrols.pursuing >= 0:
+				park.counter()
+			else:
+				use_supply(Supplies.BRIAR)
 		KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
 			use_supply(Supplies.BANDAGE if key == KEY_BRACKETLEFT else Supplies.AID)
 		KEY_SLASH, KEY_QUESTION:

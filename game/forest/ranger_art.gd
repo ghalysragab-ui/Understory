@@ -6,6 +6,9 @@ const PINE := Color("254a3f")
 const FOREST := Color("364838")
 const LEAF := Color("697e45")
 const SEAM := Color("a5b469")
+const CUFF := Color("394d35")
+const GLOVE := Color("232538")
+const SUEDE := Color("414456")
 const DRILL := Color("52643b")
 const STRAP := Color("ad874b")
 const LEATHER := Color("69402b")
@@ -16,6 +19,7 @@ const GOLD := Color("ffbd48")
 const MINT := Color("68edc4")
 const RADIO := Color("117064")
 const LENGTH := .422
+const FLINCH_TIME := .42
 const LENS := Vector3(0., -.577, -.071)
 const SKINS := [Color("8b4831"), Color("a55a38"), Color("723a30"), Color("965034")]
 var _body: MeshInstance3D
@@ -29,6 +33,7 @@ var _signal: StandardMaterial3D
 var _last_time := -1.
 var _step := 0.
 var _lift := 0.
+var _counter_age := FLINCH_TIME
 var tagged := false:
 	set(value):
 		tagged = value
@@ -105,7 +110,7 @@ func _build(variant: int, passenger: bool) -> void:
 		_shins.append(part(_legs.back(), Vector3.DOWN * LENGTH))
 		_boots.append(part(_shins.back(), Vector3.DOWN * LENGTH))
 		if make:
-			_sleeve(_arms.back(), _wrists.back(), s, SKINS[style])
+			_sleeve(_arms.back(), _wrists.back(), s)
 			_trousers(_legs.back(), _shins.back(), _boots.back(), s)
 	if passenger:
 		return
@@ -149,6 +154,12 @@ func beacon_position() -> Vector3:
 	return _wrists[1].to_global(LENS)
 
 
+func recoil_from_counter() -> void:
+	# Repeated events during recovery should never stack rotation offsets.
+	if _counter_age >= FLINCH_TIME:
+		_counter_age = 0.
+
+
 func pose(elapsed: float, speed: float, alert: bool, phase: float) -> void:
 	# Integrate cadence so accelerating never snaps between parts of a gait.
 	var dt := clampf(elapsed - _last_time, 0., .25)
@@ -163,6 +174,13 @@ func pose(elapsed: float, speed: float, alert: bool, phase: float) -> void:
 	else:
 		_step = fposmod(_step + dt * speed * contact / maxf(.12, half_stride * scale.z), TAU)
 		_lift = move_toward(_lift, float(alert), dt * 4.8)
+	var flinch := 0.
+	if elapsed < _last_time:
+		_counter_age = FLINCH_TIME
+	if _counter_age < FLINCH_TIME:
+		if _last_time >= 0.:
+			_counter_age += elapsed - _last_time
+		flinch = smoothstep(0., .084, _counter_age) * (1. - smoothstep(.084, FLINCH_TIME, _counter_age))
 	_last_time = elapsed
 	var reach := smoothstep(0., 1., _lift)
 	var t := elapsed + phase
@@ -170,10 +188,15 @@ func pose(elapsed: float, speed: float, alert: bool, phase: float) -> void:
 	var breath := sin(2.42 * t)
 	var hip := .923 + breath * .002 - moving * (.037 + run * .04)
 	hip += lerpf(-.026, .016, run) * cos(2. * _step) * moving
+	# Lower the hip before solving the legs to keep planted feet grounded.
+	hip -= .044 * flinch
 	_body.position = Vector3(-.021 * sway, hip, 0.)
 	_body.rotation = Vector3(-.027 - .19 * run + .01 * breath, -.15 * sway, .034 * sway)
 	_head.rotation = Vector3(-_body.rotation.x + .04 * sin(2.1 * t),
 		-_body.rotation.y + .36 * (1. - reach) * sin(.91 * t), -.021 * sway)
+	if flinch > 0.:
+		_body.rotation += Vector3(.19, -.085, .046) * flinch
+		_head.rotation.x -= .105 * flinch
 	for i in 2:
 		var s: float = SIDES[i]
 		var arc := _step + i * PI
@@ -198,8 +221,9 @@ func pose(elapsed: float, speed: float, alert: bool, phase: float) -> void:
 			# Bring the signal light level while the free arm keeps swinging.
 			arm = lerpf(arm, .43 + .03 * pump, reach)
 			elbow = lerpf(elbow, PI * .5 - arm - _body.rotation.x, reach)
-		_arms[i].rotation = Vector3(arm, -_body.rotation.y * reach, s * (.103 + run * .052))
-		_wrists[i].rotation.x = elbow
+		_arms[i].rotation = Vector3(arm - .13 * flinch, -_body.rotation.y * reach,
+			s * (.103 + run * .052 + .17 * flinch))
+		_wrists[i].rotation.x = elbow + .21 * flinch
 
 
 # Small solid flaps, buckles and pouches share the garment's mesh.
@@ -349,25 +373,37 @@ func _portrait(style: int):
 		_badge(p, Vector3(0.,.206,-.117), Vector3.FORWARD, .026)
 
 
-func _sleeve(arm: MeshInstance3D, wrist: MeshInstance3D, s: float, skin: Color):
-	tube(arm, [Vector3.UP*.049, Vector3.ZERO, Vector3.DOWN*.11, Vector3.DOWN*.218, Vector3.DOWN*.254],
-		[.042,.078,.077,.068,.058], LEAF, 10)
-	tube(arm, [Vector3.DOWN*.209, Vector3.DOWN*.23, Vector3.DOWN*.26], [.071,.074,.062], DRILL)
-	tube(arm, [Vector3.DOWN*.231, Vector3.DOWN*.241], [.075,.074], SEAM)
+func _sleeve(arm: MeshInstance3D, wrist: MeshInstance3D, s: float):
+	# Overlapping hems keep the elbow covered throughout the arm swing.
+	var down := Vector3.DOWN
+	tube(arm, [Vector3.UP*.049, Vector3.ZERO, down*.11, down*.202, down*.252,
+		down*.273, down*.288, down*.311, down*.338],
+		[.042,.078,.077,.071,.066,.072,.064,.061,.051], LEAF, 12)
 	_badge(arm, Vector3(s*.076,-.103,-.009), Vector3(s,0.,-.11), .047)
-	tube(arm, [Vector3.DOWN*.245, Vector3.DOWN*.297, Vector3.DOWN*.32], [.055,.046,.036], skin)
-	tube(wrist, [Vector3.UP*.03, Vector3.DOWN*.051, Vector3.DOWN*.203, Vector3.DOWN*.249],
-		[.041,.054,.035,.031], skin, 10)
-	tube(wrist, [Vector3.DOWN*.211, Vector3.DOWN*.245], [.039,.037], LEATHER)
+	ell(arm, Vector3(0.,-.294,.039), Vector3(.056,.071,.034), DRILL, Vector3.ZERO, 8, 5)
+	# Soft folds in the fabric gather first at the elbow and then at the cuff.
+	tube(wrist, [Vector3.UP*.042, Vector3.UP*.012, down*.042, down*.057,
+		down*.081, down*.141, down*.159, down*.174, down*.196, down*.213],
+		[.047,.066,.063,.067,.06,.053,.057,.05,.055,.043], LEAF, 12)
+	tube(wrist, [down*.197, down*.205, down*.237], [.05,.051,.045], CUFF, 10)
+	tube(wrist, [down*.205, down*.21], [.052,.051], SEAM, 10)
+	var out := Vector3.RIGHT * s
+	fleck(wrist, out*.049 + down*.222, out, Vector2.ONE*.007, GOLD)
+	# Full-finger work gloves with a ribbed wrist, thumb and knuckle pads.
+	tube(wrist, [down*.226, down*.246, down*.272], [.041,.043,.037], GLOVE, 10)
+	tube(wrist, [down*.241, down*.253], [.044,.043], SUEDE, 10)
 	if s < 0.:
-		fleck(wrist, Vector3(-.038,-.228,0.), Vector3.LEFT, Vector2.ONE*.02,GOLD)
-		fleck(wrist, Vector3(-.041,-.228,0.), Vector3.LEFT, Vector2.ONE*.016,INK)
-	ell(wrist, Vector3(0.,-.276,0.), Vector3(.034,.056,.042), skin, Vector3.ZERO, 8, 5)
+		fleck(wrist, out*.043 + down*.245, out, Vector2.ONE*.019, GOLD)
+		fleck(wrist, out*.046 + down*.245, out, Vector2.ONE*.015, INK)
+	ell(wrist, down*.291, Vector3(.037,.056,.046), GLOVE, Vector3.ZERO, 10, 6)
+	ell(wrist, out*.029 + down*.289, Vector3(.01,.024,.034), SUEDE, Vector3.ZERO, 8, 4)
 	for i in 4:
-		var z := -.03 + i*.02
-		tube(wrist, [Vector3(0.,-.297,z), Vector3(-s*.011,-.338,z), Vector3(-s*.026,-.348,z+.002)],
-			[.013,.011,.007], skin, 6)
-	ell(wrist, Vector3(-s*.026,-.287,-.034), Vector3(.016,.037,.016), skin, Vector3(.2,0.,0.), 7, 5)
+		var z := -.033 + i*.022
+		tube(wrist, [Vector3(s*.012,-.303,z), Vector3(s*.008,-.329,z),
+			Vector3(-s*.013,-.345,z), Vector3(-s*.029,-.347,z+.002)],
+			[.015,.013,.012,.009], GLOVE, 7)
+		ell(wrist, Vector3(s*.022,-.318,z), Vector3(.01,.013,.009), SUEDE, Vector3.ZERO, 6, 4)
+	ell(wrist, Vector3(-s*.026,-.292,-.035), Vector3(.019,.04,.019), GLOVE, Vector3(.2,0.,0.), 7, 5)
 
 
 func _trousers(thigh: MeshInstance3D, shin: MeshInstance3D, boot: MeshInstance3D, s: float):

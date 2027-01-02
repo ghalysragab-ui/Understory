@@ -1,6 +1,6 @@
 # UNDERSTORY · First Walk
 
-Open project.godot with Godot 4.7.2 stable and press F5. Choose one of three save slots. Select New Game, then Congo Jungle in Africa to start with mouse look and sound. Use WASD, Shift to sprint, C to crouch, Space to jump and R to return. Esc releases the pointer. I opens or closes the inventory. Move the trail map by dragging or with the arrow keys and Enter. Use 1–4 for light, T for time cycling, 5–9 and 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep and M for mute.
+Open project.godot with Godot 4.7.2 stable and press F5. Choose one of three save slots. Select New Game, then Congo Jungle in Africa to start with mouse look and sound. Use WASD, Shift to sprint, C to crouch, Space to jump and R to return. Esc releases the pointer. I opens or closes the inventory. Move the trail map by dragging or with the arrow keys and Enter. Use 1–6 to select or put away equipment. In the inventory, select a held item and press its shortcut to assign it or press its current number to clear it. Use Shift+1–4 for light, T for time cycling, Shift+5 or Shift+6 and 7–9 or 0 for weather, L for optional lightning, G for wind, Q for quality, H for statistics, N for the map, V for automatic weather, J for a passing shower, Y for the next month, B to toggle the slight camera movement with each footstep M for the full map and F4 for mute.
 
 Press / for controls and O for the journal. Watch an animal briefly to unlock its page as Seen. Only a successful hunt marks it Hunted and awards hunt XP. First hunts earn a larger reward than repeats. Rarer individuals give more XP. Level up to improve carrying capacity and timed focus.
 
@@ -50,6 +50,8 @@ All 123 species use original procedural geometry, vertex colours and articulated
 
 
 ### Park patrols
+
+During a ranger pursuit, Tab uses a stamina counter. Each ranger has a separate 100 HP bar. At the end of a stop, payment starts at 5,000 credits and increases by 2,000 after each payment. Declining or falling short returns you to camp with no credits or carried items. Cargo is lost. You retain your vehicle, cabin, stored trophies, field map and progression. Reclaim the free starter at the trading desk.
 
 The ranger figures, fictional park crest, uniforms, four-seat vehicle, signal props, pulse effects and Shortwing are original procedural models and illustrations. The motor loop and pulse tones are synthesized in Godot. The signal prop uses the player-supplied cartoon image as a colour and shape reference. No real park insignia or imported ranger assets appear in the game.
 

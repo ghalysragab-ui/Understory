@@ -2,11 +2,25 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Hotbar, ranger counters and defeat
+
+[Six slots](docs/screens/hotbar-full.jpg) · [Inventory assignment](docs/screens/hotbar-bindings.jpg) · [Patrol meter](docs/screens/park-counter.jpg) · [Uniforms](docs/screens/park-uniform.jpg)
+
+**1–6** selects gear. Repeat a number to put it away. Choose an item in **I** and use a key or click a numbered slot to bind or clear it. **Shift+1–6** keeps the time and weather shortcuts accessible. Older walks populate slots in pack order. Custom assignments persist with the walk.
+
+Each ranger has 100 HP, long sleeves, full gloves and a brief animated reaction. **Tab** during a pursuit is a non-weapon counter with any item or free hands. It costs 16% stamina and takes half a second to recharge. Each active member loses 50 HP and withdraws at zero. Firearm effects on rangers and clothing-based damage are outside this update.
+
+A nonfatal contact leaves belongings intact. After a ranger defeat, the player returns to camp with no credits, field gear, supplies, mushroom stock or cargo. The map, vehicle and upgrades, cabin, stored trophies and progression survive Continue. The desk offers a free starter replacement.
+
+Godot 4.7.2 checked the six bindings, the four crew members, recovery after defeat and the free replacement in a real main scene with isolated saves. Native captures use staged equipment, credits and crew. The strict Web export verified 5,208 packaged joints. A clean import of the source ZIP booted for 120 frames. Seven tests ran against the exported pack, including the hotbar, loss, payment and patrol checks.
+
+[Chromium 156 after payment](docs/screens/bribe-browser.jpg) shows the split Pages export served locally. It resumed an isolated saved decision with 12,000 credits, 10 HP and a loaded cart, accepted one 5,000-credit payment and saved a second checkpoint with the same 7,000-credit balance and cargo. One click restored pointer lock. Audio resumed and there were no console errors. No test saves or temporary input hooks are in the export.
+
 ## Escalating ranger bribes
 
 [First decision](docs/screens/bribe-pay.jpg) · [Loaded cart after payment](docs/screens/bribe-paid.jpg) · [Second decision](docs/screens/bribe-second.jpg)
 
-A walk starts with a 5,000-credit offer. Each successful payment adds 2,000 to its next price. This uses the final ranger contact as the decision point, preserving the last positive HP when paid. Click **Pay bribe** or choose it with **Tab** then **Enter**. The patrol returns to its car and leaves. You keep your location and cargo. **Decline** is selected by default. Pressing **Esc**, declining or falling short of the price sends the player back to camp, leaving the cart at the encounter. This preserves the existing death and recovery rules.
+A walk starts with a 5,000-credit offer. Each successful payment adds 2,000 to its next price. This uses the final ranger contact as the decision point, preserving the last positive HP when paid. Click **Pay bribe** or choose it with **Tab** then **Enter**. The patrol returns to its car and leaves. You keep your location and cargo. **Decline** is selected by default. Pressing **Esc**, declining or falling short of the price sends the player back to camp, leaving the empty vehicle at the encounter. The loss rules above apply.
 
 Godot 4.7.2 passed the headless and rendered main-scene tests with a staged restricted load and in-memory saves. They covered an older walk, a 4,999-credit balance, a saved open decision, a payment from 12,000 credits, the exact second price of 7,000, insufficient funds at 8,999 and a declined third offer. The UI tests covered a stray click release and both control methods. The forest tests verified the departure and restoration of a paid patrol. UI art is original. The 12 km × 12 km forest, about 138.9 km of trails, 214.79 m Copper loop and 30-minute day are unchanged. The screenshot setup is confined to the tests. There are no placeholder assets.
 

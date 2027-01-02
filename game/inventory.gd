@@ -291,7 +291,7 @@ func _input(event: InputEvent) -> void:
 			button = button or _supply_hit() != -1
 		elif bag.shown:
 			button = button or bag.mouse(false)
-		elif not kit_open and (ACTION.has_point(_pointer) or _map_hovered()):
+		elif not kit_open and (ACTION.has_point(_pointer) or _map_hovered() or _bar_hit() >= 0):
 			button = true
 		elif not kit_open and slots.size() > PER_PAGE:
 			button = button or _page_tab(0).has_point(_pointer) or _page_tab(1).has_point(_pointer)
@@ -333,6 +333,8 @@ func _gear_key(key: Key) -> void:
 		KEY_X:
 			if expedition:
 				_use_selected()
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+			_bind_key(key - KEY_1)
 		KEY_N:
 			_map.visible = not _map.visible
 		KEY_TAB, KEY_PAGEDOWN, KEY_PAGEUP:
@@ -395,6 +397,8 @@ func _press(index: int) -> void:
 		bag.mouse(true)
 	elif _map_hovered():
 		_open_map()
+	elif _bar_hit() >= 0:
+		_bind_key(_bar_hit())
 	elif ACTION.has_point(_pointer):
 		_use_selected()
 	elif slots.size() > PER_PAGE and (_page_tab(0).has_point(_pointer) or _page_tab(1).has_point(_pointer)):
@@ -497,6 +501,7 @@ func _draw_slot(index: int) -> void:
 	var center := rect.get_center()
 	var has_item := not slots[index].is_empty()
 	var active := selected == index
+	var has_key := false
 	var edge := GOLD if active else (BRASS if has_item else Color("32515c"))
 	var bg := Color("174448") if has_item else (Color("133342") if active else Color("081c2c"))
 	_panel(rect, bg, edge, 8, 2.0 if active else 1.0)
@@ -508,6 +513,13 @@ func _draw_slot(index: int) -> void:
 			var label := _gear_name(item)
 			var px := 13 if ThemeDB.fallback_font.get_string_size(label, 0, -1, 13).x <= TILE - 6 else 11
 			_text(rect.position + Vector2(0, 84), label, px, GOLD if equipped else PAPER, TILE)
+			if expedition and item in Trade.GEAR:
+				var key: int = expedition.ledger.hotbar.find(item)
+				if key >= 0:
+					has_key = true
+					var box := Rect2(rect.position + Vector2(5, 5), Vector2(20, 20))
+					_panel(box, INK, BRASS, 4.)
+					_text(box.position + Vector2(0, 15), str(key + 1), 14, GOLD, 20.)
 			if equipped:
 				draw_circle(rect.position + Vector2(79, 15), 8., AQUA, true, -1., true)
 				draw_polyline([rect.position + Vector2(75, 15), rect.position + Vector2(78, 18),
@@ -516,6 +528,8 @@ func _draw_slot(index: int) -> void:
 		draw_circle(center, 2, Color("446673"), true, -1, true)
 	if active:
 		for corner in [rect.position, rect.end]:
+			if has_key and corner == rect.position:
+				continue
 			var sign_x := 1 if corner == rect.position else -1
 			draw_line(
 				corner + Vector2(3, 16) * sign_x, corner + Vector2(16, 3) * sign_x, GOLD, 2.6, true
@@ -640,6 +654,64 @@ func _draw() -> void:
 		_item_icon(slots[held], _pointer)
 
 
+func _bar_box(index: int) -> Rect2:
+	return Rect2(494 + index * 39, 309, 36, 35)
+
+
+func _bar_hit() -> int:
+	if not expedition or Trade.ITEMS.find(slots[held if held >= 0 else selected]) not in Trade.GEAR:
+		return -1
+	for i in Trade.HOTBAR_COUNT:
+		if _bar_box(i).has_point(_pointer):
+			return i
+	return -1
+
+
+func _bind_key(index: int) -> void:
+	if not expedition:
+		return
+	var source := held if held >= 0 else selected
+	var id := Trade.ITEMS.find(slots[source])
+	if id not in Trade.GEAR:
+		return
+	var bar: Array = expedition.ledger.hotbar
+	var old := bar.find(id)
+	if old == index:
+		bar[index] = 0
+		save_message = "Hotbar %d    ·    Cleared" % (index + 1)
+	else:
+		if old >= 0:
+			bar[old] = bar[index]
+		bar[index] = id
+		save_message = "Hotbar %d    ·    %s" % [index + 1, _gear_name(id)]
+	selected = source
+	_cancel()
+	expedition.save()
+
+
+func _bar_choices(id: int) -> void:
+	var bar: Array = expedition.ledger.hotbar
+	var hover := _bar_hit()
+	var line := "Hotbar  1–6   ·   Repeat to clear"
+	if hover >= 0:
+		if bar[hover] == id:
+			line = "Clear hotbar key %d" % (hover + 1)
+		elif bar[hover]:
+			var action := "Swap with" if id in bar else "Replace"
+			line = "%s %s" % [action, _gear_name(bar[hover])]
+		else:
+			line = "Assign to hotbar key %d" % (hover + 1)
+	_text(Vector2(483, 298), line, 15, PAPER, 254.)
+	for i in Trade.HOTBAR_COUNT:
+		var rect := _bar_box(i)
+		var current: bool = id == bar[i]
+		var edge := GOLD if i == hover or current else (AQUA if bar[i] else Color("43616b"))
+		_panel(rect, GOLD if current else (Color("18524e") if i == hover else INK), edge, 5.)
+		_text(rect.position + Vector2(0, 23), str(i + 1), 17, INK if current else PAPER, rect.size.x)
+		if bar[i] and not current:
+			draw_circle(rect.end - Vector2(6., 6.), 2., AQUA, true, -1., true)
+
+
 func _draw_gear() -> void:
 	draw_line(Vector2(465, 100), Vector2(465, 398), Color("2b515a"), 1, true)
 	for i in range(_first_slot(), _first_slot() + PER_PAGE):
@@ -649,26 +721,28 @@ func _draw_gear() -> void:
 	var action := "Hide minimap" if _map.visible else "Show minimap"
 	if gear:
 		_text(Vector2(494, 128), _gear_name(item), 23, PAPER, 232)
-		_badge(item, Vector2(610, 213), 1.6, expedition and expedition.ledger.is_shortwing(item))
-		var description: String = Trade.DESCRIPTIONS[item]
-		if item == Trade.REINFORCEMENT:
-			description = "Tier %d / %d   ·   %s" % [expedition.ledger.cart_tier(), Trade.CART_KG.size(),
-				expedition.ledger.cart_load_label()]
-		elif item in Trade.GEAR:
-			var book: Trade = expedition.ledger
-			description = "Rank %d / 3   ·   Power %s" % [book.ranks[item], str(book.stats(item)[2])]
+		var book: Trade = expedition.ledger
+		if item in Trade.GEAR:
+			_badge(item, Vector2(610, 173), 1.15, book.is_shortwing(item))
 			var zoom := _zoom_label(item)
 			if zoom:
-				_text(Vector2(494, 273), zoom, 15, BRASS, 232)
-		_text(Vector2(472, 293), description, 16, MUTED, 272)
-		if item == Trade.REINFORCEMENT:
-			var fee: int = expedition.ledger.cart_upgrade_cost()
-			_text(Vector2(494, 327), "Upgrade at desk   ·   %d cr" % fee if fee else "Fully upgraded", 16, GOLD, 232)
-		elif item > 0 and item not in Trade.GEAR:
-			_text(Vector2(494, 327), "Always active", 16, GOLD, 232)
+				_text(Vector2(494, 222), zoom, 15, BRASS, 232)
+			var summary := "Rank %d / 3   ·   Power %s" % [book.ranks[item], str(book.stats(item)[2])]
+			_text(Vector2(472, 243), summary, 16, MUTED, 272)
+			_text(Vector2(494, 265), "%s  ·  %s" % [Trade.MODE[book.modes[item]], Trade.AMMO[book.ammo[item]]], 16, AQUA, 232)
+			_bar_choices(item)
+			action = "Stow" if item == book.equipped else "Equip"
 		else:
-			_text(Vector2(494, 327), "%s  ·  %s" % [Trade.MODE[expedition.ledger.modes[item]], Trade.AMMO[expedition.ledger.ammo[item]]], 16, AQUA, 232)
-			action = "Stow" if item == expedition.ledger.equipped else "Equip"
+			_badge(item, Vector2(610, 213), 1.6)
+			var description: String = Trade.DESCRIPTIONS[item]
+			var status := "Always active"
+			if item == Trade.REINFORCEMENT:
+				description = "Tier %d / %d   ·   %s" % [book.cart_tier(), Trade.CART_KG[book.cart_tier() - 1],
+					book.cart_load_label()]
+				var fee := book.cart_upgrade_cost()
+				status = "Upgrade at desk   ·   %d cr" % fee if fee else "Fully upgraded"
+			_text(Vector2(472, 293), description, 16, MUTED, 272)
+			_text(Vector2(494, 327), status, 16, GOLD, 232)
 	else:
 		if expedition:
 			var over := _map_hovered()

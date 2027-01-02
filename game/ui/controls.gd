@@ -18,7 +18,7 @@ const PAGES := [
 			["Space", "Jump    ·    Enter   Field camera"],
 			["Esc", "Release the pointer · Click to resume"]],
 		["Field gear",
-			["X", "Cycle gear and free hands"],
+			["1–6 / X", "Hotbar / cycle gear · Bind in pack"],
 			["Tap X", "Break free from a crocodile’s grip"],
 			["E", "Toggle focus · Scroll or ↑ / ↓ to zoom"],
 			["Hold Shift", "Aiming · Steady focus and slow time"],
@@ -39,12 +39,12 @@ const PAGES := [
 	],
 	[
 		["Day & seasons",
-			["1 / 2", "Dawn / midday"],
-			["3 / 4", "Dusk / night"],
+			["Shift + 1 / 2", "Dawn / midday"],
+			["Shift + 3 / 4", "Dusk / night"],
 			["T", "Pause or resume the day cycle"],
 			["Y", "Next month and seasonal weather"]],
 		["Weather",
-			["5 / 6", "Clear sky / overcast"],
+			["Shift + 5 / 6", "Clear sky / overcast"],
 			["7 / 8", "Light rain / heavy rain"],
 			["9 / 0", "Storm / clearing mist"],
 			["V", "Toggle automatic weather"],
@@ -94,7 +94,7 @@ const PAGES := [
 	]
 ]
 const NOTE := [
-	["I then V   Supplies    ·    Tab or right-click   Slice Back", "[  Bandage     ]  First aid kit     ·     Wear protection in Supplies"],
+	["Tab   Counter rangers   ·   I then V   Supplies   ·   Right-click   Slice Back", "[  Bandage     ]  First aid kit     ·     Wear protection in Supplies"],
 	["Field kit    ·    K  Goggles    ,  Flag    .  Instruments", "A day lasts 30 minutes. After a time preset, press T to restart."],
 	["Look for a new daily walk each forest day.", "Six Walk prints fill the cabin gallery."],
 	["F   Eat now    ·    Shift+F   Pack    ·    I then C   Pouch", "One vision at a time. Clusters regrow after one forest day."]

@@ -38,7 +38,7 @@ Continue west from Mbau Hall past the ginger flowers toward the flooded grove, c
 
 ## 3 · Direct the light
 
-Instantiate [forest_clock.gd](../game/environment/forest_clock.gd) once. Call advance(delta) with real seconds each frame. Read hour as decimal hours and lighting_interval() for the two neighbouring key times and blend weight. Use select_preset(1–4) on a fresh press and toggle_cycle() on T. Initialise the clock at **18:15** on 1 January, Year 1. The walk starts the **30-minute** day cycle immediately. Advance the calendar at midnight, including leap years. Presets blend for three seconds and hold. T pauses or resumes the cycle. Y advances to the first day of the next month and restores seasonal weather. Keep water, wind, rain and sound running when time is held.
+Instantiate [forest_clock.gd](../game/environment/forest_clock.gd) once. Call advance(delta) with real seconds each frame. Read hour as decimal hours and lighting_interval() for the two neighbouring key times and blend weight. Use select_preset(1–4) on a fresh Shift+1–4 press in the expedition and toggle_cycle() on T. Initialise the clock at **18:15** on 1 January, Year 1. The walk starts the **30-minute** day cycle immediately. Advance the calendar at midnight, including leap years. Presets blend for three seconds and hold. T pauses or resumes the cycle. Y advances to the first day of the next month and restores seasonal weather. Keep water, wind, rain and sound running when time is held.
 
 | Key | Light and atmosphere |
 |---|---|
@@ -212,4 +212,12 @@ Add the optional Shortwing artwork to Longview’s shelf. Retain old inventory I
 
 ## 26 · Ranger stop
 
-Offer a choice at the end of a ranger encounter when the walk can afford it. The initial price is 5,000 credits and each accepted offer increases the next price by 2,000. Show the balance, the total due, the next quote and both outcomes. Require an explicit decision. A payment dismisses that group and preserves location, remaining health and cargo. Declining or being unable to pay triggers normal recovery. Keep the price and unresolved offer with the walk across Continue.
+Offer a choice at the end of a ranger encounter when the walk can afford it. The initial price is 5,000 credits and each accepted offer increases the next price by 2,000. Show the balance, the total due, the next quote and both outcomes. Require an explicit decision. A payment dismisses that group and preserves location, remaining health and cargo. Declining or being unable to pay triggers recovery at camp and loss of carried goods and credits. Keep the price and unresolved offer with the walk across Continue.
+
+## 27 · Field shortcuts and ranger pursuit
+
+Use **1–6** to switch held items. Select a piece of equipment in the inventory and assign it to a numbered space. Preserve blank spaces and assignments across Continue. Keep the map’s own shortcuts. Move the first six light and weather presets to **Shift+1–6**.
+
+Each ranger wears long sleeves and gloves, has 100 HP and can withdraw independently. Show a four-person meter during a pursuit. **Tab** uses a stamina counter that works even with free hands. Preserve the crew’s health and cooldown across Continue.
+
+Only a ranger defeat removes credits, carried items, mushroom stock and effects, and all loaded cargo. Leave the vehicle, cabin, stored trophies, field map and progression intact. Offer a free starter replacement at camp so a player can continue with an empty wallet.

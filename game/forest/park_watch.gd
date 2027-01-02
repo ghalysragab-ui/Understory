@@ -8,6 +8,8 @@ const Trade := preload("res://trade.gd")
 const TICK := 1. / 6.
 const POINTS := 15
 const CHECK := .125
+const COUNTER_COST := .16
+const COUNTER_DELAY := .5
 
 var patrols := Patrols.new()
 var fleet := Fleet.new()
@@ -15,6 +17,7 @@ var pulses: Array[Pulse] = []
 var last_known := Vector3.ZERO
 var remembered := -1
 var awaiting_bribe := false
+var counter_delay := 0.
 var _session
 var _check := 0.
 var _lost := 0.
@@ -48,6 +51,7 @@ func begin(data: Dictionary) -> void:
 		last_known = data.spot
 		remembered = data.memory
 		awaiting_bribe = data.get("awaiting_bribe", false)
+		counter_delay = data.get("counter_delay", 0.)
 		_lost = data.lost
 		_cooldown = data.cooldowns.duplicate()
 		_rng.state = data.state
@@ -57,7 +61,7 @@ func begin(data: Dictionary) -> void:
 
 func snapshot() -> Dictionary:
 	return {"units": patrols.snapshot(), "spot": last_known, "memory": remembered,
-		"awaiting_bribe": awaiting_bribe,
+		"awaiting_bribe": awaiting_bribe, "counter_delay": counter_delay,
 		"lost": _lost, "cooldowns": _cooldown.duplicate(), "state": _rng.state}
 
 
@@ -67,6 +71,9 @@ static func valid(data) -> bool:
 	if not data.get("spot") is Vector3 or not data.spot.is_finite() or data.spot.length() > 9000.:
 		return false
 	if not data.get("memory") is int or data.memory < -1 or data.memory >= Patrols.COUNT:
+		return false
+	var delay = data.get("counter_delay", 0.)
+	if not delay is float or not is_finite(delay) or delay < 0. or delay > COUNTER_DELAY:
 		return false
 	if not data.get("awaiting_bribe", false) is bool:
 		return false
@@ -105,6 +112,7 @@ func advance(dt: float, walking: bool) -> void:
 		fleet.sync(cars, pos, step, night, not world.weather.muted)
 	if not walking or step <= 0.:
 		return
+	counter_delay = maxf(0., counter_delay - step)
 	_noise_delay = maxf(0., _noise_delay-step)
 	_check -= step
 	if _check <= 0.:
@@ -125,7 +133,7 @@ func sound_event(at: Vector3) -> void:
 	# to its vehicle. Route changes belong to the patrol simulation.
 	var groups := {}
 	for w in patrols.nearby(at, Fleet.HORIZON):
-		if not patrols.dismissed(w.group):
+		if w.hp > 0 and not patrols.dismissed(w.group):
 			groups[w.group] = true
 	for group in groups:
 		if group == remembered or _rng.randf() < .86:
@@ -140,7 +148,7 @@ func recorded(item: Dictionary, point: Vector3) -> void:
 		return
 	var p: Vector3 = _session.world.player.position
 	for member in patrols.nearby(p, 58.):
-		if not patrols.dismissed(member.group) and _visible(member) and _clear(member, point + Vector3.UP*.55):
+		if member.hp > 0 and not patrols.dismissed(member.group) and _visible(member) and _clear(member, point + Vector3.UP*.55):
 			_pursue(member.group, p)
 			return
 
@@ -181,7 +189,7 @@ func _observe(pos: Vector3) -> void:
 		return
 	if remembered != -1 and patrols.pursuing < 0:
 		var team := patrols.members(remembered)
-		if team.is_empty() or not team[0].investigating:
+		if not team.any(func(m): return m.investigating):
 			remembered = -1
 	var ledger = _session.ledger
 	var cargo := false
@@ -194,7 +202,7 @@ func _observe(pos: Vector3) -> void:
 	var looking := -1
 	for member in patrols.nearby(pos, 58.):
 		var group: int = member.group
-		if patrols.dismissed(group):
+		if member.hp == 0 or patrols.dismissed(group):
 			continue
 		if patrols.pursuing >= 0 and group != patrols.pursuing:
 			continue
@@ -267,6 +275,39 @@ func _respond(step: float) -> void:
 		_session.park_contact(total)
 
 
+# A whole-crew arcade action available with any loadout, including free hands.
+func counter() -> bool:
+	var group := patrols.pursuing
+	if group < 0 or awaiting_bribe or counter_delay > 0. or not _session._on_foot():
+		return false
+	var player = _session.world.player
+	if player.stamina < COUNTER_COST:
+		_session._notice("Rest to refill stamina")
+		return false
+	var changed := false
+	for m in patrols.members(group):
+		if not patrols.counter(group, m.member, 50):
+			continue
+		changed = true
+		if is_instance_valid(m.art):
+			m.art.recoil_from_counter()
+		_contacts.erase(m.member)
+		pulses[m.member].clear()
+		_cooldown[m.member] = maxf(.8, _cooldown[m.member])
+	if not changed:
+		return false
+	player.stamina = maxf(0., player.stamina - COUNTER_COST)
+	counter_delay = COUNTER_DELAY
+	_check = 0.
+	if not patrols.members(group).any(func(m): return m.hp > 0):
+		end_chase(true)
+		_session._notice("Patrol withdrawing")
+	else:
+		_session._notice("Counter   ·   Rangers staggered")
+	_pending = true
+	return true
+
+
 func _stop_fx() -> void:
 	_contacts.clear()
 	for fx in pulses:
@@ -279,12 +320,12 @@ func hold_offer() -> void:
 	_pending = false
 
 
-func end_chase(paid := false) -> void:
+func end_chase(dismiss_crew := false) -> void:
 	awaiting_bribe = false
 	if remembered < 0 and patrols.pursuing < 0:
 		return
 	_stop_fx()
-	if paid:
+	if dismiss_crew:
 		patrols.dismiss(patrols.pursuing)
 	else:
 		patrols.release()

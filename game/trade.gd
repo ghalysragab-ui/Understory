@@ -15,6 +15,7 @@ const LEGACY := [&"", &"echo_bloom", &"sunvine", &"folio"]
 # Never reuse an inventory ID. The field kit still occupies IDs 12–19.
 const SAVE_VERSION := 5
 const SLOT_COUNT := 24
+const HOTBAR_COUNT := 6
 const GEAR := [1, 2, 3, 4, 10, 11, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
 const CYCLE := [0] + GEAR
 # Shortwing is an alternative illustration for the same pack slot.
@@ -118,6 +119,7 @@ var flag = null
 var credits := 100
 var bribes_paid := 0
 var equipped := 1
+var hotbar: Array = [1, 0, 0, 0, 0, 0]
 var shortwing := false
 var zoom_by_item := {}
 var slots: Array = []
@@ -188,13 +190,13 @@ static func unlock_at(n: int) -> int:
 	return FIRST_UNLOCK + i if i >= 0 else -1
 
 
-func start(gear: Array) -> void:
+func start(gear: Array, grant_starter := true) -> void:
 	slots = gear
 	# Append empty slots so loading a previous walk keeps the map and every
 	# existing item at its saved position, even in a full inventory.
 	while slots.size() < SLOT_COUNT:
 		slots.append(&"")
-	if not owns(1):
+	if grant_starter and not owns(1):
 		slots[slots.find(&"")] = ITEMS[1]
 
 
@@ -209,6 +211,35 @@ func pay_bribe() -> bool:
 	credits -= cost
 	bribes_paid += 1
 	return true
+
+
+# A ranger defeat clears the pack, not the player's home or career.
+# Keep the shared slot array and the marker for the purchased vehicle.
+func lose_carried_goods() -> void:
+	credits = 0
+	for i in slots.size():
+		if slots[i] not in [&"trail_map", ITEMS[REINFORCEMENT]]:
+			slots[i] = &""
+	equipped = 0
+	hotbar.fill(0)
+	shortwing = false
+	zoom_by_item.clear()
+	for settings in [ranks, modes, ammo, finishes]:
+		settings.fill(0)
+	supplies = Supplies.new()
+	kit.clear()
+	vision = 0
+	flag = null
+	pack.clear()
+	for i in range(tracks.size() - 1, -1, -1):
+		var t: Dictionary = tracks[i]
+		if t.get("loaded", false) or (dragging != "" and t.item.id == dragging):
+			tracks.remove_at(i)
+	_legacy_cart.clear()
+	runs.current = -1
+	runs.returning = false
+	dragging = ""
+	pushing = false
 
 
 static func weight(grams: float) -> String:
@@ -569,7 +600,7 @@ func buy(id: int) -> bool:
 		credits -= price
 		_cart_tier += 1
 		return true
-	if id <= 1 or id >= ITEMS.size() or credits < COST[id] or owns(id) or level() < required_level(id):
+	if id < 1 or id >= ITEMS.size() or credits < COST[id] or owns(id) or level() < required_level(id):
 		return false
 	if id in KIT:
 		kit.append(id)
@@ -582,6 +613,9 @@ func buy(id: int) -> bool:
 	credits -= COST[id]
 	if id in GEAR:
 		equipped = id
+		var free := hotbar.find(0)
+		if free >= 0 and id not in hotbar:
+			hotbar[free] = id
 	return true
 
 
@@ -799,12 +833,12 @@ func _remaining_cargo() -> Dictionary:
 
 func snapshot(gear: Array) -> Dictionary:
 	return {"version": SAVE_VERSION, "supplies": supplies.snapshot(), "kit": kit, "vision": vision, "instruments": instruments, "flag": flag,
-		"slots": gear.duplicate(), "pack": pack, "xp": xp, "journal": journal, "sightings": sightings,
+		"slots": gear.duplicate(), "hotbar": hotbar, "pack": pack, "xp": xp, "journal": journal, "sightings": sightings,
 		"river_seen": river_seen, "last_kind": last_kind, "river_taken": river_taken, "river_hp": river_hp, "runs": runs.snapshot(),
 		"cart_at": cart_at, "cart_yaw": cart_yaw, "pushing": pushing, "dragging": dragging, "equipped": equipped, "credits": credits,
 		"cart_tier": _cart_tier, "legacy_cart": _remaining_cargo(),
 		"atlas": atlas.snapshot(), "blood_marks": blood.snapshot(),
-		"house": house, "collectors": collectors.snapshot(), "bribes_paid": bribes_paid,
+		"house": house, "collectors": collectors.snapshot(), "bribes_paid": bribes_paid, "lost_starter": ITEMS[1] not in gear,
 		"records": records, "tracks": tracks, "trophies": trophies, "mounts": mounts, "furniture": furniture,
 		"unlocked": unlocked, "zoom_by_item": zoom_by_item, "shortwing": shortwing,
 		"ranks": ranks, "modes": modes, "ammo": ammo, "finishes": finishes}.duplicate(true)
@@ -926,6 +960,12 @@ func valid(data: Dictionary) -> bool:
 		return false
 	if data.equipped and items[data.equipped] not in data.slots:
 		return false
+	if data.has("hotbar"):
+		if not data.hotbar is Array or data.hotbar.size() != HOTBAR_COUNT:
+			return false
+		for id in data.hotbar:
+			if not id is int or (id != 0 and (id not in GEAR or ITEMS[id] not in data.slots or data.hotbar.count(id) != 1)):
+				return false
 	var skin = data.get("shortwing", false)
 	if not skin is bool or (skin and ITEMS[LONGVIEW] not in data.slots):
 		return false
@@ -965,7 +1005,10 @@ func valid(data: Dictionary) -> bool:
 		return data.get("day") is int and data.get("seen") is Dictionary
 	if not data.has("kit") and (ITEMS[10] in data.slots or ITEMS[11] in data.slots):
 		return false
-	if ITEMS[1] not in data.slots or not data.get("trophies") is Array:
+	var lost = data.get("lost_starter", false)
+	if not lost is bool or lost != (ITEMS[1] not in data.slots) or (lost and not expanded):
+		return false
+	if not data.get("trophies") is Array:
 		return false
 	var current: bool = data.version >= 3
 	if not data.get("tracks") is Array:
@@ -1189,4 +1232,18 @@ func restore(data: Dictionary, gear: Array) -> void:
 			_legacy_cart[item.id] = item.grams
 	pushing = data.get("pushing", false)
 	dragging = data.get("dragging", "")
-	start(gear)
+	start(gear, not data.get("lost_starter", false))
+	if data.has("hotbar"):
+		hotbar = data.hotbar.duplicate()
+	else:
+		# Walks from before shortcuts start with the first six held items
+		# in pack order. Once chosen, blank keys remain blank on Continue.
+		hotbar.fill(0)
+		var index := 0
+		for item in slots:
+			var id := ITEMS.find(item)
+			if id in GEAR:
+				hotbar[index] = id
+				index += 1
+				if index == HOTBAR_COUNT:
+					break

@@ -93,6 +93,10 @@ func _step(at: Vector3):
 
 
 func _command(key: int):
+	# Standalone forest previews keep direct access to the climate keys.
+	if inventory.expedition and key >= KEY_1 and key <= KEY_6 and not player.keys.has(KEY_SHIFT):
+		inventory.expedition.hotbar.select(key - KEY_1)
+		return
 	match key:
 		KEY_1, KEY_2, KEY_3, KEY_4:
 			clock.select_preset(key - KEY_0)
