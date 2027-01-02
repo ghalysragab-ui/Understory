@@ -27,6 +27,8 @@ Headless measurements used the median of three runs per version. Lower times are
 
 The 960-frame walks used the same seed and route, with matching paths, stones, tree and plant transforms, leaf positions and motion state. The isolated map comparison used the staged relief and the previous pack. The other measurements used both exported packs. The full walk still has occasional long frames and varied across runs. The 95th percentile worsened slightly and the median of the maximum frame times was essentially unchanged. These headless timings exclude rendering and do not establish Mac FPS.
 
+Source [`0f263a0`](https://github.com/ghalysragab-ui/Understory/commit/0f263a096accd37fea2cefc81211aa9f6e07c23e) is on `codex/first-walk`. All 16 files from the browser-tested package matched the retrieved `gh-pages` commit `83712a8`. GitHub [confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53313581501). The public URL returned HTTP 403 to two direct checks from the cloud environment, so live loading on the player's network is unconfirmed. The next performance pass should profile the remaining long frames on a Mac during a normal walk.
+
 ## Drifting catches and mushroom visions
 
 Fish of all seven species rise above their last position, then travel downstream with the surface rings. Open water carries them at 0.18 m/s. Shallows slow them down, obstacles can divert them, and the marker and save follow the fish. Out of sight, only the saved position needs updating. Press **F** to collect a fish where it floats.
