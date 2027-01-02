@@ -540,10 +540,10 @@ const InternalConfig = function (initConfig) { // eslint-disable-line no-unused-
 					onSuccess(result['instance'], result['module']);
 				}
 				if (typeof (WebAssembly.instantiateStreaming) !== 'undefined') {
-					WebAssembly.instantiateStreaming(Promise.resolve(r), imports).then(done);
+					WebAssembly.instantiateStreaming(Promise.resolve(r), imports).then(done, typeof pageFailure === "function" ? pageFailure : undefined);
 				} else {
 					r.arrayBuffer().then(function (buffer) {
-						WebAssembly.instantiate(buffer, imports).then(done);
+						WebAssembly.instantiate(buffer, imports).then(done, typeof pageFailure === "function" ? pageFailure : undefined);
 					});
 				}
 				r = null;
@@ -666,7 +666,7 @@ const Engine = (function () {
 	Engine.load = function (basePath, size) {
 		if (loadPromise == null) {
 			loadPath = basePath;
-			loadPromise = preloader.loadPromise(`${loadPath}.wasm`, size, true);
+			loadPromise = typeof pageRuntime === "undefined" ? preloader.loadPromise(`${loadPath}.wasm`, size, true) : Promise.resolve(pageRuntime);
 			requestAnimationFrame(preloader.animateProgress);
 		}
 		return loadPromise;
@@ -715,7 +715,7 @@ const Engine = (function () {
 					// Make sure to test that when refactoring.
 					return new Promise(function (resolve, reject) {
 						promise.then(function (response) {
-							const cloned = new Response(response.clone().body, { 'headers': [['content-type', 'application/wasm']] });
+							const cloned = new Response(response.body, { 'headers': [['content-type', 'application/wasm']] });
 							Godot(me.config.getModuleConfig(loadPath, cloned)).then(function (module) {
 								const paths = me.config.persistentPaths;
 								module['initFS'](paths).then(function (err) {

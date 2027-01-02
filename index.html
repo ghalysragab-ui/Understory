@@ -110,28 +110,92 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":31412744,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const pageFiles = [{"size": 39514754, "raw": "index.wasm", "gzip": "pack-77889eadc0b60fba.bin"}, {"size": 10485760, "raw": "pack-470858f7f78c78b7.bin", "offset": 0, "gzip": "pack-7ef3eaeaf8e28577.bin"}, {"size": 10485760, "raw": "pack-78f3782fd13694cf.bin", "offset": 10485760}, {"size": 10485760, "raw": "pack-77fb29c03c399cd2.bin", "offset": 20971520}, {"size": 8713276, "raw": "pack-c75899754e7d82b8.bin", "offset": 31457280}];
+const pageGzip = typeof DecompressionStream === 'function' && typeof TransformStream === 'function';
+for (const file of pageFiles) {
+    file.url = (pageGzip && file.gzip) || file.raw;
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'fetch';
+    link.crossOrigin = 'anonymous';
+    link.href = file.url;
+    document.head.appendChild(link);
+}
+</script>
+<script src="index.js?v=85039f24c0508933"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":40170556,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
+let pageRuntime, pageFailure;
 async function startPages(options) {
-	const pack = 'index.pck';
-	const data = new Uint8Array(GODOT_CONFIG.fileSizes[pack]);
-	const parts = [["pack-9b7acb36878423d3.bin", 0, 10485760], ["pack-78f3782fd13694cf.bin", 10485760, 10485760], ["pack-58e0510675b2d951.bin", 20971520, 10441224]];
-	let loaded = 0;
-	async function loadPart([url, offset, size]) {
-		const response = await fetch(url);
-		if (!response.ok) throw new Error('Failed to load ' + url + '. Please reload.');
-		const bytes = new Uint8Array(await response.arrayBuffer());
-		if (bytes.length !== size) throw new Error('Incomplete game download. Please reload.');
-		data.set(bytes, offset);
-		loaded += size;
-		options.onProgress(loaded, data.length);
-	}
-	await Promise.all([engine.init(GODOT_CONFIG.executable), ...parts.map(loadPart)]);
-	await engine.preloadFile(data, pack);
-	return engine.start({ ...options, args: ['--main-pack', pack, ...GODOT_CONFIG.args] });
+    const pack = 'index.pck';
+    const data = new Uint8Array(GODOT_CONFIG.fileSizes[pack]);
+    const total = data.length + GODOT_CONFIG.fileSizes['index.wasm'];
+    let loaded = 0, reported = 0;
+    function progress(count) {
+        loaded += count;
+        // Gzip output arrives in thousands of small chunks.
+        if (loaded === total || loaded - reported >= 262144) {
+            options.onProgress(loaded, total);
+            reported = loaded;
+        }
+    }
+
+    async function download(file) {
+        const response = await fetch(file.url);
+        if (!response.ok) throw new Error('Failed to load ' + file.url + '. Please reload.');
+        const incomplete = new Error('Incomplete game download. Please reload.');
+        if (!response.body || typeof TransformStream !== 'function') {
+            const bytes = await response.arrayBuffer();
+            if (bytes.byteLength !== file.size) throw incomplete;
+            progress(file.size);
+            return new Response(bytes);
+        }
+        let stream = response.body;
+        if (file.url === file.gzip) stream = stream.pipeThrough(new DecompressionStream('gzip'));
+        let count = 0;
+        return new Response(stream.pipeThrough(new TransformStream({
+            transform(bytes, controller) {
+                count += bytes.byteLength;
+                if (count > file.size) throw incomplete;
+                progress(bytes.byteLength);
+                controller.enqueue(bytes);
+            },
+            flush() {
+                if (count !== file.size) throw incomplete;
+            }
+        })));
+    }
+
+    async function initEngine(file) {
+        pageRuntime = await download(file);
+        return new Promise((resolve, reject) => {
+            pageFailure = reject;
+            engine.init(GODOT_CONFIG.executable).then(resolve, reject);
+        });
+    }
+
+    async function loadPart(file) {
+        const part = await download(file);
+        if (!part.body) {
+            data.set(new Uint8Array(await part.arrayBuffer()), file.offset);
+            return;
+        }
+        let offset = file.offset;
+        const reader = part.body.getReader();
+        while (true) {
+            const {done, value} = await reader.read();
+            if (done) break;
+            data.set(value, offset);
+            offset += value.byteLength;
+        }
+    }
+
+    await Promise.all([initEngine(pageFiles[0]), ...pageFiles.slice(1).map(loadPart)]);
+    await engine.preloadFile(data, pack);
+    return engine.start({ ...options, args: ['--main-pack', pack, ...GODOT_CONFIG.args] });
 }
 
 
