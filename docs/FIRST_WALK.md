@@ -209,3 +209,7 @@ Use the existing forest clock for the shift change. Assign four original uniform
 Keep routine travel, investigating, pursuit and returning to the car distinct. A group can park and continue on foot. Give each ranger a separate part of the search area. Leave room for uncertainty, cover and movement. Tie encounters to the same restricted species as the trading desk. Use only the original arcade pulse effect for the patrol, with individual contributions to the existing health bar and recovery at camp.
 
 Add the optional Shortwing artwork to Longview’s shelf. Retain old inventory IDs, selection, saves and finishes.
+
+## 26 · Ranger stop
+
+Offer a choice at the end of a ranger encounter when the walk can afford it. The initial price is 5,000 credits and each accepted offer increases the next price by 2,000. Show the balance, the total due, the next quote and both outcomes. Require an explicit decision. A payment dismisses that group and preserves location, remaining health and cargo. Declining or being unable to pay triggers normal recovery. Keep the price and unresolved offer with the walk across Continue.

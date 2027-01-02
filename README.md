@@ -11,6 +11,8 @@ Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing ga
 
 Four rangers ride in each of the reserve’s cars. Eight teams patrol by day and six at night. A shield with a small car appears on the minimap, the pack map and **M** when a car is nearby. Choose **Nearby** on the full map for a local view. The [rangers](docs/screens/park-uniform.jpg) can stop to investigate, travel on foot and search together. A pursuit over restricted wildlife can send you back to camp. Save and Continue preserve ongoing searches.
 
+A [ranger stop](docs/screens/bribe-pay.jpg) offers a way to stay in the forest before the final hit if you have enough credits. The first bribe costs **5,000 credits**. Each payment adds **2,000** to the next price in this save. Select **Pay bribe** with a click or press **Tab**, then **Enter**. The crew leaves. You keep your current HP, location and cargo. Press **Esc** to decline. Declining or having too few credits returns you to camp and leaves your cart where it was. Only a successful payment changes the price.
+
 At the landing, use **F** to open the desk. **Weapons → Longview → [Shortwing](docs/screens/park-choice.jpg)** selects a compact [handgun illustration](docs/screens/park-shortwing.jpg). It shares Longview’s slot, upgrades, finishes and game rules. Choosing the original style again is free. The patrol’s glowing prop is exclusive to the rangers.
 
 ### New at the landing

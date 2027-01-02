@@ -116,6 +116,7 @@ var vision := 0
 var instruments := true
 var flag = null
 var credits := 100
+var bribes_paid := 0
 var equipped := 1
 var shortwing := false
 var zoom_by_item := {}
@@ -195,6 +196,19 @@ func start(gear: Array) -> void:
 		slots.append(&"")
 	if not owns(1):
 		slots[slots.find(&"")] = ITEMS[1]
+
+
+static func bribe_price(count: int) -> int:
+	return 5000 + 2000 * count
+
+
+func pay_bribe() -> bool:
+	var cost := bribe_price(bribes_paid)
+	if credits < cost:
+		return false
+	credits -= cost
+	bribes_paid += 1
+	return true
 
 
 static func weight(grams: float) -> String:
@@ -790,7 +804,7 @@ func snapshot(gear: Array) -> Dictionary:
 		"cart_at": cart_at, "cart_yaw": cart_yaw, "pushing": pushing, "dragging": dragging, "equipped": equipped, "credits": credits,
 		"cart_tier": _cart_tier, "legacy_cart": _remaining_cargo(),
 		"atlas": atlas.snapshot(), "blood_marks": blood.snapshot(),
-		"house": house, "collectors": collectors.snapshot(),
+		"house": house, "collectors": collectors.snapshot(), "bribes_paid": bribes_paid,
 		"records": records, "tracks": tracks, "trophies": trophies, "mounts": mounts, "furniture": furniture,
 		"unlocked": unlocked, "zoom_by_item": zoom_by_item, "shortwing": shortwing,
 		"ranks": ranks, "modes": modes, "ammo": ammo, "finishes": finishes}.duplicate(true)
@@ -924,6 +938,10 @@ func valid(data: Dictionary) -> bool:
 			return false
 		if not zooms[id] is int or zooms[id] not in ZOOM_OPTIONS[id]:
 			return false
+	var paid = data.get("bribes_paid", 0)
+	# Leave room in the 64-bit credit amount for the next quote as well.
+	if not paid is int or paid < 0 or paid > 4611686018427384:
+		return false
 	if not data.get("credits") is int or data.credits < 0 or not data.get("records") is Array:
 		return false
 	var old_limit := 36 if &"folio" in data.slots or ITEMS[6] in data.slots else (24 if ITEMS[5] in data.slots else 12)
@@ -1110,6 +1128,7 @@ func restore(data: Dictionary, gear: Array) -> void:
 		supplies.restore(data.supplies)
 	gear.assign(data.slots)
 	credits = data.credits
+	bribes_paid = data.get("bribes_paid", 0)
 	equipped = data.equipped
 	shortwing = data.get("shortwing", false)
 	zoom_by_item = data.get("zoom_by_item", {}).duplicate()

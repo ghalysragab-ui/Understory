@@ -2,6 +2,14 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Escalating ranger bribes
+
+[First decision](docs/screens/bribe-pay.jpg) · [Loaded cart after payment](docs/screens/bribe-paid.jpg) · [Second decision](docs/screens/bribe-second.jpg)
+
+A walk starts with a 5,000-credit offer. Each successful payment adds 2,000 to its next price. This uses the final ranger contact as the decision point, preserving the last positive HP when paid. Click **Pay bribe** or choose it with **Tab** then **Enter**. The patrol returns to its car and leaves. You keep your location and cargo. **Decline** is selected by default. Pressing **Esc**, declining or falling short of the price sends the player back to camp, leaving the cart at the encounter. This preserves the existing death and recovery rules.
+
+Godot 4.7.2 passed the headless and rendered main-scene tests with a staged restricted load and in-memory saves. They covered an older walk, a 4,999-credit balance, a saved open decision, a payment from 12,000 credits, the exact second price of 7,000, insufficient funds at 8,999 and a declined third offer. The UI tests covered a stray click release and both control methods. The forest tests verified the departure and restoration of a paid patrol. UI art is original. The 12 km × 12 km forest, about 138.9 km of trails, 214.79 m Copper loop and 30-minute day are unchanged. The screenshot setup is confined to the tests. There are no placeholder assets.
+
 ## Ranger patrols in Ituri
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53291549549) of [Pages build f7f89bf](https://github.com/ghalysragab-ui/Understory/commit/f7f89bf30041e117e93959320c68abf8d8df8ea4) from [source cfee2bc](https://github.com/ghalysragab-ui/Understory/commit/cfee2bcc4a69425a9080651b025a5eaba7bd6567). All 13 files fetched from the Pages branch matched the tested browser ZIP byte for byte. Both public URL checks from this cloud environment returned HTTP 403. Direct playback on a Mac remains unverified.

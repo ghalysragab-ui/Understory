@@ -122,13 +122,61 @@ func run() -> void:
 	check(not Patrols.valid(saved), "Incomplete save rejected")
 	searching.groups[0].crew[0].at.x = INF
 	check(not Patrols.valid(searching), "Nonfinite position rejected")
+	check_departure(patrols, field)
 	if "--forest" in OS.get_cmdline_user_args():
 		field.queue_free()
 		await physics_frame
 		await check_roads()
 	if not failures:
-		print("PASS shift count, streamed crews, investigation, pursuit, dry detours, return and saves")
+		print("PASS shift count, streamed crews, investigation, pursuit, dry detours, return, settlement and saves")
 	quit(int(failures > 0))
+
+
+func check_departure(patrols: Patrols, field: Field) -> void:
+	patrols.configure(field, 1027)
+	var car := Vector3(210., .5, 0.)
+	var visitor := car + Vector3.FORWARD * 14.
+	patrols.arrange_car(car, Vector3.FORWARD, 7)
+	patrols.pursue(7)
+	for i in 120:
+		patrols.tick(DT, visitor)
+	var legacy := patrols.snapshot()
+	for row in legacy.groups:
+		row.erase("departing")
+	check(Patrols.valid(legacy), "Previous patrol saves still accepted")
+	patrols.dismiss(7)
+	check(patrols.pursuing == -1 and patrols.dismissed(7) and not patrols.dismissed(0),
+		"Settlement applies to the original crew")
+	var leaving := patrols.snapshot()
+	patrols.configure(field, 1027)
+	patrols.restore(leaving)
+	check(patrols.dismissed(7) and patrols.members(7)[0].returning, "Walking departure restored")
+	check(not patrols.investigate(visitor, 7), "No new errand while boarding")
+	patrols.search_last_seen(visitor, 7)
+	patrols.pursue(7)
+	check(patrols.pursuing == -1 and patrols.members(7)[0].returning, "Continue returning")
+	for i in 480:
+		patrols.tick(DT, visitor, 6)
+		if patrols.members(7)[0].mounted:
+			break
+	check(patrols.members(7)[0].mounted and patrols.dismissed(7), "Depart after shift change")
+	for i in 160:
+		patrols.tick(DT, visitor, 6)
+	check(patrols.members(7)[0].position.z > car.z + 2., "Drive away from visitor")
+	var road := patrols.snapshot()
+	patrols.configure(field, 1027)
+	patrols.restore(road)
+	check(patrols.dismissed(7) and not patrols.investigate(visitor, 7), "Driving departure restored")
+	patrols.tick(DT, visitor + Vector3.RIGHT * 230., 6)
+	check(not patrols.dismissed(7), "Clear once the car leaves the encounter area")
+	patrols.restore(legacy)
+	check(patrols.pursuing == 7 and not patrols.dismissed(7), "No settlement in legacy saves")
+	patrols.release()
+	check(not patrols.dismissed(7), "Ordinary release remains separate")
+	legacy.groups[7].departing = true
+	check(not Patrols.valid(legacy), "Reject conflicting chase and settlement")
+	leaving.groups[7].departing = 1
+	check(not Patrols.valid(leaving), "Reject invalid settlement value")
 
 
 func check_roads() -> void:

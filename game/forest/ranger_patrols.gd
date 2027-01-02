@@ -7,6 +7,8 @@ const COUNT := 8
 const CREW := 4
 const NEAR := 72.
 const FOOT_SPEED := 5.15
+# Leave room for the rearmost passenger beyond the 200 m car horizon.
+const DEPARTURE := 204.
 enum { DRIVING, INVESTIGATING, PURSUING, RETURNING, APPROACH }
 
 
@@ -25,6 +27,7 @@ class Walker:
 class Patrol:
 	var id: int
 	var enabled := true
+	var departing := false
 	var mode := DRIVING
 	var path: Curve2D
 	var length: float
@@ -206,12 +209,14 @@ func tick(delta: float, player_pos: Vector3, count := COUNT, last_known := Vecto
 	var off := COUNT - clampi(count, 0, COUNT)
 	for i in range(COUNT - 1, -1, -1):
 		var u := _units[i]
-		u.enabled = off == 0 or u.mode != DRIVING
+		u.enabled = off == 0 or u.mode != DRIVING or u.departing
 		if not u.enabled:
 			off -= 1
 			continue
 		if u.crew.is_empty():
 			_drive(u, delta, player_pos)
+			if u.departing and _flat(player_pos - u.at).length_squared() > DEPARTURE * DEPARTURE:
+				u.departing = false
 		else:
 			_walk(u, delta, player_pos, last_known)
 
@@ -250,7 +255,11 @@ func _drive(u: Patrol, dt: float, player: Vector3) -> void:
 			return
 	if relative.length_squared() < 25. and absf(relative.dot(u.forward.cross(Vector3.UP))) < 1.35:
 		var ahead := relative.dot(u.forward)
-		if ahead > -.75:
+		if u.departing and ahead > 0. and ahead < 2.7 and u.speed < .1 and u.forward.dot(goal) > .99:
+			# The visitor is standing in the lane. Depart the other way.
+			u.cursor = 2. * u.length - u.cursor
+			return
+		if ahead > (0. if u.departing else -.75):
 			speed *= smoothstep(2.65, 5., ahead)
 	u.check_road -= dt
 	if speed > .01 and u.check_road <= 0.:
@@ -335,14 +344,14 @@ func investigate(pos: Vector3, group: int) -> bool:
 	if not pos.is_finite() or group < 0 or group >= _units.size():
 		return false
 	var u := _units[group]
-	if not u.enabled or u.mode == PURSUING:
+	if not u.enabled or u.mode == PURSUING or u.departing:
 		return false
 	_search(u, pos, false)
 	return true
 
 
 func search_last_seen(at: Vector3, group: int) -> void:
-	if not at.is_finite() or group < 0 or group >= _units.size():
+	if not at.is_finite() or group < 0 or group >= _units.size() or dismissed(group):
 		return
 	if pursuing == group:
 		pursuing = -1
@@ -443,7 +452,7 @@ func _inspect(u: Patrol, distance: float, dt: float) -> void:
 
 
 func pursue(group: int) -> void:
-	if group < 0 or group >= _units.size() or group == pursuing:
+	if group < 0 or group >= _units.size() or group == pursuing or dismissed(group):
 		return
 	release()
 	pursuing = group
@@ -464,6 +473,28 @@ func release() -> void:
 	if pursuing != -1:
 		_return(_units[pursuing])
 		pursuing = -1
+
+
+func dismissed(group: int) -> bool:
+	return group >= 0 and group < _units.size() and _units[group].departing
+
+
+# A settlement applies to one crew and lasts through the whole departure.
+# Ordinary releases (e.g. returning to camp) do not grant this state.
+func dismiss(group: int) -> void:
+	if group < 0 or group >= _units.size() or dismissed(group):
+		return
+	var u := _units[group]
+	if group == pursuing:
+		pursuing = -1
+	u.departing = true
+	u.remaining = 0.
+	u.sweep.clear()
+	u.sectors.clear()
+	if u.crew.is_empty():
+		_board(u)
+	else:
+		_return(u)
 
 
 func _return(u: Patrol) -> void:
@@ -577,6 +608,13 @@ func _walk(u: Patrol, dt: float, player: Vector3, last_known := Vector3.INF) -> 
 		_inspect(u, nearest, dt)
 	elif returning and (arrived or (not in_view and _flat(u.at - player).length() > 110.)):
 		_board(u)
+		if u.departing:
+			# Prefer the branch leading away from the encounter.
+			var visitor := _flat(player)
+			var ahead := u.sample(u.cursor + 35.)
+			var behind := u.sample(u.cursor - 35.)
+			if behind.distance_squared_to(visitor) > ahead.distance_squared_to(visitor):
+				u.cursor = 2. * u.length - u.cursor
 
 
 # Developer staging and deterministic encounters in the regression suite.
@@ -585,6 +623,7 @@ func arrange_car(point: Vector3, forward: Vector3, group := 0) -> void:
 	if group == pursuing:
 		release()
 	_board(u)
+	u.departing = false
 	u.enabled = true
 	u.at = _flat(point)
 	u.forward = _flat(forward).normalized()
@@ -625,7 +664,7 @@ func snapshot() -> Dictionary:
 			"mode": u.mode, "timer": u.timer, "linger": u.linger, "speed": u.speed,
 			"focus": u.focus, "crew": crew, "sweep": u.sweep.duplicate(),
 			"extended": u.extended, "closest": u.closest, "sectors": u.sectors.duplicate(), "origin": u.origin,
-			"remaining": u.remaining
+			"remaining": u.remaining, "departing": u.departing
 		})
 		if u.arranged:
 			groups[-1]["fixture"] = [u.sample(0.), u.sample(u.length)]
@@ -652,6 +691,10 @@ static func valid(data: Dictionary) -> bool:
 		if not row is Dictionary or not row.get("mode") is int or row.mode < DRIVING or row.mode > APPROACH:
 			return false
 		if not row.get("enabled") is bool or not _facing(row.get("forward")) or not _point(row.get("focus")):
+			return false
+		if not row.get("departing", false) is bool:
+			return false
+		if row.get("departing", false) and row.mode not in [RETURNING, DRIVING]:
 			return false
 		if not row.get("extended") is bool or not _point(row.get("origin")):
 			return false
@@ -704,6 +747,7 @@ func restore(data: Dictionary) -> void:
 		u.forward = row.forward
 		u.speed = row.speed
 		u.enabled = row.enabled
+		u.departing = row.get("departing", false)
 		u.mode = row.mode
 		u.focus = row.focus
 		u.timer = row.timer

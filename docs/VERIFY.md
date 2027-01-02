@@ -43,12 +43,16 @@ python3 -m http.server 4182 --bind 127.0.0.1 --directory build/web
 
 Read the logs for script, shader and resource errors. Open the served index.html from a browser on the same host or use the environment's supported preview. A remote loopback address will not open on a different Mac. Keep all export companions together. A source ZIP should have project.godot at its root, include all runtime files and exclude .godot caches, reference art and credentials.
 
+## Ranger stop and payment
+
+Run `bribes` and `bribe_panel` along with the ranger checks below. The first test stages a loaded cart, an offer, Continue and two successive payments using isolated in-memory saves. The panel test checks pointer release, keyboard focus, exact funds and an inactive choice. Add `-- --capture` on a graphics display to compare the first and second offers in `build/shots/bribes/`. Verify that reloading an unpaid decision restores the prompt, and reloading a paid decision keeps the departing group and the updated balance. Earlier saves start at 5,000 credits.
+
 ## Ranger patrols
 
 Run the following checks from the repository root after importing the game.
 
 ```sh
-for check in ranger_art ranger_patrols park_watch patrol_map shortwing health stealth note_saves world_map expedition
+for check in bribes bribe_panel ranger_art ranger_patrols park_watch patrol_map shortwing health stealth note_saves world_map expedition
 do
   godot --headless --path game --fixed-fps 60 --script "../tests/test_$check.gd" || exit 1
 done

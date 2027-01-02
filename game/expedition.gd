@@ -13,6 +13,7 @@ var river := preload("res://fauna/river_hunt.gd").new()
 var supply_art := preload("res://supply_art.gd").new()
 var _using_supply := false
 var _leaves: Node3D
+var bribe_panel := preload("res://ui/bribe_panel.gd").new()
 var park := preload("res://forest/park_watch.gd").new()
 var haul := preload("res://hauling.gd").new()
 var instruments := preload("res://ui/instruments.gd").new()
@@ -102,6 +103,8 @@ func _ready() -> void:
 	board.camera_requested.connect(_raise_camera)
 	add_child(controls)
 	controls.dismissed.connect(_dismiss)
+	add_child(bribe_panel)
+	bribe_panel.decided.connect(_settle_bribe)
 	previous = saves.read_title(world, ledger)
 	set_process_input(false)
 	set_process(false)
@@ -152,7 +155,9 @@ func begin(continuing: bool) -> void:
 	if OS.has_feature("web"):
 		_leave = JavaScriptBridge.create_callback(_pagehide)
 		JavaScriptBridge.get_interface("window").addEventListener("pagehide", _leave)
-	if migrate:
+	if park.awaiting_bribe:
+		_offer_bribe()
+	elif migrate:
 		_notice("Welcome back   ·   Previous collection at the desk   ·   / Controls")
 		save()
 	elif not continuing:
@@ -221,6 +226,8 @@ func _physics_process(dt: float) -> void:
 		return
 	var walking := _on_foot()
 	park.advance(dt, walking)
+	if park.awaiting_bribe:
+		return
 	var camp := _camp()
 	world.wildlife.defence_enabled = walking and not camp
 	var caps: Caps = world.player.caps
@@ -350,24 +357,63 @@ func _resolve_contact(label: String, damage: int, river_actor: Node3D, kind := -
 
 func park_contact(points: int) -> void:
 	var hp = world.player.health
-	if not _on_foot() or _camp() or not hp.pulse(points):
+	if not _on_foot() or _camp():
+		return
+	# Stop before a fatal contact so a saved choice never has zero HP.
+	if points >= hp.points and park.patrols.pursuing >= 0 and ledger.credits >= Trade.bribe_price(ledger.bribes_paid):
+		park.hold_offer()
+		_offer_bribe()
+		save()
+		return
+	if not hp.pulse(points):
 		return
 	# Coalesce repeated contacts into one checkpoint. Leaving the window
 	# still saves immediately, including while this is counting down.
 	if _park_save <= 0.:
 		_park_save = .56
 	if hp.points == 0:
-		park.end_chase()
-		_cancel_focus()
-		_end_supply()
-		hp.rescue()
-		hp.message = "Ranger encounter   ·   Back at camp"
-		world.player.recover()
-		panel._duration = 0.
-		panel._refresh = 0.
-		instruments.refresh()
-		_health_dirty = true
+		_ranger_defeat(true)
 	panel.queue_redraw()
+
+
+func _offer_bribe() -> void:
+	_cancel_focus()
+	_end_supply()
+	_open(bribe_panel)
+	world.process_mode = Node.PROCESS_MODE_DISABLED
+	bribe_panel.offer(Trade.bribe_price(ledger.bribes_paid), ledger.credits,
+		Trade.bribe_price(ledger.bribes_paid + 1))
+
+
+func _settle_bribe(pay: bool) -> void:
+	if not active or _modal != bribe_panel or not park.awaiting_bribe:
+		return
+	var cost := Trade.bribe_price(ledger.bribes_paid)
+	world.process_mode = Node.PROCESS_MODE_INHERIT
+	_dismiss()
+	if pay and ledger.pay_bribe():
+		park.end_chase(true)
+		world.player.health.remaining = 0.
+		_notice("Bribe paid   ·   −%d cr   ·   %d cr left" % [cost, ledger.credits])
+	else:
+		_ranger_defeat(pay)
+	save()
+
+
+func _ranger_defeat(short_funds: bool) -> void:
+	park.end_chase()
+	_cancel_focus()
+	_end_supply()
+	var hp = world.player.health
+	hp.rescue()
+	hp.message = "Ranger encounter   ·   Back at camp"
+	if short_funds:
+		hp.message = "Needed %d cr   ·   Back at camp" % Trade.bribe_price(ledger.bribes_paid)
+	world.player.recover()
+	panel._duration = 0.
+	panel._refresh = 0.
+	instruments.refresh()
+	_health_dirty = true
 
 
 func _process(delta: float) -> void:
@@ -375,6 +421,8 @@ func _process(delta: float) -> void:
 	# can finish after the desk opens, leaving the cursor trapped in the UI.
 	if (_modal or panel.trading or world.inventory.visible) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if park.awaiting_bribe:
+		return
 	river.advance(self, delta)
 	var real_time := delta / Engine.time_scale
 	if (encounter.charge >= 0. or encounter.aiming) and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":

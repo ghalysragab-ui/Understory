@@ -14,6 +14,7 @@ var fleet := Fleet.new()
 var pulses: Array[Pulse] = []
 var last_known := Vector3.ZERO
 var remembered := -1
+var awaiting_bribe := false
 var _session
 var _check := 0.
 var _lost := 0.
@@ -46,6 +47,7 @@ func begin(data: Dictionary) -> void:
 		patrols.restore(data.units)
 		last_known = data.spot
 		remembered = data.memory
+		awaiting_bribe = data.get("awaiting_bribe", false)
 		_lost = data.lost
 		_cooldown = data.cooldowns.duplicate()
 		_rng.state = data.state
@@ -55,6 +57,7 @@ func begin(data: Dictionary) -> void:
 
 func snapshot() -> Dictionary:
 	return {"units": patrols.snapshot(), "spot": last_known, "memory": remembered,
+		"awaiting_bribe": awaiting_bribe,
 		"lost": _lost, "cooldowns": _cooldown.duplicate(), "state": _rng.state}
 
 
@@ -65,6 +68,11 @@ static func valid(data) -> bool:
 		return false
 	if not data.get("memory") is int or data.memory < -1 or data.memory >= Patrols.COUNT:
 		return false
+	if not data.get("awaiting_bribe", false) is bool:
+		return false
+	if data.get("awaiting_bribe", false):
+		if data.memory < 0 or data.units.groups[data.memory].mode != Patrols.PURSUING:
+			return false
 	for i in data.units.groups.size():
 		if data.units.groups[i].mode == Patrols.PURSUING and data.memory != i:
 			return false
@@ -84,7 +92,7 @@ func _night() -> bool:
 
 
 func advance(dt: float, walking: bool) -> void:
-	if not _live:
+	if not _live or (awaiting_bribe and dt > 0.):
 		return
 	var world = _session.world
 	var pos: Vector3 = world.player.position
@@ -117,7 +125,8 @@ func sound_event(at: Vector3) -> void:
 	# to its vehicle. Route changes belong to the patrol simulation.
 	var groups := {}
 	for w in patrols.nearby(at, Fleet.HORIZON):
-		groups[w.group] = true
+		if not patrols.dismissed(w.group):
+			groups[w.group] = true
 	for group in groups:
 		if group == remembered or _rng.randf() < .86:
 			if patrols.investigate(at, group):
@@ -131,7 +140,7 @@ func recorded(item: Dictionary, point: Vector3) -> void:
 		return
 	var p: Vector3 = _session.world.player.position
 	for member in patrols.nearby(p, 58.):
-		if _visible(member) and _clear(member, point + Vector3.UP*.55):
+		if not patrols.dismissed(member.group) and _visible(member) and _clear(member, point + Vector3.UP*.55):
 			_pursue(member.group, p)
 			return
 
@@ -185,6 +194,8 @@ func _observe(pos: Vector3) -> void:
 	var looking := -1
 	for member in patrols.nearby(pos, 58.):
 		var group: int = member.group
+		if patrols.dismissed(group):
+			continue
 		if patrols.pursuing >= 0 and group != patrols.pursuing:
 			continue
 		if not (cargo or group == remembered or member.investigating or member.pursuing):
@@ -262,11 +273,21 @@ func _stop_fx() -> void:
 		fx.clear()
 
 
-func end_chase() -> void:
+func hold_offer() -> void:
+	awaiting_bribe = true
+	_stop_fx()
+	_pending = false
+
+
+func end_chase(paid := false) -> void:
+	awaiting_bribe = false
 	if remembered < 0 and patrols.pursuing < 0:
 		return
 	_stop_fx()
-	patrols.release()
+	if paid:
+		patrols.dismiss(patrols.pursuing)
+	else:
+		patrols.release()
 	remembered = -1
 	_lost = 0.
 	_pending = true
