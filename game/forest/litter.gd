@@ -6,6 +6,7 @@ const Walker := preload("res://walker.gd")
 const COPPER := ["7d4642", "71393b", "985041", "ab5636", "663542", "4e3443", "dd7833"]
 const HUMUS := ["593342", "4f3553", "66383c", "452c3e", "794141", "794023", "34283c"]
 const CELL := 10
+const LEAVES := "res://forest/landing_leaves.res"
 var _tiles := {}
 var _grid := {}
 var _rng := RandomNumberGenerator.new()
@@ -235,6 +236,10 @@ func _trail_litter(course: PackedVector2Array, outer: bool) -> void:
 
 func setup(world) -> void:
 	_world = world
+	mat = world.material(preload("res://forest/litter.gdshader"))
+	if ResourceLoader.exists(LEAVES):
+		_restore(load(LEAVES))
+		return
 	_rng.seed = 34226713
 	# Follow both shoulders, with broken patches crossing the actual trail.
 	var course: PackedVector2Array = world.route
@@ -282,7 +287,6 @@ func setup(world) -> void:
 			p.x = _rand(1.42, 2.08) * signf(p.x)
 		var tint := Color("78323f").lerp(Color("c47126"), _rng.randf())
 		_husk(_tile(p), p, Vector2.from_angle(_rand(0, TAU)), tint, false, false)
-	mat = world.material(preload("res://forest/litter.gdshader"))
 	_finish()
 
 
@@ -321,26 +325,59 @@ func scatter(world, key: Vector2i, shared: ShaderMaterial):
 	_finish()
 
 
+# The export stores the original vertices once per tile. Rebuild private,
+# writable surfaces and the loose leaf lookup for each new walk so a footstep
+# never writes to a shared resource. Remote tiles still use scatter().
+func _restore(data: Resource) -> void:
+	# A footfall draws its lift, travel and duration from the same sequence
+	# as generation. Resume at the first draw after the last deck leaf.
+	_rng.state = data.get_meta("motion_state")
+	var tiles: Array = data.get_meta("tiles")
+	var meshes: Array[ArrayMesh] = []
+	for arrays in tiles:
+		var mesh := ArrayMesh.new()
+		_make_tile(mesh, arrays)
+		meshes.append(mesh)
+	_centers = data.get_meta("centers")
+	_offsets = data.get_meta("offsets")
+	_deck_start = data.get_meta("deck")
+	var owners: PackedInt32Array = data.get_meta("owners")
+	for i in owners.size():
+		var tile := owners[i]
+		var first := _offsets[i] / 12
+		var points: PackedVector3Array = tiles[tile][Mesh.ARRAY_VERTEX]
+		_points.append_array(points.slice(first, first + BLADE_VERTICES))
+		_owners.append(meshes[tile])
+		_rest(i)
+
+
+func _arrays(brush: Brush) -> Array:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = brush.v
+	arrays[Mesh.ARRAY_NORMAL] = brush.n
+	arrays[Mesh.ARRAY_TEX_UV] = brush.uv
+	arrays[Mesh.ARRAY_COLOR] = brush.color
+	arrays[Mesh.ARRAY_INDEX] = brush.idx
+	return arrays
+
+
+func _make_tile(mesh: ArrayMesh, arrays: Array) -> void:
+	mesh.add_surface_from_arrays(
+		Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE
+	)
+	var batch := MeshInstance3D.new()
+	batch.mesh = mesh
+	batch.extra_cull_margin = 1.9
+	batch.material_override = mat
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	batch.visibility_range_end = 23.0
+	add_child(batch)
+
+
 func _finish():
 	for brush in _tiles.values():
-		var batch := MeshInstance3D.new()
-		var mesh: ArrayMesh = _meshes[brush]
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = brush.v
-		arrays[Mesh.ARRAY_NORMAL] = brush.n
-		arrays[Mesh.ARRAY_TEX_UV] = brush.uv
-		arrays[Mesh.ARRAY_COLOR] = brush.color
-		arrays[Mesh.ARRAY_INDEX] = brush.idx
-		mesh.add_surface_from_arrays(
-			Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE
-		)
-		batch.mesh = mesh
-		batch.extra_cull_margin = 1.9
-		batch.material_override = mat
-		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		batch.visibility_range_end = 23.0
-		add_child(batch)
+		_make_tile(_meshes[brush], _arrays(brush))
 	_tiles.clear()
 	_meshes.clear()
 	_grid.clear()

@@ -541,6 +541,8 @@ func patch(arrays: Array, mat: Material) -> MeshInstance3D:
 const STRIDE := TILE_WIDTH + 2
 const TILE_ROWS := STRIDE + TILE_WIDTH
 var _building: TerrainJob
+const LANDING_GROUND := "res://forest/landing_ground.res"
+var _landing_tiles := {}
 var _samples: Dictionary[Vector2i, PackedFloat64Array] = {}
 
 
@@ -549,9 +551,12 @@ class TerrainJob:
 	var row := 0
 	var wet := false
 	var channel := false
+	var has_pools := false
+	var has_gaps := false
 	var profile := PackedVector2Array()
 	var samples := PackedFloat64Array()
 	var heights := PackedFloat32Array()
+	var collision := PackedFloat32Array()
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -561,6 +566,11 @@ class TerrainJob:
 		cell = key
 		samples.resize(STRIDE * STRIDE)
 		heights.resize(STRIDE * STRIDE)
+		collision.resize(TILE_WIDTH * TILE_WIDTH)
+		vertices.resize(TILE_WIDTH * TILE_WIDTH)
+		normals.resize(TILE_WIDTH * TILE_WIDTH)
+		colors.resize(TILE_WIDTH * TILE_WIDTH)
+		habitat.resize(TILE_WIDTH * TILE_WIDTH)
 
 
 # Animal feet, shadows and path queries use the same three height samples
@@ -586,8 +596,35 @@ func surface_point(at: Vector3) -> Vector3:
 
 func _build_rows(job: TerrainJob, rows: int):
 	var start := job.cell * TILE
+	var baked := _landing_tiles.has(job.cell)
+	if baked and job.row == 0:
+		# The landing already has permanent river and pond surfaces. Only the
+		# unrounded heights and the two mesh attributes need to travel by Web.
+		var entry: Array = _landing_tiles[job.cell]
+		job.samples = entry[0]
+		job.heights = PackedFloat32Array(Array(job.samples))
+		job.habitat = entry[2]
+		job.row = STRIDE
+	elif job.row == 0:
+		# The sparse habitat grids cover far less than the whole map. Check
+		# every grid cell touching this tile once before sampling the vertices.
+		var lo := country._key(Vector2(start))
+		var hi := country._key(Vector2(start) + Vector2.ONE * TILE)
+		for z in range(lo.y, hi.y + 1):
+			for x in range(lo.x, hi.x + 1):
+				job.has_pools = job.has_pools or country.pools.has(Vector2i(x, z))
+				job.has_gaps = job.has_gaps or country.gaps.has(Vector2i(x, z))
 	var until := mini(TILE_ROWS, job.row + rows)
 	var heights := job.heights
+	var samples := job.samples
+	var vertices := job.vertices
+	var normals := job.normals
+	var colors := job.colors
+	var habitat := job.habitat
+	var collision := job.collision
+	var has_pools := job.has_pools
+	var has_gaps := job.has_gaps
+	var pigment: PackedByteArray = _landing_tiles[job.cell][1] if baked else PackedByteArray()
 	var stride := STRIDE
 	# One extra sample outside each edge keeps normals and drainage continuous.
 	for j in range(job.row, mini(until, stride)):
@@ -597,15 +634,25 @@ func _build_rows(job: TerrainJob, rows: int):
 		job.profile.append(Vector2(middle, width))
 		for i in stride:
 			var h := _height(start.x + (i - 1) * .5, z, middle, width)
-			job.samples[j * stride + i] = h
+			samples[j * stride + i] = h
 			heights[j * stride + i] = h
 	for j in range(maxi(0, job.row - stride), until - stride):
 		var z := start.y + j * 0.5
-		var profile := job.profile[j + 1]
+		var profile := Vector2.ZERO if baked else job.profile[j + 1]
 		for i in TILE_WIDTH:
 			var x := start.x + i * 0.5
 			var k := (j + 1) * stride + i + 1
-			job.vertices.append(Vector3(x, heights[k], z))
+			var n := j * TILE_WIDTH + i
+			vertices[n] = Vector3(x, heights[k], z)
+			# Rotate by a quarter turn to match the diagonal of the visible faces.
+			collision[i * TILE_WIDTH + DIVISIONS - j] = heights[k] * 2.
+			var dx := heights[k - 1] - heights[k + 1]
+			var dz := heights[k - stride] - heights[k + stride]
+			normals[n] = Vector3(dx, 1.0, dz).normalized()
+			if baked:
+				var offset := n * 4
+				colors[n] = Color8(pigment[offset], pigment[offset + 1], pigment[offset + 2], pigment[offset + 3])
+				continue
 			var bank := absf(x - profile.x) - profile.y
 			if heights[k] < 0.:
 				job.channel = job.channel or bank < .5
@@ -616,16 +663,13 @@ func _build_rows(job: TerrainJob, rows: int):
 			var laplace := (
 				heights[k - 1] + heights[k + 1] + heights[k - stride] + heights[k + stride] - 4 * heights[k]
 			)
-			job.colors.append(Color(path, float(grove(x, z)), exposure, smoothstep(0.0, 0.11, laplace)))
+			colors[n] = Color(path, float(grove(x, z)), exposure, smoothstep(0.0, 0.11, laplace))
 			var p := Vector2(x, z)
-			var grass := 1. - smoothstep(12., 20., country.clearing(p))
-			var silt := 1. - smoothstep(10., 16., country.pool_radius(p))
+			var grass := 1. - smoothstep(12., 20., country.clearing(p)) if has_gaps else 0.
+			var silt := 1. - smoothstep(10., 16., country.pool_radius(p)) if has_pools else 0.
 			if absf(z) > CORE_RIVER and bank < 3.:
 				silt = maxf(silt, smoothstep(CORE_RIVER, 246., absf(z)) * (1. - smoothstep(.8, 3., bank)))
-			job.habitat.append(Vector2(grass, silt))
-			var dx := heights[k - 1] - heights[k + 1]
-			var dz := heights[k - stride] - heights[k + stride]
-			job.normals.append(Vector3(dx, 1.0, dz).normalized())
+			habitat[n] = Vector2(grass, silt)
 	job.row = until
 
 
@@ -638,10 +682,23 @@ func _finish_ground(job: TerrainJob) -> MeshInstance3D:
 	arrays[Mesh.ARRAY_COLOR] = job.colors
 	arrays[Mesh.ARRAY_TEX_UV2] = job.habitat
 	var inst := patch(arrays, ground_mat)
-	inst.create_trimesh_collision()
+	# Height maps use the opposite diagonal to grid_faces. The transposed,
+	# reversed samples above and this exact 90° basis preserve both triangles.
+	# Uniform half-scale keeps the normals and 50 cm spacing intact.
+	var height_map := HeightMapShape3D.new()
+	height_map.map_width = TILE_WIDTH
+	height_map.map_depth = TILE_WIDTH
+	height_map.map_data = job.collision
+	var body := StaticBody3D.new()
+	var collider := CollisionShape3D.new()
+	collider.shape = height_map
+	var center := Vector2(job.cell) * TILE + Vector2.ONE * (TILE * .5)
+	body.position = Vector3(center.x, 0., center.y)
+	body.basis = Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT).scaled(Vector3.ONE * .5)
+	body.add_child(collider)
+	inst.add_child(body)
 	_samples[job.cell] = job.samples
 	if job.wet:
-		var center := Vector2(job.cell) * TILE + Vector2.ONE * (TILE * .5)
 		if maxf(absf(center.x), absf(center.y)) >= CORE_RIVER:
 			_wet_surface(inst, job, job.channel)
 	return inst
@@ -705,13 +762,25 @@ func _advance_ground():
 	if not _building:
 		if _approaching.is_empty():
 			return
-		_building = TerrainJob.new(_approaching.pop_back())
+		# Finish the nearest tile first so it won't cross the synchronous
+		# load boundary while more distant cells are still being prepared.
+		var nearest := 0
+		var distance := INF
+		for i in _approaching.size():
+			var middle := (Vector2(_approaching[i]) + Vector2.ONE * .5) * TILE
+			var d := middle.distance_squared_to(last_ground_center)
+			if d < distance:
+				distance = d
+				nearest = i
+		_building = TerrainJob.new(_approaching.pop_at(nearest))
 	_build_rows(_building, 8)
 	if _building.row == TILE_ROWS:
 		_load_ground(_building.cell)
 
 
 func stream_ground(pos: Vector3):
+	if last_ground_center == Vector2.INF and ResourceLoader.exists(LANDING_GROUND):
+		_landing_tiles = load(LANDING_GROUND).get_meta("tiles")
 	var center := Vector2(pos.x, pos.z)
 	var moved := last_ground_center.distance_squared_to(center)
 	if moved < 4.0:
@@ -776,8 +845,18 @@ func water_tile(z0: float, width: int, rows: int, pool_x := INF):
 	patch(arrays, pool_mat if still else water)
 
 
-func make_basin():
-	rng.seed = SEED
+# The three path grids are immutable during play. The export step builds them
+# once in an empty staging directory. Source projects use the same generator.
+const TRAILS := "res://forest/landing_trails.res"
+
+
+func _trails() -> void:
+	if ResourceLoader.exists(TRAILS):
+		var baked := load(TRAILS)
+		path_grid = baked.get_meta("paths")
+		core_grid = baked.get_meta("core")
+		prior_grid = baked.get_meta("prior")
+		return
 	path_grid.resize(SIDE * SIDE)
 	path_grid.fill(10.0)
 	bake_path(route)
@@ -802,6 +881,11 @@ func make_basin():
 				continue
 			var idx := (j + EXTENT * 2) * SIDE + i + EXTENT * 2
 			path_grid[idx] = minf(path_grid[idx], country.trail(Vector2(i, j) * 0.5))
+
+
+func make_basin():
+	rng.seed = SEED
+	_trails()
 	ground_faces = grid_faces(TILE_WIDTH, TILE_WIDTH)
 	water = material(preload("res://environment/current.gdshader"))
 	for z in range(-CORE_RIVER, CORE_RIVER, TILE):

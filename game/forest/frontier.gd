@@ -4,8 +4,6 @@ extends "res://forest/stand.gd"
 ## Outer belt of the forest. Each habitat has a separate seed so reworking a
 ## patch of forest never changes a crossing on the other side of the map.
 func frontier_forest():
-	rng.seed = SEED + 303
-	belt()
 	rng.seed = SEED + 404
 	mineral_clearing()
 	rng.seed = SEED + 505

@@ -14,6 +14,9 @@ const LOCAL := 288.0
 const SCROLL := 63.
 const PAPER_MARGIN := LOCAL * .5 + SCROLL + 24.
 const ATLAS := 256
+const RELIEF := "res://ui/forest_relief.res"
+const PIXEL := 9.
+const CELLS := 48
 const ZOOM := METRES / LOCAL
 const INK := Color("07192a")
 const BRASS := Color("d3b785")
@@ -36,12 +39,16 @@ var ledger:
 var _world
 var _stops := {}
 var _detail_map: ImageTexture
-var _noise := FastNoiseLite.new()
+var _samples: Image
+var _sample_at := Vector2.ZERO
+var _noise: FastNoiseLite
 var _tile := Vector2.INF
 var _player: Node3D
 var _nearby := Label.new()
 var _map: ImageTexture
+const BLOCK := 64
 var _trails: Array[PackedVector2Array] = []
+var _boxes: Array[Rect2] = []
 var _river := PackedVector2Array()
 var _shores: Array[PackedVector2Array] = []
 var _paper := Node2D.new()
@@ -56,6 +63,7 @@ var _clock
 var _weather
 var _cloud := TextureRect.new()
 var _last_rain := Vector4.ZERO
+var _uniform_rain := -1.
 var _refresh := 0.0
 
 
@@ -78,10 +86,16 @@ func setup(world) -> void:
 	for route in preload("res://atlas.gd").STOPS:
 		for stop in route:
 			_stops[stop[0]] = stop[1]
-	_noise.seed = world.SEED
-	_noise.frequency = .061
-	_noise.fractal_octaves = 3
-	_map = _terrain(world, ATLAS, METRES, Vector2.ZERO)
+	_noise = _map_noise(world.SEED)
+	# The relief is independent of weather, saves and wildlife. The same
+	# generator works in the editor if the baked sheet has been removed.
+	var relief: Resource = load(RELIEF) if ResourceLoader.exists(RELIEF) else bake_relief(world)
+	var overview: Image = relief.get_meta("basin")
+	overview.generate_mipmaps()
+	_map = ImageTexture.create_from_image(overview)
+	_shores.assign(relief.get_meta("shores"))
+	_samples = relief.get_meta("landing")
+	_sample_at = relief.get_meta("origin")
 	var paths: Array[PackedVector2Array] = [world.route, world.extension, world.frontier]
 	paths.append_array(world.expeditions)
 	for path in paths:
@@ -89,33 +103,15 @@ func setup(world) -> void:
 		for point in path:
 			line.append(_overview(point))
 		_trails.append(line)
+		for first in range(0, line.size(), BLOCK):
+			var box := Rect2(line[first], Vector2.ZERO)
+			for i in range(first + 1, mini(line.size(), first + BLOCK)):
+				box = box.expand(line[i])
+			_boxes.append(box.grow(.001))
 	# A river ten metres wide can fall between adjacent atlas samples.
 	# Draw its centreline continuously at both scales.
 	for z in range(-START_Z, START_Z + 2, 3):
 		_river.append(_overview(Vector2(world.river_x(z), z)))
-	# Record shorelines independently of the lower resolution relief tint.
-	# Each spoke finds the waterline of one shallow, irregular pool.
-	for p: Vector2 in world.country.POOLS:
-		var shore := PackedVector2Array()
-		var large := p in [Country.LILY, Country.ISLANDS]
-		var spokes := 64 if large else 24
-		for i in spokes:
-			var dir := Vector2.from_angle(i * TAU / spokes)
-			var lo := 0.
-			var hi := 58. if large else 18.
-			for j in 6:
-				var mid := (lo + hi) * 0.5
-				var q := p + dir * mid
-				if (
-					world.height_at(q.x, q.y) < 0.
-					or (p == Country.ISLANDS and world.country.pool_radius(q) < 9.)
-				):
-					lo = mid
-				else:
-					hi = mid
-			shore.append(_overview(p + dir * lo))
-		shore.append(shore[0])
-		_shores.append(shore)
 	var window := Control.new()
 	window.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	window.clip_contents = true
@@ -183,11 +179,21 @@ func _process(delta: float) -> void:
 	# Near a boundary let the marker move away from centre so most of
 	# the display remains useful, without ever clipping the arrow.
 	_center = Vector2(p.x, p.z).clampf(-Country.LIMIT + 70., Country.LIMIT - 70.)
-	# Cache a detailed 432 m square for the local canvas instead of
-	# rebuilding the relief tint for all 144 km² at this resolution.
-	if _center.distance_squared_to(_tile) > SCROLL * SCROLL:
-		_tile = (_center / 9.).round() * 9.
-		_detail_map = _terrain(_world, 48, 432., _tile)
+	# Advance the sample window one strip at a time. Keep the published
+	# map, river and paths aligned on their original 63 m scroll cadence.
+	var redraw := _center.distance_squared_to(_tile) > SCROLL * SCROLL
+	var gap := (_center - _sample_at).abs()
+	if redraw or maxf(gap.x, gap.y) >= PIXEL:
+		var next := (_center / PIXEL).round() * PIXEL
+		if _sample_at != next:
+			_slide(next)
+	if redraw:
+		_tile = _sample_at
+		_samples.generate_mipmaps()
+		if _detail_map:
+			_detail_map.update(_samples)
+		else:
+			_detail_map = ImageTexture.create_from_image(_samples)
 		_paper.queue_redraw()
 	_paper.position = Vector2.ONE * (HALF - 4.) - _overview(_center) * ZOOM
 	var active_run: int = ledger.runs.current if ledger else -1
@@ -238,42 +244,136 @@ func _update_rain() -> void:
 	if next == _last_rain:
 		return
 	_last_rain = next
-	const GRID := 48
-	var pixels := Image.create(GRID, GRID, false, Image.FORMAT_RGBA8)
-	for y in range(2, GRID - 2):
-		for x in range(2, GRID - 2):
-			var p := _center + (Vector2(x + 0.5, y + 0.5) / GRID - Vector2.ONE * 0.5) * LOCAL
-			var rain: float = _weather.rain_at(p)
-			if rain > 0.01:
-				var pigment := Color("94dbff")
-				pigment.a = sqrt(rain) * (0.65 if (x + y * 2) % 6 == 0 else 0.33)
-				pixels.set_pixel(x, y, pigment)
+	# Most distant cells miss the paper entirely. For a forest-wide
+	# storm, movement also leaves the pattern and its intensity unchanged.
+	var radius: float = _weather.cell_radius
+	var uniform_rate := -1.
+	if radius <= 0.:
+		uniform_rate = _weather.rain_rate
+	elif center.length() > radius + LOCAL * .71:
+		uniform_rate = 0.
+	if uniform_rate >= 0. and uniform_rate == _uniform_rain:
+		return
+	_uniform_rain = uniform_rate
+	var pixels := _rain_image(uniform_rate)
 	if _cloud.texture:
 		_cloud.texture.update(pixels)
 	else:
 		_cloud.texture = ImageTexture.create_from_image(pixels)
 
 
+func _rain_image(uniform_rate: float) -> Image:
+	const GRID := 48
+	const SKY := Color("94dbff")
+	var pixels := Image.create(GRID, GRID, false, Image.FORMAT_RGBA8)
+	if uniform_rate == 0.:
+		return pixels
+	if uniform_rate > 0.:
+		var alpha := sqrt(uniform_rate)
+		pixels.fill_rect(Rect2i(2, 2, GRID - 4, GRID - 4), Color(SKY, alpha * .33))
+		for y in range(2, GRID - 2):
+			for x in range(2 + posmod(-2 - y * 2, 6), GRID - 2, 6):
+				pixels.set_pixel(x, y, Color(SKY, alpha * .65))
+		return pixels
+	for y in range(2, GRID - 2):
+		for x in range(2, GRID - 2):
+			var p := _center + (Vector2(x + 0.5, y + 0.5) / GRID - Vector2.ONE * 0.5) * LOCAL
+			var rain: float = _weather.rain_at(p)
+			if rain > 0.01:
+				var alpha := sqrt(rain) * (0.65 if (x + y * 2) % 6 == 0 else 0.33)
+				pixels.set_pixel(x, y, Color(SKY, alpha))
+	return pixels
+
+
 func _project(p: Vector2) -> Vector2:
 	return Vector2(HALF, HALF) + (p - _center) * (SIDE / LOCAL)
 
 
-func _overview(p: Vector2) -> Vector2:
+static func _overview(p: Vector2) -> Vector2:
 	return Vector2(HALF, HALF) + p * (SIDE / METRES)
 
 
-func _terrain(world, dim: int, span: float, origin: Vector2) -> ImageTexture:
+static func _map_noise(world_seed: int) -> FastNoiseLite:
+	var noise := FastNoiseLite.new()
+	noise.seed = world_seed
+	noise.frequency = .061
+	noise.fractal_octaves = 3
+	return noise
+
+
+# The Web export generates this from the same data as the live source.
+static func bake_relief(world) -> Resource:
+	var noise := _map_noise(world.SEED)
+	var relief := Resource.new()
+	var origin := (Vector2(CAMP.x, CAMP.z) / PIXEL).round() * PIXEL
+	var shores: Array[PackedVector2Array] = []
+	# Record shorelines independently of the lower resolution relief tint.
+	# Each spoke finds the waterline of one shallow, irregular pool.
+	for p: Vector2 in world.country.POOLS:
+		var shore := PackedVector2Array()
+		var large := p in [Country.LILY, Country.ISLANDS]
+		var spokes := 64 if large else 24
+		for i in spokes:
+			var dir := Vector2.from_angle(i * TAU / spokes)
+			var lo := 0.
+			var hi := 58. if large else 18.
+			for j in 6:
+				var mid := (lo + hi) * 0.5
+				var q := p + dir * mid
+				if (
+					world.height_at(q.x, q.y) < 0.
+					or (p == Country.ISLANDS and world.country.pool_radius(q) < 9.)
+				):
+					lo = mid
+				else:
+					hi = mid
+			shore.append(_overview(p + dir * lo))
+		shore.append(shore[0])
+		shores.append(shore)
+	relief.set_meta("basin", _terrain(world, noise, ATLAS, METRES, Vector2.ZERO))
+	relief.set_meta("origin", origin)
+	relief.set_meta("landing", _terrain(world, noise, CELLS, PIXEL * CELLS, origin))
+	relief.set_meta("shores", shores)
+	return relief
+
+
+func _slide(next: Vector2) -> void:
+	var shift := Vector2i((next - _sample_at) / PIXEL)
+	var square := Rect2i(0, 0, CELLS, CELLS)
+	var kept := square.intersection(Rect2i(-shift, square.size))
+	var image := _terrain(_world, _noise, CELLS, PIXEL * CELLS, next, kept)
+	if kept.has_area():
+		image.blit_rect(_samples, Rect2i(kept.position + shift, kept.size), kept.position)
+	_samples = image
+	_sample_at = next
+
+
+static func _terrain(
+	world, noise: FastNoiseLite, dim: int, span: float, origin: Vector2, kept := Rect2i()
+) -> Image:
 	var image := Image.create(dim, dim, false, Image.FORMAT_RGBA8)
-	for j in image.get_height():
+	for j in dim:
+		# The overlap always touches the left or right edge. At most one
+		# contiguous strip per row needs fresh height and colour samples.
+		var left := 0
+		var right := dim
+		if j >= kept.position.y and j < kept.end.y:
+			if kept.position.x == 0:
+				left = kept.end.x
+			else:
+				right = kept.position.x
+		if left == right:
+			continue
 		var z := origin.y + (j + .5 - dim * .5) * (span / dim)
 		var river: float = world.river_x(z)
-		for i in image.get_width():
+		var width: float = world.half_width(z)
+		for i in range(left, right):
 			var x := origin.x + (i + .5 - dim * .5) * (span / dim)
 			if maxf(absf(x), absf(z)) > Country.LIMIT + 2.:
 				image.set_pixel(i, j, Color("0a242edb"))
 				continue
-			var h: float = world.height_at(x, z)
-			var canopy := _noise.get_noise_2d(x, z)
+			var h: float = world._height(x, z, river, width)
+			var canopy := noise.get_noise_2d(x, z)
 			var tone := 0.16 + 0.22 * floorf(canopy * 3.0) + minf(h, 12.0) * 0.055
 			var pigment := Color("103032").lerp(Color("397463"), clampf(tone, 0, 1))
 			if h > 2.8 and fmod(h, 2.0) < 0.42:
@@ -288,8 +388,7 @@ func _terrain(world, dim: int, span: float, origin: Vector2) -> ImageTexture:
 				pigment = Color("417642")
 			pigment.a = 0.91
 			image.set_pixel(i, j, pigment)
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	return image
 
 
 func _frame(pad: float) -> PackedVector2Array:
@@ -628,16 +727,24 @@ func _local_lines() -> Array[PackedVector2Array]:
 	var clipped: Array[PackedVector2Array] = []
 	var extent := Vector2.ONE * (SIDE * 244. / METRES)
 	var box := Rect2(_overview(_tile) - extent, extent * 2.)
+	var index := 0
 	for line in _trails:
 		var first := -1
-		for i in line.size():
-			if box.has_point(line[i]):
-				if first < 0:
-					first = i
-			elif first >= 0:
-				if i > first + 1:
-					clipped.append(line.slice(first, i))
-				first = -1
+		for start in range(0, line.size(), BLOCK):
+			var visible_block := box.intersects(_boxes[index])
+			index += 1
+			# A skipped block still closes a line from the previous block.
+			if not visible_block and first < 0:
+				continue
+			var stop := mini(line.size(), start + BLOCK) if visible_block else start + 1
+			for i in range(start, stop):
+				if box.has_point(line[i]):
+					if first < 0:
+						first = i
+				elif first >= 0:
+					if i > first + 1:
+						clipped.append(line.slice(first, i))
+					first = -1
 		if first >= 0 and first + 1 < line.size():
 			clipped.append(line.slice(first))
 	return clipped

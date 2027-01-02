@@ -2,6 +2,31 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Faster startup and smoother terrain streaming
+
+The [Pages build](https://ghalysragab-ui.github.io/Understory/) downloads the engine and the forest together. Browsers with streaming gzip support fetch **49.10 MB** of engine and game data, down from **70.93 MB** in the previous Pages package. These counts are the actual asset sizes before any additional compression by the host. Older browsers can load the raw 79.69 MB version. The full Web ZIP and offline HTML include the new prebuilt resources as well.
+
+Godot 4.7.2 now prepares the trail grids, forest placements, loose leaves, starting terrain, map and river animal geometry during export. The source project still generates these from the same seeds. A new walk gets its own movable leaves and resumes the same animation sequence. Terrain streaming builds nearby tiles first. The walking surface reuses their heights, including the original diagonal across each cell. As the player moves the minimap samples only the newly visible strips and skips paths outside the local view.
+
+The 12 km × 12 km forest, 214.79 m Copper loop, 30-minute day, controls, saves, wildlife logic, visual settings and sound are unchanged. No new assets or placeholders are needed. The export check compared all 36 starting tile meshes and the geometry of 250 animal models with their procedural originals. Tests covered 20,850 movable leaves, 46,080 ground triangles within 0.06 mm, both directions of the inner and outer walks and the full minimap with rain. The landmark sprint test now starts each independent route with full stamina. The old fixture exhausted the player partway through the survey on both builds.
+
+In the [startup replay](docs/VERIFY.md#check-startup-and-streaming), the previous Pages version (`583422f`, source branch at `2d2273c`) took **51.8 seconds** to the first title frame and the new version took **36.8 seconds**. This was one cold run per build in Chromium 156 with a simulated 32 Mbit/s connection, 25 ms latency and software WebGL at 640 × 360. The title submitted 292 draws in each version. Both delivery paths rendered and fetched each asset once. Continue, pointer capture, audio, item pickup and two further checkpoints passed in the compressed version with zero console errors. Mac and Safari performance still need a device test.
+
+Headless measurements used the median of three runs per version. Lower times are better.
+
+| Work measured | Previous | Updated |
+| --- | ---: | ---: |
+| Load and initialize the title scene from the pack | 11.18 s | 7.17 s |
+| Starting terrain, 36 tiles | 1,351 ms | 68 ms |
+| Ground update, 99th percentile across 150 m | 12.89 ms | 3.20 ms |
+| Minimap update, 99.9th percentile across 6,800 positions | 27.55 ms | 2.63 ms |
+| Walk, median frame | 10.83 ms | 10.30 ms |
+| Walk, 95th percentile | 32.59 ms | 34.43 ms |
+| Walk, 99th percentile | 54.23 ms | 47.20 ms |
+| Walk, longest frame per run | 181.46 ms | 181.92 ms |
+
+The 960-frame walks used the same seed and route, with matching paths, stones, tree and plant transforms, leaf positions and motion state. The isolated map comparison used the staged relief and the previous pack. The other measurements used both exported packs. The full walk still has occasional long frames and varied across runs. The 95th percentile worsened slightly and the median of the maximum frame times was essentially unchanged. These headless timings exclude rendering and do not establish Mac FPS.
+
 ## Drifting catches and mushroom visions
 
 Fish of all seven species rise above their last position, then travel downstream with the surface rings. Open water carries them at 0.18 m/s. Shallows slow them down, obstacles can divert them, and the marker and save follow the fish. Out of sight, only the saved position needs updating. Press **F** to collect a fish where it floats.

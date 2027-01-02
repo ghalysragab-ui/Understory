@@ -211,6 +211,31 @@ godot --headless --path "$PWD/build/web" --main-pack "$PWD/build/web/index.pck" 
 
 The test uses seed 61283, ten seconds at the landing and a 30-second sprint along the original trail at midday. It times the wildlife controller at 30 Hz and terrain requests at 60 Hz. The first update is reported separately. Check the mean, the slower 1% of updates and the number of active residents. Compare rendering separately with the performance scene below. The Web export also checks every packaged [joint mesh](appearance.md) against the procedural originals.
 
+### Check startup and streaming
+
+Use Godot 4.7.2 and the same computer for each run. Keep a copy of the previous Web pack outside the export directory. Change `pack` to that directory for the baseline. Run one measurement at a time, with no other builds running.
+
+```sh
+pack="$PWD/build/web"
+godot --headless --path "$pack" --main-pack "$pack/index.pck" --fixed-fps 30 --script "$PWD/tests/performance_landing.gd"
+godot --headless --path "$pack" --main-pack "$pack/index.pck" --fixed-fps 60 --script "$PWD/tests/performance_landing.gd" -- --ground
+godot --headless --path "$pack" --main-pack "$pack/index.pck" --fixed-fps 60 --script "$PWD/tests/test_minimap_relief.gd" -- --timing
+```
+
+The first run measures loading the title scene, then follows the trail for 960 frames at 6.3 m/s after 30 warm-up frames. Compare the landing fingerprints outside the timed section, including the state used for the next moving leaf. The second test isolates 1,500 ground updates over 150 m. The third replays 6,800 minimap positions. Compare the slowest 1% of ground updates and slowest 0.1% of map updates across alternating runs. Headless measurements exclude WebGL, the network and browser compilation.
+
+The release export builds the trail grids, tree and rock placements, plants, movable leaves, 36 terrain tiles and map relief in a fresh temporary project. Run these checks on the new pack with no extra arguments. They also work on the procedural source project by omitting `--main-pack` and using `--path game`.
+
+```sh
+for test in start litter ground_stream minimap minimap_relief river_giants expansion
+do
+    godot --headless --path "$pack" --main-pack "$pack/index.pck" --fixed-fps 60 --script "$PWD/tests/test_$test.gd" || exit 1
+done
+python3 tests/test_package_pages.py
+```
+
+Check the title, leaf motion and settlement, height and normal over both triangles of every terrain cell, moving map images and trail lines, individual river coats and all landmark sprints. The sprint fixture gives the walker full stamina for each independent crossing.
+
 ### Verify wildlife optimizations
 
 Use the same editor and platform for both revisions. Run the current performance script against both packs and compare the two wildlife fingerprints. The script records each active animal's identity, position, destination, state and random sequence after timing the update. Browser and native fingerprints can differ.
@@ -562,6 +587,8 @@ Use `test_wildlife_health.gd` to check both sides of 95 kg and all 128 nominal s
 ### Split the Web export for GitHub Pages
 
 When the upload channel limits encoded requests to 16 MiB, run `python3 tools/package_pages.py` after `tools/package_walk.py`. The script verifies that the content-named parts in `build/UNDERSTORY-Pages.zip` reproduce the original PCK byte for byte. Test this ZIP under the site path in a browser, then use it as the Web ZIP in the release steps. Remove superseded pack files while preserving site configuration. The standalone Web ZIP and offline HTML stay unchanged.
+
+The Pages launcher starts fetching the engine and game together and decompresses supported files in the browser. Test with a fresh browser profile at the same network speed and latency on each build. Measure navigation to the first animation frame following the first WebGL draw of the title scene. For the 32 Mbit/s replay, use 4,000,000 bytes/s, 25 ms latency and a 640 × 360 viewport. Compare the first screenshot, request sizes and console errors. Confirm each part is fetched once. Repeat with `DecompressionStream` unavailable to exercise the uncompressed path. Resume a saved walk, verify mouse capture and audio, pick up an item and save twice.
 
 ## Publish a completed game update
 

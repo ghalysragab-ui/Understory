@@ -156,8 +156,12 @@ func put_tree(id: int, x: float, z: float, s: float, sy: float, yaw: float):
 			id = Canopy.FLUSH
 	if x < 0 and z > 34. and z < 85. and x > -69. and path_distance(x, z) < 1.4 + s * 3.7:
 		return
+	_place_tree(id, pos, yaw, s, sy)
+
+
+func _place_tree(id: int, pos: Vector3, yaw: float, s: float, sy: float):
 	instance(id, pos, yaw, Vector3(s, sy, s))
-	if maxf(absf(x), absf(z)) < Country.LIMIT + TILE:
+	if maxf(absf(pos.x), absf(pos.z)) < Country.LIMIT + TILE:
 		var tree = trunks[id]
 		boughs.register(
 			id, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(s, sy, s)), pos), tree
@@ -166,7 +170,7 @@ func put_tree(id: int, x: float, z: float, s: float, sy: float, yaw: float):
 		root_collisions(tree, pos, yaw, s, sy)
 
 
-func populate_core():
+func populate_core(seed_plants := true):
 	for k in 6:
 		var tree := Timber.new(SEED + 77 * k)
 		tree.tree(k)
@@ -238,7 +242,9 @@ func populate_core():
 				width = minf(width, 0.78)
 			put_tree(id, x, z, width, h, yaw)
 	rocks()
-	understory()
+	add_child(flora)
+	if seed_plants:
+		understory()
 
 
 func rock(x: float, z: float, r: float, wet := false):
@@ -251,6 +257,13 @@ func rock(x: float, z: float, r: float, wet := false):
 		return
 	if not wet and path_distance(x, z) < r + 1.05:
 		return
+	_place_rock(pos, angle, r, h)
+	if wet and rock_index < 16:
+		stones[rock_index] = Vector3(x, z, r * 0.86)
+		rock_index += 1
+
+
+func _place_rock(pos: Vector3, angle: float, r: float, h: float):
 	instance(6, pos, angle, Vector3(r, h, r * 0.89))
 	if r >= 0.16:
 		# Use the visible facets, including the narrow crown. A convex
@@ -260,9 +273,6 @@ func rock(x: float, z: float, r: float, wet := false):
 		var dimensions := Transform3D(Basis.from_scale(Vector3(r, h, r * 0.89)), Vector3.ZERO)
 		shape.set_faces(dimensions * rock_faces)
 		shape_at(shape, pos, Basis(Vector3.UP, angle))
-	if wet and rock_index < 16:
-		stones[rock_index] = Vector3(x, z, r * 0.86)
-		rock_index += 1
 
 
 func rocks():
@@ -347,7 +357,6 @@ func sprout(kind: int, x: float, z: float, s: float):
 
 
 func understory():
-	add_child(flora)
 	for p in [
 		[1, -3.42, 28.24, 1.59],
 		[1, -4.2, 27.5, 1.13],

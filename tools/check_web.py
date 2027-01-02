@@ -142,7 +142,7 @@ def run_editor(editor, project, *args):
 
 
 def stage_game(editor, project):
-    """Build shared joint meshes outside the source checkout and editor cache."""
+    """Prepare deterministic geometry in a clean, disposable project."""
     shutil.copytree(GAME, project, ignore=shutil.ignore_patterns(
         ".godot", "export_credentials.cfg", "__pycache__"))
     imported = GAME / ".godot" / "imported"
@@ -152,6 +152,11 @@ def stage_game(editor, project):
     run_editor(editor, project, "--script", str(BAKER), "--", folder.as_posix())
     if not any(folder.glob("*.res")):
         raise RuntimeError("No animal meshes were baked.")
+    # Paths and placements are inputs to the initial ground and map.
+    run_editor(editor, project, "--script", str(ROOT / "tools" / "bake_landing.gd"), "--", "--write")
+    run_editor(editor, project, "--script", str(ROOT / "tools" / "bake_ground.gd"), "--",
+               (project / "forest" / "landing_ground.res").as_posix())
+    run_editor(editor, project, "--script", str(ROOT / "tools" / "bake_minimap.gd"), "--", "--write")
 
 
 def export_web(editor):
@@ -169,6 +174,9 @@ def export_web(editor):
                 raise RuntimeError(f"Export did not produce a nonempty {path.name}.")
         run_editor(editor, stage, "--main-pack", str(stage / "index.pck"),
                    "--script", str(BAKER), "--", "--verify")
+        for name in ("bake_landing", "bake_ground", "bake_minimap"):
+            run_editor(editor, stage, "--main-pack", str(stage / "index.pck"),
+                       "--script", str(ROOT / "tools" / (name + ".gd")), "--", "--verify")
         continuous_audio(stage / "index.js")
         (stage / "index.credits.txt").write_text(recording_credits(), encoding="utf-8")
         page = stage / "index.html"

@@ -131,6 +131,10 @@ func visit(title: String):
 			forest.inventory.close(false)
 		return
 	var travel := 0.
+	# Probe each route with the same sprint budget. The combined visits
+	# outlast a full stamina bar even when every route is unobstructed.
+	player.stamina = 1.
+	player.exhausted = false
 	player.keys = {KEY_W: true, KEY_SHIFT: true}
 	for i in 80:
 		forest.stream_ground(player.position)

@@ -5,6 +5,7 @@ extends SceneTree
 const Figure := preload("res://fauna/figure.gd")
 const H := preload("res://fauna/habitats.gd")
 const Animal := preload("res://fauna/animal.gd")
+const Giant := preload("res://fauna/river_giants.gd")
 var generated_us := 0
 var loaded_us := 0
 var joints := 0
@@ -29,24 +30,41 @@ func _initialize():
 		push_error("Cannot create " + destination)
 		quit(1)
 		return
-	for kind in H.IDS.size():
-		for young in [false, true]:
-			if not bake(kind, young):
-				push_error("Rig bake failed for %s, young %s" % [H.IDS[kind], young])
-				quit(1)
-				return
-	print(
-		(
-			"Verified %d Web figures, %d joints. First builds %.1f ms generated, %.1f ms from disk."
-			% [H.IDS.size() * 2, joints, generated_us / 1000., loaded_us / 1000.]
-		)
-	)
+	if not bake_group("wildlife", H.IDS.size(), _animal) or not bake_group("river", 2, _river):
+		quit(1)
+		return
 	quit()
 
 
-func bake(kind: int, young: bool) -> bool:
+func _animal(kind: int, young: bool, alternate: bool) -> Node3D:
+	return Animal.model(kind, Vector3(.72, -.43, .91) if alternate else Vector3.ZERO, young)
+
+
+func _river(kind: int, young: bool, alternate: bool) -> Node3D:
+	var actor := Giant.new()
+	actor.setup(kind == 0, young, 821 if alternate else 39)
+	return actor
+
+
+func bake_group(label: String, size: int, build: Callable) -> bool:
+	generated_us = 0
+	loaded_us = 0
+	joints = 0
+	for kind in size:
+		for young in [false, true]:
+			if not bake(build, kind, young):
+				push_error("Rig bake failed for %s %d, young %s" % [label, kind, young])
+				return false
+	print(
+		"Verified %d Web %s figures, %d joints. First builds %.1f ms generated, %.1f ms from disk."
+		% [size * 2, label, joints, generated_us / 1000., loaded_us / 1000.]
+	)
+	return true
+
+
+func bake(build: Callable, kind: int, young: bool) -> bool:
 	var start := Time.get_ticks_usec()
-	var actor := Animal.model(kind, Vector3.ZERO, young)
+	var actor: Node3D = build.call(kind, young, false)
 	generated_us += Time.get_ticks_usec() - start
 	var key: String = actor._key
 	var path := Figure.baked_path(key)
@@ -61,7 +79,7 @@ func bake(kind: int, young: bool) -> bool:
 	# of every attribute, including coating coordinates, colours and normals.
 	Figure._library.erase(key)
 	start = Time.get_ticks_usec()
-	actor = Animal.model(kind, Vector3(.72, -.43, .91), young)
+	actor = build.call(kind, young, true)
 	loaded_us += Time.get_ticks_usec() - start
 	actor.free()
 	var stored: Array = Figure._library[key]
@@ -82,30 +100,40 @@ func bake(kind: int, young: bool) -> bool:
 # Run against the released PCK, outside the source and staging projects. Check
 # that the loader uses the exported resources and shares them between actors.
 func verify_pack():
+	if not verify_group("wildlife", H.IDS.size(), _animal) or not verify_group("river", 2, _river):
+		quit(1)
+		return
+	quit()
+
+
+func verify_group(label: String, size: int, build: Callable) -> bool:
 	var count := 0
-	for kind in H.IDS.size():
+	loaded_us = 0
+	for kind in size:
 		for young in [false, true]:
 			var start := Time.get_ticks_usec()
-			var actor := Animal.model(kind, Vector3(.57, -.17, .3), young)
+			var actor: Node3D = build.call(kind, young, true)
 			loaded_us += Time.get_ticks_usec() - start
-			var twin := Animal.model(kind, Vector3.ZERO, young)
+			var twin: Node3D = build.call(kind, young, false)
 			var path := Figure.baked_path(actor._key)
 			for mesh in Figure._library[actor._key]:
 				if not mesh is ArrayMesh or not mesh.resource_path.begins_with(path + "::"):
 					push_error("Missing packaged geometry " + path)
-					quit(1)
-					return
+					return false
 				count += 1
 			var body: MeshInstance3D = actor.get_child(0)
 			var other: MeshInstance3D = twin.get_child(0)
 			if body.mesh != other.mesh or body.material_override == other.material_override:
 				push_error("Expected shared geometry and individual coats " + path)
-				quit(1)
-				return
-			actor.animate(1., .25, .1, .3, .1)
+				return false
+			if actor is Giant:
+				actor.pose(1., .25, .1, .3)
+			else:
+				actor.animate(1., .25, .1, .3, .1)
 			actor.free()
 			twin.free()
 	print(
-		"Verified %d packaged joints. First builds %.1f ms from PCK." % [count, loaded_us / 1000.]
+		"Verified %d packaged %s joints. First builds %.1f ms from PCK."
+		% [count, label, loaded_us / 1000.]
 	)
-	quit()
+	return true

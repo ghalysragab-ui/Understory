@@ -31,7 +31,7 @@ func setup(hippo: bool, young: bool, seed_id: int):
 	rand.seed = seed_id
 	_phase = rand.randf() * TAU
 	_key = ("river/hippo" if hippo else "river/nile") + ("/calf" if young else "")
-	_meshes = _library.get(_key, [])
+	_load_meshes()
 	_material = ShaderMaterial.new()
 	_material.shader = SKIN
 	_material.set_shader_parameter(

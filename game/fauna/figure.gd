@@ -86,9 +86,7 @@ static func baked_path(key: String) -> String:
 	return BAKED + key.replace("/", "_") + ".res"
 
 
-func prepare(id: String):
-	# Horn growth, facial pigment and other age details are baked per cohort.
-	_key = id + "/young" if juvenile else id
+func _load_meshes() -> void:
 	if not _library.has(_key):
 		# Web exports include the same meshes the source rig would construct.
 		# Pay for just the first encounter of this species at this age.
@@ -98,6 +96,12 @@ func prepare(id: String):
 			if bundle and bundle.has_meta("joints"):
 				_library[_key] = bundle.get_meta("joints")
 	_meshes = _library.get(_key, [])
+
+
+func prepare(id: String):
+	# Horn growth, facial pigment and other age details are baked per cohort.
+	_key = id + "/young" if juvenile else id
+	_load_meshes()
 	_material = ShaderMaterial.new()
 	_material.shader = COAT
 	_material.set_shader_parameter("colouring", traits)

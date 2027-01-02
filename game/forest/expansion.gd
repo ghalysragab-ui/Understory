@@ -3,8 +3,10 @@ extends "res://forest/frontier.gd"
 ## Seed it separately so changes in one habitat don't replant the starting view.
 
 
-func populate():
-	populate_core()
+const OUTER := "res://forest/landing_stands.res"
+
+
+func _seed_outer() -> void:
 	rng.seed = SEED + 101
 	outer_canopy()
 	shores()
@@ -14,6 +16,34 @@ func populate():
 	flowers()
 	ford_reeds()
 	prior_grid.clear()
+	rng.seed = SEED + 303
+	belt()
+
+
+# Replay accepted placements in generation order. Tree trunks, perches,
+# rock shapes, interactive plant bins and render batches use the same code
+# as a fresh seed, with full precision for the angles and dimensions.
+func _restore_outer(baked: Resource) -> void:
+	prior_grid.clear()
+	var records: PackedFloat64Array = baked.get_meta("stands")
+	for i in range(0, records.size(), 7):
+		var kind := int(records[i])
+		var pos := Vector3(records[i + 1], records[i + 2], records[i + 3])
+		if kind == 6:
+			_place_rock(pos, records[i + 4], records[i + 5], records[i + 6])
+		else:
+			_place_tree(kind, pos, records[i + 4], records[i + 5], records[i + 6])
+	flora._cells = baked.get_meta("plants")
+
+
+func populate():
+	var planted := ResourceLoader.exists(OUTER)
+	populate_core(not planted)
+	if planted:
+		# finish() consumes the plant arrays. Keep each world's copy private.
+		_restore_outer(ResourceLoader.load(OUTER, "", ResourceLoader.CACHE_MODE_IGNORE))
+	else:
+		_seed_outer()
 	frontier_forest()
 	nearby_clearings()
 	assemble()
