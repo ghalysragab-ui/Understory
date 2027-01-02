@@ -11,6 +11,8 @@ Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing ga
 
 Four rangers ride in each of the reserve’s cars. Eight teams patrol by day and six at night. A shield with a small car appears on the minimap, the pack map and **M** when a car is nearby. Choose **Nearby** on the full map for a local view. The [rangers](docs/screens/park-uniform.jpg) can stop to investigate, travel on foot and search together. A pursuit over restricted wildlife can send you back to camp. Save and Continue preserve ongoing searches.
 
+Rangers move faster on foot and split the search between available teammates. If a ranger leaves the search, the others divide the next round of stops between them. Repeated sounds nearby preserve their progress.
+
 A loud event prompts an investigation. If the crew finds an injured or dead animal from a restricted species, such as a forest elephant, it starts a longer search around that animal. The crew gives chase if it spots you in the search area. A player on foot has cover inside a full-sized bush. Small shrubs and grass do not grant that cover.
 
 Attacking a ranger immediately alerts the surviving crew, even if the first ranger drops out or the crew was leaving after a bribe. You stay in control during the pursuit. Ordinary ranger encounters retain the payment option before defeat.
@@ -69,7 +71,9 @@ Press **M** while walking or in the pack. The [forest map](docs/screens/stands-f
 
 Hold **C** to crouch. A coffee bush or tall grass between you and an animal can hide your silhouette. Standing up, moving quickly, or making noise can give you away. Sand is quieter than dry leaves. Your steps can also disturb nearby fish. A distant sound may only make an animal stop and look around.
 
-Adult apes can stand their ground sooner when you get close or crowd their young. Running straight at them shortens the warning. A [gorilla hit](docs/screens/deals-gorilla.jpg) costs 62 HP and a chimpanzee hit costs 44 HP before protection. Backing off gives the group room to leave. Buffalo, hogs and baboons can also stand their ground. [An elephant lifts its trunk](docs/screens/stands-elephant.jpg) before charging. A direct stomp sends you [back to camp](docs/screens/stands-camp.jpg) even at full health.
+Adult elephants, apes, buffalo and hogs can turn and charge when attacked. Nearby adults that see a companion fall can rush together, each starting a little after the last. Calves flee and other adults may break away with them. Hippos defend calves in their own group. Crocodiles can interrupt their retreat to respond.
+
+Charges accelerate faster and can turn early, then commit to the last stretch. A [gorilla hit](docs/screens/deals-gorilla.jpg) costs 62 HP after an ordinary warning and 78 HP when provoked. Chimpanzee hits cost 44 and 55 HP respectively, before protection. [An elephant lifts its trunk](docs/screens/stands-elephant.jpg) before charging. A direct stomp sends you [back to camp](docs/screens/stands-camp.jpg) even at full health.
 
 All 128 species gain weight as they grow, with inherited differences between individuals. Health scales with that weight. An elephant has three times the usual HP for its weight, including the existing size bonus.
 

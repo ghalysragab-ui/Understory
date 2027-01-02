@@ -371,9 +371,10 @@ func _resolve(a: Animal, trail: Dictionary, previous_score: float, color: int) -
 	a.react_to_encounter(_camera.global_position, trail.left)
 	_mark(trail, a, 0.)
 	if trail.health <= 0.:
-		_finish(trail, a)
+		_finish(trail, a, true)
 	else:
-		feedback.emit(item.name + " fled   ·   Follow the red trail")
+		world.wildlife.defence.provoke(world.wildlife, a, false)
+		feedback.emit(item.name + (" is defending itself" if a.defence else " fled   ·   Follow the red trail"))
 		changed.emit()
 
 
@@ -421,7 +422,9 @@ func _mark(trail: Dictionary, a: Animal, elapsed: float) -> void:
 		_drops.shed(origin, floor_y, trace, impression, radius)
 
 
-func _finish(trail: Dictionary, a: Animal) -> void:
+func _finish(trail: Dictionary, a: Animal, direct := false) -> void:
+	# Retirement removes this member from its family.
+	world.wildlife.defence.provoke(world.wildlife, a, true, direct)
 	if not world.wildlife.harvest(a, _begin_fall.bind(a, trail)):
 		return
 	_record_body(trail)
@@ -464,7 +467,7 @@ func _advance(trail: Dictionary, dt: float) -> void:
 				_players[trail.item.id] = a
 				world.wildlife.resolve_unplaced(trail.item.id, false)
 				a.tracked = true
-				a.react_to_encounter(_camera.global_position, trail.left)
+				a.react_to_encounter(_camera.global_position, trail.left, false)
 				break
 	Bleeding.advance(trail, dt)
 	if not is_instance_valid(a) or a.dead or a.is_queued_for_deletion():

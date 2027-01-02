@@ -9,7 +9,12 @@ const COUNT := 8
 const CREW := 4
 const MAX_HP := int(Health.MAX_HP)
 const NEAR := 72.
-const FOOT_SPEED := 5.15
+const FOOT_SPEED := 6.25
+const INVESTIGATION_SPEED := 3.7
+const SEARCH_SPEED := 4.5
+const FOLLOW_GAP := [.78, 1.4, 1.7, 2.8]
+const FOLLOW_SIDE := [0., 1.5, -1.5, .25]
+const OPEN_SIDE := [0., 1.85, -1.85, .45]
 const SEARCH_AREA := 100.
 # Leave room for the rearmost passenger beyond the 200 m car horizon.
 const DEPARTURE := 204.
@@ -555,6 +560,11 @@ func investigate(pos: Vector3, group: int) -> bool:
 	var u := _units[group]
 	if not u.enabled or u.extended or u.mode in [PURSUING, TRACKING, RECOVERING] or u.departing or not u.on_duty():
 		return false
+	# A repeat of the same sound should not send the team back to the
+	# first waypoint or keep a car turning around on its approach.
+	var sweeping := u.mode == INVESTIGATING and (not u.sweep.is_empty() or not u.sectors.is_empty())
+	if (u.mode == APPROACH or sweeping) and _flat(u.origin - pos).length_squared() < 25.:
+		return false
 	_search(u, pos, false)
 	return true
 
@@ -720,6 +730,44 @@ func _leave_road(u: Patrol) -> void:
 		w.wait = 0.
 
 
+# Reassign the next stops at a waypoint, never mid-stride. A partial
+# crew still divides the full circle. Give each nearby stop to a different
+# walker so two people needn't repeatedly cross the whole clearing.
+func _divide_search(u: Patrol, arm: Vector3) -> void:
+	var available: Array[int] = []
+	for i in CREW:
+		if u.conditions[i].hp > 0.:
+			available.append(i)
+	u.sectors.resize(CREW)
+	u.sectors.fill(u.origin)
+	var count := available.size()
+	for rank in count:
+		var spoke := arm.rotated(Vector3.UP, TAU * rank / count)
+		var dest := _ground(u.origin + spoke)
+		var usable := false
+		for attempt in 7:
+			if _clear(dest) and not _in_car(u, dest):
+				usable = true
+				break
+			spoke = spoke.rotated(Vector3.UP, .12) * .88
+			dest = _ground(u.origin + spoke)
+		var chosen := available[0]
+		var nearest := INF
+		for slot in available:
+			var gap := _flat(u.crew[slot].at - dest).length_squared()
+			if gap < nearest:
+				nearest = gap
+				chosen = slot
+		# A completely flooded sector is checked from the current bank.
+		if not usable:
+			dest = u.crew[chosen].at
+		u.sectors[chosen] = dest
+		available.erase(chosen)
+		u.crew[chosen].wait = 0.
+		if rank == 0:
+			u.focus = dest
+
+
 func _inspect(u: Patrol, distance: float, dt: float) -> void:
 	if u.linger > 0.:
 		u.linger -= dt
@@ -730,21 +778,9 @@ func _inspect(u: Patrol, distance: float, dt: float) -> void:
 			if u.sweep.is_empty():
 				_return(u)
 			else:
-				# Divide the neighbourhood into four sectors. Each person
-				# checks their own route, then pauses to look around.
 				var arm := _flat(u.sweep[0] - u.origin)
 				u.sweep.remove_at(0)
-				u.sectors.clear()
-				for i in CREW:
-					var spoke := arm.rotated(Vector3.UP, i * PI * .5)
-					var p := _ground(u.origin + spoke)
-					for attempt in 6:
-						if _clear(p):
-							break
-						spoke = spoke.rotated(Vector3.UP, .12) * .88
-						p = _ground(u.origin + spoke)
-					u.sectors.append(p)
-				u.focus = u.sectors[0]
+				_divide_search(u, arm)
 		return
 	if distance < u.closest - .6:
 		u.closest = distance
@@ -835,13 +871,14 @@ func _step(u: Patrol, w: Walker, dest: Vector3, speed: float, dt: float) -> void
 	var direction := delta.normalized()
 	w.wait -= dt
 	if w.wait <= 0.:
-		for other in u.crew:
-			if other != w:
+		for slot in CREW:
+			var other := u.crew[slot]
+			if other != w and u.conditions[slot].hp > 0.:
 				var apart := _flat(w.at - other.at)
 				direction += apart.normalized() * (1. - smoothstep(.44, 1.25, apart.length()))
 		direction = direction.normalized()
 		# Reuse a short collision-tested segment across physics ticks.
-		w.wait = .11
+		w.wait = .08 if u.mode == PURSUING else .11
 		w.goal = w.at
 		var stride := minf(distance, maxf(.48, speed * .14))
 		# Stick to one side of a trunk rather than oscillating at its face.
@@ -867,7 +904,7 @@ func _step(u: Patrol, w: Walker, dest: Vector3, speed: float, dt: float) -> void
 		return
 	var turn := w.forward.signed_angle_to(travel, Vector3.UP)
 	w.forward = w.forward.rotated(Vector3.UP, clampf(turn, -8. * dt, 8. * dt)).normalized()
-	w.speed = move_toward(w.speed, speed, 14. * dt)
+	w.speed = move_toward(w.speed, speed, (19. if u.mode == PURSUING else 14.) * dt)
 	var next := _ground(w.at + travel.limit_length(w.speed * dt))
 	if _dry(next) and not _in_car(u, next):
 		w.at = next
@@ -889,16 +926,28 @@ func _walk(u: Patrol, dt: float, player: Vector3, last_known := Vector3.INF) -> 
 	var returning := u.mode == RETURNING
 	var arrived := true
 	var in_view := false
-	var nearest := INF
+	var checking := u.mode == INVESTIGATING
+	var spread := checking and not u.sectors.is_empty()
+	var outstanding := 0.
+	var role := -1
 	for i in CREW:
 		var w := u.crew[i]
 		if u.conditions[i].hp <= 0.:
 			continue
-		var dest: Vector3 = target - advance * [.78, 1.4, 1.7, 2.8][i] + right * [0., 1.5, -1.5, .25][i]
-		var speed := FOOT_SPEED if u.mode == PURSUING else 3.3
+		# Keep a lead and distinct side positions even if a seat is vacant.
+		role += 1
+		var dest: Vector3 = target - advance * FOLLOW_GAP[role] + right * FOLLOW_SIDE[role]
+		var speed := 3.3
+		if u.mode == PURSUING:
+			speed = FOOT_SPEED
+			# Separate the paths on long approaches, narrowing near the
+			# last reported position. No visitor coordinates enter this offset.
+			var width := smoothstep(3., 14., _flat(w.at - target).length())
+			dest += right * OPEN_SIDE[role] * width
+		elif checking:
+			speed = SEARCH_SPEED if u.extended else INVESTIGATION_SPEED
 		if u.mode == RECOVERING:
 			dest = target - advance * (1.45 if i < 2 else 2.1) + right * (-.82 if i % 2 else .82)
-		var spread := u.mode == INVESTIGATING and not u.sectors.is_empty()
 		if spread:
 			dest = u.sectors[i]
 		if returning:
@@ -907,13 +956,21 @@ func _walk(u: Patrol, dt: float, player: Vector3, last_known := Vector3.INF) -> 
 			var opposite := _seat(u, i ^ 1, 1.18)
 			dest = side if side.distance_squared_to(w.at) < opposite.distance_squared_to(w.at) else opposite
 			speed = 2.64
-		if u.mode == INVESTIGATING and u.linger > 0.:
+		if checking and (u.linger > 0. or _flat(w.at - dest).length_squared() < .55):
+			# Early arrivals can look around while other walkers finish.
 			w.speed = 0.
 			w.wait = 0.
-			w.forward = w.forward.rotated(Vector3.UP, dt * 1.7 * sin(elapsed * 2. + i * 1.5))
+			var facing := _flat(dest - u.origin).normalized() if spread else advance.rotated(Vector3.UP, role * PI * .5)
+			var scan := facing.rotated(Vector3.UP, .95 * sin(elapsed * 1.7 + i * 1.5))
+			var turn := w.forward.signed_angle_to(scan, Vector3.UP)
+			w.forward = w.forward.rotated(Vector3.UP, clampf(turn, -4. * dt, 4. * dt)).normalized()
 		else:
 			_step(u, w, dest, speed, dt)
-		nearest = minf(nearest, _flat(w.at - (dest if spread else target)).length())
+			if u.mode == PURSUING and w.speed < .01:
+				var turn := w.forward.signed_angle_to(_flat(target - w.at), Vector3.UP)
+				w.forward = w.forward.rotated(Vector3.UP, clampf(turn, -8. * dt, 8. * dt)).normalized()
+		if checking:
+			outstanding = maxf(outstanding, _flat(w.at - dest).length())
 		if returning and _flat(w.at - u.at).length_squared() > 2.35 * 2.35:
 			arrived = false
 		if w.at.distance_squared_to(player) < NEAR * NEAR:
@@ -926,7 +983,7 @@ func _walk(u: Patrol, dt: float, player: Vector3, last_known := Vector3.INF) -> 
 		elif u.models[i]:
 			u.models[i].hide()
 	if u.mode == INVESTIGATING:
-		_inspect(u, nearest, dt)
+		_inspect(u, outstanding, dt)
 	elif returning and (arrived or (not in_view and _flat(u.at - player).length() > 110.)):
 		_board(u)
 		if u.departing:

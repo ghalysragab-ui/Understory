@@ -101,7 +101,10 @@ func run() -> void:
 			break
 		if team[0].investigating:
 			searched += .5
-			span = maxf(span, team[0].position.distance_to(team[2].position))
+			# Seat numbers no longer determine opposite assignments.
+			for a in team:
+				for b in team:
+					span = maxf(span, a.position.distance_to(b.position))
 		if i == 1800:
 			var sweep := patrols.snapshot()
 			check(Patrols.valid(sweep), "Save in the middle of a sweep")
@@ -122,6 +125,7 @@ func run() -> void:
 	check(not Patrols.valid(saved), "Incomplete save rejected")
 	searching.groups[0].crew[0].at.x = INF
 	check(not Patrols.valid(searching), "Nonfinite position rejected")
+	check_coordination(patrols, field)
 	check_departure(patrols, field)
 	check_counters(patrols, field)
 	if "--forest" in OS.get_cmdline_user_args():
@@ -129,8 +133,52 @@ func run() -> void:
 		await physics_frame
 		await check_roads()
 	if not failures:
-		print("PASS shift count, streamed crews, investigation, pursuit, dry detours, return, settlement, counters and saves")
+		print("PASS shift count, streamed crews, adaptive search, spacing, pursuit, dry detours, return, settlement, counters and saves")
 	quit(int(failures > 0))
+
+
+func check_coordination(patrols: Patrols, field: Field) -> void:
+	patrols.configure(field, 1027)
+	var point := Vector3(245., .5, 120.)
+	var front := Vector3.FORWARD
+	var right := Vector3.RIGHT
+	var positions := [point + front * 3., point - right * 3., point + right * 19.8, point - front * 3.]
+	patrols.arrange(point - front * 20., front, 0, positions)
+	patrols.investigate(point, 0)
+	var u := patrols._units[0]
+	var stop := point + right * 20.
+	u.sweep = PackedVector3Array([stop, point + front * 21.])
+	u.linger = .005
+	patrols.tick(DT, point)
+	check(u.sectors[2].is_equal_approx(stop), "Closest walker takes nearby stop")
+	var first := u.crew[2].forward
+	for i in 60:
+		patrols.tick(DT, point)
+	check(u.linger == 0. and u.crew[0].speed > 3., "First arrival does not freeze the search")
+	check(u.crew[2].at.distance_to(stop) < .5 and first.dot(u.crew[2].forward) < .98, "Early arrival looks around")
+	var saved := patrols.snapshot()
+	check(not patrols.investigate(point + right, 0) and u.sectors == saved.groups[0].sectors,
+		"Nearby repeat sound preserves assigned stops")
+	patrols.restore(saved)
+	u = patrols._units[0]
+	check(u.sectors == saved.groups[0].sectors, "Continue preserves assigned stops")
+	for i in [0, 1]:
+		patrols.apply_points(0, i, 100., -1)
+	u.linger = .005
+	patrols.tick(DT, point)
+	check(u.sectors[2].distance_to(u.sectors[3]) > 41., "Two survivors divide the full circle")
+	check(u.sweep.is_empty() and not patrols.investigate(point, 0), "Repeat sound preserves the final leg")
+	patrols.arrange(point, front)
+	patrols.pursue(0)
+	var report := point + front * 25.
+	for i in 180:
+		patrols.tick(DT, point + Vector3.LEFT * 50., 8, report)
+	check(u.crew[2].speed > 6. and u.crew[2].at.z < point.z - 14., "Reassigned lead closes on remembered position")
+	check(u.crew[2].at.distance_to(u.crew[3].at) > 3., "Distinct paths during approach")
+	for i in 120:
+		patrols.tick(DT, point + Vector3.LEFT * 50., 8, report)
+	check(u.crew[2].at.distance_to(report) < 1.1 and u.crew[3].forward.dot(u.crew[3].at.direction_to(report)) > .95,
+		"Lead role transferred and both walkers face the saved location")
 
 
 func check_departure(patrols: Patrols, field: Field) -> void:

@@ -180,7 +180,7 @@ Use M in the forest or pack to open the same north-up map. Show the river, paths
 
 Resolve sight and hearing independently. Use eye height, motion, facing, ambient light, physical obstacles and the height and direction of nearby plants. Dense cover should be most effective when crouched. Let distant sounds draw attention before a full retreat. Factor in gait, distance, weather and actual material underfoot. Include riverbank cover and splashes in the reactions of fish and river residents.
 
-Keep avoidance as the normal response. Adults may stand when pressed, startled or guarding young. Prefer a clear route for the defending adult. Turn toward the visitor during a warning, then commit to a short rush. Break off on retreat or obstruction. Animate the elephant's ears, trunk and raised forefoot. Only a landed stomp can cause immediate rescue at the landing. Keep menus, flight, camp and young animals safe.
+Keep avoidance as the normal response to an ordinary approach. Adults may stand when pressed, startled or guarding young. Prefer a clear route for the defending adult. Turn toward the visitor during a warning, then commit to a short rush. Break off on retreat or obstruction. Animate the elephant's ears, trunk and raised forefoot. Only a landed stomp can cause immediate rescue at the landing. Keep menus, flight, camp and young animals safe.
 
 Use the individual's existing growth and inherited build to determine mass through adulthood. Keep health changing below 100 g and above 3,000 kg. Triple forest elephant HP after the size bonus in section 20. Preserve older walks, including small river residents with a saved maximum.
 
@@ -245,3 +245,11 @@ Start a pursuit when the crew finds the player in the search area. A direct atta
 Keep the ranger’s 15% yellow size increase and the main disc’s original size. Center the yellow orb on the animated head of each ranger and every wildlife model. Ignore decorations. For wildlife, limit the radius where needed to keep the orb inside the mesh. Keep all X-ray materials in the review scenes.
 
 Show **Headshot** for yellow. Keep the four body sectors on wildlife and label animal red **Heart shot**. Merge the upper two ranger sectors into one red area labeled **Heartshot**, with the same effect on both sides.
+
+## 31 · Group defence and ranger teamwork
+
+Let adult elephants, apes, buffalo and hogs respond immediately to a direct encounter at a greater distance than an ordinary approach. Allow nearby witnesses to defend their own group or scatter. Give adults independent staggered responses. Keep young animals out of charges and let threatened animals escape faster. Preserve the player's brief protection after contact. Returning to a saved trail must not trigger another encounter.
+
+Give a visible warning before a rush, let the animal adjust its direction early and commit to the last strides. Aim for about half the previous range of successful sidestep timings. Keep a successful dodge possible on either side. Let hippos protect their calves, crocodiles respond to direct encounters and nearby fish scatter.
+
+Speed up ranger movement on foot. Let the available crew spread out, share the next set of search stops and keep their progress when an incident repeats. Preserve ordinary patrol routes, crew identity, recovery, bribes and save compatibility.

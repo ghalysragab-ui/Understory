@@ -2,6 +2,14 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Group defence and ranger teamwork
+
+Direct encounters can now draw several adult defenders from the same group. They react independently to nearby losses, stagger their charges and turn early before committing. Young animals and other retreating group members break away faster. Provoked land defenders deal 25% more damage, rounded to whole HP and capped at 100. The existing player protection interval and elephant stomp still apply. Hippos defend their calves and crocodiles can respond to direct encounters. Ranger crews move faster on foot and divide search stops among the available walkers.
+
+Godot 4.7.2 tested direct encounters at 14 m, group responses, blocked views, simultaneous actions, cancelled charges, saved trails, river families and ranger searches with missing crew members. In 540 scripted sidesteps against elephants, gorillas, chimpanzees and both hog species, 208 timings avoided contact, down from 436 on `b1e4fd7`. Every early sprint still worked in both directions.
+
+The strict Web export verified 5,208 joints. The exported pack reproduced the timing results. Chromium loaded the Pages package, entered the forest and verified two save generations without console errors. The 12 km × 12 km forest, 214.79 m Copper loop, 30-minute day and controls are unchanged. This update adds no assets. The next balance check is a human playtest in the forest. Mac Safari remains unverified.
+
 ## Ranger incidents and orb review
 
 [Ranger and wildlife X-rays](docs/screens/orb-models.jpg) · [Both hog models](docs/screens/orb-hogs.jpg)

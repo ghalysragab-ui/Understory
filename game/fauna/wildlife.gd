@@ -1118,7 +1118,7 @@ func _physics_process(delta: float):
 		animal.accumulated += dt
 		var d2 := animal.position.distance_squared_to(eye)
 		var urgent := animal.state in [Animal.FLEE, Animal.WATCH] or animal.mind.hunt.rushing
-		var interval := 0. if d2 < 19. * 19. else (0.10 if urgent or d2 < 36. * 36. else 0.18)
+		var interval := 0. if animal.defence or d2 < 19. * 19. else (0.10 if urgent or d2 < 36. * 36. else 0.18)
 		if animal.accumulated >= interval:
 			animal.tick(
 				animal.accumulated,

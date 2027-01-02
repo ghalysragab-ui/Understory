@@ -134,7 +134,7 @@ For rendered evidence, repeat `test_stun.gd`, `test_mushrooms.gd` and `test_cap_
 ## Field map and wildlife responses
 
 ~~~sh
-for check in growth_health wildlife_health defence elephant_pose elephant_contact stealth concealment awareness retreat range river_life shoals world_map note_saves controls minimap inventory
+for check in growth_health wildlife_health defence herd_defence charge_timing river_defence elephant_pose elephant_contact stealth concealment awareness retreat range river_life shoals world_map note_saves controls minimap inventory
 do
   godot --headless --fixed-fps 60 --path game --script "../tests/test_$check.gd" || exit 1
 done
@@ -144,8 +144,12 @@ With a display, run world_map and elephant_contact again with --resolution 1280x
 
 1. Open the map with M in the forest, then from the pack. Check 1 and 2, drag, scroll, keyboard pan, click to name, H to mark here, Tab, rename, cancel and confirm removal. Verify M, I and movement keys type normally in a label. Check that each save retains only its own points. Check F4 and N separately.
 2. Compare the same observer behind tall grass, upright above it and exposed with the grass behind them. Repeat footfalls on sand, soil, water, boards and wet and dry litter. Test one faint step, repeated steps, a low sprint and an ordinary sprint.
-3. Verify a quiet observer and retreating visitor are safe. Crowd an adult and check that only one responds. The elephant should raise its foot before contact. Check a sidestep, a blocked route, a clear route and rescue with protective clothing.
+3. Verify a quiet observer and retreating visitor are safe. Crowd an adult without causing injury and check for a single warning. Repeat with a direct encounter and watch nearby adults respond independently as the young flee. The elephant should raise its foot before contact. Check a sidestep, a blocked route, a clear route and rescue with protective clothing.
 4. Test five ages and two inherited builds for all 128 species, plus adult weight stability. At 3,000 kg the ordinary curve gives 270 HP after the size bonus and the elephant receives 810.
+
+The herd test exercises the encounter input, a witnessed loss, a later loss, a restored trail, an interrupted warning and a guard during overlapping responses. The river test covers the two phases of the rush, calf protection, cover and nearby fish. Run the ranger patrol checks above with full and partial crews.
+
+The charge timing test varies the start of a sidestep in 50 ms steps after the warning, at 60 Hz on level ground. It checks walking and sprinting in both directions against five species. Commit `b1e4fd7` allowed 436 of 540 starts to escape. Keep the combined count within 40–60% of that baseline, with early sprint success on either side and contact for stationary controls. These are scripted timing samples. A player's success rate depends on distance, terrain and reactions.
 
 ## Field atlas, progression and cart tiers
 
@@ -432,7 +436,7 @@ godot --path game --resolution 1280x720 --fixed-fps 30 --script ../tests/test_he
 godot --path game --resolution 1280x720 --fixed-fps 30 --script ../tests/test_kit.gd -- --capture
 ```
 
-Check that backing off ends a display and a blocked path prevents contact. In the staged gorilla encounter the player begins at 100 HP and takes a single 42 HP hit. Check recovery, safe menus, damage persistence, backup loading and return to camp. Review captures under `build/shots/guard/` and `build/shots/kit/` for HUD contrast, hand contact, current names and matching shop artwork. Reopen a pre-health browser save. Its first HP value should be 100 and the other slots should stay independent.
+Check that backing off ends a display and a blocked path prevents contact. In the staged gorilla encounter the player begins at 100 HP and takes a single 62 HP hit. Check recovery, safe menus, damage persistence, backup loading and return to camp. Review captures under `build/shots/guard/` and `build/shots/kit/` for HUD contrast, hand contact, current names and matching shop artwork. Reopen a pre-health browser save. Its first HP value should be 100 and the other slots should stay independent.
 
 ## Check coats and survival supplies
 

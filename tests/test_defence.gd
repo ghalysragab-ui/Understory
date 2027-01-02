@@ -239,7 +239,10 @@ func interrupted():
 		reset()
 		var a := resident(H.GORILLA)
 		a.react_to_encounter(ORIGIN, 4.)
-		advance(42)
+		for tick in 60:
+			advance(1)
+			if wild.defence.phase == Defence.RUSH:
+				break
 		check(wild.defence.phase == Defence.RUSH, "No rush to interrupt")
 		match reason:
 			"menu":

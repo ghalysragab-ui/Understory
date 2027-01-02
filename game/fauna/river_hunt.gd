@@ -122,13 +122,16 @@ func _apply_score(session, score: float, color: int) -> void:
 	Trade.Bleeding.begin(state, previous, 0., Zones.rate_factor(color))
 	state.erase("item")
 	world.step_ring(resident.position, Vector3(1.6,0.,-1.1))
+	if _kind < River.HIPPO:
+		# A splash scatters the nearby school even if the fish is removed.
+		world.shoals.footfall(resident.position, 1.)
 	if state.health > .000001:
 		_hp = state.health * _max_hp
 		book.river_hp[_key] = state
 		if _kind < River.HIPPO:
 			resident.flight = maxf(resident.flight, .82)
-		elif resident.state == world.river_life.REST:
-			resident.withdraw(2.4)
+		else:
+			world.river_life.disturbed(resident, false)
 		session.panel.notice("%s   ·   %s" % [River.NAMES[_kind], Trade.health_label(_hp, _max_hp)])
 		session.save()
 	else:
@@ -166,7 +169,7 @@ func advance(session, dt: float) -> void:
 		if state.health <= 0.:
 			var resident = _resident(world, key)
 			if resident:
-				_complete(session, resident)
+				_complete(session, resident, true)
 				continue
 		elif key == _key:
 			_hp = _max_hp
@@ -182,7 +185,7 @@ func _resident(world, key: int):
 	return null
 
 
-func _complete(session, resident) -> void:
+func _complete(session, resident, delayed := false) -> void:
 	var world = session.world
 	var book: Trade = session.ledger
 	var row := book.river_item(resident.family)
@@ -193,8 +196,10 @@ func _complete(session, resident) -> void:
 	if fish:
 		if not world.shoals.collect(resident):
 			return
-	elif not world.river_life.collect(resident):
-		return
+	else:
+		world.river_life.disturbed(resident, true, delayed)
+		if not world.river_life.collect(resident):
+			return
 	book.river_hp.erase(key)
 	if key == _key:
 		reset()

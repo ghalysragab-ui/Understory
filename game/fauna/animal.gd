@@ -111,6 +111,7 @@ var _last_advance := -100.
 var _resume_run := 0.
 var _encounter_left := 0.
 var _flinch_left := 0.
+var _visitor_startle := false
 var _limp := 0.
 var _last_heading := Vector3.ZERO
 var _rng := RandomNumberGenerator.new()
@@ -417,11 +418,12 @@ func _quiet_time() -> float:
 
 # A sudden disturbance can startle a sheltered animal or extend an escape
 # already in progress. Keep the current route through any jump or flight.
-func react_to_encounter(observer: Vector3, duration: float) -> void:
+func react_to_encounter(observer: Vector3, duration: float, visitor_startle := true) -> void:
 	if dead or not rig or not observer.is_finite() or not is_finite(duration):
 		return
 	_encounter_left = maxf(_encounter_left, clampf(duration, 0., 60.))
 	_flinch_left = .32
+	_visitor_startle = visitor_startle
 	_feeding = 0.
 	_pressure = maxf(_pressure, .82)
 	_notice(observer, false, true)
@@ -435,6 +437,11 @@ func end_encounter() -> void:
 		rig.rotation = Vector3.ZERO
 	_encounter_left = 0.
 	_flinch_left = 0.
+	_visitor_startle = false
+
+
+func startled_by_visitor() -> bool:
+	return _visitor_startle and _flinch_left > 0.
 
 
 # The same foot favours a shorter step until the calendar interval ends.
@@ -1254,9 +1261,12 @@ func _travel(delta: float):
 		speed = 0.0
 		return
 	var pace: float = H.BURST[kind] if state == FLEE or _arc > 0.0 else H.PACE[kind]
+	var acceleration: float = H.ACCEL[kind]
 	if state == FLEE and not branches and _arc <= 0.:
-		# Open a lead at full speed, then sustain a fast run. A fresh
-		# contact resets this easing without changing acceleration.
+		# A threatened group breaks away faster than a startled forager.
+		if _encounter_left > 0. or _pressure >= .85:
+			pace *= 1.16
+			acceleration *= 1.25
 		var duration: float = H.ENDURANCE[kind]
 		var sprint := minf(_age - _last_notice, _retreat / (pace * natural_size))
 		pace *= 1. - 0.23 * smoothstep(duration, 1.55 * duration, sprint)
@@ -1269,7 +1279,7 @@ func _travel(delta: float):
 			pace *= mind.pursuit_speed(self)
 	if _limp > 0. and _encounter_left <= 0. and _arc <= 0. and not _hop:
 		pace *= 1. - .10 * _limp - .17 * _short_step()
-	speed = move_toward(speed, pace * natural_size, delta * H.ACCEL[kind])
+	speed = move_toward(speed, pace * natural_size, delta * acceleration)
 	var before := position
 	if _arc > 0.0:
 		var span := maxf(_departure.distance_to(_target), 0.01)
