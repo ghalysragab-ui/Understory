@@ -40,18 +40,18 @@ The equipment inventory now has two pages of 12 slots. Press **I** and then **Ta
 
 ### Hidden wildlife colors
 
-The central and extra yellow orbs are 15% larger than in the previous release. The main body orb and connecting pearls keep their sizes. Four color regions surround the center. The extra orb and its connecting strand follow the animation on articulated models. The [X-ray view](docs/screens/inner-zones.jpg) shows these hidden shapes. Normal play keeps the natural coats and scales and briefly shows the color and multiplier after a qualifying action. Looking alone leaves HP unchanged.
+Pink, blue, red and mint meet at the center of the main body orb. The separate yellow orb is 15% larger than in the previous release. The main orb and the connecting pearls keep their sizes and positions. The yellow orb and its strand follow the animation on articulated models. The [X-ray view](docs/screens/inner-zones.jpg) shows these hidden shapes. Normal play keeps the natural coats and scales and briefly shows the color and multiplier after a qualifying action. Looking alone leaves HP unchanged.
 
 | Color | Immediate damage | Damage rate over time |
 | --- | ---: | ---: |
-| Yellow center, extra orb or any connecting pearl | ×3.00 | ×1 |
+| Yellow orb or any connecting pearl | ×3.00 | ×1 |
 | Red | ×2.50 | ×2 |
 | Blue | ×1.25 | ×2 |
 | Pink | ×1.25 | ×2 |
 | Mint | ×1.10 | ×1 |
 | Outside the zones | ×1.00 | ×0.5 |
 
-All 18 weapons use the same 25% power reduction before color multipliers. The shop and workshop show the adjusted power, including upgrades. Yellow takes priority when shapes overlap. Two pearls still give a single ×3 result. The glow around the orb has no effect. The three schooling fish species keep their five-zone layout with a larger yellow center.
+All 18 weapons use the same 25% power reduction before color multipliers. The shop and workshop show the adjusted power, including upgrades. Yellow takes priority when shapes overlap. Two pearls still give a single ×3 result. The glow around the orb has no effect. The three schooling fish species have only the four body colors.
 
 Wildlife has 10% more HP, or 20% more in total for individuals over 95 kg. **Ordinary bleeding runs at half speed and stops after 12 seconds** from the latest ordinary hit if the animal still has HP. Colored zones keep their existing bleed rates and durations. Ordinary hits cannot cancel or extend an active orb timer. Earlier saves keep any timer already in progress. Press **/** in the game for controls.
 

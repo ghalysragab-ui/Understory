@@ -2,6 +2,14 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Four body colors and one separate yellow orb
+
+The [updated X-ray](docs/screens/inner-zones.jpg) shows the four body colors meeting at the center. The separate yellow orb grew another 15% in radius. The main body orb and the connecting pearls retain their dimensions and positions. The yellow orb and pearls still share one ×3 result at the normal timed rate. The three schooling fish species had only a central yellow zone, so they now have four colors.
+
+Godot 4.7.2 checked 17,256 interior points and all four sectors on 250 animated models and three shoals. Comparing two poses per model against 982a11f confirmed the separate orb grew in place and all 9,794 sampled pearl transforms stayed identical. The source and exported game pack passed the geometry, roster, input and scoring tests. River encounters, camera zoom, saves and the clean source archive also passed their checks.
+
+Chromium 151 loaded the split Pages build locally under `/Understory/`, entered the forest and wrote two save generations without console errors. Mac and Safari playback remain unverified. The 12 km × 12 km map, 214.79 m Copper loop, WASD movement, mouse look and P to save are unchanged. The illustration uses the existing models with no new assets. Next is visual review on a Mac.
+
 ## Ituri field map and wildlife responses
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53220115751) of [Pages build efe8be6](https://github.com/ghalysragab-ui/Understory/commit/efe8be6db275857a06a88d7fd8f3113f158da90c) from [source e942503](https://github.com/ghalysragab-ui/Understory/commit/e9425038147a66990160e4429b43612b06e42315). All 13 files fetched from the Pages branch matched the browser-tested ZIP byte for byte. Two public URL checks from the cloud environment returned HTTP 403. Direct Mac playback remains unverified.

@@ -132,8 +132,6 @@ uniform vec3 pink : source_color;
 uniform vec3 blue : source_color;
 uniform vec3 red : source_color;
 uniform vec3 mint : source_color;
-uniform vec3 yellow : source_color;
-uniform float center_radius;
 varying vec3 local;
 void vertex() { local = VERTEX; }
 void fragment() {
@@ -141,29 +139,19 @@ void fragment() {
 	float u = dot(q,axis_u);
 	float v = dot(q,axis_v);
 	vec3 paint = v > .00001 ? (u > .00001 ? mint : red) : (u > .00001 ? blue : pink);
-	float r = length(q);
-	float seam = min(min(abs(u),abs(v)),abs(r-center_radius));
-	if (r <= center_radius) {
-		paint = yellow;
-		seam = center_radius-r;
-	}
+	float seam = min(abs(u),abs(v));
 	float edge = pow(1.-abs(dot(normalize(NORMAL),vec3(0.,0.,1.))),1.4);
 	float shine = pow(max(0.,dot(normalize(NORMAL),normalize(vec3(-.3,.52,1.)))),18.);
 	float key = dot(normalize(NORMAL),normalize(vec3(-.28,.6,.7)));
 	vec3 lit = pow(paint,vec3(1.5)) * (.72+.3*key) + vec3(.17)*shine + .27*edge;
-	if (r < center_radius) {
-		float relief = sqrt(max(0.,1.-pow(r/center_radius,2.)));
-		lit = mix(vec3(1.,.61,.06),yellow,relief) + vec3(.11,.13,.31)*pow(relief,8.);
-	}
 	ALBEDO = mix(vec3(.045,.1,.17),lit,smoothstep(.004,.014,seam));
-	ALPHA = r < center_radius ? .93 : .76 + .1*edge;
+	ALPHA = .76 + .1*edge;
 }
 """)
 	color.set_shader_parameter("axis_u", Zones.U)
 	color.set_shader_parameter("axis_v", Zones.V)
 	color.set_shader_parameter("axis", (core.global_basis.inverse() * Vector3.FORWARD).normalized())
-	color.set_shader_parameter("center_radius", Zones.CENTER_RADIUS)
-	for i in Zones.COLORS.size():
+	for i in Zones.YELLOW:
 		color.set_shader_parameter(Zones.NAMES[i].to_lower(), Zones.COLORS[i])
 	color.render_priority = 2
 	core.material_override = color

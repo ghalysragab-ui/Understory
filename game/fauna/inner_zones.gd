@@ -6,14 +6,12 @@ const COLORS := [Color("ff90df"), Color("74caff"), Color("ff5362"), Color("82ffb
 const FACTORS := [1.25, 1.25, 2.50, 1.10, 3.00]
 const NORMAL_RATE := .5
 
-# Apply the yellow bonus only to the two orbs. Pearls keep their original layout.
+# The body and pearl layout use the shared scale. Only the separate orb
+# gets the additional 15% increase over its previous size.
 const ORB_SCALE := .80
-const YELLOW_SCALE := 1.15
+const YELLOW_SCALE := 1.15 * 1.15
 const ARC_LIFT := .095
-# One central bonus sphere takes precedence over the four equal sectors.
-# Its radius is a fraction of the normalized orb, independent of model scale.
-const CENTER := 4
-const CENTER_RADIUS := .30 * YELLOW_SCALE
+const YELLOW := 4
 const U := Vector3(.6, 0., .8)
 const V := Vector3(.48, .8, -.36)
 
@@ -28,8 +26,6 @@ static func rate_factor(color: int) -> float:
 static func at(q: Vector3) -> int:
 	if not q.is_finite() or q.length_squared() > 1.:
 		return -1
-	if q.length_squared() <= CENTER_RADIUS * CENTER_RADIUS:
-		return CENTER
 	return int(q.dot(U) > .00001) + 2 * int(q.dot(V) > .00001)
 
 
@@ -128,7 +124,7 @@ static func _relative_pose(rig: Node3D, piece: Node3D) -> Transform3D:
 
 
 # Called once after a real surface contact. A single true result handles
-# overlap with the original core, a sector or several adjacent pearls.
+# overlap with a body sector or several adjacent pearls.
 static func touches_yellow(rig: Node3D, eye: Vector3, view: Vector3) -> bool:
 	if rig.global_basis.determinant() == 0.:
 		return false
@@ -167,7 +163,7 @@ static func on_model(rig: Node3D, piece: MeshInstance3D, local: Vector3, view: V
 		p.z = 2. * ((index + clampf(local.z / rig.STEP, 0., 1.)) / links.size() - .5)
 		return at(p / ORB_SCALE)
 	# The first baked joint is the common reference across every art rig.
-	# Only this joint owns the four sectors and original yellow core.
+	# Only this joint owns the four sectors.
 	if piece != rig.get_child(0):
 		return -1
 	var inv := frame(piece.mesh).affine_inverse()

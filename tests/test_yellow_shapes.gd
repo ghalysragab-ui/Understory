@@ -84,15 +84,16 @@ func silhouette() -> void:
 		rig.add_child(mesh)
 	var layout := Zones.yellow_shapes(rig)
 	# Unit boxes have known original dimensions. Check all three axes,
-	# the fixed centers, and the 15% increase on only the yellow orbs.
+	# the fixed centers, and the 15% increase on the separate yellow orb alone.
 	var piece := rig.get_child(0) as MeshInstance3D
 	var core := Zones.frame(piece.mesh)
 	check(core.origin.is_zero_approx(), "Changed main center")
 	check(core.basis.get_scale().is_equal_approx(Vector3(.300, .296, .2912)), "Main size")
-	check(is_equal_approx(core.basis.x.length() * Zones.CENTER_RADIUS, .09 * 1.15), "Central yellow size")
+	camera.position = piece.position + Vector3.BACK * 4.
+	check(Paint.sample(rig, camera).color == 0, "Body center must use the pink sector at the tie")
 	check(layout[0].origin == Vector3.RIGHT * 2., "Changed extra center")
-	check(layout[0].basis.get_scale().is_equal_approx(Vector3.ONE * .176 * 1.15), "Extra size")
-	var from_edge := layout[0].origin + Vector3.UP * .19 + Vector3.BACK * 4.
+	check(layout[0].basis.get_scale().is_equal_approx(Vector3.ONE * .2024 * 1.15), "Extra size")
+	var from_edge := layout[0].origin + Vector3.UP * .225 + Vector3.BACK * 4.
 	check(Zones.touches_yellow(rig, from_edge, Vector3.FORWARD), "Missing enlarged yellow rim")
 	check(not Zones.touches_yellow(rig, from_edge + Vector3.UP * .014, Vector3.FORWARD), "Extra orb too large")
 	var size := .8 * .61 * (4. - .94 * .22 - .97 * .375) / 11.
@@ -108,9 +109,9 @@ func silhouette() -> void:
 	bridge.position = mid
 	rig.add_child(bridge)
 	var result := Paint.sample(rig, camera, Vector3.ZERO, false)
-	check(result.color == Zones.CENTER and result.stamp.is_empty(), "No-decal contact missed")
+	check(result.color == Zones.YELLOW and result.stamp.is_empty(), "No-decal contact missed")
 	camera.position += Vector3.UP
-	check(Paint.sample(rig, camera, Vector3.UP).color == Zones.CENTER, "View offset missed")
+	check(Paint.sample(rig, camera, Vector3.UP).color == Zones.YELLOW, "View offset missed")
 	camera.position = layout[0].origin + Vector3.BACK * 4. + Vector3.UP * .26
 	check(Paint.sample(rig, camera).color == -1, "Halo incorrectly selected yellow")
 	rig.free()

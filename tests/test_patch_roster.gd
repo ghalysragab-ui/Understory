@@ -4,7 +4,7 @@ extends "test_patches.gd"
 const H := Animal.H
 const Giants := preload("res://fauna/river_giants.gd")
 var total := 0
-var histogram := [0, 0, 0, 0, 0, 0]
+var histogram := [0, 0, 0, 0, 0]
 
 
 func run() -> void:
@@ -31,16 +31,16 @@ func run() -> void:
 	for kind in River.HIPPO:
 		shoal_coverage(kind)
 	check(total == (H.IDS.size() + 2) * 2, "Missing rigs")
-	check(histogram.min() > 0, "All five zones plus neutral contacts")
+	check(histogram.min() > 0, "All four body sectors plus neutral contacts")
 	check(book.tracks.is_empty() and book.xp == 0, "Sampling must be passive")
-	print("Neutral and five colors ", histogram)
+	print("Neutral and four body colors ", histogram)
 	if not failures:
-		print("PASS five inner zones on %d animated rigs across both ages and three shoals" % total)
+		print("PASS four body sectors on %d animated rigs across both ages and three shoals" % total)
 	quit(int(failures > 0))
 
 
 func coverage(rig: Node3D, label: String) -> void:
-	var counts := [0, 0, 0, 0, 0, 0]
+	var counts := [0, 0, 0, 0, 0]
 	var parts: Array = rig._segments if "_segments" in rig else [rig.get_child(0)]
 	for piece: MeshInstance3D in parts:
 		var box := piece.get_aabb()
@@ -54,6 +54,9 @@ func coverage(rig: Node3D, label: String) -> void:
 				if contact.is_empty():
 					continue
 				var id := Zones.on_model(rig, piece, contact.position, axis)
+				if id < -1 or id >= Zones.YELLOW:
+					check(false, "Unexpected body color on " + label)
+					continue
 				counts[id + 1] += 1
 				histogram[id + 1] += 1
 				if id >= 0 and counts[id + 1] == 1:
@@ -80,11 +83,14 @@ func shoal_coverage(kind: int) -> void:
 	var old: float = swimmer.beat
 	for beat in [.13, .63]:
 		swimmer.beat = beat
-		var counts := [0, 0, 0, 0, 0, 0]
+		var counts := [0, 0, 0, 0, 0]
 		for i in 12:
 			for j in 12:
 				lens.global_position = pose * Vector3(-1., (i - 5.5) / 40., (j - 7.5) / 17.)
 				var color: int = world.shoals.zone_color(swimmer, lens)
+				if color < -1 or color >= Zones.YELLOW:
+					check(false, "Unexpected shoal color on " + River.NAMES[kind])
+					continue
 				counts[color + 1] += 1
 		check(counts.min() > 0, "Missing shoal color %s %s" % [River.NAMES[kind], counts])
 	swimmer.beat = old

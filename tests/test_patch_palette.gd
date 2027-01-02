@@ -1,5 +1,5 @@
 extends SceneTree
-## Test the five hidden regions directly, without a camera, shader or display.
+## Test the four body sectors directly, without a camera, shader or display.
 const Zones := preload("res://fauna/inner_zones.gd")
 const SIDE := 32
 const DIRECTIONS := [
@@ -13,7 +13,7 @@ func _initialize() -> void:
 		push_error(failure)
 		quit(1)
 		return
-	print("PASS five continuous, repeatable inner colors and neutral exterior")
+	print("PASS four continuous, repeatable body colors and neutral exterior")
 	quit()
 
 
@@ -21,11 +21,14 @@ func verify() -> String:
 	for invalid in [Vector3.INF, Vector3(0, NAN, 0), Vector3(0, 0, -INF), Vector3(1.001, 0, 0)]:
 		if Zones.at(invalid) != -1:
 			return "Unexpected color outside the volume at %s" % invalid
-	if Zones.at(Vector3.ZERO) != Zones.CENTER or Zones.at(Vector3.RIGHT * .3449) != Zones.CENTER:
-		return "Missing yellow center"
-	if Zones.at(Vector3.RIGHT * .3451) == Zones.CENTER:
-		return "Yellow outside the center"
-	var groups := [{}, {}, {}, {}, {}]
+	if Zones.at(Vector3.ZERO) != 0:
+		return "The origin must use the usual sector tie break"
+	for id in 4:
+		var u := Zones.U if id & 1 else -Zones.U
+		var v := Zones.V if id & 2 else -Zones.V
+		if Zones.at((u + v) * .15) != id:
+			return "Sector %d does not reach into the former center" % id
+	var groups := [{}, {}, {}, {}]
 	var total := 0
 	# Offset by half a cell so no sample lies exactly on the outer sphere.
 	for x in SIDE:
@@ -46,12 +49,9 @@ func verify() -> String:
 	for id in groups.size():
 		var group: Dictionary = groups[id]
 		counts.append(group.size())
-		var minimum := .02 if id == Zones.CENTER else .16
-		var maximum := .05 if id == Zones.CENTER else .34
-		if group.size() < minimum * total or group.size() > maximum * total:
+		if group.size() < .24 * total or group.size() > .26 * total:
 			return "Unexpected size for color %d at %d of %d samples" % [id, group.size(), total]
-		# A chord can cross the central sphere, but cannot skip from
-		# one outer sector to another and back.
+		# Each sector should include the entire chord between any two of its points.
 		var points := group.values()
 		for i in points.size():
 			var a: Vector3 = points[i]
@@ -60,8 +60,7 @@ func verify() -> String:
 				return "Color changed on repeat at %s" % a
 			for t in [.25, .5]:
 				var q := a.lerp(b, t)
-				var expected: int = Zones.CENTER if q.length() <= Zones.CENTER_RADIUS else id
-				if Zones.at(q) != expected:
+				if Zones.at(q) != id:
 					return "Color %d split between %s and %s" % [id, a, b]
 		if not connected(group):
 			return "Disconnected islands for color %d" % id

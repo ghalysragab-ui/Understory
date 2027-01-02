@@ -158,11 +158,11 @@ Track eight routes across the basin with 26 observations. Save each stop and a s
 
 ## 19 · Hidden wildlife colors
 
-Keep the animal's original materials. Fit the main invisible volume to each animated model with four connected outer regions and a yellow center. Keep the layout stable through turns, growth and new individuals. Use a continuous layout across articulated chains and follow the moving river meshes.
+Keep the animal's original materials. Fit the main invisible volume to each animated model with four regions that meet at the center. Keep the layout stable through turns, growth and new individuals. Use a continuous layout across articulated chains and follow the moving river meshes.
 
 Reduce configured power by 25% for all 18 items before scoring. Apply at most one [color multiplier](../README.md#hidden-wildlife-colors) to the primary action. Use the base value outside all zones. Show a brief color name and factor. Keep observation passive and preserve journal, XP, collection, camera, menu and save behavior.
 
-Keep the main body and pearl dimensions at the previous 80% scale. Enlarge only the central and extra yellow orbs by 15% from that release. Use enough pearls to keep a continuous strand. The [X-ray illustration](screens/inner-zones.jpg) and game use the same shapes. All solid yellow shapes award the same single ×3 bonus with the usual timed rate. Keep the halo and transparency confined to the artwork. Require real model contact and keep the three schooling fish species on their existing layout.
+Keep the main body orb and its continuous pearl strand at the same size and position. Enlarge the separate yellow orb by another 15% over its previous size. The [X-ray illustration](screens/inner-zones.jpg) and game use the same shapes. All solid yellow shapes award the same single ×3 bonus with the usual timed rate. Keep the halo and transparency confined to the artwork. Require real model contact and give the three schooling fish species only the four body sectors.
 
 ## 20 · Health and recovery
 

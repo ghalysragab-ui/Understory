@@ -1,5 +1,5 @@
 extends "test_patches.gd"
-## Exercise the two new yellow regions through the live scene and input path.
+## Exercise the separate orb and strand through the live scene and input path.
 ## The inherited game harness stores its saves in memory only.
 
 
@@ -44,11 +44,7 @@ func exercise(actor: Animal, shapes: Array[Transform3D], index: int, label: Stri
 	var encounter = session.encounter
 	var pos := rig.to_global(shapes[index].origin)
 	player.camera.look_at(pos)
-	# Verify this fixture isolates the chosen yellow shape from the original
-	# center and the other new shapes. No color is injected into the game.
-	var carrier := rig.get_child(0) as MeshInstance3D
-	var core := carrier.global_transform * Zones.frame(carrier.mesh)
-	check(distance_squared(core) > Zones.CENTER_RADIUS ** 2, label + " overlaps the original core")
+	# Isolate one yellow shape at a time without injecting a color.
 	for i in shapes.size():
 		if i != index:
 			check(distance_squared(rig.global_transform * shapes[i]) > 1., label + " overlaps %d" % i)
@@ -71,7 +67,7 @@ func exercise(actor: Animal, shapes: Array[Transform3D], index: int, label: Stri
 		return
 	var base: float = encounter.event_points(energy, book.stats(book.equipped)[2], encounter.focus)
 	var expected := 3. * base / Trade.max_health(item.grams)
-	check(encounter.last_zone == Zones.CENTER and encounter.zone_time > 0., label + " HUD feedback")
+	check(encounter.last_zone == Zones.YELLOW and encounter.zone_time > 0., label + " HUD feedback")
 	check(is_equal_approx(trail.progress - previous, expected), label + " x3 score")
 	check(is_equal_approx(health - trail.health, expected), label + " single x3 change")
 	var baseline := {"item": trail.item, "progress": trail.progress}
