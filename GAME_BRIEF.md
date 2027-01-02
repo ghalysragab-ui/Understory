@@ -28,6 +28,8 @@ We tested the previous Pages pack (`83712a8`) and this export on the same CPU co
 
 All ten runs reproduced the same positions, targets, states, random sequences and sampled poses. The separate WebAssembly benchmark did not return timings. These are headless engine measurements and are subject to variation on the shared host. First activation still caused a pause and took about 7 ms longer in the median run.
 
+[Source `f43d70e`](https://github.com/ghalysragab-ui/Understory/commit/f43d70e412a34f7a668c4d00eb1c8b2ba1a67cab) is on `codex/first-walk`. All 16 files from the Chromium-tested package matched `gh-pages` commit `37a17f2`. GitHub [confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53317098621) for that revision. Two requests to the public URL from the cloud environment returned HTTP 403, so live loading on the player’s network remains unverified.
+
 ## Faster startup and smoother terrain streaming
 
 The [Pages build](https://ghalysragab-ui.github.io/Understory/) downloads the engine and the forest together. Browsers with streaming gzip support fetch **49.11 MB** of engine and game data, down from **70.93 MB** in the previous Pages package. These counts are the actual asset sizes before any additional compression by the host. Older browsers can load the raw 79.69 MB version. The full Web ZIP and offline HTML include the new prebuilt resources as well.
