@@ -32,8 +32,8 @@ static func color(q: Vector2, gem: Vector2, beads: PackedVector2Array) -> int:
 	for bead in beads:
 		if q.distance_squared_to(bead) <= PEARL_RADIUS * PEARL_RADIUS:
 			return Zones.YELLOW
-	# The whole lower half is one red sector on this token.
-	var sector := Zones.at(Zones.U * q.x - Zones.V * q.y)
+	# The whole upper half is one red sector on this token.
+	var sector := Zones.at(Zones.U * q.x + Zones.V * q.y)
 	return Zones.RED if sector == Zones.MINT else sector
 
 

@@ -100,7 +100,7 @@ The full wildlife X-ray gallery covers all 128 adult models. Each model is scale
 
 Yellow follows the center of the animated head on rangers and wildlife. Horns, ears and hats are excluded from the center calculation. The three schooling fish use the center of the moving front section of their mesh. The main disc keeps its previous size.
 
-A yellow orb or connecting pearl shows **Headshot**. Animal red shows **Heart shot**, and animals keep their mint sector. Rangers have pink and blue above a single red lower half. Both sides of that red half show **Heartshot**. Colors and multipliers appear briefly after an event. Looking alone leaves HP unchanged.
+A yellow orb or connecting pearl shows **Headshot**. Animal red shows **Heart shot**, and animals keep their mint sector. The upper half of the ranger disc is red. Pink is on the lower left and blue is on the lower right. Both sides of that red half show **Heartshot**. Colors and multipliers appear briefly after an event. Looking alone leaves HP unchanged.
 
 | Color | Immediate damage | Damage rate over time |
 | --- | ---: | ---: |

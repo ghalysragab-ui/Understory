@@ -8,7 +8,7 @@
 
 An attack prompts an immediate response from the surviving crew. Sound starts an investigation. Finding injured or dead restricted wildlife starts a longer local search. A crew that then finds the player in the area gives chase. Full-sized bushes provide cover on foot. The existing HP, bribe and stolen-car rules still apply. Continue preserves search progress and each crew’s wildlife reports.
 
-The yellow orb now follows the center of each animated head. The first connected solid defines that center, excluding hats and horns. Schooling fish use the moving center of the front ring. The ranger keeps the 15% larger yellow orb, and the main disc keeps its radius. Yellow shows **Headshot**. Wildlife red shows **Heart shot**. Rangers have a single lower red half labeled **Heartshot**.
+The yellow orb now follows the center of each animated head. The first connected solid defines that center, excluding hats and horns. Schooling fish use the moving center of the front ring. The ranger keeps the 15% larger yellow orb, and the main disc keeps its radius. Yellow shows **Headshot**. Wildlife red shows **Heart shot**. The top half of the ranger disc is one continuous red area labeled **Heartshot**. The lower half is pink on the left and blue on the right.
 
 The [wildlife gallery](README.md#hidden-wildlife-colors) shows all 128 adult models. The review renders use the original game models and colors. The adult bongo and both ages of the hippo and crocodile use smaller radii to stay inside the centered mesh. Compact models keep overlapping pearls even when the original span was nearly zero.
 

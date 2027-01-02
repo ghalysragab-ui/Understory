@@ -2,7 +2,7 @@ extends "test_park_watch.gd"
 ## Exercise the regular game input and HUD in an isolated walk.
 const Ring := preload("res://forest/ranger_ring.gd")
 const Zones := preload("res://fauna/inner_zones.gd")
-const PROBES := [Vector2(-.3, .3), Vector2(.3, .3), Vector2(-.3, -.3), Vector2(.3, -.3), Vector2.ZERO, Vector2(0., -1.75)]
+const PROBES := [Vector2(-.3, -.3), Vector2(.3, -.3), Vector2(-.3, .3), Vector2(.3, .3), Vector2.ZERO, Vector2(0., -1.75)]
 
 
 func run() -> void:
@@ -15,7 +15,8 @@ func run() -> void:
 	check(Ring.color(Vector2(.99, 0.), sample, strand) == 1 and
 		Ring.color(Vector2(1.01, 0.), sample, strand) == -1, "Unchanged disc radius")
 	for x in range(-8, 9):
-		check(Ring.color(Vector2(.1 * x, -.3), sample, strand) == Zones.RED, "Continuous lower red half")
+		check(Ring.color(Vector2(.1 * x, .3), sample, strand) == Zones.RED, "Continuous upper red half")
+		check(Ring.color(Vector2(.1 * x, -.3), sample, strand) == int(x > 0), "Pink and blue below red")
 	for pearl in strand:
 		check(Ring.color(pearl, sample, strand) == Zones.YELLOW, "Missing yellow pearl")
 	await load_game()
@@ -131,7 +132,7 @@ func run() -> void:
 	park.advance(0., false)
 	check(not team.vacant(0) and team.condition(0, 0).hp == 100., "Calendar reset")
 	if not failures:
-		print("PASS %d equipped items, centered yellow, merged red, popup labels, passive HUD, cooldown, independent HP and calendar respawn" % equipment)
+		print("PASS %d equipped items, centered yellow, upper red half, popup labels, passive HUD, cooldown, independent HP and calendar respawn" % equipment)
 	quit(int(failures > 0))
 
 

@@ -244,4 +244,4 @@ Start a pursuit when the crew finds the player in the search area. A direct atta
 
 Keep the ranger’s 15% yellow size increase and the main disc’s original size. Center the yellow orb on the animated head of each ranger and every wildlife model. Ignore decorations. For wildlife, limit the radius where needed to keep the orb inside the mesh. Keep all X-ray materials in the review scenes.
 
-Show **Headshot** for yellow. Keep the four body sectors on wildlife and label animal red **Heart shot**. Merge the lower two ranger sectors into one red area labeled **Heartshot**, with the same effect on both sides.
+Show **Headshot** for yellow. Keep the four body sectors on wildlife and label animal red **Heart shot**. Merge the upper two ranger sectors into one red area labeled **Heartshot**, with the same effect on both sides.
