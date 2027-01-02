@@ -137,7 +137,7 @@ func run() -> void:
 		partial = partial or player.health.points < current_hp
 	check(partial and player.health.rescued, "Normal patrol contacts did not lead to recovery")
 	check(player.position == player.START and player.health.points == 50 and not player.driving
-		and park.rides.active == -1 and park.rides.cars.has(id), "Recovery lost the parked vehicle")
+		and park.rides.active == -1 and park.rides.cars[id].secured, "Defeat failed to secure the patrol car")
 	check(not park.theft_chase and not park.awaiting_bribe and not session.bribe_panel.visible,
 		"Vehicle pursuit opened a payment decision or did not clear")
 	check("Patrol car pursuit" in player.health.message, "Wrong recovery notice")

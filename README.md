@@ -19,9 +19,11 @@ During a pursuit, **Tab** triggers a counter even with empty hands. The [four ba
 
 When **all four** crew members are defeated, stand beside their car and press **Z** to take it. Use **W/S** to drive or reverse, **A/D** to steer, **Shift** for extra speed and **Z** to park. Your original cart and its load stay where you left them. You can return to the parked patrol car and drive it again.
 
-Another patrol spotting you in a stolen car starts a pursuit. You stay in control and keep your HP until the patrol makes contact. Reaching zero HP sends you back to camp with the usual defeat losses. A stolen car pursuit has no payment option.
+Any patrol that spots you driving a stolen car gives chase. You stay in control until the rangers defeat you. At zero HP they take back that car and you return to camp with the usual defeat losses. A stolen car pursuit has no payment option.
 
-At the start of the next forest day, any defeated rangers rejoin their surviving teammates. If all four were defeated, the crew returns together on a randomly selected road. A car you took remains separate from the returning crew’s vehicle.
+At midnight, defeated rangers rejoin their surviving teammates. If all four were defeated, the crew returns together on a randomly selected road. You keep driving when they respawn. The original crew follows its missing car across the forest, adjusting its route as the car moves. If you leave it parked, a member of that crew must walk up to it to reclaim it. Once claimed, the car stays locked. A nearby player on foot can watch the recovery without triggering a new pursuit.
+
+Continue preserves car ownership and search progress. Older saves only identify the original crew when a single stolen car matches a single crew with a missing vehicle. Other older cars can still be reclaimed if a patrol defeats the driver.
 
 In an ordinary pursuit, a [ranger stop](docs/screens/bribe-pay.jpg) offers a way to stay in the forest before the final hit if you have enough credits. The first bribe costs **5,000 credits**. Each payment adds **2,000** to the next price in this save. Select **Pay bribe** with a click or press **Tab**, then **Enter**. The crew leaves. You keep your current HP, location and cargo. Press **Esc** to decline. Declining or having too few credits returns you to camp. A ranger defeat costs all credits, carried gear, supplies, mushrooms and loaded cargo. You keep your vehicle where you left it, your cabin, stored trophies, map and progression. Use **Reclaim** at the desk to replace the starter for free. Only a successful payment changes the price.
 

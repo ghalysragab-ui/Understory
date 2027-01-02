@@ -410,6 +410,7 @@ func _settle_bribe(pay: bool) -> void:
 
 func _ranger_defeat(short_funds: bool) -> void:
 	var theft := park.theft_chase or haul.in_patrol
+	var reclaimed := theft and park.reclaim_after_defeat()
 	park.end_chase()
 	_cancel_focus()
 	_end_supply()
@@ -417,7 +418,7 @@ func _ranger_defeat(short_funds: bool) -> void:
 	hp.rescue()
 	var reason := "Needed %d cr" % Trade.bribe_price(ledger.bribes_paid) if short_funds else "Bribe declined"
 	if theft:
-		reason = "Patrol car pursuit"
+		reason = "Patrol car pursuit   ·   Car reclaimed" if reclaimed else "Patrol car pursuit"
 	hp.message = reason + "   ·   Lost credits, gear and cargo"
 	ledger.lose_carried_goods()
 	world.player.caps.pouch.fill(0)

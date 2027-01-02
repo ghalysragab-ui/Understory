@@ -2,6 +2,16 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Recovering a missing patrol car
+
+The original crew remembers which car it lost. When it returns at midnight, it follows the linked forest trails toward that car and changes course as the car moves. The crew walks the last stretch. A living member must reach the parked car before the crew can reclaim it. A different patrol can reclaim the car by defeating its driver. Seeing the driver starts a chase and leaves the player in control. The **Z** key still takes or parks an available car. Recovered cars stay locked until they leave view.
+
+Continue preserves the route, driver pursuit and recovery. Prior saves without a crew ID can link one stolen car to one missing patrol vehicle. When the original crew is unknown, a patrol can still take back the car by defeating the driver.
+
+Godot 4.7.2 passed all 64 patrol route pairs, a redirected trip across the map, shift changes, save restoration, the on-foot approach, a parked car beside an unrelated group and separate driver defeats by the owner and another group. The route, tracking, day, ride and recovery tests passed again on the exported pack. The strict Web export verified 5,208 joints. Chromium opened the split Pages build locally, entered the forest and verified two save generations with no console errors.
+
+The 12 km × 12 km forest, 214.79 m Copper loop, 30-minute day and controls are unchanged. The crew uses the existing rigs, cars and trails. No new art or temporary assets were needed. A full Mac Safari playthrough remains unverified.
+
 ## Ranger crews, patrol cars and midnight
 
 [Ranger health display](docs/screens/ranger-status.jpg) · [Patrol car interior](docs/screens/ranger-drive.jpg)

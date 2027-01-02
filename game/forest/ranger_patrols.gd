@@ -4,6 +4,7 @@ extends Node3D
 const Ranger := preload("res://forest/ranger_art.gd")
 const Health := preload("res://forest/ranger_health.gd")
 const Lodge := preload("res://forest/lodge.gd")
+const Routes := preload("res://forest/patrol_routes.gd")
 const COUNT := 8
 const CREW := 4
 const MAX_HP := int(Health.MAX_HP)
@@ -11,7 +12,7 @@ const NEAR := 72.
 const FOOT_SPEED := 5.15
 # Leave room for the rearmost passenger beyond the 200 m car horizon.
 const DEPARTURE := 204.
-enum { DRIVING, INVESTIGATING, PURSUING, RETURNING, APPROACH }
+enum { DRIVING, INVESTIGATING, PURSUING, RETURNING, APPROACH, TRACKING, RECOVERING }
 
 
 class Walker:
@@ -55,6 +56,7 @@ class Patrol:
 	var fallen := PackedVector3Array()
 	var taken := false
 	var road := 0
+	var detour := PackedVector2Array()
 
 	func _init() -> void:
 		models.resize(CREW)
@@ -77,6 +79,7 @@ class Patrol:
 var day := 0
 var _seed := 0
 var _roads: Array = []
+var _routes := Routes.new()
 var pursuing := -1
 var elapsed := 0.
 var _units: Array[Patrol] = []
@@ -181,6 +184,7 @@ func _car_info(u: Patrol) -> Dictionary:
 		"group": u.id, "position": _ground(u.at), "forward": u.forward, "speed": u.speed,
 		"mounted": u.crew.is_empty() and u.on_duty(), "vacant": not u.on_duty() and not u.taken, "pursuing": u.mode == PURSUING,
 		"investigating": u.mode == INVESTIGATING or u.mode == APPROACH, "returning": u.mode == RETURNING,
+		"recovering": u.mode in [TRACKING, RECOVERING],
 		"extended": u.extended, "focus": u.focus
 	}
 
@@ -210,6 +214,7 @@ func members(group: int) -> Array:
 			person.pursuing = false
 			person.investigating = false
 			person.returning = false
+			person.recovering = false
 			person.mounted = false
 			person.speed = 0.
 			person.position = u.fallen[i]
@@ -245,7 +250,11 @@ func condition(group: int, member: int) -> Health:
 
 
 func vacant(group: int) -> bool:
-	return group >= 0 and group < _units.size() and not _units[group].taken and not _units[group].on_duty()
+	return off_duty(group) and not _units[group].taken
+
+
+func off_duty(group: int) -> bool:
+	return group >= 0 and group < _units.size() and not _units[group].on_duty()
 
 
 func take_car(group: int) -> void:
@@ -327,6 +336,7 @@ func _redeploy(u: Patrol) -> void:
 		if _units.any(func(other): return other != u and other.at.distance_squared_to(u.at) < 100.):
 			continue
 		u.arranged = false
+		u.detour.clear()
 		u.forward = _tangent(u)
 		u.speed = u.cruise
 		return
@@ -425,9 +435,19 @@ func _road_clear(u: Patrol) -> bool:
 
 func _drive(u: Patrol, dt: float, player: Vector3) -> void:
 	var relative := _flat(player - u.at)
-	if u.mode == DRIVING and relative.length_squared() > NEAR * NEAR:
+	var tracking := u.mode == TRACKING
+	if tracking and dt <= 0.:
+		return
+	if tracking and (_flat(u.at - u.focus).length_squared() <= 10. * 10. or u.remaining < .3):
+		_approach_on_foot(u)
+		return
+	if (u.mode == DRIVING or tracking) and relative.length_squared() > NEAR * NEAR:
 		# No terrain, physics or rigs for distant cars.
-		u.cursor = fposmod(u.cursor + u.cruise * dt, 2. * u.length)
+		var travel := u.cruise * dt
+		if tracking:
+			travel = minf(travel, u.remaining)
+			u.remaining -= travel
+		u.cursor = fposmod(u.cursor + travel, 2. * u.length)
 		u.at = u.sample(u.cursor)
 		u.forward = _tangent(u)
 		u.speed = u.cruise
@@ -436,11 +456,11 @@ func _drive(u: Patrol, dt: float, player: Vector3) -> void:
 	var turn := u.forward.signed_angle_to(goal, Vector3.UP)
 	u.forward = u.forward.rotated(Vector3.UP, clampf(turn, -2.5 * dt, 2.5 * dt)).normalized()
 	var speed := u.cruise * clampf(u.forward.dot(goal), 0., 1.)
-	if u.mode == APPROACH:
+	if u.mode == APPROACH or tracking:
 		speed = minf(8., speed * 1.24) * smoothstep(0., 3., u.remaining)
 		u.timer = u.timer + dt if speed < .25 else 0.
-		if u.remaining < .3 or u.timer > 1.7 or relative.length_squared() < 3. * 3.:
-			_leave_road(u)
+		if u.remaining < .3 or u.timer > 1.7 or (not tracking and relative.length_squared() < 3. * 3.):
+			_approach_on_foot(u)
 			return
 	if relative.length_squared() < 25. and absf(relative.dot(u.forward.cross(Vector3.UP))) < 1.35:
 		var ahead := relative.dot(u.forward)
@@ -454,8 +474,8 @@ func _drive(u: Patrol, dt: float, player: Vector3) -> void:
 	if speed > .01 and u.check_road <= 0.:
 		u.check_road = .12
 		if not _road_clear(u):
-			if u.mode == APPROACH:
-				_leave_road(u)
+			if u.mode == APPROACH or tracking:
+				_approach_on_foot(u)
 				return
 			# A rock or a flooded road forces a turn back, never a jump.
 			u.cursor = 2. * u.length - u.cursor
@@ -464,7 +484,7 @@ func _drive(u: Patrol, dt: float, player: Vector3) -> void:
 	u.speed = move_toward(u.speed, speed, 16. * dt)
 	u.cursor = fposmod(u.cursor + u.speed * dt, 2. * u.length)
 	u.at = u.sample(u.cursor)
-	if u.mode == APPROACH:
+	if u.mode == APPROACH or tracking:
 		u.remaining = maxf(0., u.remaining - u.speed * dt)
 
 
@@ -532,10 +552,89 @@ func investigate(pos: Vector3, group: int) -> bool:
 	if not pos.is_finite() or group < 0 or group >= _units.size():
 		return false
 	var u := _units[group]
-	if not u.enabled or u.mode == PURSUING or u.departing or not u.on_duty():
+	if not u.enabled or u.mode in [PURSUING, TRACKING, RECOVERING] or u.departing or not u.on_duty():
 		return false
 	_search(u, pos, false)
 	return true
+
+
+# Track the vehicle independently of the player's location and the patrol's
+# last sighting. Use the road network for long trips and walk the last stretch.
+func follow_car(group: int, at: Vector3) -> void:
+	var u := _units[group]
+	if not u.on_duty() or u.departing or u.mode in [PURSUING, RETURNING, INVESTIGATING, APPROACH]:
+		return
+	u.focus = at
+	var distance := _flat(u.at - at).length()
+	var moved := _flat(u.origin - at).length() > 40.
+	if u.mode == RECOVERING:
+		if moved and distance > 60.:
+			_return(u)
+		return
+	if u.mode == TRACKING and not moved:
+		return
+	u.origin = at
+	u.timer = 0.
+	u.mode = TRACKING
+	if distance > 24.:
+		var path := _routes.route(_world, u.at, at)
+		if path.size() > 1 and path[0].distance_to(path[-1]) > 10.:
+			# Retain the actual trail as this crew's beat after collection.
+			u.detour = path
+			u.arranged = false
+			_route(u, path)
+			u.cursor = 0.
+			u.check_road = 0.
+			u.remaining = maxf(0., u.length - 6.)
+			return
+	_approach_on_foot(u)
+
+
+func _approach_on_foot(u: Patrol) -> void:
+	if u.mode != TRACKING:
+		_leave_road(u)
+		return
+	_dismount(u)
+	u.mode = RECOVERING
+	u.timer = 0.
+	u.remaining = 0.
+
+
+func resume_tracking(at: Vector3) -> void:
+	if pursuing < 0:
+		return
+	var u := _units[pursuing]
+	pursuing = -1
+	if _flat(u.at - at).length() > 60.:
+		_return(u)
+		return
+	u.focus = at
+	u.origin = at
+	u.mode = RECOVERING
+	u.timer = 0.
+	for w in u.crew:
+		w.wait = 0.
+
+
+func reached_car(group: int, at: Vector3) -> bool:
+	var u := _units[group]
+	if u.departing or u.crew.is_empty():
+		return false
+	for i in CREW:
+		if u.conditions[i].hp <= 0. or u.crew[i].at.distance_squared_to(at) > 2.4 * 2.4:
+			continue
+		var query := PhysicsRayQueryParameters3D.create(u.crew[i].at + Vector3.UP, at + Vector3.UP, 1)
+		if get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+			return true
+	return false
+
+
+func finish_recovery(group: int) -> void:
+	var u := _units[group]
+	if u.mode == RECOVERING:
+		_return(u)
+	elif u.mode == TRACKING:
+		_board(u)
 
 
 func search_last_seen(at: Vector3, group: int) -> void:
@@ -780,6 +879,8 @@ func _walk(u: Patrol, dt: float, player: Vector3, last_known := Vector3.INF) -> 
 			continue
 		var dest: Vector3 = target - advance * [.78, 1.4, 1.7, 2.8][i] + right * [0., 1.5, -1.5, .25][i]
 		var speed := FOOT_SPEED if u.mode == PURSUING else 3.3
+		if u.mode == RECOVERING:
+			dest = target - advance * (1.45 if i < 2 else 2.1) + right * (-.82 if i % 2 else .82)
 		var spread := u.mode == INVESTIGATING and not u.sectors.is_empty()
 		if spread:
 			dest = u.sectors[i]
@@ -836,6 +937,7 @@ func arrange_car(point: Vector3, forward: Vector3, group := 0) -> void:
 	var b := point + u.forward * 20.
 	_route(u, PackedVector2Array([Vector2(a.x, a.z), Vector2(b.x, b.z)]))
 	u.arranged = true
+	u.detour.clear()
 	u.cursor = 20.
 	u.speed = 0.
 
@@ -875,6 +977,8 @@ func snapshot() -> Dictionary:
 		})
 		if u.arranged:
 			groups[-1]["fixture"] = [u.sample(0.), u.sample(u.length)]
+		elif not u.detour.is_empty():
+			groups[-1]["detour"] = u.detour.duplicate()
 	return {"elapsed": elapsed, "groups": groups, "day": day}
 
 
@@ -897,7 +1001,7 @@ static func valid(data: Dictionary) -> bool:
 		return false
 	var chasing := false
 	for row in data.groups:
-		if not row is Dictionary or not row.get("mode") is int or row.mode < DRIVING or row.mode > APPROACH:
+		if not row is Dictionary or not row.get("mode") is int or row.mode < DRIVING or row.mode > RECOVERING:
 			return false
 		if not row.get("enabled") is bool or not _facing(row.get("forward")) or not _point(row.get("focus")):
 			return false
@@ -922,7 +1026,7 @@ static func valid(data: Dictionary) -> bool:
 				return false
 		if row.cursor > 50000. or row.speed > 8.:
 			return false
-		if not row.get("crew") is Array or row.crew.size() != (0 if row.mode in [DRIVING, APPROACH] else CREW):
+		if not row.get("crew") is Array or row.crew.size() != (0 if row.mode in [DRIVING, APPROACH, TRACKING] else CREW):
 			return false
 		if not row.get("road", 0) is int or row.get("road", 0) < 0 or row.get("road", 0) >= COUNT:
 			return false
@@ -948,6 +1052,20 @@ static func valid(data: Dictionary) -> bool:
 					return false
 				on_duty = on_duty or state.hp > 0.
 			if (not on_duty and row.mode != DRIVING) or (on_duty and row.get("taken", false)):
+				return false
+		if row.mode == TRACKING and not row.has("detour"):
+			return false
+		if row.has("detour"):
+			var path = row.detour
+			if row.has("fixture") or not path is PackedVector2Array or path.size() < 2 or path.size() > 10000:
+				return false
+			var length := 0.
+			for k in path.size():
+				if not path[k].is_finite() or path[k].length_squared() > 9000. * 9000.:
+					return false
+				if k > 0:
+					length += path[k].distance_to(path[k - 1])
+			if length < 1. or length > 25000. or row.cursor > length * 2. + .1:
 				return false
 		if row.has("fixture"):
 			var ends = row.fixture
@@ -976,7 +1094,8 @@ func restore(data: Dictionary) -> void:
 		var row: Dictionary = data.groups[u.id]
 		u.road = row.get("road", u.id)
 		u.arranged = false
-		_route(u, _roads[u.road])
+		u.detour = row.get("detour", PackedVector2Array()).duplicate()
+		_route(u, _roads[u.road] if u.detour.is_empty() else u.detour)
 		u.taken = row.get("taken", false)
 		u.fallen.fill(Vector3.ZERO)
 		if row.has("fallen"):

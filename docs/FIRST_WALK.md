@@ -229,3 +229,9 @@ Keep one animated character per ranger as the crew boards, walks and returns. St
 Leave a crew’s vehicle available to the player only after all four members are defeated. Use Z for taking, parking and resuming a ride. Keep each taken car separate from personal hauling and preserve parked and active cars across Continue. A second patrol that spots the player driving a stolen car starts a pursuit. Use the existing contact and HP rules. Return to camp only after defeat and skip the bribe dialog for that pursuit.
 
 Use the existing forest calendar. At midnight replace missing members alongside their current teammates. Preserve the survivors, their location, their car and their active effects. If no one survived, return all four together with a vehicle on a new randomly chosen road location.
+
+## 29 · Finding a stolen patrol car
+
+Remember each stolen car’s original crew. When that crew returns to duty, have it follow the car along the linked forest trails and approach on foot. Keep this separate from chasing a player. Update the destination if the car moves. Only a surviving member of the original crew can recover an unattended car by reaching it. Keep the secured car visible while nearby and disable boarding.
+
+While the player is driving, use the existing pursuit and HP rules. A victory by any pursuing crew reclaims the car involved. Leave other vehicles alone. Preserve the search, the identified car and the result across Continue.

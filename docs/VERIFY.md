@@ -43,6 +43,10 @@ python3 -m http.server 4182 --bind 127.0.0.1 --directory build/web
 
 Read the logs for script, shader and resource errors. Open the served index.html from a browser on the same host or use the environment's supported preview. A remote loopback address will not open on a different Mac. Keep all export companions together. A source ZIP should have project.godot at its root, include all runtime files and exclude .godot caches, reference art and credentials.
 
+## Stolen car recovery
+
+Run `patrol_routes`, `patrol_tracking` and `patrol_recovery` on both the source and the exported game pack. The route test checks all 64 pairs of patrol areas. The tracking test moves the destination during a distant trip, saves the route and checks dismounting, approach, shift changes, further searches and older saves. The main-scene test uses isolated saves and keyboard input. It checks a driver's defeat by the owner and by another patrol, an unrelated crew beside a parked car, the owner's approach on foot, the two notices, and Continue during a chase, a search and after recovery.
+
 ## Ranger health, respawn and vehicle transfer
 
 Run the patrol checks below on the source and the exported pack. The ranger encounter check exercises 18 equipment items, all five color multipliers, an ordinary event and a passive HUD refresh. Use `-- --capture` on a graphics run to review `build/shots/patrol/status.png`. The health check covers non-stacking timers, healing and save validation. The day check covers each number of missing members, rig identity, delayed defeat and separate car ownership. The ride check drives and parks a vehicle using the main scene, reloads a save, advances the day and exercises a second patrol’s pursuit with enough credits for an ordinary bribe. Check that sight alone leaves HP unchanged, that contacts reduce the bar and that only defeat returns the player to camp.
@@ -60,7 +64,7 @@ Run `bribes` and `bribe_panel` along with the ranger checks below. The first tes
 Run the following checks from the repository root after importing the game.
 
 ```sh
-for check in ranger_health ranger_encounter patrol_day patrol_ride hotbar park_counter bribes bribe_panel ranger_art ranger_patrols park_watch patrol_map shortwing health stealth note_saves world_map expedition
+for check in patrol_routes patrol_tracking patrol_recovery ranger_health ranger_encounter patrol_day patrol_ride hotbar park_counter bribes bribe_panel ranger_art ranger_patrols park_watch patrol_map shortwing health stealth note_saves world_map expedition
 do
   godot --headless --path game --fixed-fps 60 --script "../tests/test_$check.gd" || exit 1
 done
