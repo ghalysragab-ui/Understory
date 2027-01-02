@@ -3,7 +3,8 @@ extends RefCounted
 ## internally. The patrol and its saved records use HP in points.
 const Bleeding := preload("res://fauna/bleeding.gd")
 const Zones := preload("res://fauna/inner_zones.gd")
-const MAX_HP := 100.
+const LEGACY_MAX_HP := 100.
+const MAX_HP := 300.
 const REGEN := 2.
 var counter_only := false
 var _effect := {"health": 1., "progress": 0., "left": 0., "loss_rate": 0.}
@@ -67,8 +68,8 @@ func advance(dt: float, pursuing := false) -> void:
 
 
 func snapshot() -> Dictionary:
-	return {"counter_only": counter_only, "hp": hp, "left": left, "progress": _effect.progress,
-		"loss_rate": _effect.loss_rate, "orb_active": _effect.get("orb_active", false)}
+	return {"counter_only": counter_only, "hp": hp, "max_hp": MAX_HP, "left": left,
+		"progress": _effect.progress, "loss_rate": _effect.loss_rate, "orb_active": _effect.get("orb_active", false)}
 
 
 static func valid(data) -> bool:
@@ -79,11 +80,13 @@ static func valid(data) -> bool:
 			return false
 	if not data.get("counter_only", false) is bool or (data.get("counter_only", false) and data.left > 0.):
 		return false
-	if data.hp > MAX_HP:
+	# Untagged records use the original cap, including low and zero HP.
+	var cap = data.get("max_hp", LEGACY_MAX_HP)
+	if not cap is float or cap not in [LEGACY_MAX_HP, MAX_HP] or data.hp > cap:
 		return false
 	if data.left == 0.:
 		return data.progress == 0. and data.loss_rate == 0. and not data.orb_active
-	return (data.hp > 0. and data.hp < MAX_HP and data.progress > 0. and data.progress <= 1.
+	return (data.hp > 0. and data.hp < cap and data.progress > 0. and data.progress <= 1.
 		and data.loss_rate > 0. and data.loss_rate <= 1.
 		and data.left <= (Bleeding.duration(1.) if data.orb_active else Bleeding.RECOVERY_SECONDS))
 
@@ -91,5 +94,5 @@ static func valid(data) -> bool:
 func restore(data: Dictionary) -> void:
 	if valid(data):
 		counter_only = data.get("counter_only", false)
-		_effect = {"health": data.hp / MAX_HP, "left": data.left, "progress": data.progress,
-			"loss_rate": data.loss_rate, "orb_active": data.orb_active}
+		_effect = {"health": data.hp / data.get("max_hp", LEGACY_MAX_HP), "left": data.left,
+			"progress": data.progress, "loss_rate": data.loss_rate, "orb_active": data.orb_active}

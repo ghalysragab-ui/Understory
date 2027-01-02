@@ -43,7 +43,7 @@ func run() -> void:
 	for i in 4:
 		tap(KEY_Z)
 		check(not player.driving and park.rides.cars.is_empty(), "Occupied vehicle was available")
-		team.apply_points(0, i, 100., -1)
+		team.apply_points(0, i, team.MAX_HP, -1)
 		park.advance(0., false)
 	check(team.vacant(0) and "Take patrol car" in park.ride_prompt(), "No transfer prompt")
 	tap(KEY_Z)
@@ -107,7 +107,7 @@ func run() -> void:
 	park.advance(0., false)
 	check(team.day == day + 1 and not team._units[0].taken, "Midnight did not redeploy the crew")
 	for member in team.members(0):
-		check(member.mounted and member.hp == 100., "Incomplete replacement team")
+		check(member.mounted and member.hp == team.MAX_HP, "Incomplete replacement team")
 	check(park.rides.active == id and park.rides.cars.size() == 1
 		and park.rides.cars[id].at.is_equal_approx(driven), "New shift reclaimed the independent ride")
 	check_cargo()

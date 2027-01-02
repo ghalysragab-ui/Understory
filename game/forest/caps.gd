@@ -25,7 +25,7 @@ const REGROW := 1.
 const HEAL_NOW := 20
 const FOCUS_SCALE := .2
 const HASTE := 1.3
-const DUD_PERCENT := 20
+const DUD_PERCENT := 5
 const TRIP_DURATION := 60.
 
 var remaining := [0., 0., 0., 0., 0., 0., 0.]

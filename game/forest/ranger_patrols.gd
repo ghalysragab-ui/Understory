@@ -1110,7 +1110,7 @@ static func valid(data: Dictionary) -> bool:
 			if row.has("conditions") or not row.hp is PackedInt32Array or row.hp.size() != CREW:
 				return false
 			for points in row.hp:
-				if points < 0 or points > MAX_HP:
+				if points < 0 or points > Health.LEGACY_MAX_HP:
 					return false
 		if row.has("conditions") or row.has("fallen") or row.has("taken"):
 			if not row.get("fallen") is PackedVector3Array or row.fallen.size() != CREW:
@@ -1209,6 +1209,7 @@ func restore(data: Dictionary) -> void:
 		# Migrate saves from the original integer counter meter.
 		if row.has("hp"):
 			for i in CREW:
-				u.conditions[i].counter(MAX_HP - row.hp[i])
+				var fraction: float = row.hp[i] / Health.LEGACY_MAX_HP
+				u.conditions[i].counter(MAX_HP - roundi(fraction * MAX_HP))
 				if row.hp[i] == 0:
 					_defeated(u, i)

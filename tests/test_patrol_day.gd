@@ -45,13 +45,13 @@ func poses(p: Patrols, field: Field) -> void:
 	p.pursue(0)
 	p.tick(0., HERE)
 	check(p.members(0)[0].art == rider and not p.members(0)[0].mounted, "Dismount replaced rig")
-	p.apply_points(0, 0, 100., -1)
+	p.apply_points(0, 0, Patrols.MAX_HP, -1)
 	p.tick(DT, HERE)
 	var fallen: Dictionary = p.members(0)[0]
 	check(fallen.art == rider and fallen.art.visible and not fallen.pursuing, "Defeat replaced rig")
 	p.next_day(1)
 	p.tick(DT, HERE)
-	check(p.members(0)[0].art == rider and p.members(0)[0].hp == 100., "Rollover replaced rig")
+	check(p.members(0)[0].art == rider and p.members(0)[0].hp == Patrols.MAX_HP, "Rollover replaced rig")
 	car.free()
 
 
@@ -63,15 +63,15 @@ func partial(p: Patrols, field: Field, count: int) -> void:
 	check(is_instance_valid(first.art), "Missing individual rig")
 	var car := p._units[0].at
 	for i in count:
-		p.apply_points(0, i, 100., -1)
+		p.apply_points(0, i, Patrols.MAX_HP, -1)
 		check(not p.vacant(0), "An occupied vehicle became available")
 	p.take_car(0)
 	check(not p._units[0].taken, "Occupied car transferred")
 	p.apply_points(0, 3, 20., 2)
 	check(p.members(0)[0].art == first.art, "An individual rig was replaced mid-encounter")
-	check(p.condition(1, 0).hp == 100., "A different patrol lost health")
+	check(p.condition(1, 0).hp == Patrols.MAX_HP, "A different patrol lost health")
 	var left := p.condition(0, 3).left
-	check(p.condition(0, 3).hp == 80. and left > 0., "Missing survivor effect")
+	check(p.condition(0, 3).hp == Patrols.MAX_HP - 20. and left > 0., "Missing survivor effect")
 	continued(p, field)
 	p.next_day(0)
 	for i in count:
@@ -79,13 +79,13 @@ func partial(p: Patrols, field: Field, count: int) -> void:
 	var survivor: Vector3 = p.members(0)[3].position
 	p.next_day(1)
 	for i in count:
-		check(p.members(0)[i].hp == 100. and p.condition(0, i).left == 0.,
+		check(p.members(0)[i].hp == Patrols.MAX_HP and p.condition(0, i).left == 0.,
 			"Missing replacement in partial group of %d" % count)
 	check(p._units[0].at.is_equal_approx(car) and p.members(0)[3].position == survivor,
 		"Partial replacement relocated the patrol")
-	check(p.condition(0, 3).hp == 80. and p.condition(0, 3).left == left,
+	check(p.condition(0, 3).hp == Patrols.MAX_HP - 20. and p.condition(0, 3).left == left,
 		"Midnight changed a survivor's HP or timer")
-	p.apply_points(0, 0, 100., -1)
+	p.apply_points(0, 0, Patrols.MAX_HP, -1)
 	continued(p, field)
 	p.next_day(1)
 	check(p.members(0)[0].hp == 0., "Repeating a saved date granted a second replacement")
@@ -95,8 +95,8 @@ func delayed(p: Patrols, field: Field) -> void:
 	p.configure(field, SEED)
 	p.arrange(HERE, Vector3.FORWARD)
 	for i in 3:
-		p.apply_points(0, i, 100., -1)
-	p.apply_points(0, 3, 99., -1)
+		p.apply_points(0, i, Patrols.MAX_HP, -1)
+	p.apply_points(0, 3, Patrols.MAX_HP - 1., -1)
 	p.tick(p.condition(0, 3).left * .5, HERE)
 	check(p.condition(0, 3).hp > 0. and not p.vacant(0), "Vacant before the last timer expired")
 	continued(p, field)
@@ -104,7 +104,7 @@ func delayed(p: Patrols, field: Field) -> void:
 	check(p.condition(0, 3).hp == 0. and p.vacant(0), "Timed defeat missed the vehicle transition")
 	check(Patrols.valid(p.snapshot()), "Timed defeat invalidated a save")
 	p.next_day(1)
-	check(not p.vacant(0) and p.members(0)[3].hp == 100., "Unclaimed vehicle did not rejoin the crew")
+	check(not p.vacant(0) and p.members(0)[3].hp == Patrols.MAX_HP, "Unclaimed vehicle did not rejoin the crew")
 
 
 func whole(p: Patrols, field: Field) -> void:
@@ -114,7 +114,7 @@ func whole(p: Patrols, field: Field) -> void:
 	var parked := p._units[0].at
 	p.pursue(0)
 	for i in Patrols.CREW:
-		p.apply_points(0, i, 100., -1)
+		p.apply_points(0, i, Patrols.MAX_HP, -1)
 		check(p.vacant(0) == (i == Patrols.CREW - 1), "Wrong occupancy after member %d" % i)
 	check(p.pursuing == -1 and not p.vacant(1), "Incorrect crew cleared")
 	continued(p, field)
@@ -133,7 +133,7 @@ func whole(p: Patrols, field: Field) -> void:
 	check(after.is_equal_approx(unit.sample(unit.cursor)) and p._dry(p._ground(after)),
 		"Replacement car must start on a dry road")
 	for person in p.members(0):
-		check(person.mounted and person.hp == 100., "Missing new vehicle occupant")
+		check(person.mounted and person.hp == Patrols.MAX_HP, "Missing new vehicle occupant")
 	continued(p, field)
 	p.next_day(1)
 	check(p._units[0].at.is_equal_approx(after) and not p.vacant(0), "Replacement changed on Continue")
@@ -148,9 +148,9 @@ func records(p: Patrols, field: Field) -> void:
 		for key in ["conditions", "fallen", "taken", "road"]:
 			row.erase(key)
 	check(Patrols.valid(old), "Older patrol records must load")
-	p.apply_points(0, 0, 100., -1)
+	p.apply_points(0, 0, Patrols.MAX_HP, -1)
 	p.restore(old)
-	check(p.condition(0, 0).hp == 100. and not p.vacant(0), "Old save inherited a defeat")
+	check(p.condition(0, 0).hp == Patrols.MAX_HP and not p.vacant(0), "Old save inherited a defeat")
 	for patch in [{"conditions": []}, {"fallen": []}, {"fallen": PackedVector3Array([HERE])},
 			{"taken": 1}, {"taken": true}, {"road": Patrols.COUNT}]:
 		var bad := saved.duplicate(true)

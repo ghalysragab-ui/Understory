@@ -7,6 +7,8 @@ const GHOST := preload("res://ui/apparition.gdshader")
 const VISITORS := [H.HORNBILL, H.OKAPI, H.LEOPARD, H.TURACO, H.ELEPHANT]
 const SIZES := [4.5, 1.16, 1.85, 5.5, .84]
 const PERIOD := 6.
+# Scale displacement only. Colours, fade times and the six-second visits stay in sync.
+const MOTION := .9
 var _materials := {}
 var _pass := -1
 var _guest
@@ -76,8 +78,8 @@ func _arrive(world, slot: int, i: int) -> void:
 	_guest.global_rotation.y = atan2(-_cross.x, -_cross.z) + .34
 
 
-func show_at(world, t: float, strength: float, motion: bool) -> void:
-	var pulse := .84 + .29 * sin(2.36*t) if motion else .74
+func show_at(world, t: float, strength: float) -> void:
+	var pulse := .84 + .29 * MOTION * sin(2.36*t)
 	_magnify(world, strength * pulse)
 	# The path follows the walk but holds its original compass direction.
 	# A sprint cannot outrun the vision, though you can turn away.
@@ -88,8 +90,8 @@ func show_at(world, t: float, strength: float, motion: bool) -> void:
 	var progress := fposmod(t, PERIOD) / PERIOD
 	var bird: bool = VISITORS[i] in H.BIRDS
 	var rise := .35 if bird else -1.2
-	var amplitude := .53 if motion else .14
-	var turn := (progress - .5) * (15. if motion else 9.)
+	var amplitude := .53 * MOTION
+	var turn := (progress - .5) * 15. * MOTION
 	var anchor: Vector3 = world.player.camera.global_position + _direction
 	_guest.global_position = anchor + _cross * turn + Vector3.UP * (rise + amplitude * sin(t*1.86))
 	_guest.animate(t, 6.8*t, .76, .22, 1. if bird else 0.)

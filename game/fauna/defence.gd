@@ -224,7 +224,7 @@ func update(wildlife, dt: float):
 		var score := gap - (6. if fresh else 3. if guarding else 0.)
 		# When several adults can stand, prefer the one with a clear
 		# approach. Avoid sending a parent straight through the youngster.
-		if a.kind in PROTECTORS and a.group.size() > 1 and not a.nav.corridor(a, a.position, pos):
+		if a.kind in PROTECTORS and a.group.size() > 1 and not Rush._clear_approach(a, pos):
 			score += 12.
 		if score < best:
 			best = score
@@ -259,6 +259,15 @@ class Rush:
 	static func _visible(a, visitor: Vector3) -> bool:
 		var height := minf(1., H.HEIGHT[a.kind] * a.size)
 		return not a._occluded(a._ear(), visitor + Vector3.UP * height * .82)
+
+
+	static func _clear_approach(a, pos: Vector3) -> bool:
+		if a.kind == H.BUFFALO:
+			# The buffalo is wider than the player. Sweep to the near edge
+			# of the player's capsule so a tree behind them cannot block
+			# contact. Keep the footing, herd and barrier checks in front.
+			pos = pos.move_toward(a.position, preload("res://walker.gd").RADIUS)
+		return a.nav.corridor(a, a.position, pos)
 
 
 	static func _aware(a) -> bool:
@@ -313,10 +322,11 @@ class Rush:
 		_start_gap = a.position.distance_to(pos)
 		_reach = PROFILE[a.kind].y * a.natural_size
 		if a.kind in APES:
+			_duration = 1.08 if a.kind == H.GORILLA else .96
+		if a.kind in APES or a.kind == H.BUFFALO:
 			# Someone running at the group used to be behind the defender by
 			# the end of its full display. Shorten the warning as the gap closes.
 			var closing := velocity.slide(Vector3.UP).dot(pos.direction_to(a.position))
-			_duration = 1.08 if a.kind == H.GORILLA else .96
 			if closing > .35:
 				_duration = clampf((_start_gap - _reach) / closing, .42, _duration)
 		if a.kind == H.ELEPHANT:
@@ -336,7 +346,7 @@ class Rush:
 
 
 	func _finish_recovery(a, pos: Vector3):
-		if not _missed or absf(pos.y - a._floor(pos).y) > .42 or not a.nav.corridor(a, a.position, pos):
+		if not _missed or absf(pos.y - a._floor(pos).y) > .42 or not _clear_approach(a, pos):
 			cancel()
 			return
 		_returning = true
@@ -394,7 +404,7 @@ class Rush:
 		# a thin low barrier between feet and nose can all prevent contact.
 		if delta.length() > .2 and _direction.dot(delta.normalized()) < .45:
 			return false
-		if absf(pos.y - a._floor(pos).y) > .42 or not a.nav.corridor(a, a.position, pos):
+		if absf(pos.y - a._floor(pos).y) > .42 or not _clear_approach(a, pos):
 			return false
 		_recover(a)
 		_effort = 1.

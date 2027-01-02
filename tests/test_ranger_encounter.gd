@@ -62,7 +62,7 @@ func run() -> void:
 		# Passive view and HUD refresh never spend an effect.
 		panel._refresh = 0.
 		panel._process(.1)
-		check(panel._ranger and team.condition(0, 0).hp == 100., "Passive HUD")
+		check(panel._ranger and team.condition(0, 0).hp == team.MAX_HP, "Passive HUD")
 		e.cooldown = 0.
 		player.hunt_requested.emit(true)
 		e.charge = .4
@@ -75,7 +75,7 @@ func run() -> void:
 		var state = team.condition(0, 0)
 		var factor: float = Zones.FACTORS[expected] if expected >= 0 else 1.
 		var score: float = e.event_points(.4, book.stats(1)[2], person.framing)
-		check(is_equal_approx(state.hp, maxf(0., 100. - factor * score)), "Immediate score %d" % expected)
+		check(is_equal_approx(state.hp, maxf(0., team.MAX_HP - factor * score)), "Immediate score %d" % expected)
 		check(state.left > 0., "No timed effect")
 		if i in [1, 3, 4]:
 			panel._refresh = 0.
@@ -96,14 +96,14 @@ func run() -> void:
 			e.charge = 1.
 		player.hunt_requested.emit(false)
 		var state = team.condition(0, 0)
-		check(e.cooldown > 0. and state.hp < 100., "Equipment %d" % id)
+		check(e.cooldown > 0. and state.hp < team.MAX_HP, "Equipment %d" % id)
 		check(team.pursuing == 0, "Missing crew response for item %d" % id)
 		var after: Dictionary = state.snapshot()
 		player.hunt_requested.emit(true)
 		player.hunt_requested.emit(false)
 		check(after == state.snapshot(), "Duplicate %d" % id)
 		for i in range(1, 4):
-			check(team.condition(0, i).hp == 100., "Unrelated teammate")
+			check(team.condition(0, i).hp == team.MAX_HP, "Unrelated teammate")
 		park.end_chase()
 		team.restore(previous)
 		park.advance(0., false)
@@ -111,7 +111,7 @@ func run() -> void:
 	# A fresh hit can end a paid departure even when the first member
 	# withdraws immediately. The remaining three must still respond.
 	session.equip(1)
-	team.apply_points(0, 0, 99.9, -1)
+	team.apply_points(0, 0, team.MAX_HP - .1, -1)
 	team.dismiss(0)
 	inspect_token(first.art, PROBES[0])
 	e.cooldown = 0.
@@ -123,14 +123,14 @@ func run() -> void:
 	park.advance(0., false)
 	check(book.tracks.is_empty() and book.records.is_empty() and book.xp == original_xp, "No wildlife entries or rewards")
 	for i in 4:
-		team.apply_points(0, i, 100., -1)
+		team.apply_points(0, i, team.MAX_HP, -1)
 	park.advance(0., false)
 	check(not park.subject(1., null), "Inactive member selected")
 	check(park.patrols.vacant(0), "Unclaimed vehicle")
 	check(session.save() and Watch.valid(park.snapshot()), "Saved full crew")
 	world.clock.day += 1
 	park.advance(0., false)
-	check(not team.vacant(0) and team.condition(0, 0).hp == 100., "Calendar reset")
+	check(not team.vacant(0) and team.condition(0, 0).hp == team.MAX_HP, "Calendar reset")
 	if not failures:
 		print("PASS %d equipped items, centered yellow, upper red half, popup labels, passive HUD, cooldown, independent HP and calendar respawn" % equipment)
 	quit(int(failures > 0))

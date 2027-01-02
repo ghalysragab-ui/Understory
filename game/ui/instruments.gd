@@ -50,9 +50,8 @@ func _dream(caps: Caps) -> void:
 		_mirage = Mirage.new()
 	var t := Caps.TRIP_DURATION - caps.trip_left
 	var strength := smoothstep(0., 1.25, t) * smoothstep(0., 2.4, caps.trip_left)
-	var motion: bool = session.world.player.step_motion
-	_mirage.show_at(session.world, t, strength, motion)
-	_shader.set_shader_parameter("reverie", Vector3(strength, t, float(motion)))
+	_mirage.show_at(session.world, t, strength)
+	_shader.set_shader_parameter("reverie", Vector3(strength, t, Mirage.MOTION))
 
 
 func refresh() -> void:

@@ -32,19 +32,19 @@ func run() -> void:
 	watch.advance(.01, true)
 	await process_frame
 	await process_frame
-	check(session.park_meter.visible and session.park_meter._hp.count(100) == 4, "Four live bars")
+	check(session.park_meter.visible and session.park_meter._hp.count(300) == 4, "Four live bars")
 	await shot("start", "counter")
 	p.stamina = .1
 	tap(KEY_TAB)
-	check(watch.patrols.members(0)[0].hp == 100, "Blocked on low stamina")
+	check(watch.patrols.members(0)[0].hp == 300, "Blocked on low stamina")
 	p.stamina = 1.
 	tap(KEY_TAB)
 	tap(KEY_TAB)
-	check(watch.patrols.members(0).all(func(m): return m.hp == 50), "One counter despite double tap")
+	check(watch.patrols.members(0).all(func(m): return m.hp == 250), "One counter despite double tap")
 	check(is_equal_approx(p.stamina, .84), "Single stamina debit")
 	watch.advance(.1, true)
 	await process_frame
-	await shot("half", "counter")
+	await shot("partial", "counter")
 	check(session.save(), "Save mid-pursuit")
 	await load_game()
 	tap(KEY_ENTER)
@@ -52,11 +52,14 @@ func run() -> void:
 	watch = session.park
 	p = world.player
 	book = session.ledger
-	check(watch.patrols.members(0).all(func(m): return m.hp == 50), "HP across Continue")
+	check(watch.patrols.members(0).all(func(m): return m.hp == 250), "HP across Continue")
 	check(watch.counter_delay > 0. and not watch.counter(), "Cooldown across Continue")
-	for i in 29:
-		watch.advance(1. / 60., true)
-	tap(KEY_TAB)
+	for remaining in [200, 150, 100, 50, 0]:
+		for i in 31:
+			watch.advance(1. / 60., true)
+		tap(KEY_TAB)
+		for m in watch.patrols.members(0):
+			check(m.hp == remaining, "Independent crew HP after counter")
 	check(watch.patrols.vacant(0) and watch.patrols.pursuing == -1, "Car left behind")
 	check(book.bribes_paid == 0 and book.credits == 100, "Counter costs no credits")
 	await process_frame

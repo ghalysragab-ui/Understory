@@ -53,7 +53,7 @@ const PAGES := [
 		["View & sound",
 			["M", "Full map · Also opens from the pack"],
 			["N", "Show or hide the minimap"],
-			["B", "Toggle camera bob and dizzy motion"],
+			["B", "Toggle walking bob and stun sway"],
 			["F4", "Mute or unmute sound"],
 			["Q / H", "Change quality / toggle statistics"]],
 		["Developer mode",
@@ -258,7 +258,7 @@ func _fungi(col: int, top: int) -> void:
 			_text(pos + Vector2(14, 23), "Your mushroom pouch", 17, GOLD)
 			_text(pos + Vector2(14, 45), "Keep up to nine of each kind. Press Enter to eat.", 15, MUTED)
 			_text(pos + Vector2(14, 65), "Any colour can be a dud (%d%% chance per bite)." % Caps.DUD_PERCENT, 15, PAPER)
-			_text(pos + Vector2(14, 85), "Duds cause %d s of hallucinations. B reduces motion." % Caps.TRIP_DURATION, 15, PAPER)
+			_text(pos + Vector2(14, 85), "Duds cause %d s of hallucinations and ripples." % Caps.TRIP_DURATION, 15, PAPER)
 			continue
 		var tint := Caps.ink(kind)
 		Glyph.draw(self, kind, pos + Vector2(40, 49), 28.)

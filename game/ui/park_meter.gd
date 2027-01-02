@@ -57,11 +57,11 @@ func _draw() -> void:
 	_text(Vector2(172, 20), "%d active" % (4 - _hp.count(0)), 14, MUTED, 71)
 	for i in 4:
 		var start := Vector2(14 + i * 59, 29)
-		var points := _hp[i]
-		var tint := AQUA if points > 50 else (Color("fdb668") if points > 25 else Color("ff7a65"))
+		var fraction := float(_hp[i]) / Park.Patrols.MAX_HP
+		var tint := AQUA if fraction > .5 else (Color("fdb668") if fraction > .25 else Color("ff7a65"))
 		draw_rect(Rect2(start, Vector2(49, 8)), Color("304957"))
-		if points > 0:
-			draw_rect(Rect2(start, Vector2(49. * points / 100., 8)), tint)
+		if fraction > 0.:
+			draw_rect(Rect2(start, Vector2(49. * fraction, 8)), tint)
 		for mark in range(1, 5):
 			draw_rect(Rect2(start + Vector2(mark * 10 - 1, 0), Vector2(1, 8)), INK)
 	var ready_now := _ready_cost and _delay <= 0.

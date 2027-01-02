@@ -196,7 +196,7 @@ Show the effect and duration before collection, active timers during the walk an
 
 Give each glowing cluster two choices. **F** eats immediately. **Shift+F** saves it in the pouch for later use with **I** then **C**. Reduce the density of wild patches. Mosslace is common. Moonbell, Sunburst and dark red Rushcap are uncommon. Duskfold and Emberveil are rare. Pink Roseheart is extra rare. Keep Rushcap distinct from healing and limit its speed bonus to unencumbered movement on foot.
 
-Moonbell should brighten the forest without tinting it, even by day. Keep the separate night goggles green. Give every colour the same 20% chance on consumption to cause 60 seconds of hallucinations in place of its ordinary effect. Show a countdown, distort the scenery, enlarge nearby wildlife visually and introduce fleeting apparitions without adding animals to the simulation. Respect the motion toggle, menu pauses and saved time.
+Moonbell should brighten the forest without tinting it, even by day. Keep the separate night goggles green. Give every colour the same 5% chance on consumption to cause 60 seconds of hallucinations in place of its ordinary effect. Show a countdown, distort the scenery, enlarge nearby wildlife visually and introduce fleeting apparitions without adding animals to the simulation. Use 90% of the original motion for ripples, size changes and passing figures. Keep this effect independent of the walking motion toggle. Respect menu pauses and saved time.
 
 Provide species and variant premiums for restricted game in the fictional economy. Show the whole offer, combined value of parts, tool availability and preservation fees before the first exchange. Keep existing piece IDs stable. Preserve individual trophies for display or a matching timed collector request. Show the exact specimen and payment, expire requests after two elapsed forest days and prevent repeat payments. See [Trading](trading.md#trading).
 
@@ -220,7 +220,7 @@ Offer a choice at the end of a ranger encounter when the walk can afford it. The
 
 Use **1–6** to switch held items. Select a piece of equipment in the inventory and assign it to a numbered space. Preserve blank spaces and assignments across Continue. Keep the map’s own shortcuts. Move the first six light and weather presets to **Shift+1–6**.
 
-Each ranger wears long sleeves and gloves, has 100 HP and can withdraw independently. Show a four-person meter during a pursuit. **Tab** uses a stamina counter that works even with free hands. Preserve the crew’s health and cooldown across Continue.
+Each ranger wears long sleeves and gloves, has 300 HP and can withdraw independently. Show a four-person meter during a pursuit. **Tab** uses a stamina counter that works even with free hands. Preserve the crew’s health and cooldown across Continue.
 
 Only a ranger defeat removes credits, carried items, mushroom stock and effects, and all loaded cargo. Leave the vehicle, cabin, stored trophies, field map and progression intact. Offer a free starter replacement at camp so a player can continue with an empty wallet.
 

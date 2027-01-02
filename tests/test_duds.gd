@@ -1,8 +1,9 @@
 extends "test_pantry.gd"
 ## Two reproducible streams exercise both outcomes without changing the
 ## random generator used by the forest. Saves stay in the test's memory.
-const DUD_SEED := 6
-const POWER_SEED := 1
+# First rolls are exactly 5 and 6 in Godot 4.7.2, either side of the cutoff.
+const DUD_SEED := 39
+const POWER_SEED := 28
 
 
 func check_colours(player) -> void:
@@ -45,7 +46,7 @@ func check_colours(player) -> void:
 			caps.pouch[kind] = 1
 			caps.eat(kind, player)
 			duds += int(caps.last_dud)
-		check(abs(duds - 2000) < 150, "%s had %d duds in 10,000" % [name, duds])
+		check(abs(duds - 500) < 100, "%s had %d duds in 10,000" % [name, duds])
 	player.health.restore(100)
 	player.stamina = 1.
 	player.exhausted = false
@@ -62,7 +63,7 @@ func run() -> void:
 	caps._rolls.seed = DUD_SEED
 	tap(KEY_F)
 	check(caps.picked.has(1) and caps.trip_left == 60. and not caps.vision(), "F consumes the Moonbell without night vision")
-	check("Hallucinations" in panel._note and "Night vision" not in panel._note, "Dud notice replaces bonus")
+	check("Hallucinations" in panel._note and "Night vision" not in panel._note and "less motion" not in panel._note, "Dud notice replaces bonus")
 	var saved: Dictionary = session.saves.latest(world, session.ledger)
 	check(saved.caps == caps.snapshot(), "Immediate autosave after a dud")
 	for value in [NAN, INF, -1., 60.1, 9, "5"]:

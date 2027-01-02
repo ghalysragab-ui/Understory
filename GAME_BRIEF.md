@@ -2,6 +2,16 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Buffalo charges, patrol health and mushroom effects
+
+- Each ranger now has **300 HP**. The four pursuit bars show health relative to that maximum. Both earlier save formats retain each ranger’s remaining fraction, so an old 50/100 becomes 150/300. Defeated members stay down until their usual return. Player HP and incoming patrol damage are unchanged.
+- A buffalo shortens its warning when the player closes quickly. Checking the approach to the near edge of the player prevents an obstacle behind the player from blocking the hit. On the open trail, while sprinting toward the buffalo and with a barrier behind the player, ordinary contact dealt 54 HP once and caused a five-second stagger. A barrier between them still prevented contact. The protection period after a hit still prevented a second loss of HP.
+- Every mushroom has a **5% chance per bite** of causing 60 seconds of hallucinations. **F** eats immediately. **Shift+F** stores a mushroom without rolling. Use **I** then **C** to eat from the pouch. Screen ripples, the pulse in apparent animal size and the passing figures’ movement use 90% of the previous amplitude. Colour, duration and menu pauses are unchanged. **B** still controls walking bob and stun sway. Neither **B** nor changing goggles cancels hallucinations.
+
+The 12 km × 12 km forest, 214.79 m Copper loop and 30-minute day are unchanged. No new assets or placeholders were used. [Contact and mushroom tests](docs/VERIFY.md#defensive-contact-and-luminous-mushrooms) covered both ways to eat, the 5 and 6 roll boundary, 10,000 bites per colour, exact motion scaling, expiry and Continue. The original missed charges were reproduced in the main scene. Movement checks included 540 sidesteps and repeat charges across 15 land species. Desktop rendering showed the mushroom countdown and apparitions. The export checked all 250 animal figures, three hand poses and 36 initial terrain tiles. The source ZIP passed a fresh import and boot.
+
+All 17 checks against the Web pack passed. In Chromium 156 a separate test scene used the exported pack to repeat the five buffalo cases and restore a half-health ranger from an old save. The regular Pages package continued an older walk with a mushroom timer at 58.05 seconds. Pressing **B** switched off walking bob, and the hallucination continued to 52.45 seconds across two checkpoints. Audio, pointer capture, river drift and pickup passed with no console errors.
+
 ## Smoother first wildlife load
 
 After the first title frame, the menu prepares nearby adult and juvenile models for the selected save or a new walk. It can open up to two packs per frame, checking a 2 ms budget between reads. One synchronous read can still take longer. Selecting the map immediately skips any remaining preparation. The game creates the animals at the usual time.
@@ -88,7 +98,7 @@ Fish of all seven species rise above their last position, then travel downstream
 
 A hungry adult Nile crocodile can [follow a fish](docs/screens/drift-crocodile.jpg) or approach a carcass near the river. It looks for food within 16 m once its appetite reaches 55%. It must get its jaws to the body before eating. Crocodiles keep the 5.5 m and 1.85 s limits on shore and back off after feeding. Loaded, dragged and packed items stay safe. A successful meal removes the record and saves the change.
 
-[Moonbell](docs/screens/drift-light.jpg) boosts brightness without adding a tint. The two left images show ordinary light and the two right images show Moonbell, at noon and at night. **K** returns to the previous optics. The [field guide](docs/screens/drift-guide.jpg), pickup prompt and pouch show the 20% risk per bite for every colour. A dud causes [60 seconds of hallucinations](docs/screens/drift-vision.jpg) in place of a new power. It bends the image, shifts colours and enlarges nearby wildlife. Five animated figures pass through the player's view without changing wildlife behaviour or journal records. **B** stops screen distortion and reduces motion. The timer uses active walking seconds and survives Continue.
+[Moonbell](docs/screens/drift-light.jpg) boosts brightness without adding a tint. The two left images show ordinary light and the two right images show Moonbell, at noon and at night. **K** returns to the previous optics. The field guide, pickup prompt and pouch show the 5% risk per bite for every colour. A dud causes [60 seconds of hallucinations](docs/screens/drift-vision.jpg) in place of a new power. It bends the image, shifts colours and enlarges nearby wildlife. Five animated figures pass through the player's view without changing wildlife behaviour or journal records. **B** controls walking bob and stun sway independently of mushroom effects. The timer uses active walking seconds and survives Continue.
 
 Godot 4.7.2 tests covered a tigerfish passing rocks and the jetty, every species in and out of view, player pickup during a crocodile approach, automatic feeding and repeated saves. Seeded tests exercised 10,000 bites of each colour, both eating routes, timer expiry, the inventory pause and older saves. Native renders used staged views of the same forest under normal light and Moonbell. The 12 km × 12 km forest, 214.79 m Copper loop and 30-minute day are unchanged. The visual effects use the game's own models and original shaders. No external assets or placeholder art were added.
 
@@ -168,7 +178,7 @@ The 12 km × 12 km forest, 214.79 m Copper loop and 30-minute day are unchanged.
 
 **1–6** selects gear. Repeat a number to put it away. Choose an item in **I** and use a key or click a numbered slot to bind or clear it. **Shift+1–6** keeps the time and weather shortcuts accessible. Older walks populate slots in pack order. Custom assignments persist with the walk.
 
-Each ranger has 100 HP, long sleeves, full gloves and a brief animated reaction. **Tab** during a pursuit is a non-weapon counter with any item or free hands. It costs 16% stamina and takes half a second to recharge. Each active member loses 50 HP and withdraws at zero. Firearm effects on rangers and clothing-based damage are outside this update.
+Each ranger originally had 100 HP, long sleeves, full gloves and a brief animated reaction. The current maximum is 300 HP. **Tab** during a pursuit is a non-weapon counter with any item or free hands. It costs 16% stamina and takes half a second to recharge. Each active member loses 50 HP and withdraws at zero. Firearm effects on rangers and clothing-based damage are outside this update.
 
 A nonfatal contact leaves belongings intact. After a ranger defeat, the player returns to camp with no credits, field gear, supplies, mushroom stock or cargo. The map, vehicle and upgrades, cabin, stored trophies and progression survive Continue. The desk offers a free starter replacement.
 

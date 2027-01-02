@@ -7,7 +7,7 @@ func stash(kind: int) -> void:
 	stand(Glade.BANKS[kind] + Vector2.DOWN * .85, -.8)
 	var target := kind + 1
 	check(session.nearby_cap().get("id", -1) == target, "Reach " + Caps.NAMES[kind])
-	check("Shift+F" in panel._pickup and Caps.RARITY[kind] in panel._pickup and "20% dud" in panel._pickup, "Prompt includes controls, rarity and risk")
+	check("Shift+F" in panel._pickup and Caps.RARITY[kind] in panel._pickup and "5% dud" in panel._pickup, "Prompt includes controls, rarity and risk")
 	key(KEY_SHIFT, true)
 	tap(KEY_F)
 	key(KEY_SHIFT, false)

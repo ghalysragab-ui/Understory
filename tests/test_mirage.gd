@@ -70,7 +70,7 @@ func run() -> void:
 	var before := actor.rig.transform
 	var count: int = world.wildlife.active.size()
 	await shot("walk", "mirage")
-	caps._rolls.seed = 6
+	caps._rolls.seed = 39
 	caps.pouch[Caps.ENERGY] = 1
 	caps.eat(Caps.ENERGY, player)
 	check(caps.trip_left == 60. and not caps.has(Caps.ENERGY), "Dud instead of a power")
@@ -83,16 +83,31 @@ func run() -> void:
 		check(actor.rig.transform == before and actor.rig._material.get_shader_parameter("mirage").w > .4, "Only displayed size changes")
 		if i < 3:
 			await shot("vision-%d" % i, "mirage")
-	player.step_motion = false
+	var wave: Vector3 = lens.get_shader_parameter("reverie")
+	check(wave.is_equal_approx(Vector3(1., 27., .9)), "90% distortion with full colour and unchanged timing")
+	var pulse: float = actor.rig._material.get_shader_parameter("mirage").w
+	check(is_equal_approx(pulse, .84 + .29 * .9 * sin(27. * 2.36)), "90% size oscillation")
+	# Midway through the final visit, sample a second position off centre.
+	var guest_at: Vector3 = ui._mirage._guest.global_position
+	ui._mirage.show_at(world, 28.5, 1.)
+	var offset: Vector3 = ui._mirage._guest.global_position - guest_at
+	check(is_equal_approx(offset.dot(ui._mirage._cross), .25 * 15. * .9), "90% lateral travel")
+	var bob := .53 * .9 * (sin(28.5 * 1.86) - sin(27. * 1.86))
+	check(is_equal_approx(offset.y, bob), "90% vertical bob")
+	tap(KEY_B)
 	ui._process(.01)
-	check(lens.get_shader_parameter("reverie").z == 0., "Reduced motion removes screen distortion")
+	check(not player.step_motion and lens.get_shader_parameter("reverie") == wave, "B keeps the full mushroom effect")
+	check(ui._mirage._guest.global_position == guest_at and caps.trip_left == 33., "No guest jump or timer reset")
 	tap(KEY_I)
 	ui._process(.01)
 	check(not ui._lens.visible and not ui._mirage, "Inventory hides the effect")
 	check(actor.rig._material.get_shader_parameter("mirage") == Vector4.ZERO, "No scale in menu")
 	tap(KEY_I)
 	ui._process(.01)
-	check(ui._lens.visible, "Restored after menu")
+	check(ui._lens.visible and lens.get_shader_parameter("reverie") == wave, "Restored after menu")
+	tap(KEY_K)
+	tap(KEY_K)
+	check(caps.trip_left == 33. and lens.get_shader_parameter("reverie") == wave, "Goggles cannot cancel a dud")
 	caps.advance(33., player.health)
 	ui._process(.01)
 	check(caps.trip_left == 0. and not ui._lens.visible and not ui._mirage, "60 seconds restores the view")
@@ -101,5 +116,5 @@ func run() -> void:
 	actor.free()
 	await process_frame
 	if not failures:
-		print("PASS Moonbell day and night, goggles, 5 apparitions, visual size, motion toggle, menus and expiry")
+		print("PASS Moonbell day and night, goggles, 5 apparitions, visual size, 90% motion independent of bob, menus and expiry")
 	quit(int(failures > 0))

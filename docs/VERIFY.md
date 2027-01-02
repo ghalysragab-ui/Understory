@@ -59,7 +59,7 @@ Run the patrol checks below on the source and the exported pack. The ranger enco
 
 ## Ranger counter, losses and hotbar
 
-Use the loop below to run the main-scene tests. Add `-- --capture` to a native graphics run of `test_park_counter.gd` and `test_hotbar.gd` for screenshots. Use an isolated walk. Verify four independent 100 HP bars, the stamina cost and cooldown, the end of pursuit and Continue after partial recovery. Check that an ordinary contact or an accepted bribe preserves cargo. Check decline and insufficient funds separately. The empty vehicle, stored trophy, cabin and XP must survive a reload. Reclaim the starter at zero credits. Check keyboard and mouse bindings, repeated keys, cleared and empty slots, older saves, and **Shift+1–6** presets.
+Use the loop below to run the main-scene tests. Add `-- --capture` to a native graphics run of `test_park_counter.gd` and `test_hotbar.gd` for screenshots. Use an isolated walk. Verify four independent 300 HP bars, the stamina cost and cooldown, the end of pursuit and Continue after partial recovery. Check that an ordinary contact or an accepted bribe preserves cargo. Check decline and insufficient funds separately. The empty vehicle, stored trophy, cabin and XP must survive a reload. Reclaim the starter at zero credits. Check keyboard and mouse bindings, repeated keys, cleared and empty slots, older saves, and **Shift+1–6** presets.
 
 ## Ranger stop and payment
 
@@ -118,7 +118,7 @@ Run `trading`, `pantry`, `safari` and `gallery` again with a graphical display, 
 Run the following from the repository root after import.
 
 ```sh
-for name in stun cap_art mushrooms duds mirage controls glade_lights elephant_contact river_pull cart_sprint kit health
+for name in buffalo_contact stun cap_art mushrooms duds mirage controls glade_lights elephant_contact river_pull cart_sprint kit health
 do
   godot --headless --fixed-fps 60 --path game --script "../tests/test_${name}.gd" || exit 1
 done
@@ -126,11 +126,12 @@ done
 
 For rendered evidence, repeat `test_stun.gd`, `test_mushrooms.gd` and `test_cap_art.gd` without `--headless` and append `-- --capture`. Review the pictures in `build/shots/caps/`. Check the full guide, the nearby prompt, the colored patterns at dusk and night, the timed effects and the countdown during recovery.
 
-Run `test_mirage.gd` with a display and `-- --capture` to compare the same forest with and without Moonbell at noon and at night. The [filter](screens/drift-light.jpg) should lift the exposure without a green cast. Check the three staged apparitions in `build/shots/mirage/`. Use **B** during a dud, open the pack, and resume. The view should settle after 60 seconds of active play. `test_duds.gd` checks both eating paths, the odds for each colour and save compatibility. For testing the ordinary powers manually, try another cluster if you get a dud.
+Run `test_mirage.gd` with a display and `-- --capture` to compare the same forest with and without Moonbell at noon and at night. The [filter](screens/drift-light.jpg) should lift the exposure without a green cast. Check the three staged apparitions in `build/shots/mirage/`. Press **B** during a dud. The ripples and moving apparitions should continue at 90% of their original motion. Open the pack and resume. Check the timer resumes where it left off and the view settles after 60 seconds of active play. `test_duds.gd` checks both eating paths, the 5% chance for each colour and save compatibility. For testing the ordinary powers manually, try another cluster if you get a dud.
 
 - In a fresh slot, walk straight off the landing and look slightly left. Pick Moonbell with **F**. Confirm the cluster and glow vanish and night vision activates without any purchases. Walk further to try Emberveil. End the effect with **K**. Check the other powers in **/** → **Mushrooms**.
 - Pick Duskfold. With the pointer captured, confirm **Shift** in focus gives six real seconds at level one and time runs at 20% speed. Exhaustion and releasing Shift must restore normal speed. Expiry mid-breath should keep the fraction of breath left.
 - Save, leave and Continue. Check the remaining timers, missing patches, original equipment settings and independent regrowth after a forest day. Check an older save with no mushroom data.
+- Run `test_buffalo_contact.gd` on the source and the Web pack. On the trail, confirm a single 54 HP hit and a stagger in the open, while sprinting toward the animal and with an obstacle behind the player. A low barrier between the two should prevent contact. During post-hit protection, contact should leave HP unchanged.
 - Check that only damaging contact starts the five-second stun. Try a warning, a blocked rush, a surviving hit during Sunburst, an elephant stomp and a successful crocodile escape. Check that **B** removes camera roll and that menus pause the countdown.
 
 ## Field map and wildlife responses

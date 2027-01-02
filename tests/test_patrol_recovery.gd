@@ -39,7 +39,7 @@ func run() -> void:
 		team.arrange_car(spot + Vector3.RIGHT * (300. + 40. * group), facing, group)
 	team.arrange_car(spot, facing, OWNER)
 	for i in team.CREW:
-		team.apply_points(OWNER, i, 100., -1)
+		team.apply_points(OWNER, i, team.MAX_HP, -1)
 	park.advance(0., false)
 	tap(KEY_Z)
 	ride = park.rides.active
@@ -77,7 +77,7 @@ func run() -> void:
 	world.clock.toggle_cycle()
 	world.clock.advance(1.)
 	park.advance(0., false)
-	check(team.day == day + 1 and team.members(OWNER).all(func(m): return m.hp == 100.),
+	check(team.day == day + 1 and team.members(OWNER).all(func(m): return m.hp == team.MAX_HP),
 		"Crew missing on the next day")
 	check("missing car" in panel._note, "No overnight search notice")
 	check(available() and park.rides.active == ride and park.rides.cars[ride].get("owner") == OWNER,

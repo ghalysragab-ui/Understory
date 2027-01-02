@@ -19,7 +19,7 @@ Attacking a ranger immediately alerts the surviving crew, even if the first rang
 
 Use **1–6** to change what you’re holding on the [hotbar](docs/screens/hotbar-full.jpg). Press the same key again or choose an empty slot for free hands. Press **I**, select an item and press a number or click a [numbered slot](docs/screens/hotbar-bindings.jpg) to assign it. Repeat to clear. The first six lighting and weather presets now use **Shift+1–6**.
 
-During a pursuit, **Tab** triggers a counter even with empty hands. The [four bars](docs/screens/park-counter.jpg) track the crew’s individual HP. A counter costs 16% stamina and takes half a second to recharge. Rangers sit out at zero HP. The 18 equipment items and the counter share the same health bars. Equipment can trigger the [ranger color effects](#hidden-wildlife-colors). Ordinary bleeding lasts up to 12 seconds. A surviving ranger recovers 2 HP per second after bleeding stops.
+During a pursuit, **Tab** triggers a counter even with empty hands. The [four bars](docs/screens/park-counter.jpg) show each ranger’s health out of 300 HP. A counter costs 16% stamina and takes half a second to recharge. Rangers sit out at zero HP. The 18 equipment items and the counter share the same health bars. Equipment can trigger the [ranger color effects](#hidden-wildlife-colors). Ordinary bleeding lasts up to 12 seconds. A surviving ranger recovers 2 HP per second after bleeding stops.
 
 ### Patrol cars and the next day
 
@@ -55,7 +55,7 @@ Walk a few metres forward from camp and look down to the left for Moonbell. Pres
 | Pink · Roseheart | Extra rare | Heal 20 HP immediately and 1 HP each second | 30 s |
 | Deep red · [Rushcap](docs/screens/deals-rushcap.jpg) | Uncommon | Move 30% faster on foot unless stunned or hauling | 60 s |
 
-**Every bite has a 20% chance of being a dud.** All seven colours share the same odds, whether you eat them on the spot or from your pouch. A dud gives you 60 seconds of shifting colours, rippling scenery, enlarged wildlife and [passing animal visions](docs/screens/drift-vision.jpg). The countdown pauses in menus. Press **B** to stop the screen warping and reduce motion.
+**Every bite has a 5% chance of being a dud.** All seven colours share the same odds, whether you eat them on the spot or from your pouch. A dud gives you 60 seconds of shifting colours, rippling scenery, enlarged wildlife and [passing animal visions](docs/screens/drift-vision.jpg). The countdown pauses in menus and resumes when you return. The effect lasts the full minute. **B** only toggles walking bob and stun sway.
 
 A dud uses up one mushroom and gives none of its usual benefits. Eating another dud resets the countdown to 60 seconds. Earlier powers keep their own timers.
 
@@ -75,7 +75,7 @@ Press **M** while walking or in the pack. The [forest map](docs/screens/stands-f
 
 Hold **C** to crouch. A coffee bush or tall grass between you and an animal can hide your silhouette. Standing up, moving quickly, or making noise can give you away. Sand is quieter than dry leaves. Your steps can also disturb nearby fish. A distant sound may only make an animal stop and look around.
 
-Adult elephants, apes, buffalo and hogs can turn and charge when attacked. Nearby adults that see a companion fall can rush together, each starting a little after the last. Calves flee and other adults may break away with them. Hippos defend calves in their own group. Crocodiles can interrupt their retreat to respond.
+Adult elephants, apes, buffalo and hogs can turn and charge when attacked. A buffalo shortens its warning if you run straight at it. An ordinary unblocked charge deals 54 HP before protection and stuns a surviving player for five seconds. Nearby adults that see a companion fall can rush together, each starting a little after the last. Calves flee and other adults may break away with them. Hippos defend calves in their own group. Crocodiles can interrupt their retreat to respond.
 
 **A dodge buys time.** If you stay in range after a miss, the animal pauses, turns toward you and gives a fresh warning before charging again. This can happen after every dodge, including a missed elephant stomp. Leave its range or put a solid obstacle between you to end the chase. Hippos and crocodiles also turn back after a miss.
 

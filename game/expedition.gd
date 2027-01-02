@@ -808,7 +808,7 @@ func _cap_eaten(kind: int) -> void:
 	encounter.set_deep_focus(world.player.caps.has(Caps.FOCUS))
 	instruments.refresh()
 	if world.player.caps.last_dud:
-		_notice("%s dud   ·   Hallucinations   ·   %d s   ·   B for less motion" % [Caps.NAMES[kind], Caps.TRIP_DURATION])
+		_notice("%s dud   ·   Hallucinations   ·   %d s" % [Caps.NAMES[kind], Caps.TRIP_DURATION])
 	else:
 		_notice("%s   ·   %s   ·   %d s" % [Caps.NAMES[kind], Caps.EFFECTS[kind], Caps.DURATIONS[kind]])
 	save()

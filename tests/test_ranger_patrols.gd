@@ -163,7 +163,7 @@ func check_coordination(patrols: Patrols, field: Field) -> void:
 	u = patrols._units[0]
 	check(u.sectors == saved.groups[0].sectors, "Continue preserves assigned stops")
 	for i in [0, 1]:
-		patrols.apply_points(0, i, 100., -1)
+		patrols.apply_points(0, i, Patrols.MAX_HP, -1)
 	u.linger = .005
 	patrols.tick(DT, point)
 	check(u.sectors[2].distance_to(u.sectors[3]) > 41., "Two survivors divide the full circle")
@@ -238,16 +238,16 @@ func check_counters(patrols: Patrols, field: Field) -> void:
 	for i in 180:
 		patrols.tick(DT, visitor)
 	for person in patrols.members(0):
-		check(person.hp == 100, "Each member starts with 100 HP")
+		check(person.hp == 300, "Each member starts with 300 HP")
 	check(not patrols.counter(1, 0, 20) and not patrols.counter(0, 4, 20)
 		and not patrols.counter(0, -1, 20) and not patrols.counter(0, 0, -1), "Invalid counter")
 	check(patrols.counter(0, 0, 36) and patrols.counter(0, 1, 48), "Independent counters")
 	var team := patrols.nearby(visitor, 6.)
-	check(team.size() == 4 and team[0].hp == 64 and team[1].hp == 52 and team[2].hp == 100
-		and team[3].hp == 100 and patrols.members(1)[0].hp == 100, "Only selected HP changed")
+	check(team.size() == 4 and team[0].hp == 264 and team[1].hp == 252 and team[2].hp == 300
+		and team[3].hp == 300 and patrols.members(1)[0].hp == 300, "Only selected HP changed")
 	var partial := patrols.snapshot()
-	check(patrols.counter(0, 0, 80) and not patrols.counter(0, 0, 1), "Clamp and retire")
-	check(partial.groups[0].conditions[0].hp == 64, "Snapshot independent of live HP")
+	check(patrols.counter(0, 0, 280) and not patrols.counter(0, 0, 1), "Clamp and retire")
+	check(partial.groups[0].conditions[0].hp == 264, "Snapshot independent of live HP")
 	var saved: Dictionary = bytes_to_var(var_to_bytes(patrols.snapshot()))
 	check(Patrols.valid(saved), "Individual HP save")
 	patrols.restore(saved)
@@ -259,11 +259,11 @@ func check_counters(patrols: Patrols, field: Field) -> void:
 		and team[1].position.distance_to(visitor) < 3., "One inactive while others continue")
 	patrols.search_last_seen(visitor, 0)
 	team = patrols.members(0)
-	check(not team[0].investigating and team[1].investigating and team[1].hp == 52
+	check(not team[0].investigating and team[1].investigating and team[1].hp == 252
 		and not patrols.counter(0, 1, 100), "No reactivation during search")
 	patrols.pursue(0)
 	for i in range(1, 4):
-		check(patrols.counter(0, i, 100), "Other members withdraw independently")
+		check(patrols.counter(0, i, 300), "Other members withdraw independently")
 	check(patrols.pursuing == -1 and patrols.vacant(0), "Full defeat ends pursuit")
 	for i in 480:
 		patrols.tick(DT, visitor)
@@ -280,11 +280,12 @@ func check_counters(patrols: Patrols, field: Field) -> void:
 		row.erase("taken")
 	check(Patrols.valid(saved), "HP optional in older saves")
 	patrols.restore(saved)
-	check(patrols.members(0)[0].hp == 100, "Older saves start with full HP")
+	check(patrols.members(0)[0].hp == 300, "Older saves start with full HP")
 	saved.groups[0].hp = PackedInt32Array([0, 34, 55, 100])
 	check(Patrols.valid(saved), "Integer HP save")
 	patrols.restore(saved)
-	check(patrols.members(0)[0].hp == 0 and is_equal_approx(patrols.members(0)[1].hp, 34.), "Legacy meter migration")
+	check(patrols.members(0)[0].hp == 0 and is_equal_approx(patrols.members(0)[1].hp, 102.)
+		and patrols.members(0)[2].hp == 165. and patrols.members(0)[3].hp == 300., "Legacy meter migration")
 	saved.groups[0].hp[0] = 101
 	check(not Patrols.valid(saved), "HP over cap rejected")
 	saved.groups[0].hp = PackedInt32Array([70])
