@@ -112,13 +112,13 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":31344156,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":31366236,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 async function startPages(options) {
 	const pack = 'index.pck';
 	const data = new Uint8Array(GODOT_CONFIG.fileSizes[pack]);
-	const parts = [["pack-e691bf788a8ed2f5.bin", 0, 10485760], ["pack-78f3782fd13694cf.bin", 10485760, 10485760], ["pack-c56a99b9ff9d5bff.bin", 20971520, 10372636]];
+	const parts = [["pack-19454023adae826d.bin", 0, 10485760], ["pack-78f3782fd13694cf.bin", 10485760, 10485760], ["pack-0ae00eb20616cfb5.bin", 20971520, 10394716]];
 	let loaded = 0;
 	async function loadPart([url, offset, size]) {
 		const response = await fetch(url);
