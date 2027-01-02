@@ -110,6 +110,8 @@ func _drape():
 			var front := Vector3(.069 * s, .281, -.097)
 			var mantle := part(_body, front)
 			_cape.append(mantle)
+			if not _draft.has(mantle):
+				continue
 			var n := 22 if _kind == GUEREZA else 11
 			for i in n:
 				var u := float(i) / (n - 1.)
@@ -135,7 +137,7 @@ func _drape():
 					tip + Vector3(.008 * s, -.011, .014),
 					Color("fff4dc")
 				)
-		else:
+		elif _draft.has(_body):
 			var shag := _kind in [PAPIO, MANGABEY]
 			for i in 19:
 				for j in 4:

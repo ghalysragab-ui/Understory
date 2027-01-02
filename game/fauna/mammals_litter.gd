@@ -216,6 +216,8 @@ func _head():
 	for s: float in [-1., 1.]:
 		_eye(s)
 		_ear(s)
+		if not _draft.has(_face):
+			continue
 		for j in 6:
 			var a := Vector3(s * 3.418, -9. + .52 * j, -23. + j * .37)
 			tri(
@@ -297,6 +299,8 @@ func _features():
 			)
 		)
 		_bristles.append(whisker)
+		if not _draft.has(whisker):
+			continue
 		for j in 4:
 			var length: float = (
 				(27. if _id == "praomys_misonnei" else 19. if _shape == HOPPER else 14.7)
@@ -373,6 +377,8 @@ func _whip():
 	var color := _back.lerp(Color("b67066"), .39 if bare else .211)
 	var split := Vector3(offset, 5.28 - _hip, length * .559)
 	_tip = part(_tail, split)
+	if not _draft.has(_tip):
+		return
 	var lumbar := [
 		Vector3.ZERO,
 		Vector3(0, -2.1, length * .121),
@@ -419,6 +425,8 @@ func _whip():
 func _plume():
 	var split := Vector3(0, 8., 36.)
 	_tip = part(_tail, split)
+	if not _draft.has(_tip):
+		return
 	var r := 7.8 if _shape == DORMOUSE else 4.9
 	tube(_tail, [Vector3.ZERO, Vector3(0, -1., 18.), split], [4., r * .824, r], _back, 10)
 	var end := Vector3(5., 18., 48.)
@@ -452,6 +460,8 @@ func _membranes():
 	for s: float in [-1., 1.]:
 		var sheet := part(_body, Vector3(12.64 * s, _shoulder, -9.))
 		_sail.append(sheet)
+		if not _draft.has(sheet):
+			continue
 		for j in 7:
 			var u := j / 7.
 			var v := (j + 1) / 7.

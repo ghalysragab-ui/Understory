@@ -62,6 +62,24 @@ func bake_group(label: String, size: int, build: Callable) -> bool:
 	return true
 
 
+# A mesh can survive the binary round trip even if a cache hit skips a joint.
+# Check the same hierarchy, mesh assignments and poses before and after loading.
+func rig_state(actor: Node3D, meshes: Array) -> Array:
+	var nodes := actor.find_children("*", "MeshInstance3D", true, false)
+	var state := [actor.transform, actor.get_child_count()]
+	for joint in nodes:
+		state.append(
+			[meshes.find(joint.mesh), joint.get_child_count(), joint.transform, joint.visible]
+		)
+	if actor is Giant:
+		actor.pose(1., .25, .1, .3)
+	else:
+		actor.animate(1., .25, .1, .3, .1)
+	for joint in nodes:
+		state.append([joint.transform, joint.visible])
+	return state
+
+
 func bake(build: Callable, kind: int, young: bool) -> bool:
 	var start := Time.get_ticks_usec()
 	var actor: Node3D = build.call(kind, young, false)
@@ -69,6 +87,7 @@ func bake(build: Callable, kind: int, young: bool) -> bool:
 	var key: String = actor._key
 	var path := Figure.baked_path(key)
 	var meshes: Array = Figure._library[key]
+	var expected := rig_state(actor, meshes)
 	actor.free()
 	var resource := Resource.new()
 	resource.set_meta("joints", meshes)
@@ -83,6 +102,13 @@ func bake(build: Callable, kind: int, young: bool) -> bool:
 	loaded_us += Time.get_ticks_usec() - start
 	actor.free()
 	var stored: Array = Figure._library[key]
+	# Match traits so only the geometry source differs between poses.
+	actor = build.call(kind, young, false)
+	var cached := rig_state(actor, stored)
+	actor.free()
+	if expected != cached:
+		push_error("Cached rig changed joint placement or mesh order " + key)
+		return false
 	if stored.size() != meshes.size():
 		return false
 	for i in meshes.size():

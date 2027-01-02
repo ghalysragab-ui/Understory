@@ -33,6 +33,7 @@ var _index := {}
 const Figure := preload("res://fauna/figure.gd")
 const ARRIVAL_BAND := 5.
 const QUIET_TICK_US := 3000
+const MENU_BUDGET_US := 2000
 var _packed_rigs := false
 var _ahead := Vector3.INF
 var _approaching: Dictionary[String, float] = {}
@@ -137,13 +138,12 @@ func _layout(first_kind := 0):
 				var at: Vector3 = forest.floor_point(p.x, p.y)
 				if at.y < 0.02 and not bank:
 					continue
-				var cover: float = forest.flora.cover_at(at, at.y + H.HEIGHT[kind] * 0.62)
 				var score := random.randf() * 0.82
 				if (
 					kind in H.EDGE
 					or kind in [H.GRASS_MOUSE, H.IBIS, H.BUFFALO, H.GUINEAFOWL, H.PLUMED]
 				):
-					score -= cover
+					score -= forest.flora.cover_at(at, at.y + H.HEIGHT[kind] * 0.62)
 				elif (
 					kind
 					in [
@@ -158,7 +158,7 @@ func _layout(first_kind := 0):
 						H.CUSIMANSE
 					]
 				):
-					score += cover
+					score += forest.flora.cover_at(at, at.y + H.HEIGHT[kind] * 0.62)
 				if kind in [H.HOG, H.BUFFALO, H.IBIS, H.OLIVE_IBIS, H.CANE_RAT, H.BLACK_FRONT]:
 					score -= minf(0.65, absf(at.y - 0.18) * 0.4)
 				if kind in H.CANOPY or kind in H.CLIMBERS:
@@ -327,9 +327,9 @@ func _founder_age(kind: int, member: int, flock: int, id: int) -> float:
 	return 1.
 
 
-func _family_rng(site: Site, day: int) -> RandomNumberGenerator:
+func _family_rng(site: Site, day: int, origin_seed := population_seed) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = population_seed + 72431 + day * 10009 + site.kind * 1607 + site.index * 59
+	rng.seed = origin_seed + 72431 + day * 10009 + site.kind * 1607 + site.index * 59
 	return rng
 
 
@@ -348,16 +348,78 @@ func _family(site: Site, rng: RandomNumberGenerator):
 
 # Only warm the compressed joint resources for nearby occupied sites. A
 # private RNG predicts the age keys without creating actors or families.
-func _expect_family(site: Site, day: int, gap: float) -> void:
-	if not site.family.is_empty() or not H.occupied(site.kind, site.index, day, population_seed):
+func _expect_family(site: Site, day: int, gap: float, origin_seed := population_seed) -> void:
+	if not site.family.is_empty() or not H.occupied(site.kind, site.index, day, origin_seed):
 		return
-	var rng := _family_rng(site, day)
+	var rng := _family_rng(site, day, origin_seed)
 	var flock := Party.count(site.kind, rng)
 	for member in flock:
 		var age := _founder_age(site.kind, member, flock, rng.randi())
-		var key: String = H.IDS[site.kind] + ("/young" if age < 1. else "")
-		if not Figure._library.has(key):
-			_approaching[key] = minf(gap, _approaching.get(key, INF))
+		_expect_rig(site.kind, age < 1., gap)
+
+
+func _expect_rig(kind: int, young: bool, gap: float) -> void:
+	var key: String = H.IDS[kind] + ("/young" if young else "")
+	if not Figure._library.has(key):
+		_approaching[key] = minf(gap, _approaching.get(key, INF))
+
+
+func _release_unused() -> void:
+	for key in _prepared.keys():
+		if not _approaching.has(key):
+			_prepared.erase(key)
+
+
+# Continue may use a different population and day. Read only the validated
+# snapshots, leaving the landing and its fresh population intact until entry.
+func _expect_saved(saved: Dictionary) -> void:
+	var state: Dictionary = saved.wildlife
+	var eye: Vector3 = saved.position
+	var nearby: Dictionary = state.nearby
+	for key: Vector2i in nearby:
+		var row: PackedFloat64Array = state.families[key]
+		var members: Dictionary = nearby[key].members
+		for i in range(3, row.size(), 4):
+			var id := int(row[i])
+			if not members.has(id) or (int(row[i + 3]) & 4) != 0:
+				continue
+			var elapsed := maxf(0., saved.clock.elapsed_days - row[i + 2])
+			var young: bool = row[i + 1] + elapsed / Life.DAYS[key.x] < 1.
+			_expect_rig(key.x, young, eye.distance_to(members[id].location))
+	# The automatic save on New Game precedes the first stream.
+	if nearby.is_empty() and state.seconds == 0.:
+		for key: Vector2i in state.families:
+			var row: PackedFloat64Array = state.families[key]
+			var distance := eye.distance_to(Vector3(row[0], row[1], row[2]))
+			if row.size() == 3 and distance <= _range(key.x, eye) + WAKE_MARGIN:
+				var site := Site.new()
+				site.kind = key.x
+				site.index = key.y
+				_expect_family(site, saved.clock.day, distance, state.seed)
+
+
+# Only the menu drives this method, with simulation and sound still held.
+# Do at most two reads per frame, checking elapsed time between them.
+func prepare_title(saved: Dictionary, refresh: bool) -> bool:
+	if not _packed_rigs:
+		return false
+	var start := Time.get_ticks_usec()
+	if refresh:
+		_approaching.clear()
+		if saved.is_empty():
+			var eye: Vector3 = forest.player.START
+			for site in sites:
+				var distance := eye.distance_to(site.anchor)
+				if distance <= _ranges[site.kind] + WAKE_MARGIN:
+					_expect_family(site, forest.clock.day, distance)
+		else:
+			_expect_saved(saved)
+		_release_unused()
+	for i in 2:
+		if _prepared.size() >= _approaching.size() or Time.get_ticks_usec() - start >= MENU_BUDGET_US:
+			break
+		_prepare_arrival()
+	return _prepared.size() < _approaching.size()
 
 
 # Keep a short-lived reference so Figure can reuse ResourceLoader's cache.
@@ -373,6 +435,8 @@ func _prepare_arrival() -> void:
 		var path := Figure.baked_path(nearest)
 		if ResourceLoader.exists(path):
 			_prepared[nearest] = load(path)
+		else:
+			_approaching.erase(nearest)
 
 
 func _settle(site: Site, day: int):
@@ -895,7 +959,7 @@ func restore_state(data: Dictionary) -> void:
 	_known.clear()
 	_explored.clear()
 	_approaching.clear()
-	_prepared.clear()
+	# Keep already opened packs through Continue until the first stream.
 	population_seed = data.seed
 	_seconds = data.seconds
 	var recoveries: Dictionary = data.get("recoveries", {})
@@ -1056,9 +1120,7 @@ func _stream(eye: Vector3, day: int):
 			_wake_near(_near_sites(key, eye), eye, day)
 			if _wandered.has(key):
 				_wake_near(_wandered[key], eye, day)
-	for key in _prepared.keys():
-		if not _approaching.has(key):
-			_prepared.erase(key)
+	_release_unused()
 	var edge := maxf(absf(eye.x), absf(eye.z)) > EDGE_START
 	for site in _awake:
 		if site.residents.is_empty():

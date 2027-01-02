@@ -46,7 +46,7 @@ func build(id: String):
 		22
 	)
 	# Interrupted rows of scales, laid on the actual taper of the flanks.
-	for s: float in SIDES:
+	for s: float in _draft_sides():
 		for row in range(-2, 4):
 			var f := row * .172
 			for i in 13:
@@ -202,6 +202,8 @@ func build(id: String):
 
 
 func _web(p: MeshInstance3D, start: Vector3, a: Vector3, b: Vector3, c: Color, heel := Vector3.INF):
+	if not _draft.has(p):
+		return
 	if not heel.is_finite():
 		heel = start
 	for i in 7:

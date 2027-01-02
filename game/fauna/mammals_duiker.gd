@@ -6,6 +6,8 @@ const Sizes := preload("res://fauna/mammals_scale.gd")
 func build(id: String):
 	super.build(id)
 	scale = Vector3(.97, 1., .994)
+	if _draft.is_empty():
+		return
 	for s: float in [-1., 1.]:
 		for i in 19:
 			var z := -.216 + .025 * i

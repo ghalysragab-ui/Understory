@@ -211,6 +211,27 @@ godot --headless --path "$PWD/build/web" --main-pack "$PWD/build/web/index.pck" 
 
 The test uses seed 61283, ten seconds at the landing and a 30-second sprint along the original trail at midday. It times the wildlife controller at 30 Hz and terrain requests at 60 Hz. The first update is reported separately. Check the mean, the slower 1% of updates and the number of active residents. Compare rendering separately with the performance scene below. The Web export also checks every packaged [joint mesh](appearance.md) against the procedural originals.
 
+### Compare the first wildlife update in Chromium
+
+Before exporting, copy the previous complete `build/web` directory to `build/previous-web`. Use a matching Godot Web engine for both versions. After the new export, run one benchmark at a time with no other builds or tests running. Use Node with `playwright-core` available in the module search path and set `CHROMIUM` to your Chromium executable. For a Linux machine without a display, prefix the Node command with `xvfb-run -a`.
+
+```sh
+node tools/benchmark_arrivals.mjs build/previous-web build/web build/arrivals
+```
+
+Each pair uses two fresh browser processes. The order alternates. By default the test repeats seed 61283 three times. To try another population, append one or more integer seeds. Use `TITLE_FRAMES=3` to check an early selection during preparation. The loopback server serves the original Web engine, audio worklets and game packs. A temporary Godot override in browser memory launches [the measurement scene](../tests/browser_arrivals.gd) with the real start scene as its child. No benchmark files go into the release. Confirm the normal Pages package separately.
+
+The test uses a 640 × 360 viewport and fixed 30 Hz simulation. It shows the title and picker for at least 22 frames in total, confirms the map with Enter and requires pointer lock. Timing markers run immediately before and after the normal wildlife controller in scene order. `wild_us[0]` measures the first update, including population creation. `title_us` measures menu work per frame, including model preparation. `first_draw_us` measures from hiding the picker until Godot finishes submitting the first frame with an active population. It includes the handoff and drawing work, excludes downloads and cannot measure display latency. Compare the medians across runs. Treat the simulated rate separately from real browser FPS.
+
+The output directory contains screenshots and JSON records, including pack checksums, browser renderer and the first eight wildlife updates. Each pair must agree on population count, movement, targets, random states and sampled poses. Run the following against the new pack for slot changes, early entry, temporary resource cleanup and plant coverage.
+
+```sh
+for check in title_arrivals start arrival_cache territory_cache plant_cover diet concealment grip_art
+do
+  godot --headless --path build/web --main-pack "$PWD/build/web/index.pck" --fixed-fps 60 --script "$PWD/tests/test_$check.gd" || break
+done
+```
+
 ### Check crowded wildlife
 
 Export before testing. Keep the old and new `index.pck` files in separate directories. Run this same script against each pack with Godot 4.7.2, alternating order on the same idle machine. Compare the median result across at least three runs per build.

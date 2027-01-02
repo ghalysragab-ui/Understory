@@ -122,7 +122,7 @@ func _yellow_back() -> void:
 	)
 	# An anterior point widens to the golden cape on the rump. The hinged
 	# tuft above it rises independently of the back when the animal alarms.
-	for side: float in [-1., 1.]:
+	for side: float in _draft_sides():
 		for i in 24:
 			var u := i / 24.
 			var v := (i + 1) / 24.
@@ -206,7 +206,7 @@ func _bongo() -> void:
 			Vector4(0.875, 0.811, 0.932, 0.049)
 		]
 	)
-	for side: float in [-1., 1.]:
+	for side: float in _draft_sides():
 		# Twelve irregular, tapering bands travel over the rounded ribs.
 		for i in 12:
 			var z := -0.54 + 0.11 * i + 0.013 * sin(i * 3.56 + side)
@@ -223,7 +223,7 @@ func _bongo() -> void:
 				a = c
 				b = d
 	# Narrow erect mane and dark ridge.
-	for i in 42:
+	for i in 42 if _draft.has(_body) else 0:
 		var z := -0.52 + i * 0.03
 		var root := _skin(z, 0., 1.)
 		tri(
@@ -278,6 +278,8 @@ func _bongo() -> void:
 
 
 func _spiral(side: float) -> void:
+	if not _draft.has(_face):
+		return
 	if juvenile:
 		# The first short, pale points have no full spiral yet.
 		tube(
@@ -437,7 +439,7 @@ func _okapi() -> void:
 	)
 	# Follow the haunch with asymmetric horizontal slashes. Gaps in the
 	# dark bands continue over the white stockings on the articulated thighs.
-	for side: float in [-1., 1.]:
+	for side: float in _draft_sides():
 		for i in 10:
 			var a := Vector2.ZERO
 			var b := Vector2.ZERO
@@ -584,6 +586,8 @@ func _leaf_ear(side: float, radius: float, span: Vector3, width: float):
 		Vector3(side * radius * 0.72, radius * (0.29 if _kind == BUFFALO else 0.51), radius * 0.19)
 	)
 	_ears.append(pin)
+	if not _draft.has(pin):
+		return
 	span.x *= side
 	var edge := Vector3(-span.y * side, absf(span.x), 0).normalized() * width
 	var bowl := Vector3.FORWARD * width * 0.37

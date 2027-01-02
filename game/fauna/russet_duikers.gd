@@ -129,6 +129,8 @@ func build(id: String) -> void:
 
 
 func _mantle():
+	if _draft.is_empty():
+		return
 	for s: float in [-1., 1.]:
 		for j in 17:
 			var z := -.202 + j * .029

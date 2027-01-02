@@ -8,10 +8,26 @@ const PALM := Clothes.PALM
 const TOP := Clothes.TOP
 const NAIL := Color("e2996b")
 const OUT := Vector3.BACK
+# Generated in the disposable Web export only. A fresh walk can use the
+# same hand without reading back the sleeve mesh on the first play frame.
+const UPRIGHT := "res://hand_upright.res"
+const CUPPED := "res://hand_cupped.res"
+const RAISED := "res://hand_raised.res"
 var _surface := SurfaceTool.new()
 
 
 func build(cradle := false, sleeve_extension := 0.) -> ArrayMesh:
+	var path := ""
+	if sleeve_extension == 0.:
+		path = CUPPED if cradle else UPRIGHT
+	elif not cradle and sleeve_extension == 192.:
+		path = RAISED
+	if not path.is_empty() and ResourceLoader.exists(path):
+		return load(path)
+	return build_mesh(cradle, sleeve_extension)
+
+
+func build_mesh(cradle: bool, sleeve_extension: float) -> ArrayMesh:
 	_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wrist := WRIST + Vector3(17, 48, 0) if cradle else WRIST
 	_sleeve(wrist, "forearm", sleeve_extension)

@@ -68,7 +68,7 @@ func build(id: String):
 	)
 	_chest = part(_body, Vector3(0, -.105, -.22))
 	ell(_chest, Vector3.ZERO, Vector3(.155, .083, .117), _bib)
-	for s: float in [-1., 1.]:
+	for s: float in _draft_sides():
 		for i in 8:
 			var at := Vector3(i * .0181 * s, -.078 + .005 * i, -.021)
 			var tip := at + Vector3(s * .046, -.006, .122 + .034 * cos(i * 3.74))
@@ -227,6 +227,8 @@ func _portrait():
 func _foot(s: float):
 	var leg := part(_body, Vector3(.064 * s, 0., .237))
 	_hips.append(leg)
+	if not _draft.has(leg):
+		return
 	tube(
 		leg,
 		[Vector3.ZERO, Vector3(.056 * s, .021, .101), Vector3(.021 * s, .003, .203)],
@@ -254,6 +256,8 @@ func _wrap(s: float):
 	# claw even with all four finger rays folded around the abdomen.
 	var fold := part(_body, Vector3(.117 * s, 0, -.208))
 	_cloak.append(fold)
+	if not _draft.has(fold):
+		return
 	var prev := Vector3.ZERO
 	var last := Vector3.ZERO
 	var middle := Vector3.ZERO
@@ -285,6 +289,8 @@ func _wing(s: float):
 	_fore.append(arm)
 	var hand := part(arm, Vector3(s * .838, 0, -.161))
 	_hand.append(hand)
+	if not _draft.has(arm):
+		return
 	var elbow := Vector3(s * .337, .062, .115)
 	var wrist := hand.position
 	var chord := (

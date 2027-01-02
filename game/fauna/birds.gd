@@ -270,6 +270,8 @@ func _guineafowl(c: Vector3) -> void:
 
 # Vane folded over a raised shaft with a tapered tip.
 func _feather(p: MeshInstance3D, a: Vector3, b: Vector3, edge: Vector3, base: Color, tip: Color) -> void:
+	if not _draft.has(p):
+		return
 	var lift := edge.cross(b - a).normalized() * 0.004
 	if lift.y < 0:
 		lift = -lift
@@ -288,6 +290,13 @@ func _wings(s: float, size: Vector3, mantle := Color.TRANSPARENT) -> void:
 	var pivot := Vector3(s * size.x * 0.66, 0.038, -size.z * 0.51)
 	var folded := part(_chest, pivot)
 	_fold.append(folded)
+	var arm := part(_chest, pivot)
+	var reach := _half - absf(pivot.x)
+	var hand := part(arm, Vector3(s * reach * 0.48, 0.012, -0.035))
+	_arms.append(arm)
+	_hands.append(hand)
+	if not _draft.has(folded):
+		return
 	var pigment := Color("47405a") if _ibis else Color("252845")
 	ell(
 		folded,
@@ -318,11 +327,6 @@ func _wings(s: float, size: Vector3, mantle := Color.TRANSPARENT) -> void:
 				7,
 				4
 			)
-	var arm := part(_chest, pivot)
-	var reach := _half - absf(pivot.x)
-	var hand := part(arm, Vector3(s * reach * 0.48, 0.012, -0.035))
-	_arms.append(arm)
-	_hands.append(hand)
 	ell(
 		hand, Vector3(s * reach * 0.14, 0, 0.057), Vector3(reach * 0.22, 0.016, 0.082),
 		pigment if mantle.a == 0. else mantle
@@ -356,6 +360,8 @@ func _leg(s: float) -> void:
 	_thighs.append(thigh)
 	_shins.append(shin)
 	_feet.append(foot)
+	if not _draft.has(thigh):
+		return
 	tube(
 		thigh,
 		[Vector3.ZERO, Vector3(0, -0.043, 0), Vector3(0, -0.1, 0)],

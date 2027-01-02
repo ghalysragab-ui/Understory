@@ -36,6 +36,19 @@ func build(id: String):
 	for i in COUNT:
 		var p := part(self, Vector3.ZERO)
 		_segments.append(p)
+		if _kind == COBRA and i < 4:
+			var hood := part(p, Vector3.ZERO)
+			_frills.append(hood)
+			var size := .024 if i in [0, 3] else .036
+			ell(hood, Vector3(0, 0, STEP * .5), Vector3(size, .009, STEP * .841), skin)
+			ell(
+				hood,
+				Vector3(0, -.006, STEP * .5),
+				Vector3(size * .94, .0047, STEP * .78),
+				gold if i != 2 else ink
+			)
+		if not _draft.has(p):
+			continue
 		var r := _girth(float(i) / COUNT)
 		var w := _girth((i + 1.) / COUNT)
 		var pad := minf(r * .61, STEP * .37)
@@ -155,17 +168,6 @@ func build(id: String):
 							7,
 							4
 						)
-		if _kind == COBRA and i < 4:
-			var hood := part(p, Vector3.ZERO)
-			_frills.append(hood)
-			var size := .024 if i in [0, 3] else .036
-			ell(hood, Vector3(0, 0, STEP * .5), Vector3(size, .009, STEP * .841), skin)
-			ell(
-				hood,
-				Vector3(0, -.006, STEP * .5),
-				Vector3(size * .94, .0047, STEP * .78),
-				gold if i != 2 else ink
-			)
 	_torso = _segments[0]
 	_head = part(self, Vector3.ZERO)
 	var h := _radius * .853

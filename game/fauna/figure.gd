@@ -139,6 +139,12 @@ func part(parent: Node3D, at: Vector3) -> MeshInstance3D:
 	return node
 
 
+# A baked rig still needs every joint, but its surface markings and fur are
+# already in the mesh. Skip whole geometry loops, including their arguments.
+func _draft_sides() -> Array:
+	return [] if _draft.is_empty() else [-1., 1.]
+
+
 func sculpt_eye(
 	node: MeshInstance3D, at: Vector3, radius: float, gaze: Vector3, iris: Color,
 	shape: Vector3, pupil: Vector2, blinks := true

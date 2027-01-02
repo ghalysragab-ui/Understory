@@ -79,7 +79,7 @@ func build(id: String):
 			base,
 			back
 		)
-		for s: float in SIDES:
+		for s: float in _draft_sides():
 			for i in 10:
 				var f := .048 + .10 * i
 				var q := 1. - .39 * pow((f - .5) * 2., 2)
@@ -294,6 +294,8 @@ func _paw(s: float, hind: bool, base: Color, light: Color, ink: Color):
 	_legs.append(up)
 	_forearms.append(lo)
 	_feet.append(paw)
+	if not _draft.has(paw):
+		return
 	var r := .063 if _turtle else .024 if _kind != LEAF else .039
 	limb(up, r * 1.24 if hind else r, base)
 	limb(lo, r * .86, base)
@@ -327,6 +329,8 @@ func _paw(s: float, hind: bool, base: Color, light: Color, ink: Color):
 
 
 func _shell(mid: float, length_z: float, base: Color, light: Color, ink: Color):
+	if not _draft.has(_torso):
+		return
 	# A ring of marginal scutes surrounds radial costals and the median keel.
 	ell(
 		_torso,

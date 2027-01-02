@@ -58,6 +58,10 @@ var _bins := {}
 var _batches: Array[MultiMesh] = []
 var _instances: Array[Vector3i] = []
 var _poses: Array[Transform3D] = []
+# Static roots used by habitat, food and shelter probes. Keep the original
+# 64-bit reach for comparisons right on a plant's boundary.
+var _roots := PackedVector3Array()
+var _width := PackedFloat64Array()
 var _bends: Dictionary[int, Vector4] = {}
 var _velocities: Dictionary[int, Vector2] = {}
 var _previous := Vector3.INF
@@ -146,12 +150,12 @@ func _local_cover(p: Vector3, head_height: float) -> float:
 			var bin_id := cell + Vector2i(x, z)
 			if not _bins.has(bin_id):
 				continue
-			for index in _bins[bin_id]:
+			for index: int in _bins[bin_id]:
+				var reach := _width[index]
+				if _roots[index].distance_squared_to(p) > reach * reach:
+					continue
 				var pose: Transform3D = _poses[index]
 				var form: int = _instances[index].z
-				var reach: float = WIDTH[form] * pose.basis.x.length()
-				if pose.origin.distance_squared_to(p) > reach * reach:
-					continue
 				var crown: float = pose.origin.y + HEIGHT[form] * pose.basis.y.length()
 				if crown > head_height:
 					density += 0.56 if form != SEDGE else 0.24
@@ -189,7 +193,7 @@ func _inside_bush(p: Vector3) -> bool:
 				var delta := p - pose.origin
 				if height < 1.5 or delta.y < -.35 or delta.y + 1.25 > height:
 					continue
-				var radius := minf(MARGIN.x, WIDTH[form] * pose.basis.x.length() * .55)
+				var radius := minf(MARGIN.x, _width[id] * .55)
 				if delta.x * delta.x + delta.z * delta.z <= radius * radius:
 					return true
 	return false
@@ -223,16 +227,15 @@ func _screen(eye: Vector3, height: float, ray: Vector3, span: float) -> float:
 			if not _bins.has(cell):
 				continue
 			for id in _bins[cell]:
-				var pose := _poses[id]
-				var delta := pose.origin - eye
+				var delta := _roots[id] - eye
 				var along := delta.x * ray.x + delta.z * ray.z
 				if along < -.64 or along >= span:
 					continue
 				var form := _instances[id].z
-				var rise: float = HEIGHT[form] * pose.basis.y.length()
+				var rise: float = HEIGHT[form] * _poses[id].basis.y.length()
 				if rise < .58 or form == ORCHID:
 					continue
-				var radius := minf(1.6, WIDTH[form] * pose.basis.x.length() * .81)
+				var radius := minf(1.6, _width[id] * .81)
 				var depth := maxf(0., along)
 				var across := Vector2(delta.x - ray.x * depth, delta.z - ray.z * depth)
 				var edge := across.length_squared() / (radius * radius)
@@ -434,6 +437,7 @@ func finish(library = null) -> void:
 		batch.use_custom_data = true
 		batch.mesh = meshes[cell.y]
 		batch.instance_count = _cells[cell].size()
+		var width: float = WIDTH[cell.y]
 		for i in batch.instance_count:
 			var pose: Transform3D = _cells[cell][i]
 			batch.set_instance_transform(i, pose)
@@ -444,6 +448,8 @@ func finish(library = null) -> void:
 				_bins[bin_id] = []
 			_bins[bin_id].append(_poses.size())
 			_poses.append(pose)
+			_roots.append(pose.origin)
+			_width.append(width * pose.basis.x.length())
 			_instances.append(Vector3i(_batches.size(), i, cell.y))
 		_batches.append(batch)
 		var stand := MultiMeshInstance3D.new()

@@ -70,7 +70,7 @@ func _civet():
 			Vector4(.321, .247, .323, .046)
 		]
 	)
-	for side: float in [-1., 1.]:
+	for side: float in _draft_sides():
 		for j in 3:
 			for i in 6:
 				var z := -.083 + i * .066 + .025 * sin(j * 3.17 + side) + .013 * cos(i * .91 + j)
@@ -99,7 +99,7 @@ func _civet():
 				)
 	# The long spinal mane tilts up when a civet raises its back.
 	_crest = part(_body, Vector3(0, .355, -.18))
-	for i in 35:
+	for i in 35 if _draft.has(_crest) else 0:
 		var point := _skin(-.182 + .013 * i, .01, 1.) - _crest.position
 		for j in 3:
 			var p := point + Vector3(.018 * (j - 1), -.028, 0)
@@ -145,7 +145,7 @@ func _genet():
 			Vector4(.212, .14, .161, .018)
 		]
 	)
-	for side: float in [-1., 1.]:
+	for side: float in _draft_sides():
 		for j in 4:
 			for i in 11:
 				var z := -.125 + .029 * i + .008 * sin(i * 1.74 + side * j)
@@ -203,7 +203,7 @@ func _mongoose():
 		]
 	)
 	# Coarse, grizzled guard hairs. Each stroke points towards the rump.
-	for side: float in [-1., 1.]:
+	for side: float in _draft_sides():
 		for i in 17:
 			for j in 8:
 				var z := -.144 + .019 * i + .009 * cos(j * 4.23 + i)
@@ -250,7 +250,7 @@ func _golden_cat():
 			Vector4(.338, .267, .34, .027)
 		]
 	)
-	for side: float in [-1., 1.]:
+	for side: float in _draft_sides():
 		# Dark stippling on the lower flanks, lightening towards the belly.
 		for i in 9:
 			for j in 3:

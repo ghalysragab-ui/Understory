@@ -352,6 +352,8 @@ func _plumes():
 	var blue := _species == TURACO
 	var length: float = {PEAFOWL: 0.16, TURACO: 0.367, OWL: 0.217, HERON: 0.121}[_species]
 	_tail = part(_chest, Vector3(0, 0.028, _ribs.z * 0.69))
+	if not _draft.has(_tail):
+		return
 	ell(_tail, Vector3(0, -0.004, length * 0.38), Vector3(0.063, 0.019, length * 0.43), _trim)
 	for j in range(-6, 7):
 		var angle := j * (0.202 if fan else 0.043)
@@ -398,6 +400,8 @@ func _plumes():
 
 func _coverts(s: float):
 	_wings(s, _ribs, _mantle)
+	if _draft.is_empty():
+		return
 	var fold := _fold.back() as MeshInstance3D
 	var arm := _arms.back() as MeshInstance3D
 	var reach := _half - absf(arm.position.x)
@@ -444,6 +448,8 @@ func _coverts(s: float):
 func _talons(s: float):
 	var leg := Color("817455") if _species != OWL else Color("e9ae64")
 	_leg(s)
+	if _draft.is_empty():
+		return
 	if _species == HERON:
 		tube(
 			_thighs.back(),

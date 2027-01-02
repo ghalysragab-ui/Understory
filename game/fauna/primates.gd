@@ -67,7 +67,7 @@ func _chimp():
 	ell(
 		_body, Vector3(0, .558, -.191), Vector3(.17, .196, .078), Color(skin, 0.), Vector3(.39, 0, 0)
 	)
-	for s: float in [-1., 1.]:
+	for s: float in _draft_sides():
 		ell(
 			_body,
 			Vector3(.104 * s, .67, -.218),
@@ -251,7 +251,7 @@ func _lhoest():
 		]
 	)
 	# Russet saddle curves across the crown of an otherwise charcoal back.
-	for s: float in [-1., 1.]:
+	for s: float in _draft_sides():
 		for j in 16:
 			var z := -.119 + j * .019
 			for i in 7:
@@ -389,6 +389,8 @@ func _forward_eye(s: float, p: Vector3, r: float):
 
 
 func _shag():
+	if not _draft.has(_body):
+		return
 	for s: float in [-1., 1.]:
 		for i in 22:
 			for j in 8:
@@ -548,6 +550,8 @@ func _hands(powerful := false):
 
 
 func _digits(hand: MeshInstance3D, s: float, arm: bool):
+	if not _draft.has(hand):
+		return
 	var unit := .063 if _ape else .019
 	var hide := LEATHER if _ape else Color("51404a")
 	var knuckles := arm and _ape

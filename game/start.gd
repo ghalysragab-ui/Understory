@@ -26,6 +26,8 @@ var new_game := Button.new()
 var congo := Button.new()
 var back := Button.new()
 var shade := GradientTexture2D.new()
+var _first_frame := true
+var _plan_pending := true
 
 
 func _ready() -> void:
@@ -65,7 +67,20 @@ func _draw() -> void:
 	draw_texture_rect(shade, Rect2(Vector2.ZERO, size), false)
 
 
+# Let the title render before using spare frames to unpack nearby
+# animal meshes. A click always takes effect immediately.
+func _process(_delta: float) -> void:
+	if _first_frame:
+		_first_frame = false
+		return
+	var saved: Dictionary = expedition.previous if title.visible else {}
+	set_process(forest.wildlife.prepare_title(saved, _plan_pending))
+	_plan_pending = false
+
+
 func _show_maps(show_picker: bool) -> void:
+	_plan_pending = true
+	set_process(true)
 	title.visible = not show_picker
 	maps.visible = show_picker
 	confirm.hide()
@@ -95,6 +110,7 @@ func _new_walk() -> void:
 func _enter_forest(continuing: bool) -> void:
 	# Request pointer lock in the user's gesture so it works on the Web.
 	get_viewport().set_input_as_handled()
+	set_process(false)
 	hide()
 	forest.player.clear_keys()
 	forest.process_mode = Node.PROCESS_MODE_INHERIT

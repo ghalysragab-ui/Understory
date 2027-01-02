@@ -146,7 +146,7 @@ func _chevrotain():
 		Color("873b28")
 	)
 	# The horizontal white bands split into rows of pale droplets on the rump.
-	for side: float in [-1., 1.]:
+	for side: float in _draft_sides():
 		for j in 3:
 			var a := 1.61 + .24 * j
 			for i in 13:
@@ -177,6 +177,7 @@ func _chevrotain():
 					6,
 					4
 				)
+	for side: float in [-1., 1.]:
 		_leaf_ear(side, .061, Vector3(.057, .059, .052), .033)
 		# Pale jaw, short canine and throat stripe.
 		tube(
@@ -238,7 +239,7 @@ func _sitatunga():
 	_head(
 		Vector3(0, .72, -.302), Vector3(0, .291, -.368), .184, Vector3(0, -.137, -.264), .111, HIDE
 	)
-	for side: float in [-1., 1.]:
+	for side: float in _draft_sides():
 		# Faint broken bars over a long, shaggy coat.
 		for i in 7:
 			var z := -.26 + i * .104
@@ -272,6 +273,7 @@ func _sitatunga():
 				v + Vector3(.012 * side, -.11 + .025 * sin(i), .036),
 				Color("743534") if i % 3 else Color("522332")
 			)
+	for side: float in [-1., 1.]:
 		_leaf_ear(side, .10, Vector3(.154, .117, .022), .069)
 		var horn := part(_face, Vector3(.054 * side, .061, 0))
 		_horns.append(horn)
@@ -366,7 +368,7 @@ func _giant_hog():
 		]
 	)
 	_crest = part(_body, Vector3(0, .987, -.44))
-	for i in 42:
+	for i in 42 if _draft.has(_crest) else 0:
 		var z := -.476 + .027 * i
 		for j in 5:
 			var x := (j - 2) * .031

@@ -284,13 +284,12 @@ func _plants(items: Array[Patch], cell: Vector2i, field: Flora, center: Vector3)
 	var b := field._bin(center + Vector3(6., 0., 6.))
 	for y in range(a.y, b.y + 1):
 		for x in range(a.x, b.x + 1):
-			for i in field._bins.get(Vector2i(x, y), []):
-				var pose := field._poses[i]
-				var p := pose.origin
+			for i: int in field._bins.get(Vector2i(x, y), []):
+				var p := field._roots[i]
 				if key(p) != cell:
 					continue
 				var form := field._instances[i].z
-				var reach := clampf(Flora.WIDTH[form] * pose.basis.x.length() * .78 + .17, .32, 1.42)
+				var reach := clampf(field._width[i] * .78 + .17, .32, 1.42)
 				match form:
 					Flora.PLUME, Flora.SEDGE, Flora.TUSSOCK:
 						items.append(Patch.new(p, GRASS, reach))
@@ -299,7 +298,7 @@ func _plants(items: Array[Patch], cell: Vector2i, field: Flora, center: Vector3)
 					Flora.COFFEE, Flora.POLLIA:
 						items.append(Patch.new(p, BERRY, minf(reach, .71)))
 					_:
-						var form_height: float = Flora.HEIGHT[form] * pose.basis.y.length()
+						var form_height: float = Flora.HEIGHT[form] * field._poses[i].basis.y.length()
 						items.append(Patch.new(p, BROWSE if form_height > .89 else SHOOT, reach))
 						if form in [Flora.PADDLE, Flora.PURPLE, Flora.GINGER]:
 							items.append(Patch.new(p, ROOT, .37))

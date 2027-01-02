@@ -2,6 +2,7 @@ extends SceneTree
 ## Run in the clean, disposable Web staging directory, before the ground
 ## and map bakes. Each output is derived from the same seed as the source.
 const Forest := preload("res://forest/expansion.gd")
+const Hands := preload("res://grip_art.gd")
 const Litter := preload("res://forest/litter.gd")
 
 
@@ -50,6 +51,26 @@ func write(path: String, values: Dictionary) -> bool:
 	return true
 
 
+# The first-person hand is shown with the first residents. Verify all its
+# surfaces in the exported pack, including normals, colour and UV data.
+func hand_meshes(writing: bool) -> bool:
+	for path in [Hands.UPRIGHT, Hands.CUPPED, Hands.RAISED]:
+		var source := Hands.new().build_mesh(path == Hands.CUPPED, 192. if path == Hands.RAISED else 0.)
+		if writing:
+			if FileAccess.file_exists(path) or ResourceSaver.save(source, path, ResourceSaver.FLAG_COMPRESS) != OK:
+				push_error("Could not bake " + path)
+				return false
+		if not ResourceLoader.exists(path):
+			push_error("Missing " + path)
+			return false
+		var mesh := load(path) as ArrayMesh
+		if not mesh or mesh.get_surface_count() != 1 or mesh.surface_get_arrays(0) != source.surface_get_arrays(0):
+			push_error("Hand bake changed " + path)
+			return false
+	print("Verified three first-person hand poses")
+	return true
+
+
 func _initialize() -> void:
 	if OS.get_cmdline_user_args() == PackedStringArray(["--verify"]):
 		for path in [Forest.TRAILS, Forest.OUTER, Litter.LEAVES]:
@@ -57,12 +78,18 @@ func _initialize() -> void:
 				push_error("Missing landing data " + path)
 				quit(1)
 				return
+		if not hand_meshes(false):
+			quit(1)
+			return
 		print("Verified packed landing resources")
 		quit()
 		return
 	if OS.get_cmdline_user_args() != PackedStringArray(["--write"]) or not [Forest.TRAILS, Forest.OUTER, Litter.LEAVES].all(
 			func(path): return not FileAccess.file_exists(path)):
 		push_error("Use --write in an empty Web staging project.")
+		quit(1)
+		return
+	if not hand_meshes(true):
 		quit(1)
 		return
 	var layout := Layout.new()

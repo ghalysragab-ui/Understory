@@ -30,7 +30,7 @@ func _genet():
 			Vector4(.212, .139, .17, .023)
 		]
 	)
-	for side: float in [-1., 1.]:
+	for side: float in _draft_sides():
 		var spots := 11 if _linsang else 7
 		for row in 3 if _linsang else 4:
 			for j in spots:

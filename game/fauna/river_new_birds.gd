@@ -567,6 +567,8 @@ func _profile(s: float):
 
 func _fan(length_m: float):
 	_tail = part(_chest, Vector3(0, .109 * _radius.y, .606 * _radius.z))
+	if not _draft.has(_tail):
+		return
 	for j in range(-5, 6):
 		var end := Vector3(_radius.x * j * .152, -.007 * abs(j), length_m * (1. - .023 * abs(j)))
 		var base := Vector3(_radius.x * .09 * j, 0, 0)
@@ -585,6 +587,13 @@ func _flight_feathers(s: float):
 	var pivot := Vector3(v.x * s * .641, v.y * .332, -v.z * .562)
 	var fold := part(_chest, pivot)
 	_fold.append(fold)
+	var arm := part(_chest, pivot)
+	var l := _half - absf(pivot.x)
+	var hand := part(arm, Vector3(.48 * s, 0, -.045) * l)
+	_arms.append(arm)
+	_hands.append(hand)
+	if not _draft.has(fold):
+		return
 	ell(
 		fold,
 		Vector3(.224 * s, -.056, .616) * v,
@@ -612,11 +621,6 @@ func _flight_feathers(s: float):
 			_feather(
 				fold, base, end, Vector3(.083 * s, .131, 0) * v, _dark if row > 0 else _cape, tip
 			)
-	var arm := part(_chest, pivot)
-	var l := _half - absf(pivot.x)
-	var hand := part(arm, Vector3(.48 * s, 0, -.045) * l)
-	_arms.append(arm)
-	_hands.append(hand)
 	var panel := INK if _k in [PALM, SADDLE] else _dark
 	var bar := IVORY if _horn or _k in [SADDLE, PALM] else _cape
 	ell(arm, Vector3(.212 * s, 0, .033) * l, Vector3(.31, .043, .166) * l, _cape)
@@ -650,6 +654,8 @@ func _claws(s: float):
 	_thighs.append(bone)
 	_shins.append(shin)
 	_feet.append(paw)
+	if not _draft.has(paw):
+		return
 	var foot := _radius.x
 	var col := (
 		GOLD

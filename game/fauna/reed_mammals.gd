@@ -168,6 +168,8 @@ func _cusimanse():
 
 
 func _bristles():
+	if not _draft.has(_body):
+		return
 	for s: float in [-1., 1.]:
 		for j in 12:
 			for i in 17:

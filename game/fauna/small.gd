@@ -80,6 +80,8 @@ func build(id: String) -> void:
 
 
 func _torso() -> void:
+	if not _draft.has(_body):
+		return
 	# Sloping shoulders, deep chest, slight waist, and a full rounded rump.
 	var front := 15.2 if _shrew else (12.0 if _squirrel else 13.0)
 	var rump := 14.0 if _shrew else (15.5 if _squirrel else 17.0)
@@ -130,6 +132,10 @@ func _torso() -> void:
 
 
 func _head() -> void:
+	for side in [-1., 1.]:
+		_ear(side)
+	if not _draft.has(_face):
+		return
 	# The shrew's long flexible snout hangs close to the litter. The other
 	# three have a short bridge with a contrasting lip and whisker pads.
 	var nose_y := -15.0 if _shrew else (-4.0 if _squirrel else -8.0)
@@ -189,7 +195,6 @@ func _head() -> void:
 			ell(_face, Vector3(side * 7.1, -3.4, -9), Vector3(6.4, 7.5, 10), _flank)
 			ell(_face, Vector3(side * 7, -6.1, -10), Vector3(5.9, 5.7, 10), _bib)
 		_eye(side)
-		_ear(side)
 		for j in 3:
 			var base := Vector3(side * (3 if _shrew else 5.2), nose_y + 0.7, -26 + j)
 			var mid := base + Vector3(side * 6, 1.6 + j * 1.1, -3 + j * 2)
@@ -224,6 +229,8 @@ func _ear(side: float) -> void:
 	var h := 2.9 if _shrew else (7.9 if _mouse else (5.9 if _rat else 4.5))
 	var ear := part(_face, Vector3(side * 9.0, 6 if _shrew else 8.5, -3))
 	_ears.append(ear)
+	if not _draft.has(ear):
+		return
 	var rim := Vector3(side * h * 0.38, h * 0.58, 0)
 	var tilt := Vector3(-0.18, -side * 0.67, -side * 0.36)
 	ell(ear, rim, Vector3(0.85, 1.0, 0.28) * h, _back, tilt)
@@ -256,6 +263,8 @@ func _limb(side: float, rear: bool) -> void:
 	_legs.append(upper)
 	_shins.append(lower)
 	_paws.append(paw)
+	if not _draft.has(paw):
+		return
 	var mid := Vector3.DOWN * 7
 	var end := Vector3.DOWN * 14
 	if rear:
@@ -295,6 +304,8 @@ func _whip() -> void:
 	var radius := 1.7 if _mouse else 2.2
 	var joint := Vector3(13 * length, 5.5 - _hip, 61 * length)
 	_tip = part(_tail, joint)
+	if not _draft.has(_tip):
+		return
 	tube(
 		_tail,
 		[
@@ -328,6 +339,8 @@ func _brush() -> void:
 	# core and form a broken, pointed outline even in silhouette.
 	var joint := Vector3(0, 33, 26)
 	_tip = part(_tail, joint)
+	if not _draft.has(_tip):
+		return
 	tube(
 		_tail,
 		[Vector3.ZERO, Vector3(0, 2, 12), Vector3(0, 14, 23), joint],

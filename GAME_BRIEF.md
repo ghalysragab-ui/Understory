@@ -2,6 +2,29 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Smoother first wildlife load
+
+After the first title frame, the menu prepares nearby adult and juvenile models for the selected save or a new walk. It can open up to two packs per frame, checking a 2 ms budget between reads. One synchronous read can still take longer. Selecting the map immediately skips any remaining preparation. The game creates the animals at the usual time.
+
+The Web build skips the geometry calculations for fur and markings already stored in the model. It also includes three prebuilt hand poses. Habitat and food checks reuse plant positions and widths. These changes add about 1 MB of plant data at the landing and 79 kB to the compressed download. The 12 km × 12 km forest, 214.79 m Copper loop, 30-minute day, controls, saves, animal counts, AI frequency and graphics settings are unchanged. No new art or placeholders were added.
+
+[Chromium replay](docs/VERIFY.md#compare-the-first-wildlife-update-in-chromium) compared the previous Pages build (`37a17f2`) and this Web export. Each value is the median of three fresh Chromium 156 runs per build, alternating the order. Seed 61283 produced the same 26 animals in all six runs. The updated menu prepared 20 model packs.
+
+| Browser measurement | Previous | Updated |
+|---|---:|---:|
+| Scene setup before the title | 8,744.5 ms | 10,824.6 ms |
+| First wildlife update | 368.5 ms | 178.7 ms |
+| Map confirmation to first frame with animals | 3,229.8 ms | 3,257.1 ms |
+| Slowest of the next seven wildlife updates | 17.1 ms | 9.6 ms |
+| Menu updates combined | 0.2 ms | 405.6 ms |
+| Longest menu update | 0.1 ms | 107.7 ms |
+
+These are elapsed times in Linux Chromium at 640 × 360 with software WebGL. The simulation ran at a fixed 30 Hz for comparison. Frame submission includes the menu handoff and rendering work, and excludes network transfer and display latency. The first wildlife update took 52% less time. The time to the first frame with animals was essentially unchanged. A pause remains on arrival, and moving work into the menu caused an occasional hitch there. The longest menu update in any trial was 192.6 ms. Scene setup varied from 7.0 to 15.5 seconds on this shared host. Check frame pacing on a hardware-accelerated Mac before drawing conclusions about player FPS.
+
+In three additional pairs with seed 93831 we confirmed the map after just three menu frames. Only 1 to 3 packs were ready. Both builds activated the same 19 animals. Median wildlife activation took 404.3 ms before and 305.2 ms after. The median time to the first frame with animals went from 3,586.7 to 3,007.8 ms. These early entry tests are separate from the table above.
+
+Movement, targets, random states and sampled poses matched for eight browser updates. A separate 960 × 540 desktop capture with 53 active animals matched pixel for pixel at 782 draw calls. The crowded replay reproduced 27,474 active samples and 5,235 fleeing samples. The export checked 250 figures and three hand meshes. Packed tests covered slot changes, early entry, family forecasts, food, cover and concealment. The normal Pages package passed save continuation, pointer lock, sound, river drift, pickup and checkpoint checks in Chromium with no console errors. The source ZIP also passed a clean import and boot.
+
 ## Crowded wildlife and patrol balance
 
 The forest still covers 12 km × 12 km, with the same 214.79 m Copper loop, 30-minute day, controls and saves. No assets or placeholders were added. The population, update intervals, animation detail and rendering settings stay the same.
@@ -32,7 +55,7 @@ All ten runs reproduced the same positions, targets, states, random sequences an
 
 ## Faster startup and smoother terrain streaming
 
-The [Pages build](https://ghalysragab-ui.github.io/Understory/) downloads the engine and the forest together. Browsers with streaming gzip support fetch **49.11 MB** of engine and game data, down from **70.93 MB** in the previous Pages package. These counts are the actual asset sizes before any additional compression by the host. Older browsers can load the raw 79.69 MB version. The full Web ZIP and offline HTML include the new prebuilt resources as well.
+The [Pages build](https://ghalysragab-ui.github.io/Understory/) downloads the engine and the forest together. Browsers with streaming gzip support fetch **49.19 MB** of engine and game data, down from **70.93 MB** in the previous Pages package. These counts are the actual asset sizes before any additional compression by the host. Older browsers can load the raw 79.77 MB version. The full Web ZIP and offline HTML include the new prebuilt resources as well.
 
 Godot 4.7.2 now prepares the trail grids, forest placements, loose leaves, starting terrain, map and river animal geometry during export. The source project still generates these from the same seeds. A new walk gets its own movable leaves and resumes the same animation sequence. Terrain streaming builds nearby tiles first. The walking surface reuses their heights, including the original diagonal across each cell. As the player moves the minimap samples only the newly visible strips and skips paths outside the local view.
 
