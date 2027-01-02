@@ -4,6 +4,8 @@
 
 ## Luminous mushrooms and recovery after contact
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53224631272) of [Pages build 803bd83](https://github.com/ghalysragab-ui/Understory/commit/803bd83c0de97d6219f6c23f832ac2ebf0980a6f) from [source c0d319f](https://github.com/ghalysragab-ui/Understory/commit/c0d319fe4e297bd5fea17f8e64495463775258e6). All 13 files retrieved from the Pages branch matched the browser-tested ZIP byte for byte. Both public URL checks from the cloud environment returned HTTP 403. Next is a live playthrough on a Mac.
+
 [Six night close-ups](docs/screens/caps-colonies.jpg) · [First pickup](docs/screens/caps-pick.jpg) · [Mushroom guide](docs/screens/caps-guide.jpg) · [Buffalo encounter](docs/screens/caps-stun.jpg)
 
 From the landing, walk about four metres forward and look a little left. Press **F** near a glowing cluster to use it immediately. **/** then **Left** opens the illustrated mushroom page. The first nine colonies have fixed trail locations. Beyond them, the forest grid places stable clusters more often on damp low ground. Harvesting removes only the patch and its glow. Fireflies stay in place. Each patch returns after one forest day.
