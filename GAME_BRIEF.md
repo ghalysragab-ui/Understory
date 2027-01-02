@@ -12,6 +12,8 @@ Godot 4.7.2 rendered a pursuit that reached 5.08 m inland in 1.2 seconds before 
 
 The strict Web export verified 5,208 joints. All six riverbank checks passed against the exported game pack. Chromium 156 opened the local Pages package with a [floating African tigerfish](docs/screens/riverbank-browser.png), picked it up with **F** and saved again. The same individual appeared once in the pack across both checkpoints. Audio, pointer capture and the browser console checks passed. The source ZIP also imported and started in a clean directory. The remaining review is to play the chase on a Mac and check the timing by feel.
 
+[GitHub Pages deployed](https://github.com/ghalysragab-ui/Understory/actions/runs/53308808328) source `6aee0dd` from `codex/first-walk` as `3518138` on `gh-pages`. All 13 published files matched the local browser test package byte for byte. Direct checks of the public URL from this workspace returned HTTP 403 twice, so the live page still needs a check from another network. The source remains on the development branch for review.
+
 ## Return charges
 
 All 15 charging land species, hippos and crocodiles can turn back after a miss. Each pass has its own warning and committed finish. The same adult can try again after each dodge until contact, a blocked route, loss of sight or departure from range. Elephants take short steps back when needed to make room for the next stomp. Active defences still stop in camp and menus.
