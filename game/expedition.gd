@@ -1,6 +1,7 @@
 extends Node
 ## The playable session lives beside the forest. Tests and captures that
 ## instantiate walk.tscn directly never read or overwrite the player's save.
+const Caps := preload("res://forest/caps.gd")
 const Trade := preload("res://trade.gd")
 const Supplies := Trade.Supplies
 const GUARD_HINT := "   ·   Tab  Slice Back"
@@ -110,6 +111,8 @@ func begin(continuing: bool) -> void:
 	else:
 		world.minimap.show()
 		world.minimap.notes.clear()
+		world.player.caps.restore({}, 0.)
+		world.forest_lights.sync_harvest(world.player.caps.picked)
 		ledger.start(world.inventory.slots)
 		saves.album.restore({})
 	_aged_at = world.clock.elapsed_days
@@ -118,7 +121,8 @@ func begin(continuing: bool) -> void:
 	world.shoals.bind_taken(ledger.river_taken)
 	world.river_life.bind_taken(ledger.river_taken)
 	encounter.refresh()
-	encounter.breath = ledger.breath_max()
+	encounter.set_deep_focus(world.player.caps.has(Caps.FOCUS))
+	encounter.breath = encounter.breath_limit()
 	_wear()
 	haul.start()
 	world.minimap.ledger = ledger
@@ -211,8 +215,20 @@ func _physics_process(dt: float) -> void:
 	var walking := _on_foot()
 	var camp := _camp()
 	world.wildlife.defence_enabled = walking and not camp
+	var caps: Caps = world.player.caps
+	if caps.regrow(world.clock.elapsed_days):
+		world.forest_lights.sync_harvest(caps.picked)
 	if walking:
-		world.player.health.advance(dt, camp)
+		var seconds := dt / Engine.time_scale
+		var hp = world.player.health
+		var recovering: bool = hp.stun > 0.
+		hp.advance(dt, camp, seconds)
+		if recovering and hp.stun == 0.:
+			_health_dirty = true
+		if caps.advance(seconds, hp):
+			encounter.set_deep_focus(caps.has(Caps.FOCUS))
+			instruments.refresh()
+			_health_dirty = true
 		ledger.supplies.cooldown = maxf(0., ledger.supplies.cooldown - dt)
 	if ledger.atlas.active >= 0:
 		_follow_trail(dt, walking)
@@ -527,7 +543,12 @@ func _command(key: int) -> void:
 		KEY_U:
 			haul.unload()
 		KEY_K:
-			if ledger.owns(Trade.NIGHT) or ledger.owns(Trade.HEAT):
+			if world.player.caps.vision():
+				world.player.caps.end_vision()
+				instruments.refresh()
+				_notice("Mushroom vision ended")
+				save()
+			elif ledger.owns(Trade.NIGHT) or ledger.owns(Trade.HEAT):
 				instruments.cycle()
 				if not ledger.vision:
 					_notice("Goggles off")
@@ -609,7 +630,51 @@ func _interact() -> void:
 					reward = "New %.1f× lens" % saves.album.LENSES[saves.album.lens_limit()]
 				_notice("Photos   +%d cr   ·   +%d XP   ·   %s" % [amount, photo_xp, reward])
 	else:
-		_notice("Move closer to interact   ·   R for camp   ·   / Controls")
+		var cluster := nearby_cap()
+		if cluster:
+			_pick_cap(cluster)
+		else:
+			_notice("Move closer to interact   ·   R for camp   ·   / Controls")
+
+
+# Prefer the group in front of the walker, including when looking down.
+# Keep desks, cargo, deliveries and the photo camera on their existing F action.
+func nearby_cap() -> Dictionary:
+	if not _on_foot() or haul.busy() or camera.raised or _using_supply or nearby() or in_cabin():
+		return {}
+	var p = world.player
+	var view: Vector3 = -p.camera.global_basis.z
+	var eye: Vector3 = p.camera.global_position
+	var best := INF
+	var result := {}
+	for cluster in world.forest_lights.clusters:
+		var delta: Vector3 = cluster.at - p.position
+		if absf(delta.y) > 1.25 or Vector2(delta.x, delta.z).length_squared() > Caps.REACH * Caps.REACH:
+			continue
+		var facing := eye.direction_to(cluster.at).dot(view)
+		var score := delta.length() - 2.15 * facing
+		if score >= best or (facing < .08 and delta.length() > .8):
+			continue
+		var query := PhysicsRayQueryParameters3D.create(eye, cluster.at, 1)
+		if not p.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+			continue
+		best = score
+		result = cluster
+	return result
+
+
+func _pick_cap(cluster: Dictionary) -> void:
+	var player = world.player
+	var caps: Caps = player.caps
+	if not caps.harvest(cluster, player, world.clock.elapsed_days):
+		return
+	world.forest_lights.sync_harvest(caps.picked)
+	encounter.set_deep_focus(caps.has(Caps.FOCUS))
+	instruments.refresh()
+	panel._refresh = 0.
+	var kind: int = cluster.kind
+	_notice("%s   ·   %s   ·   %d s" % [Caps.NAMES[kind], Caps.EFFECTS[kind], Caps.DURATIONS[kind]])
+	save()
 
 
 func _at_destination() -> bool:

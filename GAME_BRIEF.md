@@ -2,6 +2,22 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Luminous mushrooms and recovery after contact
+
+[Six night close-ups](docs/screens/caps-colonies.jpg) · [First pickup](docs/screens/caps-pick.jpg) · [Mushroom guide](docs/screens/caps-guide.jpg) · [Buffalo encounter](docs/screens/caps-stun.jpg)
+
+From the landing, walk about four metres forward and look a little left. Press **F** near a glowing cluster to use it immediately. **/** then **Left** opens the illustrated mushroom page. The first nine colonies have fixed trail locations. Beyond them, the forest grid places stable clusters more often on damp low ground. Harvesting removes only the patch and its glow. Fireflies stay in place. Each patch returns after one forest day.
+
+Moonbell gives 90 seconds of night vision and Emberveil gives 60 seconds of heat vision. **K** ends either and restores the previous goggles setting. For 90 seconds, Duskfold doubles available breath and lets **Shift** in focus slow the world to 20% speed. Mosslace halves footstep noise for 90 seconds. Sunburst restores stamina and suspends drain for 60 seconds. Roseheart restores 20 HP immediately and another 1 HP each second for 30 seconds.
+
+A damaging defensive hit the player survives reduces movement to 32% and prevents sprinting for five seconds, including with a cart or Sunburst. A gentle roll fades away. **B** toggles camera motion. A warning, miss or block leaves movement alone. Crocodile escapes start the countdown when control returns. A direct elephant stomp still triggers rescue immediately. Timers use active play seconds, pause in menus and resume from a saved walk. Old saves open without any pending effects.
+
+The update incorporates eda43aa. The forest remains 12 km × 12 km with about 138.9 km of trails, a 214.79 m Copper loop and a 30-minute day. The mushroom shapes, patterns, halos and guide icons use original procedural geometry, shaders and drawing code. No temporary art or additional third-party assets.
+
+Godot 4.7.2 passed 17 gameplay checks and the clock test. The mushroom tests checked all six actual pickups, 201 distant clusters, one-day regrowth, stacking, expiry during focus, save validation and Continue. The contact tests covered all forest defenders, both river encounters, blocked hits, the motion toggle, cart movement and recovery. Rendered checks confirmed the HUD after a buffalo hit, the guide, powers and patterns at dusk and night. The strict Web export verified 246 figures and 5,208 packaged joints. Eight checks passed against the exported game pack, including all three new test suites. A clean copy of the source ZIP imported and ran for 120 frames.
+
+[Chromium 156 browser captures](docs/screens/caps-browser.jpg) show the locally served Pages build at spawn, at the first prompt and after pressing **F**. The browser stored Moonbell and removed its patch in an automatic save. Pointer capture, audio output, opening the pack, returning to play and two local save generations passed with no console errors. Mac and Safari playback still need visual review.
+
 ## Four body colors and one separate yellow orb
 
 The [updated X-ray](docs/screens/inner-zones.jpg) shows the four body colors meeting at the center. The separate yellow orb grew another 15% in radius. The main body orb and the connecting pearls retain their dimensions and positions. The yellow orb and pearls still share one ×3 result at the normal timed rate. The three schooling fish species had only a central yellow zone, so they now have four colors.

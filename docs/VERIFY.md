@@ -43,6 +43,24 @@ python3 -m http.server 4182 --bind 127.0.0.1 --directory build/web
 
 Read the logs for script, shader and resource errors. Open the served index.html from a browser on the same host or use the environment's supported preview. A remote loopback address will not open on a different Mac. Keep all export companions together. A source ZIP should have project.godot at its root, include all runtime files and exclude .godot caches, reference art and credentials.
 
+## Defensive contact and luminous mushrooms
+
+Run the following from the repository root after import.
+
+```sh
+for name in stun cap_art mushrooms controls glade_lights elephant_contact river_pull cart_sprint kit health
+do
+  godot --headless --fixed-fps 60 --path game --script "../tests/test_${name}.gd" || exit 1
+done
+```
+
+For rendered evidence, repeat `test_stun.gd`, `test_mushrooms.gd` and `test_cap_art.gd` without `--headless` and append `-- --capture`. Review the pictures in `build/shots/caps/`. Check the full guide, the nearby prompt, the colored patterns at dusk and night, the timed effects and the countdown during recovery.
+
+- In a fresh slot, walk straight off the landing and look slightly left. Pick Moonbell with **F**. Confirm the cluster and glow vanish and night vision activates without any purchases. Walk further to try Emberveil. End the effect with **K**. Check the other powers in **/** → **Mushrooms**.
+- Pick Duskfold. With the pointer captured, confirm **Shift** in focus gives six real seconds at level one and time runs at 20% speed. Exhaustion and releasing Shift must restore normal speed. Expiry mid-breath should keep the fraction of breath left.
+- Save, leave and Continue. Check the remaining timers, missing patches, original equipment settings and independent regrowth after a forest day. Check an older save with no mushroom data.
+- Check that only damaging contact starts the five-second stun. Try a warning, a blocked rush, a surviving hit during Sunburst, an elephant stomp and a successful crocodile escape. Check that **B** removes camera roll and that menus pause the countdown.
+
 ## Field map and wildlife responses
 
 ~~~sh

@@ -1,5 +1,6 @@
 extends "res://ui/field_panel.gd"
 ## Both interiors share the same focus, interaction and resizing rules.
+const Caps := preload("res://forest/caps.gd")
 const Zones := preload("res://fauna/inner_zones.gd")
 const Struggle := preload("res://ui/struggle.gd")
 const Focus := preload("res://ui/focus_art.gd")
@@ -36,6 +37,7 @@ var _in_ring := false
 var _day := 0
 var _gain := ""
 var _gain_time := 0.
+var _cap_kind := -1
 var _pickup := ""
 
 
@@ -161,6 +163,13 @@ func _process(dt: float) -> void:
 		_pickup = post
 	if session.nearby() and session.saves.album.due() and not session.haul.busy() and not book.cart_count() and "desk" in _pickup.to_lower():
 		_pickup = "F   File photos at desk     ·     +%d cr" % session.saves.album.due()
+	_cap_kind = -1
+	if not _pickup or _pickup.begins_with("Z "):
+		var cluster: Dictionary = session.nearby_cap()
+		if cluster:
+			_cap_kind = cluster.kind
+			_pickup = "F   Pick %s    ·    %s    ·    %d s" % [
+				Caps.NAMES[_cap_kind], Caps.EFFECTS[_cap_kind], Caps.DURATIONS[_cap_kind]]
 	_target = {}
 	var animal = encounter.target(1., true)
 	encounter.observe(animal, elapsed)
@@ -803,25 +812,29 @@ func _health_bar(at: Vector2, w: float, hp) -> void:
 
 
 func _stamina_bar(at: Vector2, w: float, player) -> void:
-	var fraction: float = player.stamina
-	var tint := Color("ff9177") if player.exhausted else GOLD
+	var stunned: bool = player.health.stun > 0.
+	var fraction: float = player.health.stun / player.health.STUN if stunned else player.stamina
+	var tint := Color("ff9177") if stunned or player.exhausted else GOLD
 	var bolt := at + Vector2(23, 43)
 	draw_colored_polygon([bolt + Vector2(0,-8), bolt + Vector2(6,-8),
 		bolt + Vector2(1,-1), bolt + Vector2(6,-1), bolt + Vector2(-4,9),
 		bolt + Vector2(-1,2), bolt + Vector2(-6,2)], tint)
-	_text(at + Vector2(40,48), "Rest" if player.exhausted else "Sprint", 14, tint)
-	var bar := Rect2(at + Vector2(95,39), Vector2(w - 167.,8))
+	var action := "Stunned" if stunned else ("Rest" if player.exhausted else "Sprint")
+	_text(at + Vector2(36,48), action, 14, tint)
+	var start := 107. if stunned else 95.
+	var bar := Rect2(at + Vector2(start,39), Vector2(w - start - 72.,8))
 	_panel(bar.grow(2), Color("05121b"), Color("695641"), 3.)
 	draw_rect(bar, Color("353f42"))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * fraction,8)), tint)
-	if player.exhausted:
+	if player.exhausted and not stunned:
 		var mark := bar.position + Vector2(roundf(bar.size.x * player.RESUME_STAMINA),0)
 		draw_line(mark - Vector2(0,2), mark + Vector2(0,10), PAPER, 2.)
 	else:
 		for i in range(1,5):
 			var tick := bar.position + Vector2(roundf(bar.size.x * i * .2), 0)
 			draw_line(tick, tick + Vector2(0,4), Color("061828c0"), 2.)
-	_text(at + Vector2(w - 66,48), "%d%%" % ceili(fraction * 100.), 14, tint, 60.)
+	var value := "%.1f s" % (ceili(player.health.stun * 10.) / 10.) if stunned else "%d%%" % ceili(fraction * 100.)
+	_text(at + Vector2(w - 66,48), value, 14, tint, 60.)
 
 
 func _supply_status(base: Vector2, w: float) -> void:
@@ -914,7 +927,8 @@ func _hud() -> void:
 			label += "   ·   ×%.0f over time" % Zones.rate_factor(color)
 		_pill(Vector2(center.x, size.y - 70), label, Zones.COLORS[color], 18)
 	if _pickup:
-		_pill(Vector2(center.x, size.y - 134), _pickup, PAPER, 17)
+		var ink: Color = Caps.COLORS[_cap_kind] if _cap_kind >= 0 else PAPER
+		_pill(Vector2(center.x, size.y - 134), _pickup, ink, 17)
 	var base := Vector2(24, size.y - 126)
 	var line := "Lv %d   ·   %s   ·   %s / %d kg" % [
 		book.level(), Trade.NAMES[book.equipped], Trade.weight(book.mass()), int(book.limit()/1000.)]
@@ -955,7 +969,8 @@ func _hud() -> void:
 	if e.aiming or e.charge >= 0.:
 		line = ""
 		if e.aiming:
-			line = ("Steady" if e.steady else "Shift   Steady") + "  %.1f s" % e.breath
+			var focus_name := "Deep focus" if e.deep_focus else "Steady"
+			line = ("" if e.steady else "Shift   ") + focus_name + "  %.1f s" % e.breath
 			var options := Trade.zoom_options(book.equipped)
 			if options.size() > 1:
 				_zoom_strip(options, e.zoom_power())

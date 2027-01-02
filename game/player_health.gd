@@ -6,7 +6,9 @@ const CAMP_HP := 50
 const REST := 12.
 const GRACE := 1.6
 const IMPACT := .62
+const STUN := 5.
 var points := MAX_HP
+var stun := 0.
 var delay := 0.
 var protection := 0.
 var last_hit := 0
@@ -16,8 +18,9 @@ var rescued := false
 var _partial := 0.
 
 
-func restore(value: int) -> void:
+func restore(value: int, stun_left := 0.) -> void:
 	points = value
+	stun = clampf(stun_left, 0., STUN)
 	delay = REST if points < MAX_HP else 0.
 	protection = 0.
 	last_hit = 0
@@ -42,6 +45,9 @@ func hurt(animal: String, damage: int) -> bool:
 		return false
 	last_hit = mini(points, damage)
 	points -= last_hit
+	# This is reached only after a successful, unblocked contact. Further
+	# contacts during grace cannot extend the stagger or restart the roll.
+	stun = STUN if points > 0 else 0.
 	protection = GRACE
 	delay = REST
 	_partial = 0.
@@ -58,7 +64,12 @@ func rescue() -> void:
 	message = "Back at camp   ·   Recovering"
 
 
-func advance(dt: float, camp: bool) -> void:
+func advance(dt: float, camp: bool, real_seconds := -1.) -> void:
+	if stun > 0.:
+		# The walking restriction lasts five actual seconds even in slow motion.
+		stun = maxf(0., stun - (dt if real_seconds < 0. else real_seconds))
+		if is_zero_approx(stun):
+			stun = 0.
 	protection = maxf(0., protection - dt)
 	remaining = maxf(0., remaining - dt)
 	if not rescued and camp:

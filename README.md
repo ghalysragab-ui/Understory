@@ -5,6 +5,23 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
+### Glowing mushrooms
+
+Walk a few metres straight ahead from camp. Look down a little to the left for [the first blue cluster](docs/screens/caps-pick.jpg). Press **F** when its name appears. The power starts immediately. Open **/** and select **Mushrooms** for the [illustrated field guide](docs/screens/caps-guide.jpg).
+
+| Mushroom | Effect | Duration |
+| --- | --- | --- |
+| Light blue · Moonbell | Night vision | 90 s |
+| Orange · Emberveil | Heat vision | 60 s |
+| Purple · Duskfold | Hold **Shift** in focus for twice the breath time at one-fifth game speed | 90 s |
+| Green · Mosslace | Footsteps make half as much noise | 90 s |
+| Gold · Sunburst | Refill stamina and sprint without draining it | 60 s |
+| Pink · Roseheart | Recover 20 HP immediately, then 1 HP each second | 30 s |
+
+You can combine powers. Picking another of the same kind refreshes its timer. The two vision modes replace each other. **K** ends mushroom vision early and restores your previous goggles setting. Active powers and picked clusters stay with each save. Each [cluster](docs/screens/caps-colonies.jpg) grows back one forest day after you pick it.
+
+If an animal lands a hit and you survive, [the sprint bar counts down](docs/screens/caps-stun.jpg) for five seconds. You move at 32% speed, the view sways gently and sprinting is unavailable, even with Sunburst. **B** toggles walking bob and the sway together. Warnings, misses and blocks leave you free to move. You still have a chance to escape a crocodile before the stun begins. A direct elephant stomp still sends you straight back to camp.
+
 ### Find your way through Ituri
 
 Press **M** while walking or in the pack. The [forest map](docs/screens/stands-forest.jpg) shows camp, the river, trails, and named places. Select an area to zoom there. **1** shows the whole forest and **2** takes you back to your position. Drag to pan and scroll to zoom.

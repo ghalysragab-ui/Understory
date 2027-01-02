@@ -1,6 +1,7 @@
 extends RefCounted
 ## Two alternating generations. A failed write or damaged newest record leaves
 ## the last good expedition available. Only plain Variants cross this boundary.
+const Caps := preload("res://forest/caps.gd")
 const Album := preload("res://fieldwork.gd")
 const Minimap := preload("res://minimap.gd")
 var album := Album.new()
@@ -143,7 +144,8 @@ func save(world, ledger, pull = null) -> bool:
 		"version": VERSION, "revision": revision + 1,
 		"saved_at": Time.get_unix_time_from_system(),
 		"position": player.position, "yaw": player.rotation.y,
-		"health": player.health.points,
+		"health": player.health.points, "stun": player.health.stun,
+		"caps": player.caps.snapshot(),
 		"pitch": player.camera.rotation.x, "eye": player.camera.position.y,
 		"flying": player.flying, "developer": world.developer.enabled,
 		"motion": player.step_motion, "map": world.minimap.visible,
@@ -158,9 +160,11 @@ func save(world, ledger, pull = null) -> bool:
 	# Otherwise retain the camp checkpoint, never the underwater pose.
 	if pull and pull.outcome > 0:
 		pull.checkpoint(data)
+		data.stun = player.health.STUN
 	elif pull:
 		data.position = player.START
 		data.health = player.health.CAMP_HP
+		data.stun = 0.
 		data.eye = player.EYE
 		data.pitch = deg_to_rad(-7.5)
 		data.yaw = 0.
@@ -219,6 +223,9 @@ func _valid(data: Dictionary, world, ledger) -> bool:
 		return false
 	if not _valid_notes(data.get("notes", [])):
 		return false
+	var stun = data.get("stun", 0.)
+	if not stun is float or not is_finite(stun) or stun < 0. or stun > world.player.health.STUN:
+		return false
 	var health = data.get("health", world.player.health.MAX_HP)
 	if not health is int or health < 1 or health > world.player.health.MAX_HP:
 		return false
@@ -239,6 +246,8 @@ func _valid(data: Dictionary, world, ledger) -> bool:
 	if not stamp is float or not is_finite(stamp):
 		return false
 	var c: Dictionary = data.clock
+	if data.has("caps") and not Caps.valid(data.caps, c.elapsed_days):
+		return false
 	if c.month < 1 or c.month > 12 or c.year < 1 or c.day_of_month < 1 or c.day_of_month > 31:
 		return false
 	if c.hour < 0 or c.hour >= 24 or c.elapsed_days < 0 or data.sky.wind_mode not in [0, 1, 2]:
@@ -259,7 +268,8 @@ func restore(data: Dictionary, world, ledger) -> void:
 	# Keep live UI references, with independent records for each walk.
 	world.minimap.notes.assign(data.get("notes", []).duplicate(true))
 	world.developer.set_enabled(data.developer)
-	player.health.restore(data.get("health", player.health.MAX_HP))
+	player.health.restore(data.get("health", player.health.MAX_HP), data.get("stun", 0.))
+	player.caps.restore(data.get("caps", {}), world.clock.elapsed_days)
 	player.position = data.position
 	# An older riverbed may now be a sandbar or dry bank.
 	if not data.flying and absf(player.position.z) > world.CORE_RIVER:
@@ -273,6 +283,7 @@ func restore(data: Dictionary, world, ledger) -> void:
 	player.set_flight(data.flying and data.developer)
 	player.body.reset()
 	world.stream_ground(player.position)
+	world.forest_lights.sync_harvest(player.caps.picked)
 	world.wildlife.restore_state(data.wildlife)
 	ledger.restore(data.trade, world.inventory.slots)
 	album.restore(data.get("album", {}))

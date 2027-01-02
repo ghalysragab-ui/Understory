@@ -17,9 +17,11 @@ const SPRINT_SECONDS := 14.
 const LOW_SPRINT_SECONDS := 18.
 const RESUME_STAMINA := .35
 const REST_DELAY := .75
+const STUN_SPEED := .32
 const FLIGHT_EDGE := preload("res://forest/country.gd").LIMIT
 const START := Vector3(0, 0.55, 31)
 var health := preload("res://player_health.gd").new()
+var caps := preload("res://forest/caps.gd").new()
 var camera := Camera3D.new()
 var hull := CollisionShape3D.new()
 var keys := {}
@@ -67,6 +69,7 @@ func _ready():
 func recover():
 	if porter:
 		porter.disconnect_load()
+	health.stun = 0.
 	flying = false
 	stamina = 1.
 	exhausted = false
@@ -105,6 +108,7 @@ func clear_keys():
 	_settle = 0.0
 	camera.v_offset = 0.0
 	camera.h_offset = 0.0
+	camera.rotation.z = 0.
 
 
 # Camera-only displacement keeps the capsule, head clearance and mouse aim stable.
@@ -167,6 +171,7 @@ func _input(e):
 				_settle = 0.0
 				camera.v_offset = 0.0
 				camera.h_offset = 0.0
+				camera.rotation.z = 0.
 			KEY_SPACE:
 				# Narrow roots and stones can interrupt support for a tick.
 				_jump_wait = .105
@@ -319,14 +324,26 @@ func _fly(delta: float):
 
 # A low ceiling can keep the body crouched even after releasing C.
 func noise_gain() -> float:
+	var gain := .5 if caps.has(caps.QUIET) else 1.
 	if keys.has(KEY_C) or _low_ceiling:
-		return 0.65 if _sprint() else 0.22
-	return 2.25 if _sprint() else 1.0
+		return gain * (.65 if _sprint() else .22)
+	return gain * (2.25 if _sprint() else 1.)
 
 
 func _sprint() -> bool:
-	return keys.has(KEY_SHIFT) and not focus_mode and not exhausted and (
+	return health.stun <= 0. and keys.has(KEY_SHIFT) and not focus_mode and not exhausted and (
 		not porter or not porter.busy() or porter.can_sprint())
+
+
+# The horizon sways briefly after a blow. Use an absolute angle so repeated
+# hits never accumulate tilt or overwrite the player's pitch and heading.
+func _stagger() -> void:
+	if health.stun > 0. and step_motion and is_processing_input():
+		var t := health.STUN - health.stun
+		var weight := smoothstep(0., .22, t) * smoothstep(0., health.STUN, health.stun)
+		camera.rotation.z = deg_to_rad(1.8) * weight * sin(t * (5.75 - .4 * t))
+	elif camera.rotation.z != 0.:
+		camera.rotation.z = 0.
 
 
 # Charge for actual travel after collision resolution. Walking restores
@@ -334,6 +351,8 @@ func _sprint() -> bool:
 func _endurance(delta: float, displacement: Vector3, sprint: bool, crouch: bool) -> void:
 	var moving := Vector2(displacement.x, displacement.z).length_squared() > .01 * delta * delta
 	if moving and sprint:
+		if caps.has(caps.ENERGY):
+			return
 		var seconds := LOW_SPRINT_SECONDS if crouch else SPRINT_SECONDS
 		if porter and porter.busy():
 			seconds = porter.sprint_seconds()
@@ -377,6 +396,8 @@ func _physics_process(delta):
 		speed = minf(speed, limit) if crouch or focus_mode else limit
 		pending_jump = false
 		_jump_wait = 0.
+	if health.stun > 0.:
+		speed *= STUN_SPEED
 	var v := basis * dir.normalized() * speed
 	if porter and porter.busy() and not v.is_zero_approx() and not porter.can_step(v * delta):
 		v = Vector3.ZERO
@@ -423,5 +444,6 @@ func _physics_process(delta):
 	camera.v_offset = 0.
 	_settle_step(delta)
 	camera.v_offset += _eye_lag
+	_stagger()
 	if position.y < -4.0:
 		recover()

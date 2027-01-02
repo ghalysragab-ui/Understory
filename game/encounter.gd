@@ -26,6 +26,7 @@ var aiming := false
 var zoom := 0.
 var charge := -1.
 var breath := 3.
+var deep_focus := false
 var steady := false
 var _exhausted := false
 var _rest := 0.
@@ -87,10 +88,28 @@ func _exit_tree() -> void:
 	_slow(false)
 
 
+func breath_limit() -> float:
+	return book.breath_max() * (2. if deep_focus else 1.)
+
+
+func set_deep_focus(on: bool) -> void:
+	if on == deep_focus:
+		return
+	# Retain the fraction available, even if a cap expires mid-breath.
+	deep_focus = on
+	breath = minf(breath_limit(), breath * (2. if on else .5))
+	if steady:
+		Engine.time_scale = _focus_scale()
+
+
+func _focus_scale() -> float:
+	return preload("res://forest/caps.gd").FOCUS_SCALE if deep_focus else .4
+
+
 func _slow(on: bool) -> void:
 	if steady != on:
 		steady = on
-		Engine.time_scale = .4 if on else 1.
+		Engine.time_scale = _focus_scale() if on else 1.
 
 
 func cancel_input() -> void:
@@ -175,7 +194,7 @@ func update_focus(seconds: float, held: bool) -> void:
 		if not held:
 			_exhausted = false
 		if _rest <= 0.:
-			breath = minf(book.breath_max(), breath + seconds * .67)
+			breath = minf(breath_limit(), breath + seconds * (1.34 if deep_focus else .67))
 	var blend := smoothstep(0., 1., zoom)
 	_zoom_elapsed = minf(ZOOM_SECONDS, _zoom_elapsed + seconds)
 	_camera.fov = lerpf(_natural_fov, _zoom_fov(), blend) if zoom > 0. else _natural_fov

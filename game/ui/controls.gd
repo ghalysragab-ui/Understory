@@ -5,7 +5,17 @@ signal dismissed
 
 const FERN := preload("res://ui/fern.svg")
 const TITLE := preload("res://ui/Cinzel.ttf")
-const TABS := ["Walking & gear", "Forest & tools", "Fieldwork"]
+const Caps := preload("res://forest/caps.gd")
+const Glyph := preload("res://ui/cap_glyph.gd")
+const TABS := ["Walking", "Forest", "Fieldwork", "Mushrooms"]
+const POWERS := [
+	["See in the dark with a green tint.", "K ends the effect early."],
+	["See warm animals against cool trees.", "K ends the effect early."],
+	["Hold Shift in focus for 2× breath", "and one-fifth speed."],
+	["Your steps make half as much noise.", "Crouch for an even quieter approach."],
+	["Refill stamina and sprint without drain.", "Stuns still stop you sprinting."],
+	["Recover 20 HP as soon as you pick it,", "then 1 HP each second."]
+]
 const PAGES := [
 	[
 		["On foot",
@@ -51,7 +61,7 @@ const PAGES := [
 		["View & sound",
 			["M", "Full map · Also opens from the pack"],
 			["N", "Show or hide the minimap"],
-			["B", "Toggle camera bob while walking"],
+			["B", "Toggle camera bob and dizzy motion"],
 			["F4", "Mute or unmute sound"],
 			["Q / H", "Change quality / toggle statistics"]],
 		["Developer mode",
@@ -94,7 +104,8 @@ const PAGES := [
 const NOTE := [
 	["I then V   Supplies    ·    Tab or right-click   Slice Back", "[  Bandage     ]  First aid kit     ·     Wear protection in Supplies"],
 	["Field kit    ·    K  Goggles    ,  Flag    .  Instruments", "A day lasts 30 minutes. After a time preset, press T to restart."],
-	["Look for a new daily walk each forest day.", "Six Walk prints fill the cabin gallery."]
+	["Look for a new daily walk each forest day.", "Six Walk prints fill the cabin gallery."],
+	["F   Pick a glowing cluster to start its effect.", "One vision at a time. Clusters regrow after one forest day."]
 ]
 const PAGE := Vector2(920, 574)
 const NARROW := Vector2(470, 1040)
@@ -144,8 +155,8 @@ func _dismiss() -> void:
 
 func _tab(index: int) -> Rect2:
 	if _stack:
-		return Rect2(19 + 146 * index, 66, 140, 37)
-	return Rect2(330 + 171 * index, 22, 163, 38)
+		return Rect2(16 + 110 * index, 66, 106, 37)
+	return Rect2(305 + 135 * index, 22, 127, 38)
 
 
 func _close_box() -> Rect2:
@@ -161,7 +172,7 @@ func _input(event: InputEvent) -> void:
 		if key in [KEY_SLASH, KEY_QUESTION, KEY_ESCAPE] or event.unicode in [47, 63]:
 			_dismiss()
 		elif key in [KEY_TAB, KEY_RIGHT, KEY_LEFT]:
-			page = posmod(page + (-1 if key == KEY_LEFT or event.shift_pressed else 1), PAGES.size())
+			page = posmod(page + (-1 if key == KEY_LEFT or event.shift_pressed else 1), TABS.size())
 			queue_redraw()
 	elif event is InputEventMouse:
 		var point: Vector2 = (event.position - _origin) / _zoom
@@ -209,6 +220,9 @@ func _draw() -> void:
 	if not _stack:
 		draw_line(Vector2(460, top + 22), Vector2(460, 472), RULE)
 	for col in 2:
+		if page == PAGES.size():
+			_fungi(col, top)
+			continue
 		var x := 28 if _stack else 29 + 450 * col
 		var y := top + 30 + (407 * col if _stack else 0)
 		var step := row_spacing(PAGES[page], col)
@@ -238,3 +252,20 @@ func _section(x: int, y: int, section: Array, step: int) -> int:
 		_text(Vector2(x + 96, y + 19), section[i][1], 16, PAPER)
 		y += step
 	return y + 27
+
+
+func _fungi(col: int, top: int) -> void:
+	var x := 28 if _stack else 29 + 450 * col
+	var y := top + 7 + (407 * col if _stack else 0)
+	for row in 3:
+		var kind := col * 3 + row
+		var pos := Vector2(x, y + row * 134)
+		var tint: Color = Caps.COLORS[kind]
+		if row:
+			draw_line(pos + Vector2(0, 1), pos + Vector2(410, 1), RULE, 1.)
+		Glyph.draw(self, kind, pos + Vector2(40, 67), 31.)
+		draw_string(TITLE, pos + Vector2(99, 36), Caps.NAMES[kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, tint)
+		_text(pos + Vector2(350, 35), "%d s" % Caps.DURATIONS[kind], 16, tint, 55)
+		_text(pos + Vector2(99, 60), Caps.EFFECTS[kind], 16, PAPER)
+		for j in 2:
+			_text(pos + Vector2(99, 86 + j * 21), POWERS[kind][j], 15, MUTED)

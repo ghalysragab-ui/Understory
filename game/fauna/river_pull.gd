@@ -124,7 +124,8 @@ func _finish(world) -> void:
 		player.set_height(_eye)
 		player.body.reset()
 		player.body.show()
-		player.health.restore(player.health.points)
+		# Start the stagger when control returns, even for a last-HP escape.
+		player.health.restore(player.health.points, player.health.STUN)
 		player.health.protection = player.health.GRACE
 		player.health.message = "Broke free   ·   %d HP" % player.health.points
 		player.health.remaining = 2.4

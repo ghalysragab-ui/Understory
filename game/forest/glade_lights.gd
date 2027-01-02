@@ -1,13 +1,24 @@
 extends Node3D
 ## Small damp-ground clusters. Group by the forest grid, not the camera,
 ## so a bend in the trail or a saved walk brings back the same cluster.
+const Caps := preload("res://forest/caps.gd")
 const CELL := 8.
 const SIZE := 5
+const RADIUS := 750 # 6,000 metres in cells
+# These IDs are part of the save format. New sites append to the end.
 const BANKS := [
-	Vector2(.62, 26.14), Vector2(-.64, 24.64), Vector2(-2.85, 25.53),
-	Vector2(-1.42, 21.75), Vector2(2.27, 20.08), Vector2(2.13, 24.56), Vector2(4.13, 22.49), Vector2(-30.6, 3.86),
-	Vector2(-74.3, 31.4)
+	Vector2(-1.04, 26.8), Vector2(-2.85, 25.53), Vector2(-1.30, 21.75),
+	Vector2(-.45, 16.35), Vector2(-5.25, 10.54), Vector2(-11.55, 9.92),
+	Vector2(-24., 10.6), Vector2(-30.6, 3.86), Vector2(-74.3, 31.4)
 ]
+const SHAPES := [
+	Vector3(.92, 1.08, .92), Vector3(1.12, .9, 1.12), Vector3(.86, 1.18, .86),
+	Vector3(1.24, .82, 1.24), Vector3(1.06, 1., 1.06), Vector3(1., .94, 1.)
+]
+const CROWN := Vector3(.021, .245, 0.)
+var clusters: Array[Dictionary] = []
+var _picked := {}
+var _halos: MultiMesh
 var _caps: MultiMesh
 var _lights: MultiMesh
 var _cell := Vector2i.MAX
@@ -19,6 +30,7 @@ func setup(world) -> void:
 	_forest = world
 	var capacity := SIZE * SIZE + BANKS.size()
 	_caps = _batch(_mushroom(), preload("res://forest/cap.gdshader"), capacity * 6)
+	_halos = _batch(QuadMesh.new(), preload("res://forest/cap_halo.gdshader"), capacity)
 	_lights = _batch(QuadMesh.new(), preload("res://forest/firelight.gdshader"), capacity * 5)
 	update_patches(world.player.position)
 
@@ -45,22 +57,23 @@ func _batch(shape: Mesh, shader: Shader, count: int) -> MultiMesh:
 func _mushroom() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const SIDES := 16
+	const SIDES := 20
 	const SHAPE := [
-		Vector2(.012,-.045), Vector2(.008,.074), Vector2(.007,.148),
-		Vector2(.066,.135), Vector2(.064,.144), Vector2(.045,.175),
-		Vector2(.021,.19), Vector2(0.,.194)
+		Vector2(.023,-.046), Vector2(.021, .011), Vector2(.012,.099),
+		Vector2(.009,.144), Vector2(.016,.169), Vector2(.045,.165),
+		Vector2(.089,.148), Vector2(.095,.144), Vector2(.093,.158),
+		Vector2(.081,.192), Vector2(.056,.225), Vector2(.027,.241),
+		Vector2(0.,CROWN.y)
 	]
 	for j in SHAPE.size():
 		var row: Vector2 = SHAPE[j]
-		var bend := .018 * sin(12. * row.y)
+		var bend := CROWN.x * smoothstep(-.012, .143, row.y)
 		for i in SIDES + 1:
 			var a := i * TAU / SIDES
-			var fluting := sin(a * 3.) + .55 * cos(a * 5.)
-			var r := row.x * (1. + .06 * fluting)
-			var lift := maxf(r - .027, 0.) * .15 * fluting
+			var r := row.x
 			tool.set_uv(Vector2(float(i) / SIDES, float(j)))
-			tool.add_vertex(Vector3(cos(a) * r + bend, row.y + lift, sin(a) * r))
+			tool.set_uv2(Vector2(bend, r / .095))
+			tool.add_vertex(Vector3(cos(a) * r + bend, row.y, sin(a) * r))
 			if j and i:
 				var k := i + j * (SIDES + 1)
 				for n in [k-1, k-SIDES-2, k, k, k-SIDES-2, k-SIDES-1]:
@@ -68,41 +81,82 @@ func _mushroom() -> ArrayMesh:
 	return tool.commit()
 
 
+func sync_harvest(picked: Dictionary) -> void:
+	_picked = picked
+	_cell = Vector2i.MAX
+	update_patches(_forest.player.position)
+
+
+func _colony(id: int, kind: int, ground: Vector3, first: int) -> int:
+	var tint: Color = Caps.COLORS[kind]
+	var spin := _seeded.randf() * TAU
+	var index := first
+	for j in 6:
+		var angle := spin + j * 2.4
+		var foot := ground
+		if j:
+			foot = _forest.surface_point(ground + Vector3(cos(angle), 0., sin(angle)) * sqrt(j) * .21)
+			if foot.y < .025 or absf(foot.y - ground.y) > .24:
+				continue
+		var scale := (1.54 - .168 * j) * _seeded.randf_range(.93, 1.06)
+		var lean := _seeded.randf_range(-.13, .13) * (1. if not j else 2.)
+		var base := Basis(Vector3.UP, angle) * Basis(Vector3.RIGHT, lean)
+		var pose := Transform3D(base * Basis.from_scale(SHAPES[kind] * scale), foot)
+		tint.a = kind + _seeded.randf_range(.01, .99)
+		_caps.set_instance_transform(index, pose)
+		_caps.set_instance_custom_data(index, tint)
+		if not j:
+			# Keep the interaction target on the actual tallest cap.
+			_halos.set_instance_transform(clusters.size(), Transform3D(Basis.IDENTITY, pose * (CROWN * .75)))
+			_halos.set_instance_custom_data(clusters.size(), tint)
+			clusters.append({"id": id, "at": pose * CROWN, "kind": kind})
+		index += 1
+	return index
+
+
+func _near_bank(p: Vector2) -> bool:
+	for bank: Vector2 in BANKS:
+		if p.distance_squared_to(bank) < 3. * 3.:
+			return true
+	return false
+
+
 func update_patches(eye: Vector3) -> void:
 	var cell := Vector2i(floori(eye.x / CELL), floori(eye.z / CELL))
 	if _cell == cell:
 		return
 	_cell = cell
+	clusters.clear()
 	var counts := Vector2i.ZERO
 	for i in SIZE * SIZE + BANKS.size():
 		var p: Vector2
+		var id: int
 		var bank := i >= SIZE * SIZE
 		if bank:
 			p = BANKS[i - SIZE * SIZE]
-			if p.distance_squared_to(Vector2(cell) * CELL + Vector2.ONE * 4.) > 20. * 20.:
+			if p.distance_squared_to(Vector2(cell) * CELL + Vector2.ONE * 4.) > 22. * 22.:
 				continue
+			id = i - SIZE * SIZE + 1
 			_seeded.seed = i * 29209
 		else:
 			var key := cell + Vector2i(i % SIZE - 2, i / SIZE - 2)
-			_seeded.seed = 2741 + key.x * 57503 + key.y * 461
-			p = (Vector2(key) + Vector2(_seeded.randf(), _seeded.randf())) * CELL
+			if key.x < -RADIUS or key.x >= RADIUS or key.y < -RADIUS or key.y >= RADIUS:
+				continue
+			id = 101 + (key.y + RADIUS) * RADIUS * 2 + key.x + RADIUS
+			_seeded.seed = 2741 + id * 57503
+			p = (Vector2(key) + Vector2(_seeded.randf_range(.1, .9), _seeded.randf_range(.1, .9))) * CELL
 			if absf(p.x) < 4. and absf(p.y - 30.) < 5.:
 				continue
 		var ground: Vector3 = _forest.surface_point(Vector3(p.x, 0., p.y))
 		var hue := _seeded.randf()
-		if bank or (ground.y > .075 and ground.y < 2.6 and _seeded.randf() < .42):
-			var spin := _seeded.randf() * TAU
-			for j in 6:
-				var aim := spin + j * 2.4
-				var foot: Vector3 = _forest.surface_point(ground + Vector3(cos(aim),0.,sin(aim)) * sqrt(j) * .13)
-				if foot.y < .025:
-					continue
-				var s := (1.47 - .15 * j) * _seeded.randf_range(.82, 1.23)
-				var basis := Basis(Vector3.UP, aim) * Basis(Vector3.RIGHT, _seeded.randf_range(-.32, .32))
-				_caps.set_instance_transform(counts.x, Transform3D(basis.scaled(Vector3.ONE * s), foot))
-				_caps.set_instance_custom_data(counts.x, Color(hue, _seeded.randf(), 0., 1.))
-				counts.x += 1
+		# Scarcer on dry uplands, still present beyond the central basin.
+		var chance := .42 if ground.y < 2.6 else .22
+		if ground.y > .075 and not _picked.has(id) and (bank or (_seeded.randf() < chance and not _near_bank(p))):
+			var kind := (id - 1) % Caps.NAMES.size() if bank else _seeded.randi_range(0, Caps.NAMES.size() - 1)
+			counts.x = _colony(id, kind, ground, counts.x)
 		if bank or ground.y < 1.4:
+			# Picking mushrooms must not move the fireflies around the site.
+			_seeded.seed = 12239 + id * 317
 			for j in 5:
 				var origin := ground + Vector3(_seeded.randf_range(-1.9,1.9), 0., _seeded.randf_range(-1.9,1.9))
 				origin.y = maxf(0.,ground.y) + _seeded.randf_range(.52,2.42)
@@ -111,3 +165,4 @@ func update_patches(eye: Vector3) -> void:
 				counts.y += 1
 	_caps.visible_instance_count = counts.x
 	_lights.visible_instance_count = counts.y
+	_halos.visible_instance_count = clusters.size()

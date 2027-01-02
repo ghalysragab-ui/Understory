@@ -1,6 +1,8 @@
 extends "res://ui/field_panel.gd"
 ## One shared readout for the equipment roll. Draw it below prompts, the
 ## inventory and the atlas. There is no screen-copy pass with goggles off.
+const Caps := preload("res://forest/caps.gd")
+const Glyph := preload("res://ui/cap_glyph.gd")
 const CAMP := preload("res://walker.gd").START
 const FILTER := preload("res://ui/field_vision.gdshader")
 var session
@@ -30,8 +32,13 @@ func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("field_vision", 0.)
 
 
+func _vision() -> int:
+	var temp: int = session.world.player.caps.vision()
+	return temp if temp else _book.vision
+
+
 func refresh() -> void:
-	var mode := _book.vision
+	var mode := _vision()
 	if not session.active or session.panel.trading or session.world.inventory.visible or session._modal:
 		mode = 0
 	if _mode != mode:
@@ -52,10 +59,11 @@ func cycle() -> void:
 
 
 func _process(dt: float) -> void:
-	if _book.kit.is_empty():
+	var caps: Caps = session.world.player.caps
+	if _book.kit.is_empty() and not _mode and caps.remaining.count(0.) == caps.remaining.size():
 		return
-	_elapsed += dt
-	if _mode != _book.vision or _elapsed >= .1 or (_mode and (session.panel.trading or session._modal or session.world.inventory.visible)):
+	_elapsed += dt / Engine.time_scale
+	if _mode != _vision() or _elapsed >= .1 or (_mode and (session.panel.trading or session._modal or session.world.inventory.visible)):
 		_elapsed = 0.
 		refresh()
 
@@ -75,7 +83,8 @@ func _draw() -> void:
 	var p = session.world.player
 	var at: Vector3 = p.position
 	var lines := PackedStringArray()
-	if _mode:
+	var caps: Caps = p.caps
+	if _mode and not caps.vision():
 		lines.append("K    " + ("THERMAL" if _mode == 2 else "NIGHT VISION"))
 	if _book.instruments:
 		if _book.owns(Trade.COMPASS):
@@ -90,8 +99,24 @@ func _draw() -> void:
 			var breeze: float = weather.breeze.strength
 			var wind := "Still" if breeze < .15 else ("Breeze" if breeze < 1.1 else "Gusts")
 			lines.append("%.1f °C   ·   %s   ·   %s" % [weather.temperature, rain, wind])
+	var top := 26. if not session.world.stats.visible else 138.
 	if not lines.is_empty():
-		var top := 26. if not session.world.stats.visible else 138.
 		_panel(Rect2(24, top, 264, 20 + lines.size() * 25), Color("051a29cf"), Color("927e58"), 7)
 		for i in lines.size():
 			_text(Vector2(40, top + 27 + i * 25), lines[i], 15, GOLD if i == 0 and _mode else PAPER)
+		top += 28. + lines.size() * 25.
+	for kind in caps.remaining.size():
+		if not caps.has(kind):
+			continue
+		var left: float = caps.remaining[kind]
+		var tint: Color = Caps.COLORS[kind]
+		var origin := Vector2(24, top)
+		_panel(Rect2(origin, Vector2(228, 36)), Color("051a29e6"), tint.darkened(.54), 6.)
+		Glyph.draw(self, kind, origin + Vector2(20, 17), 11.)
+		var label: String = Caps.EFFECTS[kind]
+		if kind in [Caps.NIGHT, Caps.HEAT]:
+			label += "   K"
+		_text(origin + Vector2(39, 22), label, 15, tint)
+		_text(origin + Vector2(173, 22), "%d s" % ceili(left), 14, PAPER, 49.)
+		draw_rect(Rect2(origin + Vector2(8, 32), Vector2(212. * left / Caps.DURATIONS[kind], 2.)), tint)
+		top += 41.

@@ -183,3 +183,11 @@ Resolve sight and hearing independently. Use eye height, motion, facing, ambient
 Keep avoidance as the normal response. Adults may stand when pressed, startled or guarding young. Prefer a clear route for the defending adult. Turn toward the visitor during a warning, then commit to a short rush. Break off on retreat or obstruction. Animate the elephant's ears, trunk and raised forefoot. Only a landed stomp can cause immediate rescue at the landing. Keep menus, flight, camp and young animals safe.
 
 Use the individual's existing growth and inherited build to determine mass through adulthood. Keep health changing below 100 g and above 3,000 kg. Triple forest elephant HP after the size bonus in section 20. Preserve older walks, including small river residents with a saved maximum.
+
+## 23 · Defensive contact and luminous mushrooms
+
+On a damaging defensive hit the player survives, limit movement to 32% of the current gait, suspend sprinting and show a five-second countdown with a small fading camera roll. Keep mouse look responsive. Honor the motion toggle. Misses, warnings, blocks and protected contacts must leave the player free to move. Keep the elephant rescue and crocodile escape sequence. Start the countdown at the end of a successful escape.
+
+Place six [fictional fungi](../README.md#glowing-mushrooms) on the bank and across the forest with stable locations, distinct markings and a soft glow. Make a visible cluster within reach pickable with F. Give existing camp, cargo and camera interactions priority. Remove the cluster immediately, leave nearby fireflies alone and regrow the cluster after one day on the forest clock.
+
+Show the effect and duration before collection, active timers during the walk and all six entries in the field guide. Use active play time for powers and stun, independent of slow motion. Pause timers in menus. Preserve harvested clusters and remaining time per save. Allow earlier walks to start without any pending timers.
