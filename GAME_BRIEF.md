@@ -25,6 +25,8 @@ In three additional pairs with seed 93831 we confirmed the map after just three 
 
 Movement, targets, random states and sampled poses matched for eight browser updates. A separate 960 × 540 desktop capture with 53 active animals matched pixel for pixel at 782 draw calls. The crowded replay reproduced 27,474 active samples and 5,235 fleeing samples. The export checked 250 figures and three hand meshes. Packed tests covered slot changes, early entry, family forecasts, food, cover and concealment. The normal Pages package passed save continuation, pointer lock, sound, river drift, pickup and checkpoint checks in Chromium with no console errors. The source ZIP also passed a clean import and boot.
 
+[Source `feb32ea`](https://github.com/ghalysragab-ui/Understory/commit/feb32ea55c00cffccd2dbef6f3ba587b0a7393a6) is on `codex/first-walk`. All 16 files from the tested Pages package matched [`gh-pages` revision `309304f`](https://github.com/ghalysragab-ui/Understory/commit/309304f4daee5e0dbcb47d294272790fad0c64ea). GitHub [confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53320178829) of that revision. Both requests to the public URL from the cloud environment returned HTTP 403. Loading from the public URL on the player's network remains unverified.
+
 ## Crowded wildlife and patrol balance
 
 The forest still covers 12 km × 12 km, with the same 214.79 m Copper loop, 30-minute day, controls and saves. No assets or placeholders were added. The population, update intervals, animation detail and rendering settings stay the same.
