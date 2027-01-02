@@ -2,6 +2,16 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Crocodiles on shore and floating fish
+
+Nile crocodiles can [chase a moving visitor up the bank](docs/screens/riverbank-chase.jpg). Their feet follow the slope and they turn back toward the water after a miss. One 1.85-second limit covers the chase, braking and any further warning on land. They can reach 5.5 m inland. The existing grab and **X** escape also work on land.
+
+All seven fish species [roll onto their side and float](docs/screens/riverbank-fish.jpg) above their last position. The body moves gently while its gold marker stays fixed. Wade close and press **F** to collect. Continue restores the same catch at the waterline. Fish schools now avoid the solid base of the landing. Large river animals that die in the channel still come to rest on the bank.
+
+Godot 4.7.2 rendered a pursuit that reached 5.08 m inland in 1.2 seconds before the crocodile returned to the river. A second test checked the pull from land into water and the return to dry footing on escape. Tests covered all seven fish, pickup, delivery, leaving and returning, save recovery, dropping fish on land and in water, and decay. The 12 km × 12 km forest, 214.79 m Copper loop, 30-minute day and controls are unchanged. This update adds no external assets.
+
+The strict Web export verified 5,208 joints. All six riverbank checks passed against the exported game pack. Chromium 156 opened the local Pages package with a [floating African tigerfish](docs/screens/riverbank-browser.png), picked it up with **F** and saved again. The same individual appeared once in the pack across both checkpoints. Audio, pointer capture and the browser console checks passed. The source ZIP also imported and started in a clean directory. The remaining review is to play the chase on a Mac and check the timing by feel.
+
 ## Return charges
 
 All 15 charging land species, hippos and crocodiles can turn back after a miss. Each pass has its own warning and committed finish. The same adult can try again after each dodge until contact, a blocked route, loss of sight or departure from range. Elephants take short steps back when needed to make room for the next stomp. Active defences still stop in camp and menus.

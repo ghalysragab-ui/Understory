@@ -19,6 +19,7 @@ var _support := Vector4.ZERO
 var _shadow_scale: Vector3
 var _shadow_start: Vector3
 var _airborne := false
+var _floating := false
 var _height := 0.
 var _settle_time := 0.
 var _speed := 0.
@@ -65,7 +66,8 @@ class Joint:
 
 # landing is in the parent's coordinates. A callable can use the finished
 # dimensions for the same slope sample that will be used after Continue.
-func begin(a: Animal, landing, record: Dictionary) -> void:
+func begin(a: Animal, landing, record: Dictionary, floating := false) -> void:
+	_floating = floating
 	_rig = setup(record, true)
 	transform = landing.call(dimensions) if landing is Callable else landing
 	_kind = a.kind
@@ -102,6 +104,9 @@ func begin(a: Animal, landing, record: Dictionary) -> void:
 	var give := .084 + .136 * sqrt(radius)
 	impact = maxf(drop, .18) if _airborne else give + maxf(drop, .083)
 	_settle_time = .22 + .22 * sqrt(radius)
+	if _floating:
+		# The live rig rolls as it rises. Deeper swimmers take longer.
+		impact = clampf(.42 - _height * 1.35, .48, 2.1)
 	duration = impact + _settle_time
 	_dynamics()
 	_pose_at_start()
@@ -243,7 +248,7 @@ func advance(dt: float) -> bool:
 		_rig.free()
 		_rig = null
 		_body.show()
-		_shade.show()
+		_shade.visible = not _floating
 		_shade.scale = _shadow_scale
 		_shade.position = Vector3.ZERO
 		return true
@@ -313,6 +318,9 @@ func _fall(t: float, after: float, recoil: float) -> void:
 
 
 func _cast_shade(t: float) -> void:
+	if _floating:
+		_shade.hide()
+		return
 	var extent := smoothstep(.0, 1., t)
 	_shade.position = _shadow_start * (1. - (t * (2. - t) if _airborne else extent))
 	if _airborne:

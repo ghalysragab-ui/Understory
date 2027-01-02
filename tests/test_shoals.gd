@@ -58,6 +58,7 @@ func run():
 	var shoals: SHOALS = scene.shoals
 	shoals.set_process(false)
 	bank_stealth(scene, shoals)
+	check(not shoals._clear(Vector3(3.9, -.2, 32.61), .29), "Jetty skirt blocks swimmers")
 	check(shoals._batches.size() == 3, "Expected one batch per species")
 	var camera := Camera3D.new()
 	scene.add_child(camera)

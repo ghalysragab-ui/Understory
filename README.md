@@ -147,7 +147,7 @@ Wild families can have young as the days pass. To see a birth without waiting th
 
 ![A hippo pod at Reed Pool](docs/screens/confluence-reed.jpg)
 
-Follow the west bank about **325 m south** from the landing, or press **I**, click **Dev tools**, press **H** and close with **I**. Keep some distance from the calves. The adults can rush together. Rare Nile crocodiles can turn up anywhere along the river.
+Follow the west bank about **325 m south** from the landing, or press **I**, click **Dev tools**, press **H** and close with **I**. Keep some distance from the calves. The adults can rush together. Rare Nile crocodiles can turn up anywhere along the river. They can [chase you up the bank](docs/screens/riverbank-chase.jpg) for up to 1.85 seconds, reaching as far as 5.5 m inland before turning back.
 
 Watch the shallows for three kinds of fish. Look steadily at a river animal, then press **O** and **R** for its [river log](docs/river-life.md). Try early morning or late afternoon for buffalo and the hours around dusk for bongos. Watch for a head coming up between sips.
 
@@ -187,7 +187,7 @@ Press **O** for the [animal journal](docs/trading.md#animal-journal). Every one 
 
 If a [Nile crocodile grabs you](docs/screens/escape-struggle.jpg), **tap X eight times in four seconds**. Each separate press fills a segment. Break free to return to your footing with the health you have left. If time runs out, you recover at camp.
 
-The five [river species](docs/river-life.md#river-log) share the forest animals’ health and recovery rules. Looking at an animal records a sighting. After a catch, follow the gold diamond to your bank and press **F** beside it.
+The five [river species](docs/river-life.md#river-log) share the forest animals’ health and recovery rules. Looking at an animal records a sighting. Fish [rise to the surface](docs/screens/riverbank-fish.jpg) where they died. Wade to the gold diamond and press **F** to collect one. Larger river animals that die in the channel still come to rest on the bank.
 
 Take the [wheelbarrow](docs/screens/escape-loads.jpg) handles with **Z**. Hold **Shift** as you move to sprint. Heavier loads slow the cart and use up the [sprint meter](docs/screens/current-sprint.jpg) faster. Walk or pause to recover. Check the [weight limit](docs/trading.md#bringing-animals-back) before setting off. The final two upgrades are motor vehicles with 5,000 and 10,000 kg of capacity.
 

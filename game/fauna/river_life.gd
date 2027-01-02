@@ -17,6 +17,10 @@ const REACH := 400.
 const GRAB_DAMAGE := 30
 const LOAD_RANGE := 118.
 const UNLOAD_RANGE := 154.
+# The dry burst is quicker than a walk, slower than a sprint.
+const BANK_SPEED := 4.35
+const BANK_SECONDS := 1.85
+const BANK_RANGE := 5.5
 enum { REST, DISPLAY, CHARGE, RETREAT, FISH, AMBUSH, BRAKE }
 const DEFENDING := [DISPLAY, CHARGE, BRAKE]
 var world
@@ -52,6 +56,9 @@ class Resident extends Node3D:
 	var family: Family
 	var target := Vector3.ZERO
 	var heading := Vector3.ZERO
+	# Only the short route from the shallows needs to be retraced.
+	var bank_path := PackedVector3Array()
+	var bank_left := 0.
 	var lock_gap := INF
 	var refuge := Vector3.INF
 	var food := Vector3.INF
@@ -252,6 +259,9 @@ func _arrive(a: Resident):
 	# A new resident inherits its parents' build, never its predecessor's
 	# appetite, speed, posture or threat state.
 	a.state = REST
+	a.bank_path.clear()
+	a.bank_left = 0.
+	a.rig.rotation = Vector3.ZERO
 	a.refuge = Vector3.INF
 	a.lock_gap = INF
 	a.food = Vector3.INF
@@ -310,6 +320,18 @@ func _place(a: Resident, dt: float):
 	dive *= (.33 if a.hippo else .072) * (1. - a.display) * a.rig.scale.y
 	p.y = maxf(bed, -line + swell - dive)
 	a.position = p
+	if not a.hippo:
+		# Pitch the mesh, not the steering frame. Blend out as the body floats.
+		var pitch := 0.
+		var roll := 0.
+		if immersion < 1.:
+			var stride := a.basis.z * .53 * a.rig.scale.y
+			var span := a.basis.x * .42 * a.rig.scale.x
+			var rise: float = world.surface_point(p - stride).y - world.surface_point(p + stride).y
+			var tilt: float = world.surface_point(p + span).y - world.surface_point(p - span).y
+			pitch = clampf(atan2(rise, 2. * stride.length()), -.57, .57)
+			roll = clampf(atan2(tilt, 2. * span.length()), -.43, .43)
+		a.rig.rotation = Vector3(pitch, 0., roll) * (1. - immersion)
 	a.pose_age += dt * (.69 + .59 * minf(2.5, a.speed))
 	a.rig.pose(a.pose_age, smoothstep(.01, 2.15, a.speed), a.display, immersion)
 	a.wake -= dt
@@ -413,6 +435,9 @@ func disturbed(a: Resident, fallen: bool, delayed := false) -> void:
 	if a not in active or not world.wildlife.defence_enabled or world.player.flying or pulling:
 		return
 	var visitor: Vector3 = world.player.position
+	# A crocodile has to get back to water before another burst.
+	if a.state == RETREAT and not a.bank_path.is_empty():
+		return
 	if not fallen and a.state not in DEFENDING:
 		if not a.young and a.position.distance_to(visitor) < (23. if a.hippo else 10.5) and _clear(a, visitor):
 			_challenge(a, visitor, true)
@@ -534,6 +559,57 @@ func _neighbours():
 			animal.feeding_started.emit()
 
 
+# One budget covers the approach, a dodge, braking and any second display.
+# Re-entering the shallows mid-charge does not refresh it.
+func _bank_run(a: Resident, dt: float) -> void:
+	if a.bank_path.is_empty():
+		if a.state != CHARGE or a.position.y < -.08:
+			return
+		a.bank_path.append(a.position)
+		a.bank_left = BANK_SECONDS
+	if a.state == RETREAT:
+		if a.position.y < -.1:
+			a.bank_path.clear()
+		else:
+			# Finish the return even if the ordinary cooldown runs out.
+			a.wait = maxf(a.wait, .6)
+			a.calm = maxf(a.calm, 2.3)
+		return
+	a.bank_left -= dt
+	if a.bank_left <= 0.:
+		a.withdraw(3.5)
+	elif a.position.distance_squared_to(a.bank_path[-1]) > .73 ** 2:
+		a.bank_path.append(a.position)
+
+
+# The way out is known to be clear even when a root blocks the direct
+# line to the channel. Skip points already reached, then slide back in.
+func _back_to_water(a: Resident) -> Vector3:
+	while a.bank_path.size() > 1 and a.position.distance_squared_to(a.bank_path[-1]) < .42 ** 2:
+		a.bank_path.resize(a.bank_path.size() - 1)
+	var shore := a.bank_path[-1]
+	if a.bank_path.size() == 1 and a.position.distance_squared_to(shore) < .55 ** 2:
+		a.bank_path[0] = Vector3(world.river_x(shore.z), 0., shore.z)
+	return a.bank_path[-1]
+
+
+func _blocked(a: Resident, next: Vector3, retracing: bool) -> bool:
+	if retracing:
+		# The return follows the known clear path; do not check beyond a turn.
+		return false
+	var bank: float = absf(world.river_x(next.z) - next.x) - world.half_width(next.z)
+	var limit := BANK_RANGE if not a.bank_path.is_empty() else (3.2 if a.hippo else 1.45)
+	if bank > limit and bank > absf(world.river_x(a.position.z) - a.position.x) - world.half_width(a.position.z):
+		return true
+	if a.bank_path.is_empty():
+		return bank > -.5 and not _clear(a, next - a.basis.z * 1.2)
+	if (next - a.bank_path[0]).slide(Vector3.UP).length_squared() > BANK_RANGE ** 2:
+		return true
+	# Check for a cliff or obstruction just beyond the forefeet.
+	var ahead: Vector3 = world.surface_point(next - a.basis.z * .65)
+	return absf(ahead.y - a.position.y) > .65 or not _clear(a, ahead)
+
+
 func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 	a.wait -= dt
 	a.calm -= dt
@@ -544,6 +620,8 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 			a.withdraw(2.5)
 		elif not _clear(a, visitor):
 			a.withdraw(2.5)
+	if not a.hippo:
+		_bank_run(a, dt)
 	var pace := 1.44 if a.hippo else 1.27
 	var threat := 0.
 	var reach := 2.46 if a.hippo else 1.93
@@ -559,21 +637,28 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 				a.state = CHARGE
 				a.wait = 2.95 if a.hippo else 1.65
 		CHARGE:
-			# Correct a shallow change of course early in the rush. Once
-			# committed, even a visitor turning back cannot reopen steering.
+			# Water rushes finish on a committed line. On its feet a
+			# crocodile can turn after a visitor until the last stride.
 			var diff := (visitor - a.position).slide(Vector3.UP)
-			if diff.length() <= a.lock_gap or a.heading.dot(diff.normalized()) < .68:
+			var running := not a.bank_path.is_empty()
+			var lock := reach * 1.18 if running else a.lock_gap
+			if diff.length() <= lock or a.heading.dot(diff.normalized()) < .68:
 				a.lock_gap = INF
 			else:
+				var arc := dt * (2.2 if running else 1.5)
 				var turn := a.heading.signed_angle_to(diff.normalized(), Vector3.UP)
-				a.heading = a.heading.rotated(Vector3.UP, clampf(turn, -dt * 1.5, dt * 1.5))
+				a.heading = a.heading.rotated(Vector3.UP, clampf(turn, -arc, arc))
 			a.target = a.position + a.heading * 5.
-			pace = 10.6 if a.hippo else 8.6
+			pace = BANK_SPEED if running else (10.6 if a.hippo else 8.6)
 			threat = 1.
 			if diff.length() < reach and diff.dot(a.heading) > -.12:
 				a.withdraw(4.3)
 				contact.emit(a.label(), 79 if a.hippo else GRAB_DAMAGE, a)
 				if a == pulling:
+					# The struggle carries the animal back toward the first
+					# waypoint. Never detour inland again after an escape.
+					if running:
+						a.bank_path.resize(1)
 					return
 			elif a.wait <= 0. or diff.dot(a.heading) < -1.:
 				# Brake along the committed line after a miss. Contact and
@@ -599,6 +684,8 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 		_:
 			a.target = _routine(a)
 			if a.state == RETREAT:
+				if not a.bank_path.is_empty():
+					a.target = _back_to_water(a)
 				pace = 2.55
 				if a.refuge.is_finite():
 					a.target = a.refuge
@@ -621,7 +708,8 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 		pace = 2.3
 	a.display = move_toward(a.display, threat, dt * 3.35)
 	var d := (a.target - a.position).slide(Vector3.UP)
-	if a.state in [REST, RETREAT]:
+	var retracing := a.state == RETREAT and not a.bank_path.is_empty()
+	if a.state in [REST, RETREAT] and not retracing:
 		for other in active:
 			if a == other:
 				continue
@@ -633,18 +721,18 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 	if d.length() > .08:
 		var angle := atan2(-d.x, -d.z)
 		var turn := 5.8 if a.state in [CHARGE, DISPLAY, AMBUSH] else 1.48
+		if retracing:
+			turn = 4.15
 		a.rotation.y = rotate_toward(a.rotation.y, angle, dt * turn)
 		pace *= maxf(0., cos(angle - a.rotation.y))
+		if retracing and cos(angle - a.rotation.y) < .94:
+			pace = 0.
 	else:
 		pace = 0.
-	a.speed = move_toward(a.speed, pace, dt * (20. if a.state in [CHARGE, BRAKE] else 4.))
+	var rapid := a.state in [CHARGE, BRAKE] or retracing
+	a.speed = move_toward(a.speed, pace, dt * (20. if rapid else 4.))
 	var next := a.position - a.basis.z * dt * a.speed
-	var bank: float = absf(world.river_x(next.z) - next.x) - world.half_width(next.z)
-	if bank > (3.2 if a.hippo else 1.45) and bank > absf(world.river_x(a.position.z) - a.position.x) - world.half_width(a.position.z):
-		a.speed = 0.
-		if a.state in [CHARGE, BRAKE]:
-			a.withdraw(3.)
-	elif bank > -.5 and not _clear(a, next - a.basis.z * 1.2):
+	if _blocked(a, next, retracing):
 		a.speed = 0.
 		if a.state in [CHARGE, BRAKE]:
 			a.withdraw(3.)

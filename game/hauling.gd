@@ -8,6 +8,7 @@ signal patrol_moved(at: Vector3, frame: Basis)
 signal patrol_parked(at: Vector3, yaw: float)
 const Trade := preload("res://trade.gd")
 const Falling := preload("res://fauna/falling_body.gd")
+const FloatingFish := preload("res://fauna/floating_fish.gd")
 const Body := preload("res://fauna/resting_body.gd")
 const Barrow := preload("res://forest/wheelbarrow.gd")
 const Desk := preload("res://forest/trading_desk.gd")
@@ -24,6 +25,7 @@ var player
 var barrow := Barrow.new()
 var bodies := {}
 var _falls := {}
+var _afloat: Dictionary[String, FloatingFish] = {}
 var _drag := {}
 var _arms
 var _poll := 0.
@@ -114,6 +116,7 @@ func refresh() -> void:
 		if not keep.has(id):
 			bodies[id].queue_free()
 			bodies.erase(id)
+			_afloat.erase(id)
 
 
 func _ground(p: Vector3) -> Vector3:
@@ -142,7 +145,17 @@ func road_basis(p: Vector3, yaw: float, size: float) -> Basis:
 	return Basis(up.cross(grade).normalized(), up, grade.normalized())
 
 
+func _in_water(kind: int, at: Vector3) -> bool:
+	return FloatingFish.is_fish(kind) and at.y < .025 and world.surface_at(at) == "water"
+
+
 func _rest_transform(dimensions: Vector3, t: Dictionary) -> Transform3D:
+	if _in_water(t.item.kind, t.at):
+		t.at.y = 0.
+		var motion := FloatingFish.new(t, dimensions)
+		_afloat[t.item.id] = motion
+		return motion.advance(0.)
+	_afloat.erase(t.item.id)
 	t.at = _ground(t.at)
 	var frame := road_basis(t.at, t.get("yaw", 0.), clampf(dimensions.z * .36, .09, .64))
 	return Transform3D(frame, t.at + Vector3.UP * .012)
@@ -150,6 +163,22 @@ func _rest_transform(dimensions: Vector3, t: Dictionary) -> Transform3D:
 
 func _place_body(t: Dictionary, body: Body) -> void:
 	body.transform = _rest_transform(body.dimensions, t)
+	body._shade.visible = not _afloat.has(t.item.id)
+
+
+func surface_swimmer(id: String, at: Vector3, pitch: float) -> void:
+	if not _afloat.has(id):
+		return
+	var motion := _afloat[id]
+	motion.rise_from(at.y, pitch, id.get_slice("/", 1).to_int())
+	bodies[id].transform = motion.advance(0.)
+
+
+func _float_fish(dt: float) -> void:
+	for id in _afloat:
+		# Jointed fish complete their existing roll before bobbing.
+		if bodies.has(id) and id != book.dragging:
+			bodies[id].transform = _afloat[id].advance(dt)
 
 
 # The figure starts at its actual height. Keep some forward motion, then
@@ -174,7 +203,11 @@ func _landing_point(a) -> Vector3:
 
 
 func begin_fall(animal, trail: Dictionary) -> void:
-	trail.at = _landing_point(animal)
+	var floating := _in_water(trail.item.kind, animal.position)
+	if floating:
+		trail.at = Vector3(animal.position.x, 0., animal.position.z)
+	else:
+		trail.at = _landing_point(animal)
 	# A distant trail still resolves at its endpoint. Only animate inside
 	# the camera's far plane. Do not instantiate the whole group again.
 	if player.position.distance_to(animal.position) > player.camera.far + 5.:
@@ -184,7 +217,7 @@ func begin_fall(animal, trail: Dictionary) -> void:
 	var id: String = trail.item.id
 	book.falling[id] = true
 	_falls[id] = figure
-	figure.begin(animal, _rest_transform.bind(trail), trail.item)
+	figure.begin(animal, _rest_transform.bind(trail), trail.item, floating)
 
 
 func _advance_falls(dt: float) -> void:
@@ -203,6 +236,7 @@ func after_decay() -> void:
 		disconnect_load()
 	for id in _falls.keys():
 		if not book.tracks.any(func(t): return t.item.id == id):
+			_afloat.erase(id)
 			_falls[id].queue_free()
 			_falls.erase(id)
 			book.falling.erase(id)
@@ -245,7 +279,8 @@ func nearest() -> Dictionary:
 			continue
 		var at: Vector3 = trail.at
 		var body: Body = bodies.get(trail.item.id)
-		if body:
+		if body and not _afloat.has(trail.item.id):
+			# Use the stable surface anchor for fish, even while rising.
 			# Reach the nearest edge of a large resting figure.
 			var extent := body.dimensions * Vector3(.36, 0, .41)
 			at = body.to_global(body.to_local(player.position).clamp(-extent, extent))
@@ -600,7 +635,7 @@ func speed_limit(sprinting := false) -> float:
 	return INF
 
 
-# A river catch comes to rest on the walker's bank. Search along the
+# Large river animals in the channel still need a bank for loading. Search along the
 # waterline too, since the nearest dry point can be inside a rock or trunk.
 func bank_point(spot: Vector3) -> Vector3:
 	var side := 1. if player.position.x >= world.river_x(spot.z) else -1.
@@ -693,6 +728,7 @@ func _update_cart(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_float_fish(delta)
 	_advance_falls(delta)
 	var travel: Vector3 = player.position - _last_player
 	_last_player = player.position

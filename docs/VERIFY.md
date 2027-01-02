@@ -467,6 +467,21 @@ Compare the same view at dusk and at night. Check that the caps return at the sa
 
 The defence checks cover a clear retreat and one with a wall behind the animal. In the staged encounter, expect the animal to step away continuously and flee. The player remains at 100 HP and the animal remains alive. Review the [recorded encounter](screens/opal-encounter.mp4) at normal speed and check that the leaves stay in the scene.
 
+## Check the riverbank chase and floating fish
+
+```sh
+for name in croc_banks floating_shoals floating_roster river_access river_pull river_defence
+do
+  godot --headless --path game --fixed-fps 60 --script "../tests/test_${name}.gd" || exit 1
+done
+```
+
+Run `croc_banks` and `floating_shoals` again with a display, removing `--headless` and appending `-- --capture`. Compare the [bank chase](screens/riverbank-chase.jpg) and [floating tigerfish](screens/riverbank-fish.jpg) with the renders in `build/shots/croc-banks` and `build/shots/floating`.
+
+Check that a moving player draws a turn, a miss leads back to the water, and repeated warnings share the same 1.85-second limit. The crocodile should stay within 5.5 m of the waterline. Check a grab on land, the pull into water and escape back onto dry ground.
+
+For all seven fish species, verify that the surface marker keeps the original horizontal position and the body bobs without drifting. Repeat after leaving the area and using Continue. Pick up with **F**, drop on land and in water, and check expiry. In the browser, [resume beside a floating fish](screens/riverbank-browser.png) and check the saved item ID before pickup, after pickup and after another checkpoint. There should only be one copy.
+
 ## Check the river and drinking behaviour
 
 ```sh

@@ -26,6 +26,8 @@ These five river species use [a lighter population model](../game/fauna/river_fa
 
 Stay on the bank to watch a pod. An adult may raise its head, open its mouth and charge. Approaching a calf can bring a response from farther away. Several adults can respond in succession. The landing and open menus give the player a safe pause.
 
+A Nile crocodile can [follow you up the bank](screens/riverbank-chase.jpg). It can turn after you early in the chase. It runs faster than you walk, so sprint to put distance between you. The chase lasts at most 1.85 seconds on land and reaches up to 5.5 m inland. Dodging or drawing a second warning uses up part of that same time. After a miss it follows its route back to the water.
+
 ### Breaking free
 
 ![Four-second crocodile escape at the river](screens/escape-struggle.jpg)
@@ -71,7 +73,9 @@ The [river HUD](screens/escape-hp.jpg) identifies the individual you are watchin
 
 Each individual keeps its own health across changes of view and Continue. Minor effects can clear and other encounters can finish over time. Only a resident still present can leave a collectible. Each catch earns XP once. Older saves keep their recorded HP loss and the original calendar recovery until another encounter updates the record.
 
-A gold diamond marks the catch on your bank. Walk up and press **F** to collect it or load it into a nearby wheelbarrow. [Usual carrying limits](trading.md#bringing-animals-back) apply. For loads above 150 kg, check the next capacity in Tools. The final tier holds up to 5,000 kg in total. At the desk you can sell, preserve a miniature or keep one of the [17 new pieces](specimens.md).
+Fish [roll onto one side and float](screens/riverbank-fish.jpg) directly above where they died. This applies to the three schooling species and all four barbs. Their gold diamond stays at the surface, even after Continue. Wade up and press **F** to collect one. Fish you drop back in the water float again.
+
+A crocodile caught on shore stays where it stopped. Large animals that die in the channel still come to rest on the bank. Walk to the gold diamond and press **F** to collect the animal or load it into a nearby wheelbarrow. [Usual carrying limits](trading.md#bringing-animals-back) apply. For loads above 150 kg, check the next capacity in Tools. The final tier holds up to 5,000 kg in total. At the desk you can sell, preserve a miniature or keep one of the [17 new pieces](specimens.md).
 
 Only nearby groups and schools animate. Their movement and individuals' immediate reactions resume locally when the player returns. Home pools stay put. Crocodiles already nearby remain through midnight until the player leaves the reach. Individual fish, hunger and a rush in progress are transient.
 

@@ -193,6 +193,7 @@ func _complete(session, resident, delayed := false) -> void:
 	var key: int = resident.family.key()
 	var fish: bool = resident.family.kind < River.HIPPO
 	var yaw: float = resident.yaw if fish else resident.rotation.y
+	var pitch: float = resident.pose().basis.orthonormalized().get_euler().x if fish else 0.
 	if fish:
 		if not world.shoals.collect(resident):
 			return
@@ -204,9 +205,19 @@ func _complete(session, resident, delayed := false) -> void:
 	if key == _key:
 		reset()
 	Trade.Decay.stamp(row, world.clock.elapsed_days)
-	book.tracks.append({"item": row, "ready": true, "at": session.haul.bank_point(spot),
+	var at := Vector3(spot.x, 0., spot.z)
+	var prompt := "Collect on the water"
+	if not fish:
+		# A crocodile ashore is already accessible where it stopped.
+		at = world.surface_point(spot)
+		if at.y < .025:
+			at = session.haul.bank_point(spot)
+		prompt = "Walk up to collect"
+	book.tracks.append({"item": row, "ready": true, "at": at,
 		"yaw": yaw, "wear": 0., "progress": 1., "left": 0., "points": PackedVector3Array()})
 	book.award(row, "encounter")
-	session.panel.notice("Hunted   ·   %s   ·   Collect at the water’s edge" % row.name)
+	session.panel.notice("Hunted   ·   %s   ·   %s" % [row.name, prompt])
 	session.encounter.recorded.emit(row, spot)
 	session._encounter_changed()
+	if fish:
+		session.haul.surface_swimmer(row.id, spot, pitch)

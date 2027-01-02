@@ -10,6 +10,7 @@ const NOTES := [
 	"A long chin probes the bed. Weak electric pulses help this fish find food in murky water."
 ]
 enum { TETRA, TIGER, ELEPHANTNOSE }
+const Lodge := preload("res://forest/lodge.gd")
 const Life := preload("res://fauna/life.gd")
 const Family := preload("res://fauna/river_families.gd")
 const LENGTH := [.153, .65, .292]
@@ -255,6 +256,10 @@ func _grow(group: School, now: float):
 
 func _clear(at: Vector3, size: float) -> bool:
 	if _world.surface_point(at).y > minf(at.y - .26 * size, -.41 * size - .095):
+		return false
+	# The lodge and jetty have solid skirts extending below the surface.
+	# A school cannot swim there or leave a pickup inside the foundation.
+	if absf(at.z - Lodge.CENTRE.z) < 3.5 and Lodge.on_boards(Vector3(at.x, Lodge.CENTRE.y, at.z)):
 		return false
 	# Stones use the same footprint that diverts the current.
 	if absf(at.z - 24.) < 42.:

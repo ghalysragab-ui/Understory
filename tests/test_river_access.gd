@@ -314,6 +314,9 @@ func trial(k: int) -> void:
 	print(name, "   ", Trade.weight(item.grams), "   XP ", book.xp - prior)
 	player.position = t.at + Vector3.RIGHT * .45
 	if fish:
+		var surface := Vector3(p.x, 0., p.z)
+		check(t.at.is_equal_approx(surface), "Unchanged position in the channel " + name)
+		check(not session.haul.bodies[item.id]._shade.visible, "No dry shadow " + name)
 		check(session.haul.interact() and book.pack.has(item), "Field pickup " + name)
 		session.haul.deliver_bag()
 	else:

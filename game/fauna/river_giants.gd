@@ -573,6 +573,12 @@ func pose(age: float, pace: float, threat: float, immersion: float):
 		var reach := .53 if _hippo else .68
 		leg.rotation.x = reach * step * sin(stride) - immersion * (.48 + .28 * pace * cos(stride))
 		leg.position.y = (.791 if _hippo else .315) + step * .064 * maxf(0., cos(stride))
+		if not _hippo:
+			# Sweep each splayed foot under its shoulder on dry land.
+			# Lower the planted side as the limbs swing away from vertical.
+			var sweep := sin(stride) * step
+			leg.rotation.y = (.53 if i >= 2 else -.53) * sweep
+			leg.position.y -= .059 * sweep * sweep
 	if _hippo:
 		_head.rotation.x = .022 * breath - .058 * roll + immersion * .091 + .387 * threat
 		_jaw.rotation.x = -.02 - threat * (.919 + .059 * sin(t * 6.))
