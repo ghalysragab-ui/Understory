@@ -235,3 +235,11 @@ Use the existing forest calendar. At midnight replace missing members alongside 
 Remember each stolen car’s original crew. When that crew returns to duty, have it follow the car along the linked forest trails and approach on foot. Keep this separate from chasing a player. Update the destination if the car moves. Only a surviving member of the original crew can recover an unattended car by reaching it. Keep the secured car visible while nearby and disable boarding.
 
 While the player is driving, use the existing pursuit and HP rules. A victory by any pursuing crew reclaims the car involved. Leave other vehicles alone. Preserve the search, the identified car and the result across Continue.
+
+## 30 · Ranger incidents and orb review
+
+Separate ordinary sound investigations from confirmed wildlife incidents. When a crew discovers an injured or dead member of a restricted species, start an extended search centered on the discovery. Let each crew investigate the same incident independently. Repeated reports must preserve progress. Save the reports and the search with the walk.
+
+Start a pursuit when the crew finds the player in the search area. A direct attack on a ranger also prompts an immediate response from any surviving teammates, including a crew leaving after payment. Preserve the existing defeat and bribe rules. Give the player cover on foot inside a full-sized bush. Grass and small shrubs do not count.
+
+Flip the ranger token vertically, enlarge only its yellow orb by 15% and retain the main disc’s size. Preserve wildlife orbs that already fit. For a protruding yellow orb, fit it to the primary connected surface of the animated focus mesh and limit the radius as needed. Keep all X-ray materials in the review scenes.

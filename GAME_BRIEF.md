@@ -2,6 +2,16 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Ranger incidents and orb review
+
+[Ranger and wildlife X-rays](docs/screens/orb-models.jpg) · [Both hog models](docs/screens/orb-hogs.jpg)
+
+An attack prompts an immediate response from the surviving crew. Sound starts an investigation. Finding injured or dead restricted wildlife starts a longer local search. A crew that then finds the player in the area gives chase. Full-sized bushes provide cover on foot. The existing HP, bribe and stolen-car rules still apply. Continue preserves search progress and each crew’s wildlife reports.
+
+The ranger’s camera-facing token flips vertically. Its yellow orb grows 15% and the main disc keeps its radius. Wildlife keeps its existing yellow placement wherever it fits. Otherwise the fit uses the first connected component of the animated focus mesh, excluding decorations and reducing the radius only when necessary.
+
+Godot 4.7.2 passed the incident, full-sized bush, ranger encounter and wildlife orb checks in source and in the exported pack. Across 250 adult and young models, 46 yellow orbs needed repositioning. Only the adult bongo also needed a smaller radius. The red river hog, giant forest hog and elephant kept their original positions and sizes. The X-rays use the same game transforms. The strict Web export verified 5,208 joints. Chromium opened the packaged Pages build locally, entered the forest and verified two save generations with no console errors. Mac Safari remains unverified. The 12 km × 12 km forest, 214.79 m Copper loop, 30-minute day and controls are unchanged.
+
 ## Recovering a missing patrol car
 
 The original crew remembers which car it lost. When it returns at midnight, it follows the linked forest trails toward that car and changes course as the car moves. The crew walks the last stretch. A living member must reach the parked car before the crew can reclaim it. A different patrol can reclaim the car by defeating its driver. Seeing the driver starts a chase and leaves the player in control. The **Z** key still takes or parks an available car. Recovered cars stay locked until they leave view.

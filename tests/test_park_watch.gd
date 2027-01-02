@@ -68,7 +68,7 @@ func run() -> void:
 	var old_patch = world.flora.patches.get(cell)
 	world.flora.patches[cell] = patch
 	player.set_height(player.LOW)
-	check(not park._visible(r), "Crouched behind the leaves")
+	check(park._visible(r), "Small shrubs do not hide a crouching player")
 	player.set_height(player.EYE)
 	check(park._visible(r), "Standing above the same patch")
 	if old_patch:

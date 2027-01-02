@@ -55,14 +55,7 @@ static func yellow_shapes(rig: Node3D) -> Array[Transform3D]:
 	if not focus or not focus.mesh or not focus.is_visible_in_tree():
 		return shapes
 	var long_profile: bool = "_hippo" in rig and not rig._hippo
-	var box := focus.get_aabb()
-	var center := box.get_center()
-	if long_profile:
-		center.z += box.size.z * .16
-	var radius := box.get_shortest_axis_size() * (.185 if long_profile else .22)
-	if radius <= 0.:
-		return shapes
-	var gem := _relative_pose(rig, focus) * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * radius), center)
+	var gem := _relative_pose(rig, focus) * _yellow_frame(focus.mesh, long_profile)
 	if not gem.is_finite() or gem.basis.determinant() == 0.:
 		return shapes
 	shapes.append(_scaled_orb(gem, YELLOW_SCALE))
@@ -95,6 +88,97 @@ static func yellow_shapes(rig: Node3D) -> Array[Transform3D]:
 		var point := outer.lerp(end, f) + Vector3.UP * sin(PI * f) * ARC_LIFT * span
 		shapes.append(Transform3D(bead, point))
 	return shapes
+
+
+# Figure.Piece writes the front solid first, then appends disconnected
+# details such as horns. Those details must not pull the orb out of the solid.
+static func _front_faces(mesh: Mesh) -> PackedVector3Array:
+	var faces := PackedVector3Array()
+	if not mesh is ArrayMesh or not mesh.get_surface_count():
+		return faces
+	var arrays := mesh.surface_get_arrays(0)
+	if arrays[Mesh.ARRAY_INDEX] == null:
+		return faces
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var last := 0
+	for i in range(0, indices.size(), 3):
+		var a := indices[i]
+		var b := indices[i + 1]
+		var c := indices[i + 2]
+		if mini(a, mini(b, c)) > last:
+			break
+		last = maxi(last, maxi(a, maxi(b, c)))
+		faces.append(vertices[a])
+		faces.append(vertices[b])
+		faces.append(vertices[c])
+	return faces
+
+
+# Measure the nearest point on the triangles, including their edges.
+# Reject any move that crosses the shell from the known interior midpoint.
+static func _clearance(faces: PackedVector3Array, inside: Vector3, point: Vector3) -> float:
+	var nearest := INF
+	for i in range(0, faces.size(), 3):
+		var a := faces[i]
+		var b := faces[i + 1]
+		var c := faces[i + 2]
+		var n := (b - a).cross(c - a)
+		if n.length_squared() == 0.:
+			continue
+		if inside != point and Geometry3D.segment_intersects_triangle(inside, point, a, b, c) != null:
+			return 0.
+		var d := n.dot(point - a)
+		var plane_sq := d * d / n.length_squared()
+		if plane_sq >= nearest:
+			continue
+		if (b - a).cross(point - a).dot(n) >= 0. and (c - b).cross(point - b).dot(n) >= 0. and (a - c).cross(point - c).dot(n) >= 0.:
+			nearest = plane_sq
+		else:
+			nearest = minf(nearest, point.distance_squared_to(Geometry3D.get_closest_point_to_segment(point, a, b)))
+			nearest = minf(nearest, point.distance_squared_to(Geometry3D.get_closest_point_to_segment(point, b, c)))
+			nearest = minf(nearest, point.distance_squared_to(Geometry3D.get_closest_point_to_segment(point, c, a)))
+	return sqrt(nearest)
+
+
+# Cache a mesh-local fit. Preserve existing placements wherever the final
+# scaled sphere fits. Only search the symmetry plane for protruding orbs.
+static func _yellow_frame(mesh: Mesh, long_profile: bool) -> Transform3D:
+	var key := &"zone_long_yellow" if long_profile else &"zone_yellow"
+	if mesh.has_meta(key):
+		return mesh.get_meta(key)
+	var box := mesh.get_aabb()
+	var center := box.get_center()
+	if long_profile:
+		center.z += box.size.z * .16
+	var radius := box.get_shortest_axis_size() * (.185 if long_profile else .22)
+	var faces := _front_faces(mesh)
+	if not faces.is_empty():
+		var bounds := AABB(faces[0], Vector3.ZERO)
+		for vertex in faces:
+			bounds = bounds.expand(vertex)
+		var inside := bounds.get_center()
+		inside.x = 0.
+		var required := radius * ORB_SCALE * YELLOW_SCALE
+		if _clearance(faces, inside, center) < required:
+			center = inside
+			var room := _clearance(faces, inside, center)
+			var step := bounds.size * .15
+			for iteration in 4:
+				if room * .98 >= required:
+					break
+				for offset in [Vector3.UP * step.y, Vector3.BACK * step.z]:
+					var start := center
+					for candidate in [start + offset, start - offset]:
+						var available := _clearance(faces, inside, candidate)
+						if available > room:
+							center = candidate
+							room = available
+				step *= .5
+			radius = minf(radius, room * .98 / (ORB_SCALE * YELLOW_SCALE))
+	var fit := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * radius), center)
+	mesh.set_meta(key, fit)
+	return fit
 
 
 static func _scaled_orb(shape: Transform3D, extra_scale := 1.) -> Transform3D:

@@ -8,7 +8,8 @@ const PAGE := Vector2i(2480, 1940)
 const INK := Color("deeff7")
 const AQUA := Color("75ded4")
 const RULE := Color("245362")
-const DETAIL := Vector2(844., 562.)
+const DETAIL := Vector2(844., 670.)
+const TOKEN_ORIGIN := Vector2(1., 2.)
 var badge: ImageTexture
 var badge_center: Vector2
 var badge_radius: float
@@ -83,7 +84,7 @@ func draw_ranger(frame: Rect2) -> void:
 	model.pose(.8, 1.5, false, .88)
 	model._shadow.hide()
 	model._tracker.hide()
-	holder.basis = Basis(Vector3.RIGHT, .03) * Basis(Vector3.UP, PI - .21)
+	holder.basis = Basis(Vector3.RIGHT, .37) * Basis(Vector3.UP, PI - .105)
 	var hull := material("""
 render_mode unshaded, depth_draw_never, cull_back;
 void fragment() {
@@ -124,7 +125,7 @@ func token_texture() -> ImageTexture:
 	var img := Image.create(R * 2, R * 3, false, Image.FORMAT_RGBA8)
 	for y in img.get_height():
 		for x in img.get_width():
-			var q := Vector2((x + .5) / R - 1., 1. - (y + .5) / R)
+			var q := (Vector2(x + .5, y + .5) / R - TOKEN_ORIGIN) * Vector2(1., -1.)
 			var index := Ring.color(q)
 			if index < 0:
 				continue
@@ -145,7 +146,7 @@ func token_texture() -> ImageTexture:
 
 
 func token(at: Vector2, radius: float) -> void:
-	overlay.draw_texture_rect(badge, Rect2(at - Vector2.ONE * radius, Vector2(2, 3) * radius), false)
+	overlay.draw_texture_rect(badge, Rect2(at - TOKEN_ORIGIN * radius, Vector2(2, 3) * radius), false)
 
 
 func captions() -> void:

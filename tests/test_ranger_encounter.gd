@@ -2,10 +2,18 @@ extends "test_park_watch.gd"
 ## Exercise the regular game input and HUD in an isolated walk.
 const Ring := preload("res://forest/ranger_ring.gd")
 const Zones := preload("res://fauna/inner_zones.gd")
-const PROBES := [Vector2(-.3, -.3), Vector2(.3, -.3), Vector2(-.3, .3), Vector2(.3, .3), Ring.GEM, Vector2(0., -1.75)]
+const PROBES := [Vector2(-.3, .3), Vector2(.3, .3), Vector2(-.3, -.3), Vector2(.3, -.3), Vector2(.34, 1.39), Vector2(0., -1.75)]
 
 
 func run() -> void:
+	check(Ring.color(Vector2(.34, -1.39)) == -1, "Obsolete lower yellow token")
+	check(Ring.color(Vector2(-.34, 1.39)) == -1, "Horizontal offset was mirrored")
+	check(Ring.color(Vector2(.34, 1.71)) == Zones.YELLOW and Ring.color(Vector2(.34, 1.73)) == -1,
+		"Ranger-only yellow enlargement")
+	check(Ring.color(Vector2(.99, 0.)) == 1 and Ring.color(Vector2(1.01, 0.)) == -1, "Unchanged token radius")
+	for i in 6:
+		var pearl := Vector2(.34, 1.39) * (.67 + .055 * i)
+		check(Ring.color(pearl) == Zones.YELLOW, "Upper pearl %d" % i)
 	await load_game()
 	tap(KEY_ENTER)
 	tap(KEY_ENTER)
@@ -50,6 +58,8 @@ func run() -> void:
 		e.charge = .4
 		player.hunt_requested.emit(false)
 		check(e.last_zone == expected, "HUD color %d" % expected)
+		check(team.pursuing == 0 and park.remembered == 0 and park._cooldown[0] == 0.,
+			"Immediate crew response to an accepted ranger hit")
 		var state = team.condition(0, 0)
 		var factor: float = Zones.FACTORS[expected] if expected >= 0 else 1.
 		var score: float = e.event_points(.4, book.stats(1)[2], person.framing)
@@ -59,6 +69,7 @@ func run() -> void:
 			panel._refresh = 0.
 			panel._process(.1)
 			await shot("status", "patrol")
+		park.end_chase()
 		team.restore(previous)
 		park.advance(0., false)
 	check(seen.size() == 6, "All five colors and ordinary events")
@@ -74,15 +85,30 @@ func run() -> void:
 		player.hunt_requested.emit(false)
 		var state = team.condition(0, 0)
 		check(e.cooldown > 0. and state.hp < 100., "Equipment %d" % id)
+		check(team.pursuing == 0, "Missing crew response for item %d" % id)
 		var after: Dictionary = state.snapshot()
 		player.hunt_requested.emit(true)
 		player.hunt_requested.emit(false)
 		check(after == state.snapshot(), "Duplicate %d" % id)
 		for i in range(1, 4):
 			check(team.condition(0, i).hp == 100., "Unrelated teammate")
+		park.end_chase()
 		team.restore(previous)
 		park.advance(0., false)
 		equipment += 1
+	# A fresh hit can end a paid departure even when the first member
+	# withdraws immediately. The remaining three must still respond.
+	session.equip(1)
+	team.apply_points(0, 0, 99.9, -1)
+	team.dismiss(0)
+	inspect_token(first.art, PROBES[0])
+	e.cooldown = 0.
+	e.attempt(1.)
+	check(team.condition(0, 0).hp == 0. and team.pursuing == 0 and not team.dismissed(0),
+		"Survivors did not respond to a new incident during departure")
+	park.end_chase()
+	team.restore(previous)
+	park.advance(0., false)
 	check(book.tracks.is_empty() and book.records.is_empty() and book.xp == original_xp, "No wildlife entries or rewards")
 	for i in 4:
 		team.apply_points(0, i, 100., -1)

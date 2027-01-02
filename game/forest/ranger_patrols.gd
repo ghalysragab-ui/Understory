@@ -10,6 +10,7 @@ const CREW := 4
 const MAX_HP := int(Health.MAX_HP)
 const NEAR := 72.
 const FOOT_SPEED := 5.15
+const SEARCH_AREA := 100.
 # Leave room for the rearmost passenger beyond the 200 m car horizon.
 const DEPARTURE := 204.
 enum { DRIVING, INVESTIGATING, PURSUING, RETURNING, APPROACH, TRACKING, RECOVERING }
@@ -552,10 +553,25 @@ func investigate(pos: Vector3, group: int) -> bool:
 	if not pos.is_finite() or group < 0 or group >= _units.size():
 		return false
 	var u := _units[group]
-	if not u.enabled or u.mode in [PURSUING, TRACKING, RECOVERING] or u.departing or not u.on_duty():
+	if not u.enabled or u.extended or u.mode in [PURSUING, TRACKING, RECOVERING] or u.departing or not u.on_duty():
 		return false
 	_search(u, pos, false)
 	return true
+
+
+func inspect_wildlife(group: int, point: Vector3) -> bool:
+	var u := _units[group]
+	if not u.enabled or u.departing or not u.on_duty() or u.mode in [PURSUING, TRACKING, RECOVERING]:
+		return false
+	if u.extended:
+		return searching_area(group, point)
+	_search(u, point, true)
+	return true
+
+
+func searching_area(group: int, point: Vector3) -> bool:
+	var u := _units[group]
+	return u.mode == INVESTIGATING and u.extended and _flat(u.origin - point).length_squared() <= SEARCH_AREA * SEARCH_AREA
 
 
 # Track the vehicle independently of the player's location and the patrol's
@@ -738,8 +754,8 @@ func _inspect(u: Patrol, distance: float, dt: float) -> void:
 		u.linger = (3.3 if u.extended else 2.55) + .45 * sin(elapsed)
 
 
-func pursue(group: int) -> void:
-	if group < 0 or group >= _units.size() or group == pursuing or dismissed(group):
+func pursue(group: int, attacked := false) -> void:
+	if group < 0 or group >= _units.size() or group == pursuing or (dismissed(group) and not attacked):
 		return
 	if not _units[group].on_duty():
 		return
@@ -747,6 +763,7 @@ func pursue(group: int) -> void:
 	pursuing = group
 	var u := _units[group]
 	u.enabled = true
+	u.departing = false
 	_dismount(u)
 	u.mode = PURSUING
 	u.timer = 0.

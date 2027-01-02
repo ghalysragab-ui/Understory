@@ -160,6 +160,41 @@ func _local_cover(p: Vector3, head_height: float) -> float:
 	return density
 
 
+# Test the interior of one full-sized bush at the walker's feet. The outer
+# leaf tips can still bend on contact without putting the walker inside.
+func in_large_bush(p: Vector3) -> bool:
+	if _inside_bush(p):
+		return true
+	for plants in _near(p):
+		if plants._inside_bush(p):
+			return true
+	return false
+
+
+func _inside_bush(p: Vector3) -> bool:
+	const MARGIN := Vector3(1.6, 0., 1.6)
+	var low := _bin(p - MARGIN)
+	var high := _bin(p + MARGIN)
+	for z in range(low.y, high.y + 1):
+		for x in range(low.x, high.x + 1):
+			var cell := Vector2i(x, z)
+			if not _bins.has(cell):
+				continue
+			for id in _bins[cell]:
+				var form := _instances[id].z
+				if form not in [COFFEE, PADDLE, PURPLE]:
+					continue
+				var pose := _poses[id]
+				var height: float = HEIGHT[form] * pose.basis.y.length()
+				var delta := p - pose.origin
+				if height < 1.5 or delta.y < -.35 or delta.y + 1.25 > height:
+					continue
+				var radius := minf(MARGIN.x, WIDTH[form] * pose.basis.x.length() * .55)
+				if delta.x * delta.x + delta.z * delta.z <= radius * radius:
+					return true
+	return false
+
+
 # Only the plants screening the walker from this observer count. Query the
 # rooted instances, including the far side of a streamed patch boundary.
 func concealment(at: Vector3, eye_height: float, toward: Vector3) -> float:

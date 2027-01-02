@@ -28,6 +28,7 @@ var _check := 0.
 var _lost := 0.
 var _cooldown := [0., 0., 0., 0.]
 var _contacts := {}
+var _reported := {} # Field record ID -> bit set for each crew that inspected it.
 var _rng := RandomNumberGenerator.new()
 var _noise_delay := 0.
 var _watching := -1
@@ -67,6 +68,7 @@ func begin(data: Dictionary) -> void:
 		counter_delay = data.get("counter_delay", 0.)
 		_lost = data.lost
 		_cooldown = data.cooldowns.duplicate()
+		_reported = data.get("reported", {}).duplicate()
 		_rng.state = data.state
 	_live = true
 	advance(0., false)
@@ -76,7 +78,8 @@ func snapshot() -> Dictionary:
 	return {"units": patrols.snapshot(), "spot": last_known, "memory": remembered,
 		"awaiting_bribe": awaiting_bribe, "counter_delay": counter_delay,
 		"rides": rides.snapshot(), "theft_chase": theft_chase, "chase_car": chase_car,
-		"lost": _lost, "cooldowns": _cooldown.duplicate(), "state": _rng.state}
+		"lost": _lost, "cooldowns": _cooldown.duplicate(), "state": _rng.state,
+		"reported": _reported.duplicate()}
 
 
 static func valid(data) -> bool:
@@ -84,6 +87,14 @@ static func valid(data) -> bool:
 		return false
 	if data.has("rides") and not Rides.valid(data.rides):
 		return false
+	var reports = data.get("reported", {})
+	if not reports is Dictionary:
+		return false
+	for id in reports:
+		if not id is String or id.is_empty() or id.length() > 256:
+			return false
+		if not reports[id] is int or reports[id] <= 0 or reports[id] >= (1 << Patrols.COUNT):
+			return false
 	if not data.get("theft_chase", false) is bool:
 		return false
 	if not data.get("spot") is Vector3 or not data.spot.is_finite() or data.spot.length() > 9000.:
@@ -180,6 +191,10 @@ func resolve(energy: float, animal) -> bool:
 			e.feedback.emit("Ranger defeated")
 	else:
 		e.feedback.emit("Ranger %d   ·   %s" % [group * Patrols.CREW + person.member + 1, Trade.health_label(state.hp, state.MAX_HP)])
+	# The accepted game event belongs to the whole crew, including the
+	# surviving teammates of a ranger who withdrew on the first hit.
+	if not patrols.off_duty(group) and patrols.pursuing != group:
+		_pursue(group, _session.world.player.position, true)
 	_session.panel._refresh = 0.
 	return true
 
@@ -272,28 +287,70 @@ func sound_event(at: Vector3) -> void:
 	if not _live or _noise_delay > 0. or not _session._on_foot() or patrols.pursuing >= 0:
 		return
 	_noise_delay = .65
-	# One reaction roll for the whole crew, including a group returning
-	# to its vehicle. Route changes belong to the patrol simulation.
+	# A sound opens an ordinary investigation, never a confirmed incident.
 	var groups := {}
 	for w in patrols.nearby(at, Fleet.HORIZON):
 		if not patrols.dismissed(w.group):
 			groups[w.group] = true
 	for group in groups:
-		if group == remembered or _rng.randf() < .86:
-			if patrols.investigate(at, group):
-				_pending = true
+		if patrols.investigate(at, group):
+			_pending = true
 
 
 func recorded(item: Dictionary, point: Vector3) -> void:
-	if not _live or not Trade.restricted(item) or patrols.pursuing >= 0:
+	if not _live or not Trade.restricted(item) or _session.world.player.flying or awaiting_bribe:
 		return
-	if _session.world.player.flying or _session._camp():
+	var trail: Dictionary = _session.encounter.track_for(item.id)
+	if not trail.get("loaded", false) and _inspect(item.id, trail.get("at", point)):
+		_observe(_session.world.player.position)
+
+
+func _inspect(id: String, at: Vector3, height := .55) -> bool:
+	var mask: int = _reported.get(id, 0)
+	var found := false
+	for member in patrols.nearby(at, 58.):
+		var bit := 1 << int(member.group)
+		if mask & bit or member.pursuing or member.recovering or patrols.dismissed(member.group):
+			continue
+		if not _in_view(member, at, height) or not patrols.inspect_wildlife(member.group, at):
+			continue
+		mask |= bit
+		_reported[id] = mask
+		found = true
+		_pending = true
+		if not member.extended and patrols.pursuing < 0:
+			_session._notice("Rangers found restricted wildlife   ·   Searching the area")
+	return found
+
+
+func _check_wildlife() -> void:
+	var book: Trade = _session.ledger
+	if book.tracks.is_empty() and book.river_hp.is_empty():
+		_reported.clear()
 		return
-	var p: Vector3 = _session.world.player.position
-	for member in patrols.nearby(p, 58.):
-		if not patrols.dismissed(member.group) and _visible(member) and _clear(member, point + Vector3.UP*.55):
-			_pursue(member.group, p)
-			return
+	var present := {}
+	for trail in book.tracks:
+		if not Trade.restricted(trail.item):
+			continue
+		if trail.get("loaded", false):
+			# Loaded records retain their former position on the trail.
+			present[trail.item.id] = true
+			_inspect(trail.item.id, book.cart_at, .98)
+		elif trail.ready or trail.get("progress", 0.) > 0.:
+			present[trail.item.id] = true
+			_inspect(trail.item.id, trail.at)
+	if not book.river_hp.is_empty():
+		var world = _session.world
+		for resident in world.river_life.active:
+			if not resident.family or book.river_loss(resident.family.key(), world.clock.elapsed_days) <= 0.:
+				continue
+			var item := book.river_item(resident.family)
+			if Trade.restricted(item):
+				present[item.id] = true
+				_inspect(item.id, resident.position)
+	for id in _reported.keys():
+		if not present.has(id):
+			_reported.erase(id)
 
 
 func _clear(member: Dictionary, point: Vector3) -> bool:
@@ -303,13 +360,16 @@ func _clear(member: Dictionary, point: Vector3) -> bool:
 
 
 func _visible(member: Dictionary) -> bool:
-	var world = _session.world
-	var p = world.player
-	var pos: Vector3 = p.position
+	var p = _session.world.player
+	if not p.driving and _session.world.flora.in_large_bush(p.position):
+		return false
+	var height: float = p.camera.position.y
+	return _in_view(member, p.position, height * .92, not p.driving and height < 1.27)
+
+
+func _in_view(member: Dictionary, pos: Vector3, height: float, low := false) -> bool:
 	var v: Vector3 = pos - member.position
 	var d := v.length()
-	var height: float = p.camera.position.y
-	var low: bool = not p.driving and height < 1.27
 	var looking: bool = member.pursuing or member.investigating
 	var forward: Vector3 = member.forward
 	if d > 3. and forward.dot(v.normalized()) < (-.28 if looking else .16):
@@ -319,14 +379,12 @@ func _visible(member: Dictionary) -> bool:
 		span *= .52
 	if d > span:
 		return false
-	var cover: float = world.flora.concealment(pos, height, member.position + Vector3.UP*1.56)
-	if d > 1.7 and (cover > .67 or (low and cover > .36) or d > span * (1.-cover)):
-		return false
-	return _clear(member, pos + Vector3.UP * height * .92)
+	return _clear(member, pos + Vector3.UP * height)
 
 
 func _observe(pos: Vector3) -> void:
 	_contacts.clear()
+	_check_wildlife()
 	if _session._camp():
 		end_chase()
 		return
@@ -358,11 +416,11 @@ func _observe(pos: Vector3) -> void:
 			continue
 		if member.pursuing:
 			_contacts[member.member] = member
-		if riding or group == remembered or member.pursuing or (cargo and _clear(member, ledger.cart_at + Vector3.UP*.98)):
+		if riding or group == remembered or member.pursuing or patrols.searching_area(group, pos) or (cargo and _in_view(member, ledger.cart_at, .98)):
 			seen = group
 			if not member.pursuing:
 				break
-		elif member.investigating:
+		elif member.investigating and not member.extended:
 			looking = group
 	if seen != -1:
 		if riding:
@@ -384,30 +442,36 @@ func _observe(pos: Vector3) -> void:
 			_session._notice("Rangers searching the area")
 			_pending = true
 	elif looking != -1 and (_watching != looking or _look <= patrols.elapsed):
-		# A visitor is not an offence. A crew checking a sound pauses to
-		# look again before resuming its sweep.
+		# Keep an ordinary sound investigation anchored to the report.
 		_watching = looking
 		_look = patrols.elapsed + 10.
-		if _session.ledger.equipped and not patrols.members(looking)[0].focus.is_equal_approx(pos):
-			patrols.investigate(pos, looking)
 		_session._notice("Ranger patrol   ·   Checking the area")
 
 
-func _pursue(group: int, pos: Vector3) -> void:
-	patrols.pursue(group)
+func _pursue(group: int, pos: Vector3, attacked := false) -> void:
+	var urgent := attacked or patrols.searching_area(group, pos)
+	patrols.pursue(group, attacked)
+	if patrols.pursuing != group:
+		return
 	last_known = pos
 	remembered = group
 	_lost = 0.
 	_check = 0.
 	_pending = true
-	_contacts.clear()
+	_stop_fx()
 	for i in Patrols.CREW:
-		_cooldown[i] = 1.12 + i*.09
-	_session._notice("Park rangers   ·   Stolen patrol car" if theft_chase else "Park rangers   ·   Restricted wildlife")
+		_cooldown[i] = 0. if urgent else 1.12 + i*.09
+	if attacked:
+		_session._notice("Rangers responding   ·   Crew attacked")
+	else:
+		_session._notice("Park rangers   ·   Stolen patrol car" if theft_chase else "Park rangers   ·   Restricted wildlife")
 
 
 func _respond(step: float) -> void:
 	var p = _session.world.player
+	if not _contacts.is_empty() and not p.driving and _session.world.flora.in_large_bush(p.position):
+		_stop_fx()
+		return
 	var total := 0
 	for i in Patrols.CREW:
 		var fx := pulses[i]

@@ -11,6 +11,10 @@ Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing ga
 
 Four rangers ride in each of the reserve’s cars. Eight teams patrol by day and six at night. A shield with a small car appears on the minimap, the pack map and **M** when a car is nearby. Choose **Nearby** on the full map for a local view. The [rangers](docs/screens/park-uniform.jpg) can stop to investigate, travel on foot and search together. A pursuit over restricted wildlife can send you back to camp. Save and Continue preserve ongoing searches.
 
+A loud event prompts an investigation. If the crew finds an injured or dead animal from a restricted species, such as a forest elephant, it starts a longer search around that animal. The crew gives chase if it spots you in the search area. A player on foot has cover inside a full-sized bush. Small shrubs and grass do not grant that cover.
+
+Attacking a ranger immediately alerts the surviving crew, even if the first ranger drops out or the crew was leaving after a bribe. You stay in control during the pursuit. Ordinary ranger encounters retain the payment option before defeat.
+
 Use **1–6** to change what you’re holding on the [hotbar](docs/screens/hotbar-full.jpg). Press the same key again or choose an empty slot for free hands. Press **I**, select an item and press a number or click a [numbered slot](docs/screens/hotbar-bindings.jpg) to assign it. Repeat to clear. The first six lighting and weather presets now use **Shift+1–6**.
 
 During a pursuit, **Tab** triggers a counter even with empty hands. The [four bars](docs/screens/park-counter.jpg) track the crew’s individual HP. A counter costs 16% stamina and takes half a second to recharge. Rangers sit out at zero HP. The 18 equipment items and the counter share the same health bars. Equipment can trigger the [five color effects](#hidden-wildlife-colors). Ordinary bleeding lasts up to 12 seconds. A surviving ranger recovers 2 HP per second after bleeding stops.
@@ -88,7 +92,11 @@ The equipment inventory now has two pages of 12 slots. Press **I** and then **Ta
 
 ### Hidden wildlife colors
 
-Pink, blue, red and mint meet at the center of the main body orb. The separate yellow orb is 15% larger than in the previous release. The main orb and the connecting pearls keep their sizes and positions. The yellow orb and its strand follow the animation on articulated models. The [X-ray view](docs/screens/inner-zones.jpg) shows these hidden shapes. Normal play keeps the natural coats and scales and briefly shows the color and multiplier after a qualifying action. Looking alone leaves HP unchanged.
+[Ranger, forest elephant, bongo and red river hog](docs/screens/orb-models.jpg) · [Red river hog and giant forest hog](docs/screens/orb-hogs.jpg)
+
+The X-ray images show the game's hidden colors. Pink, blue, red and mint meet at the center of the main wildlife orb. The yellow orb and its pearls follow the animated model. Wildlife keeps its existing yellow orb wherever it fits. On models where it protruded, the orb now fits inside the main mesh and shrinks only as needed.
+
+The ranger uses a flat token that faces the camera. Its layout is flipped vertically, with the yellow orb and six pearls above the four-color disc. Only the ranger’s yellow orb grew by 15%. The main disc is the same size. Normal play shows the color and multiplier briefly after an action. Viewing a model leaves HP unchanged.
 
 | Color | Immediate damage | Damage rate over time |
 | --- | ---: | ---: |

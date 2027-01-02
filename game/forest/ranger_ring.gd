@@ -4,8 +4,8 @@ extends RefCounted
 const Zones := preload("res://fauna/inner_zones.gd")
 const Art := preload("res://forest/ranger_art.gd")
 const RADIUS := .20
-const GEM := Vector2(.34, -1.39)
-const GEM_SIZE := .22 * Zones.YELLOW_SCALE
+const GEM := Vector2(.34, 1.39)
+const GEM_SIZE := .22 * Zones.YELLOW_SCALE * 1.15
 
 
 static func color(q: Vector2) -> int:
@@ -15,7 +15,9 @@ static func color(q: Vector2) -> int:
 		var bead := GEM * (.67 + .055 * i)
 		if q.distance_squared_to(bead) <= .055 * .055:
 			return Zones.YELLOW
-	return Zones.at(Zones.U * q.x + Zones.V * q.y)
+	# This token uses camera-up for its top edge. Mirror the sectors with
+	# the pearl strand without changing the wildlife volume axes.
+	return Zones.at(Zones.U * q.x - Zones.V * q.y)
 
 
 static func center(model: Art) -> Vector3:

@@ -7,6 +7,8 @@ const Paint := preload("res://fauna/coat_mark.gd")
 var failures := 0
 var models := 0
 var pearls := 0
+var relocated := 0
+var reduced := 0
 var camera := Camera3D.new()
 
 
@@ -30,6 +32,7 @@ func run() -> void:
 			for phase in [.1, 1.37]:
 				rig.animate(phase, 1.4, .8, .3, 1.)
 				probe(rig)
+			check_fit(rig, kind, young)
 			rig.free()
 			models += 1
 		for hippo in [true, false]:
@@ -39,11 +42,57 @@ func run() -> void:
 			for phase in [.1, 1.37]:
 				rig.pose(phase, .37, .3, .2)
 				probe(rig)
+			check_fit(rig, -1, young, not hippo)
 			rig.free()
 			models += 1
 	silhouette()
 	print("Yellow layout on %d rigs, two poses, %d pearls, %d errors" % [models, pearls, failures])
+	if failures == 0:
+		print("PASS yellow fits on %d rigs, %d relocated, %d reduced" % [models, relocated, reduced])
 	quit(int(failures > 0))
+
+
+func check_fit(rig: Node3D, kind: int, young: bool, long_profile := false) -> void:
+	var focus := rig.get_focus() as MeshInstance3D
+	var faces := Zones._front_faces(focus.mesh)
+	if faces.is_empty():
+		check(false, "Missing front mesh %d" % kind)
+		return
+	var box := focus.get_aabb()
+	var old := box.get_center()
+	if long_profile:
+		old.z += box.size.z * .16
+	var size := box.get_shortest_axis_size() * (.185 if long_profile else .22) * Zones.ORB_SCALE * Zones.YELLOW_SCALE
+	var local := (rig.global_transform.affine_inverse() * focus.global_transform).affine_inverse() * Zones.yellow_shapes(rig)[0]
+	var radius := local.basis.x.length()
+	var moved := not local.origin.is_equal_approx(old)
+	var smaller := radius < size - .00001
+	relocated += int(moved)
+	reduced += int(smaller)
+	check(radius > 0. and radius <= size + .00001, "Unexpected size %d" % kind)
+	if kind in [Animal.H.HOG, Animal.H.GIANT_HOG, Animal.H.ELEPHANT]:
+		check(not moved and not smaller, "Changed reference model %d" % kind)
+	if kind == Animal.H.BONGO:
+		if young:
+			check(not moved and not smaller, "Changed the already fitted young bongo")
+		else:
+			check(local.origin.y < old.y - box.size.y * .10, "Bongo still follows the horns")
+	# Work in final orb units so even the smallest rigs are well above the
+	# engine's absolute triangle intersection tolerances.
+	var surface := ArrayMesh.new()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = local.affine_inverse() * faces
+	surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var shell := surface.generate_triangle_mesh()
+	for i in 96:
+		var y := 1. - (i + .5) / 48.
+		var w := sqrt(1. - y * y)
+		var direction := Vector3(w * cos(i * 2.399963), y, w * sin(i * 2.399963))
+		var result := shell.intersect_ray(Vector3.ZERO, direction)
+		if result.is_empty() or result.position.length() < .99999:
+			check(false, "Exposed orb %d, direction %d" % [kind, i])
+			break
 
 
 func probe(rig: Node3D) -> void:

@@ -43,6 +43,12 @@ python3 -m http.server 4182 --bind 127.0.0.1 --directory build/web
 
 Read the logs for script, shader and resource errors. Open the served index.html from a browser on the same host or use the environment's supported preview. A remote loopback address will not open on a different Mac. Keep all export companions together. A source ZIP should have project.godot at its root, include all runtime files and exclude .godot caches, reference art and credentials.
 
+## Ranger incidents and large bushes
+
+Run `patrol_incident`, `large_bush`, `ranger_encounter` and `park_watch` in the patrol loop below. Repeat with the exported pack. The main-scene incident test covers sound alone, unrestricted wildlife, an injured forest elephant, a later discovery, a river resident, independent crew reports, Continue, payment and a new incident. Check that duplicate reports leave the same search in progress and that older walks load without a reports field.
+
+The foliage test checks full-sized bushes, small plants, grass and streamed patch boundaries. The encounter test checks immediate crew responses, a first member withdrawing, a paid departure, all six upper pearls, the 15% larger ranger yellow orb and the unchanged disc radius. Run the graphics checks under [Hidden wildlife colors](#hidden-wildlife-colors) before replacing the review images.
+
 ## Stolen car recovery
 
 Run `patrol_routes`, `patrol_tracking` and `patrol_recovery` on both the source and the exported game pack. The route test checks all 64 pairs of patrol areas. The tracking test moves the destination during a distant trip, saves the route and checks dismounting, approach, shift changes, further searches and older saves. The main-scene test uses isolated saves and keyboard input. It checks a driver's defeat by the owner and by another patrol, an unrelated crew beside a parked car, the owner's approach on foot, the two notices, and Continue during a chase, a search and after recovery.
@@ -64,7 +70,7 @@ Run `bribes` and `bribe_panel` along with the ranger checks below. The first tes
 Run the following checks from the repository root after importing the game.
 
 ```sh
-for check in patrol_routes patrol_tracking patrol_recovery ranger_health ranger_encounter patrol_day patrol_ride hotbar park_counter bribes bribe_panel ranger_art ranger_patrols park_watch patrol_map shortwing health stealth note_saves world_map expedition
+for check in patrol_incident large_bush patrol_routes patrol_tracking patrol_recovery ranger_health ranger_encounter patrol_day patrol_ride hotbar park_counter bribes bribe_panel ranger_art ranger_patrols park_watch patrol_map shortwing health stealth note_saves world_map expedition
 do
   godot --headless --path game --fixed-fps 60 --script "../tests/test_$check.gd" || exit 1
 done
@@ -505,7 +511,7 @@ Look for [individual ground marks](screens/generations-drops.jpg) along a path. 
 
 ## Hidden wildlife colors
 
-Run the first five tests headlessly. The last two use a graphics display.
+Run the first five tests headlessly. The remaining commands use a graphics display.
 
 ```sh
 godot --headless --path game --script ../tests/test_patch_palette.gd
@@ -515,11 +521,15 @@ godot --headless --path game --script ../tests/test_yellow_shapes.gd
 godot --headless --path game --fixed-fps 60 --script ../tests/test_yellow_effect.gd
 godot --path game --resolution 1152x648 --fixed-fps 30 --script ../tests/test_patches.gd -- --capture
 godot --path game --script ../tests/render_inner_zones.gd
+godot --path game --script ../tests/render_orb_comparison.gd
+godot --path game --script ../tests/render_orb_comparison.gd -- --hogs
 ```
 
 The first test checks four connected, equal-sized sectors throughout the body orb, including the former yellow center. It also checks the tie at the origin and rejects invalid or exterior points. The roster test samples each animated model at both ages, checks consistency under rotation and scaling, and checks three shoals at two phases. The walk test checks a single 25% power reduction across 648 configurations and uses the existing primary action on a gorilla and all five river residents. It covers multipliers at several base values, timer rates, repeat events, neutral events, passive observation, navigation, camera zoom, saves and single rewards.
 
-Review `build/shots/zones/`. In normal play, natural coats and scales should stay visible with no surface markings from this feature. Check the brief result against the [multiplier table](../README.md#hidden-wildlife-colors). The [X-ray image](screens/inner-zones.jpg) uses the same orb and pearl transforms as the game. No review materials should appear on the walk. The shape test checks the 15% increase in the separate yellow orb, the unchanged body and pearl sizes and the result at the body center on a known mesh, both ages in two poses, neighboring overlaps, an empty gap, the halo and a no-decal event. The input test isolates the yellow orb and a pearl in turn and checks a single ×3, normal rate, cooldown and HUD feedback.
+Review `build/shots/zones/Understory-Orbs.png` against the [four-model X-ray](screens/orb-models.jpg) and `build/shots/zones/Understory-Hogs.png` against the [hog comparison](screens/orb-hogs.jpg). Check the vertically flipped ranger token and verify that the bongo’s decorative horns do not pull the separate orb outside the model. Compare models that already fit with their original placement. Look for a connected pearl strand in both poses and an unchanged main orb.
+
+In normal play, natural coats and scales should stay visible with no review materials. Check the brief result against the [multiplier table](../README.md#hidden-wildlife-colors). The shape test covers a known mesh, both ages in two poses, neighboring overlaps, an empty gap, the halo and a no-decal event. It probes the front surface in 96 directions per model and checks the unchanged hog, elephant and young bongo placements. The input test isolates the yellow orb and a pearl in turn and checks a single ×3, normal rate, cooldown and HUD feedback.
 
 Use `test_wildlife_health.gd` to check both sides of 95 kg and all 128 nominal species masses. Run `test_blood_marks.gd`, `test_encounter.gd` and `test_river_access.gd` for the half-rate ordinary timer, 12-second recovery, active orb effects, repeated hits and Continue.
 
