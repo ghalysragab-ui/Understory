@@ -4,6 +4,8 @@
 
 ## Ituri field map and wildlife responses
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53220115751) of [Pages build efe8be6](https://github.com/ghalysragab-ui/Understory/commit/efe8be6db275857a06a88d7fd8f3113f158da90c) from [source e942503](https://github.com/ghalysragab-ui/Understory/commit/e9425038147a66990160e4429b43612b06e42315). All 13 files fetched from the Pages branch matched the browser-tested ZIP byte for byte. Two public URL checks from the cloud environment returned HTTP 403. Direct Mac playback remains unverified.
+
 [Forest map](docs/screens/stands-forest.jpg) · [Two saved points](docs/screens/stands-pins.jpg) · [Warning display](docs/screens/stands-elephant.jpg) · [Back at the landing](docs/screens/stands-camp.jpg)
 
 Press **M** on foot or in the pack. Select a named location or use **2** for Nearby. Drag or use the arrows, scroll to zoom and click to leave a label. **H** marks your position. **Tab** cycles through notes, **R** renames and **Delete** asks for confirmation. A walk keeps 32 notes of up to 28 characters. Earlier saves start with an empty list. **N** toggles the minimap and **F4** now mutes sound. **F1** still opens the level 65 field atlas.
