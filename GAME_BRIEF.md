@@ -4,6 +4,8 @@
 
 ## Hotbar, ranger counters and defeat
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53294269146) of [Pages build 64b1520](https://github.com/ghalysragab-ui/Understory/commit/64b15209653419c25e7c994934185309b164cdae) from [source 3a26bc4](https://github.com/ghalysragab-ui/Understory/commit/3a26bc43ac9d9089d8e0edc041463da6ff73d827). All 13 files retrieved from the Pages branch matched the Chromium-tested ZIP byte for byte. The main and outer trail traversals passed in both directions along with the recovery, clock and weather checks. The public URL returned HTTP 403 twice from this environment. Live playback on a Mac remains unverified.
+
 [Six slots](docs/screens/hotbar-full.jpg) · [Inventory assignment](docs/screens/hotbar-bindings.jpg) · [Patrol meter](docs/screens/park-counter.jpg) · [Uniforms](docs/screens/park-uniform.jpg)
 
 **1–6** selects gear. Repeat a number to put it away. Choose an item in **I** and use a key or click a numbered slot to bind or clear it. **Shift+1–6** keeps the time and weather shortcuts accessible. Older walks populate slots in pack order. Custom assignments persist with the walk.
