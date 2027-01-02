@@ -175,11 +175,12 @@ func test_hearing() -> void:
 			listener._rest()
 			listener.awareness.clear()
 			wild.footfall(points[i], "soil")
-			# At the outer edge of walking range one isolated step only
-			# prompts a glance. Reset that cue before the next sample.
+			# A quiet step has a smaller urgent range. A single low sprint
+			# at 45% of walking range and a walk at 78% prompt a glance.
 			var glance := listener.awareness.pausing(listener)
 			var noticed := listener.state == Animal.WATCH or glance
-			check(glance == (gait == 2 and i == 2), "Unexpected weak footfall")
+			var weak := (gait == 1 and i == 1) or (gait == 2 and i == 2)
+			check(glance == weak, "Unexpected weak footfall at gait %d, band %d" % [gait, i])
 			heard += int(noticed)
 			check(noticed == (i <= gait), "Gait %s at distance band %s" % [gait, i])
 		print(H.IDS[listener.kind], " heard ", heard, " of 4 steps at gain ", player.noise_gain())

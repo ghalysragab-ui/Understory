@@ -2,6 +2,7 @@ extends RefCounted
 ## Two alternating generations. A failed write or damaged newest record leaves
 ## the last good expedition available. Only plain Variants cross this boundary.
 const Album := preload("res://fieldwork.gd")
+const Minimap := preload("res://minimap.gd")
 var album := Album.new()
 const VERSION := 1
 const SLOTS := 3
@@ -135,6 +136,8 @@ func _decode(text: String) -> Dictionary:
 
 
 func save(world, ledger, pull = null) -> bool:
+	if not _valid_notes(world.minimap.notes):
+		return false
 	var player = world.player
 	var data := {
 		"version": VERSION, "revision": revision + 1,
@@ -144,6 +147,7 @@ func save(world, ledger, pull = null) -> bool:
 		"pitch": player.camera.rotation.x, "eye": player.camera.position.y,
 		"flying": player.flying, "developer": world.developer.enabled,
 		"motion": player.step_motion, "map": world.minimap.visible,
+		"notes": world.minimap.notes,
 		"muted": world.weather.muted, "high": world.palette.high,
 		"clock": _fields(world.clock, CLOCK), "sky": _fields(world.weather, SKY),
 		"wildlife": world.wildlife.save_state(),
@@ -192,10 +196,28 @@ func _matches(data, source, names: Array) -> bool:
 	return true
 
 
+func _valid_notes(notes) -> bool:
+	if not notes is Array or notes.size() > Minimap.MAX_NOTES:
+		return false
+	for note in notes:
+		if not note is Dictionary or note.size() != 3:
+			return false
+		for axis in ["x", "z"]:
+			var value = note.get(axis)
+			if not value is float or not is_finite(value) or absf(value) > Minimap.Country.LIMIT:
+				return false
+		var label = note.get("label")
+		if not label is String or label.length() > Minimap.MAX_LABEL or label != Minimap.clean_label(label):
+			return false
+	return true
+
+
 func _valid(data: Dictionary, world, ledger) -> bool:
 	if data.get("version") != VERSION or not data.get("revision") is int or data.revision < 1:
 		return false
 	if data.has("album") and not Album.valid(data.album):
+		return false
+	if not _valid_notes(data.get("notes", [])):
 		return false
 	var health = data.get("health", world.player.health.MAX_HP)
 	if not health is int or health < 1 or health > world.player.health.MAX_HP:
@@ -234,6 +256,8 @@ func restore(data: Dictionary, world, ledger) -> void:
 	world.weather.muted = data.muted
 	world.palette.quality(data.high)
 	world.minimap.visible = data.map
+	# Keep live UI references, with independent records for each walk.
+	world.minimap.notes.assign(data.get("notes", []).duplicate(true))
 	world.developer.set_enabled(data.developer)
 	player.health.restore(data.get("health", player.health.MAX_HP))
 	player.position = data.position

@@ -16,6 +16,7 @@ var haul := preload("res://hauling.gd").new()
 var instruments := preload("res://ui/instruments.gd").new()
 var controls := preload("res://ui/controls.gd").new()
 var journal
+var world_map
 var camera := preload("res://ui/field_camera.gd").new()
 var atlas_book := preload("res://ui/atlas_book.gd").new()
 var board := preload("res://ui/fieldwork_board.gd").new()
@@ -108,6 +109,7 @@ func begin(continuing: bool) -> void:
 		_refresh_shelves()
 	else:
 		world.minimap.show()
+		world.minimap.notes.clear()
 		ledger.start(world.inventory.slots)
 		saves.album.restore({})
 	_aged_at = world.clock.elapsed_days
@@ -240,6 +242,16 @@ func _follow_trail(dt: float, walking: bool) -> void:
 
 func _warning(kind: int) -> void:
 	_warning_for(world.wildlife.H.NAMES[kind])
+	if not _on_foot() or _camp():
+		return
+	var hp = world.player.health
+	if kind == world.wildlife.H.ELEPHANT:
+		hp.message = "Forest elephant   ·   Move clear of the stomp"
+		hp.remaining = 5.5
+		hp.last_hit = 0
+	elif kind in world.wildlife.defence.APES and hp.protection <= 0.:
+		hp.message = hp.message.replace("Give it space", "Back away")
+		hp.remaining = 3.
 
 
 func _warning_for(label: String) -> void:
@@ -260,7 +272,8 @@ func _resolve_contact(label: String, damage: int, river_actor: Node3D, kind := -
 		return
 	var hp = world.player.health
 	var belt = ledger.supplies
-	if belt.guarding and supply_art.busy() and damage > 0:
+	var stomp: bool = kind == world.wildlife.H.ELEPHANT and damage > 0
+	if not stomp and belt.guarding and supply_art.busy() and damage > 0:
 		belt.guarding = false
 		var response = world.wildlife.defence
 		if river_actor:
@@ -287,7 +300,11 @@ func _resolve_contact(label: String, damage: int, river_actor: Node3D, kind := -
 			panel.queue_redraw()
 			save()
 		return
-	var reduced: int = ledger.supplies.reduced(damage)
+	# Only a planted forefoot can emit a stomp. A successful contact
+	# ends the walk here even with full health and protective clothing.
+	if stomp:
+		hp.protection = 0.
+	var reduced: int = hp.MAX_HP if stomp else ledger.supplies.reduced(damage)
 	if not hp.hurt(label, reduced):
 		return
 	if reduced < damage:
@@ -297,6 +314,8 @@ func _resolve_contact(label: String, damage: int, river_actor: Node3D, kind := -
 		# Recovering puts down a load and clears motion and input. The pack,
 		# the wildlife population and the day all belong to the same walk.
 		hp.rescue()
+		if stomp:
+			hp.message = "Elephant stomp   ·   Back at camp"
 		world.player.recover()
 		panel._duration = 0.
 		panel._refresh = 0.
@@ -490,6 +509,8 @@ func _command(key: int) -> void:
 			show_controls()
 		KEY_F1:
 			show_atlas()
+		KEY_M:
+			show_map()
 		KEY_O:
 			show_journal()
 		KEY_E:
@@ -678,6 +699,19 @@ func show_controls() -> void:
 	if active and not _modal:
 		_open(controls)
 		controls.open()
+
+
+func show_map() -> void:
+	if not active or _modal or panel.trading or pull.active:
+		return
+	if not world_map:
+		world_map = load("res://ui/world_map.gd").new()
+		add_child(world_map)
+		world_map.setup(world)
+		world_map.changed.connect(save)
+		world_map.closed.connect(_dismiss)
+	_open(world_map)
+	world_map.open_map()
 
 
 func show_journal() -> void:

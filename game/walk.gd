@@ -110,7 +110,7 @@ func _command(key: int):
 			weather.local_shower()
 		KEY_Q:
 			palette.quality(not palette.high)
-		KEY_M:
+		KEY_F4:
 			weather.toggle_mute()
 		KEY_L:
 			weather.toggle_lightning()

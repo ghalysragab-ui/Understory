@@ -103,14 +103,18 @@ func run():
 		adult(kind)
 		approach(kind)
 		protection(kind)
+		counter(kind)
+	elephants()
 	unprovoked()
 	interrupted()
 	other_predators()
-	await barrier()
+	await barrier(H.CHIMP)
+	await barrier(H.ELEPHANT)
+	guardian_choice()
 	await recoil()
 	reset()
 	if not failures:
-		print("PASS ape warnings, family defence, retreat, contact, cooldown, cover, flight and occasional predator stands")
+		print("PASS ape counter, family defence, retreat, cover, cooldown, elephant hit, misses, interruption and other stands")
 	quit(1 if failures else 0)
 
 
@@ -178,7 +182,7 @@ func protection(kind: int):
 	young.position.x += 1.8
 	a.group = [a, young]
 	young.group = a.group
-	advance(2)
+	advance(8)
 	check(wild.defence.subject == a, "Parent response")
 	advance(80)
 	check(calls == [kind] and hits.size() == 1, "A single adult defends young")
@@ -189,7 +193,7 @@ func protection(kind: int):
 
 
 func unprovoked():
-	for kind in [H.CHIMP, H.GORILLA, H.LEOPARD]:
+	for kind in [H.CHIMP, H.GORILLA, H.ELEPHANT, H.BUFFALO, H.LEOPARD]:
 		reset()
 		var a := resident(kind, 3.6)
 		a._hunger = 1.
@@ -231,7 +235,7 @@ func interrupted():
 
 func other_predators():
 	for kind in Defence.PROFILE:
-		if kind in Defence.APES:
+		if kind in Defence.APES or kind == H.ELEPHANT:
 			continue
 		var independent := 0
 		var stands := 0
@@ -251,10 +255,10 @@ func other_predators():
 		check(stands > 0 and stands < independent and contact == stands, "Occasional stand by " + H.NAMES[kind])
 
 
-func barrier():
+func barrier(kind: int):
 	for high in [false, true]:
 		reset()
-		var a := resident(H.CHIMP)
+		var a := resident(kind)
 		var wall := StaticBody3D.new()
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
@@ -266,10 +270,28 @@ func barrier():
 		await physics_frame
 		await physics_frame
 		a.react_to_encounter(ORIGIN, 4.)
-		advance(75)
+		advance(130)
 		check(calls.size() == (0 if high else 1), "Line of sight around cover")
 		check(hits.is_empty() and a.position.z > ORIGIN.z + .58, "Contact through cover")
 		wall.free()
+
+
+func guardian_choice():
+	reset()
+	var a := resident(H.GORILLA, 4.)
+	var b := resident(H.GORILLA, 5.)
+	b.position.x += 4.8
+	var young := resident(H.GORILLA, 2., true)
+	a.group = [a, b, young]
+	b.group = a.group
+	young.group = a.group
+	check(not a.nav.corridor(a, a.position, ORIGIN) and b.nav.corridor(b, b.position, ORIGIN), "Only one route is clear")
+	young.hear(ORIGIN, 1.)
+	advance(1)
+	check(wild.defence.subject == b, "Troop chooses an open approach instead of rushing through a youngster")
+	advance(110)
+	check(calls.size() == 1, "Only one adult from a troop rushes")
+
 
 func recoil():
 	for solid in [false, true]:
@@ -308,3 +330,51 @@ func recoil():
 		advance(12)
 		check(a.state == Animal.FLEE and not a.dead and a._encounter_left > 9., "Startled resident escapes")
 		check(hits.size() == 1, "One encounter")
+
+
+func elephants():
+	for response in ["still", "step", "high", "menu", "flight", "retreat"]:
+		reset()
+		var a := resident(H.ELEPHANT, 8.)
+		a.react_to_encounter(ORIGIN, 6.)
+		advance(30)
+		check(calls == [H.ELEPHANT] and a.position == a.home and hits.is_empty(), "Display before any charge")
+		if response == "retreat":
+			glade.player.position.z -= 2.
+		var committed := false
+		for i in 140:
+			advance(1)
+			if not committed and wild.defence.phase == Defence.STOMP:
+				committed = true
+				check(hits.is_empty(), "No contact before forefoot lands")
+				match response:
+					"step": glade.player.position.x += 1.2
+					"high": glade.player.position.y += .85
+					"menu": wild.defence_enabled = false
+					"flight": glade.player.flying = true
+		check(committed == (response != "retreat"), "Charge uses distance and ends when the visitor retreats " + response)
+		check(hits == ([100] if response == "still" else []), "Elephant stomp contact " + response)
+		check(not a.defence, "Stomp clears " + response)
+	reset()
+	resident(H.ELEPHANT, 3., true).react_to_encounter(ORIGIN, 4.)
+	advance(120)
+	check(hits.is_empty() and calls.is_empty(), "Calves leave instead of charging")
+
+
+func counter(kind: int):
+	reset()
+	var adult := resident(kind, 6.)
+	adult._notice(ORIGIN, false, true)
+	adult._depart(true)
+	glade.player.velocity = Vector3.BACK * 2.55
+	for frame in 128:
+		glade.player.position += glade.player.velocity * DT
+		advance(1)
+		if calls:
+			glade.player.velocity = Vector3.ZERO
+	check(calls == [kind] and hits.size() == 1, "A pursued adult turns to defend itself " + H.NAMES[kind])
+	reset()
+	adult = resident(kind, 6.)
+	adult.react_to_encounter(ORIGIN, 5.)
+	advance(110)
+	check(calls == [kind] and hits.size() == 1, "A startled adult holds ground within reach " + H.NAMES[kind])

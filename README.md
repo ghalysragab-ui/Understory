@@ -5,6 +5,22 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
+### Find your way through Ituri
+
+Press **M** while walking or in the pack. The [forest map](docs/screens/stands-forest.jpg) shows camp, the river, trails, and named places. Select an area to zoom there. **1** shows the whole forest and **2** takes you back to your position. Drag to pan and scroll to zoom.
+
+- Click a point, type a name, and press **Enter**. **H** marks where you are standing.
+- Open [My points](docs/screens/stands-pins.jpg) or press **Tab** to cycle through your pins. **R** renames the selected point. **Delete** asks before removing it. Each save holds 32 labels of up to 28 characters.
+- **M** or **Esc** closes the map. **N** still toggles the corner map. Sound is now **F4**, which may require **Fn** on a Mac.
+
+### Moving quietly
+
+Hold **C** to crouch. A coffee bush or tall grass between you and an animal can hide your silhouette. Standing up, moving quickly, or making noise can give you away. Sand is quieter than dry leaves. Your steps can also disturb nearby fish. A distant sound may only make an animal stop and look around.
+
+Adult gorillas and chimpanzees usually leave first. If you keep closing the gap or crowd their young, one adult may turn, warn you and rush. Backing off gives the group room to leave. Buffalo, hogs and baboons can also stand their ground. [An elephant lifts its trunk](docs/screens/stands-elephant.jpg) before charging. A direct stomp sends you [back to camp](docs/screens/stands-camp.jpg) even at full health.
+
+All 128 species gain weight as they grow, with inherited differences between individuals. Health scales with that weight. An elephant has three times the usual HP for its weight, including the existing size bonus.
+
 ### Adjustable zoom
 
 Press **E** for the circular view, then scroll or use **↑ / ↓** to change zoom. The [on-screen selector](docs/screens/zoom-choices.jpg) highlights your current choice. The [trading desk](docs/screens/zoom-menu.jpg), workshop and pack show each design’s available settings. Each gun remembers its own zoom between sessions. Bow focus and the field camera are unchanged.

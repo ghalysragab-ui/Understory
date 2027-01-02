@@ -96,6 +96,8 @@ const CARRY_CAP := 31
 const GRAMS := [100., 1000., 5000., 20000., 65000., 95000., 250000., 600000., 3000000.]
 const LARGE_GRAMS := 95000.
 const HEALTH := [6., 15., 25., 42., 69., 79., 118., 160., 225.]
+const MIN_HEALTH := 1.
+const ELEPHANT_HEALTH_FACTOR := 3.
 const SIZE_XP := [0., 0., 12., 45., 125., 175., 265., 330., 435.]
 const XP := {"pack": 5, "drag": 8,
 	"load": 10, "delivery": 15, "sale": 10, "preserve": 18}
@@ -208,13 +210,16 @@ static func price(item: Dictionary, day: int, part := -1) -> int:
 	return maxi(1, roundi(quote * Decay.multiplier(item)))
 
 
-func river_loss(key: int, now: float) -> float:
+func river_loss(key: int, now: float, current_max := INF) -> float:
 	if not river_hp.has(key):
 		return 0.
 	var entry = river_hp[key]
+	# Keep absolute loss as young swimmers grow. If a pre-update save used
+	# the old 6 HP floor, preserve the fraction instead of showing 0 HP.
 	if entry is Dictionary:
-		return 0. if now >= entry.day + 1. else (1. - entry.health) * entry.maximum
-	return float(entry[0]) * (1. - smoothstep(.25,1.,now - float(entry[1])))
+		return 0. if now >= entry.day + 1. else (1. - entry.health) * minf(entry.maximum, current_max)
+	var scale := minf(1., current_max / HEALTH[0])
+	return float(entry[0]) * scale * (1. - smoothstep(.25,1.,now - float(entry[1])))
 
 
 func age_bodies(elapsed_days: float) -> int:
@@ -368,9 +373,26 @@ static func _size_value(grams: float, curve: Array) -> float:
 	return curve[-1]
 
 
-static func max_health(grams: float) -> float:
-	# Use the existing large class. The 20% replaces the usual 10% bonus.
-	return _size_value(grams, HEALTH) * (1.20 if grams > LARGE_GRAMS else 1.10)
+static func max_health(grams: float, kind := -1) -> float:
+	# Growth and inherited build are already in grams. Health keeps varying
+	# below 100 g and above 3 tonnes, even where the XP curve levels off.
+	var hp: float
+	if grams < GRAMS[0]:
+		hp = lerpf(MIN_HEALTH, HEALTH[0], sqrt(maxf(grams, 0.) / GRAMS[0]))
+	elif grams > GRAMS[-1]:
+		hp = remap(grams, GRAMS[-2], GRAMS[-1], HEALTH[-2], HEALTH[-1])
+	else:
+		hp = _size_value(grams, HEALTH)
+	# Preserve the existing size-class bonus before the elephant factor.
+	hp *= 1.20 if grams > LARGE_GRAMS else 1.10
+	return hp * ELEPHANT_HEALTH_FACTOR if kind == Value.H.ELEPHANT else hp
+
+
+static func health_label(current: float, maximum: float) -> String:
+	# Whole numbers hide most growth in the smallest residents.
+	if maximum <= max_health(GRAMS[0]):
+		return "%.2f / %.2f HP" % [maxf(.01, current) if current > 0. else 0., maximum]
+	return "%d / %d HP" % [ceili(current), ceili(maximum)]
 
 
 static func discovery_xp(kind: int, tier: int, grams: float) -> int:
@@ -695,7 +717,7 @@ static func _valid_river_state(entry: Dictionary) -> bool:
 	for field in ["health", "progress", "maximum", "left", "loss_rate", "day"]:
 		if not entry.get(field) is float or not is_finite(entry[field]):
 			return false
-	return (Bleeding.valid(entry) and entry.day >= 0. and entry.maximum >= HEALTH[0] and entry.maximum <= max_health(GRAMS[-1])
+	return (Bleeding.valid(entry) and entry.day >= 0. and entry.maximum >= max_health(0.) and entry.maximum <= max_health(GRAMS[-1])
 		and entry.health > 0. and entry.health < 1. and entry.progress > 0. and entry.progress < 1.
 		and entry.left > 0. and entry.left <= 60. and entry.loss_rate > 0. and entry.loss_rate < 1.)
 

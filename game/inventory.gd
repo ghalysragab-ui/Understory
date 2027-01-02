@@ -21,6 +21,8 @@ const ATLAS := Rect2(662, 429, 72, 36)
 const CONTROLS := Rect2(462, 429, 91, 36)
 const FIELDWORK := Rect2(559, 429, 97, 36)
 const JOURNAL := Rect2(367, 429, 89, 36)
+const OPEN_MAP := Rect2(494, 96, 232, 42)
+const PREVIEW := Rect2(516, 151, 188, 188)
 const ACTION := Rect2(494, 358, 232, 42)
 const SAVE := Rect2(394, 488, 142, 42)
 const TITLE := Rect2(552, 488, 180, 42)
@@ -192,6 +194,9 @@ func _input(event: InputEvent) -> void:
 		if expedition and key in [KEY_SLASH, KEY_QUESTION, KEY_O]:
 			_open_guide(key == KEY_O)
 			return
+		if expedition and key == KEY_M:
+			_open_map()
+			return
 		if expedition and key == KEY_A:
 			_cancel()
 			expedition.show_atlas()
@@ -272,7 +277,7 @@ func _input(event: InputEvent) -> void:
 			button = button or _supply_hit() != -1
 		elif bag.shown:
 			button = button or bag.mouse(false)
-		elif ACTION.has_point(_pointer):
+		elif not kit_open and (ACTION.has_point(_pointer) or _map_hovered()):
 			button = true
 		elif not kit_open and slots.size() > PER_PAGE:
 			button = button or _page_tab(0).has_point(_pointer) or _page_tab(1).has_point(_pointer)
@@ -284,6 +289,16 @@ func _input(event: InputEvent) -> void:
 			else (Control.CURSOR_POINTING_HAND if button or item else Control.CURSOR_ARROW)
 		)
 		queue_redraw()
+
+
+func _map_hovered() -> bool:
+	return expedition != null and Trade.ITEMS.find(slots[held if held >= 0 else selected]) <= 0 and (
+		OPEN_MAP.has_point(_pointer) or PREVIEW.has_point(_pointer))
+
+
+func _open_map() -> void:
+	_cancel()
+	expedition.show_map()
 
 
 func _open_guide(journal: bool) -> void:
@@ -358,6 +373,8 @@ func _press(index: int) -> void:
 		return
 	elif bag.shown:
 		bag.mouse(true)
+	elif _map_hovered():
+		_open_map()
 	elif ACTION.has_point(_pointer):
 		_use_selected()
 	elif slots.size() > PER_PAGE and (_page_tab(0).has_point(_pointer) or _page_tab(1).has_point(_pointer)):
@@ -482,7 +499,7 @@ func _draw_slot(index: int) -> void:
 
 func _preview() -> void:
 	# Reuse the terrain texture and projected paths. No new viewport or terrain bake.
-	var at := Vector2(516, 151)
+	var at := PREVIEW.position
 	draw_set_transform(_origin + at * _zoom, 0, Vector2.ONE * _zoom)
 	_map.draw_atlas(self, false)
 	draw_polyline(_map._frame(2.5), BRASS, 1.15, true)
@@ -619,7 +636,13 @@ func _draw_gear() -> void:
 			_text(Vector2(494, 327), "%s  ·  %s" % [Trade.MODE[expedition.ledger.modes[item]], Trade.AMMO[expedition.ledger.ammo[item]]], 16, AQUA, 232)
 			action = "Stow" if item == expedition.ledger.equipped else "Equip"
 	else:
-		_text(Vector2(494, 128), "Trail map", 23, PAPER, 232)
+		if expedition:
+			var over := _map_hovered()
+			_panel(OPEN_MAP, Color("22594f") if over else Color("184640"), AQUA if over else BRASS)
+			_text(OPEN_MAP.position + Vector2(20, 27), "Open full map", 17, GOLD)
+			_key(OPEN_MAP.position + Vector2(183, 8), 33, "M")
+		else:
+			_text(Vector2(494, 128), "Trail map", 23, PAPER, 232)
 		_preview()
 	if item <= 0 or item in Trade.GEAR:
 		var hot := ACTION.has_point(_pointer)

@@ -925,7 +925,7 @@ func _hud() -> void:
 	_supply_status(base, w)
 	_text(base + Vector2(0, 72), line, 16, PAPER, w)
 	var due := book.atlas.claimed < book.level()
-	var footer := "O  Log     /  Help     I  Pack     F1  " + ("Rewards" if due else "Atlas")
+	var footer := "M Map   O Log   / Help   I Pack   F1 " + ("Rewards" if due else "Atlas")
 	_text(base + Vector2(0, 94), footer, 14, GOLD if due else AQUA, w)
 	if book.atlas.active >= 0 and book.runs.current < 0 and not e.aiming:
 		_trail()
@@ -941,8 +941,8 @@ func _hud() -> void:
 		if session._on_foot():
 			var trail: Dictionary = e.track_for(_target.id)
 			var fraction: float = trail.get("health", 1. - trail.get("progress", 0.))
-			var maximum := Trade.max_health(_target.grams)
-			label += "    ·    %d / %d HP" % [ceili(fraction * maximum), ceili(maximum)]
+			var maximum := Trade.max_health(_target.grams, _target.kind)
+			label += "    ·    " + Trade.health_label(fraction * maximum, maximum)
 			_pill(center + Vector2(0, 92), label, TINT[_target.rarity])
 			_wildlife_bar(center, fraction)
 		else:

@@ -170,7 +170,7 @@ func forest() -> void:
 	if not trail:
 		check(false, "Missing forest HP record")
 		return
-	var loss: float = Trade.max_health(item.grams) * (1. - trail.health)
+	var loss: float = Trade.max_health(item.grams, item.kind) * (1. - trail.health)
 	check(is_equal_approx(loss, expected) and book.xp == 0, "Forest zone scaling")
 	check(a.rig.coat_mark != null, "Cosmetic stamp remains independent")
 	var baseline := {"item": trail.item, "progress": trail.progress}

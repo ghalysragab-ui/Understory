@@ -29,6 +29,8 @@ var _seed := -1
 var _day := -1
 var _last := Vector3.INF
 var _think := 0.
+var _heard_at := Vector3.ZERO
+var _loudness := 0.
 var _cooldown := 0.
 var _step := 0.
 var _grown_at := -1.
@@ -327,6 +329,33 @@ func _clear(a: Resident, p: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
+# Consume the latest actual step at the next decision. A motionless
+# visitor makes no ongoing sound, and plants only screen sight.
+func footfall(at: Vector3, volume: float) -> void:
+	if not active.is_empty():
+		_heard_at = at
+		_loudness = volume
+
+
+func _notices(a: Resident, visitor: Vector3, gap: float, zone: float) -> bool:
+	# Entering the water or brushing a resident is dangerous at any stance.
+	if visitor.y < .04 or gap < (3.1 if a.hippo else 2.15):
+		return true
+	if _loudness > 0. and a.position.distance_squared_to(_heard_at) < (.69 * zone) ** 2 * _loudness:
+		return true
+	var height: float = world.player.camera.position.y
+	var standing := smoothstep(world.player.LOW, world.player.EYE, height)
+	var reach := zone * lerpf(.54, 1., standing)
+	var facing := (-a.basis.z).dot(a.position.direction_to(visitor))
+	if facing < -.5:
+		reach *= .45
+	if gap >= reach:
+		return false
+	var eye := a.position + Vector3.UP * (1.4 if a.hippo else .56)
+	var cover: float = world.flora.concealment(visitor, height, eye)
+	return gap < reach * (1. - .9 * cover)
+
+
 func _territory(visitor: Vector3, enabled: bool):
 	if not enabled or _cooldown > 0.:
 		return
@@ -341,7 +370,7 @@ func _territory(visitor: Vector3, enabled: bool):
 			continue
 		var gap := a.position.distance_to(visitor)
 		var zone := (21. if calf else 15.5) if a.hippo else (8.8 if visitor.y < .04 else 5.6)
-		if gap < zone and gap / zone < best and _clear(a, visitor):
+		if gap < zone and gap / zone < best and _notices(a, visitor, gap, zone) and _clear(a, visitor):
 			guard = a
 			best = gap / zone
 	if guard:
@@ -550,6 +579,7 @@ func _physics_process(delta: float):
 		_think = .21
 		_grow(Family.Life.now(world))
 		_territory(eye, enabled)
+		_loudness = 0.
 		for a in active:
 			if not a.hippo and a.state == REST:
 				_feed(a)

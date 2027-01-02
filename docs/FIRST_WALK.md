@@ -68,7 +68,7 @@ Use the calendar to set seasonal tendencies and the movement of weather across t
 
 ## 5 · Controls and limits
 
-WASD move, mouse look, hold Shift to sprint, C crouch, C and Shift together to run low, Space small grounded jump, R recover to landing. Eye heights 1.65 m and 1.05 m. Speeds are 2.55, 6.30, 0.88 and 2.05 m/s for walk, sprint, crouch and crouch sprint. Normalise diagonals and check head clearance. Add a slight vertical dip on foot contact. B toggles it off or on. Keep the horizon level. First click captures the pointer and enables sound, Esc releases, click resumes. Clear input on focus loss. Use browser-safe keys H for optional statistics, G for wind intensity, Q for quality and M for mute. Show a compact north-up map with a heading marker, date and time in the upper right. N toggles it. Keep statistics hidden by default.
+WASD move, mouse look, hold Shift to sprint, C crouch, C and Shift together to run low, Space small grounded jump, R recover to landing. Eye heights 1.65 m and 1.05 m. Speeds are 2.55, 6.30, 0.88 and 2.05 m/s for walk, sprint, crouch and crouch sprint. Normalise diagonals and check head clearance. Add a slight vertical dip on foot contact. B toggles it off or on. Keep the horizon level. First click captures the pointer and enables sound, Esc releases, click resumes. Clear input on focus loss. Use browser-safe keys H for optional statistics, G for wind intensity, Q for quality, M for the full map and F4 for mute. Show a compact north-up map with a heading marker, date and time in the upper right. N toggles it. Keep statistics hidden by default.
 
 Looking down reveals a hunter in field clothes with a wristwatch, moving hands, trouser legs and boots. Plant the feet on the terrain and use each sole to move only the leaves under it. Preserve their size and let them settle back on the ground. Nearby soft plants bend under contact and spring back.
 
@@ -173,3 +173,13 @@ Increase wildlife HP by 10%, or 20% total for individuals above the existing 95 
 Offer [four sets of zoom choices](../README.md#adjustable-zoom) across the ten gun designs. Show the values before purchase, highlight the selected magnification during focus and remember it per item. Keep bow focus, photo lenses, non-focus arrow keys and menus independent. Restore the normal view on exit and after Continue.
 
 The images describe the look only. Finish the [verification checklist](VERIFY.md) before expansion.
+
+## 22 · Field map, stealth and protective groups
+
+Use M in the forest or pack to open the same north-up map. Show the river, paths, ponds, clearings, the player, named landmarks, trail stops and 12 named outlying areas. Support pointer and keyboard navigation. Keep up to 32 personal labels per walk in world metres. Markers should return after Continue and appear in the local minimap when nearby. Keep typing isolated from field controls. Preserve N for the minimap and move mute to F4.
+
+Resolve sight and hearing independently. Use eye height, motion, facing, ambient light, physical obstacles and the height and direction of nearby plants. Dense cover should be most effective when crouched. Let distant sounds draw attention before a full retreat. Factor in gait, distance, weather and actual material underfoot. Include riverbank cover and splashes in the reactions of fish and river residents.
+
+Keep avoidance as the normal response. Adults may stand when pressed, startled or guarding young. Prefer a clear route for the defending adult. Turn toward the visitor during a warning, then commit to a short rush. Break off on retreat or obstruction. Animate the elephant's ears, trunk and raised forefoot. Only a landed stomp can cause immediate rescue at the landing. Keep menus, flight, camp and young animals safe.
+
+Use the individual's existing growth and inherited build to determine mass through adulthood. Keep health changing below 100 g and above 3,000 kg. Triple forest elephant HP after the size bonus in section 20. Preserve older walks, including small river residents with a saved maximum.

@@ -2,6 +2,24 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Ituri field map and wildlife responses
+
+[Forest map](docs/screens/stands-forest.jpg) · [Two saved points](docs/screens/stands-pins.jpg) · [Warning display](docs/screens/stands-elephant.jpg) · [Back at the landing](docs/screens/stands-camp.jpg)
+
+Press **M** on foot or in the pack. Select a named location or use **2** for Nearby. Drag or use the arrows, scroll to zoom and click to leave a label. **H** marks your position. **Tab** cycles through notes, **R** renames and **Delete** asks for confirmation. A walk keeps 32 notes of up to 28 characters. Earlier saves start with an empty list. **N** toggles the minimap and **F4** now mutes sound. **F1** still opens the level 65 field atlas.
+
+Crouching lowers the visible silhouette. Each nearby animal sees a different amount of cover according to plant height and sightline. In the controlled coffee bush case the cover score was 0.93 crouching and 0.22 upright. These are sight reductions for that particular plant and angle. A footfall on boards, dry leaves or water can still carry beyond the same step on sand. Rain and wind mask footsteps. Detection also changed for fish and large river residents.
+
+A pursued adult chimpanzee or Grauer’s gorilla can interrupt escape to warn and rush. Adults watching young prefer an unobstructed approach. Forest buffalo, giant forest hogs, red river hogs and olive baboons sometimes hold their ground. The forest elephant raises its trunk, charges along one bearing, then lifts and plants a forefoot. A landed stomp immediately returns the player to camp with 50 HP, including when wearing both protective items. Backing away, an obstructed route or clearing the planted foot can prevent contact.
+
+The inherited growth curve drives weight and HP through adulthood for 123 forest and five river species. Health now scales below 100 g and above 3,000 kg. The elephant multiplier triples health after the existing size bonuses. One test elephant went from 263 kg and 431 HP through 1,703 kg and 684 HP to 3,311 kg and 840 HP. Old swimmer records retain their remaining fraction when their earlier maximum exceeds the new value.
+
+The update incorporates source 6bbdf56. The 12 km × 12 km terrain, roughly 138.9 km of trails, 214.79 m Copper loop and 30-minute clock remain unchanged. All new graphics are drawn in Godot from existing assets, route data and geometry. No new third-party or temporary art.
+
+Godot 4.7.2 verified five ages and two builds for all 128 species, the adult plateau, approach and retreat, selection between adult defenders, interruption, a blocked charge, a clean stomp, recovery and save restoration. The map tests cover pointer and keyboard controls, typed labels, deletion and slot isolation. The four linked images are staged 1280 × 720 renders of the running game. The strict Web export checked 246 figure builds and 5,208 packaged joints.
+
+The clean source archive booted and the exported pack passed nine checks, including the map, stealth and the elephant contact sequence. Chromium 156 loaded the split Pages archive under /Understory/ on a local server. The browser saved “mist camp” at a point 39 metres away, displayed a 3,219.58 kg elephant with 832 HP, wrote two save generations and restored mouse capture after the map and pack. Audio was active and the console reported no errors. This Linux software-rendered run does not measure Mac performance. Visual review on a Mac is next.
+
 ## Adjustable game camera zoom
 
 The ten gun designs now have [four different zoom menus](README.md#adjustable-zoom). Press **E** to focus and scroll or tap **↑ / ↓**. The [lower-right selector](docs/screens/zoom-choices.jpg) highlights the current magnification. The [desk](docs/screens/zoom-menu.jpg), pack and workshop list the available choices. Each design remembers its last setting. Older saves default to the lowest zoom for each item. Switching equipment, returning from a menu and loading a save restore the ordinary view. The field camera, bows and encounter scores remain independent.

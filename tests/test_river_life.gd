@@ -16,6 +16,46 @@ func tick(frames: int):
 		river._physics_process(STEP)
 
 
+func bank_stealth(a: River.Resident) -> void:
+	var flora = world.flora
+	var bank := preload("res://forest/flora.gd").new()
+	world.flora = bank
+	var original := a.transform
+	var height: float = player.camera.position.y
+	var zone := 15.5 if a.hippo else 5.6
+	var near := Vector3.FORWARD * zone * .48
+	var far := Vector3.FORWARD * zone * .8
+	a.transform = Transform3D(Basis.IDENTITY, Vector3.UP * .23)
+	var origin := a.position
+	player.set_height(player.EYE)
+	check(river._notices(a, origin + far, far.length(), zone), "Visible on bank " + a.label())
+	player.set_height(player.LOW)
+	check(not river._notices(a, origin + far, far.length(), zone), "Lower silhouette " + a.label())
+	check(river._notices(a, origin + near, near.length(), zone), "Visible close on bare bank " + a.label())
+	bank.plant(bank.PLUME, origin + near, 1., 0.)
+	bank.finish(flora)
+	check(not river._notices(a, origin + near, near.length(), zone), "Hidden by grass " + a.label())
+	world.wildlife.footfall(origin + near, "sand")
+	var soft := river._loudness
+	world.wildlife.footfall(origin + near, "litter")
+	check(soft > 0. and river._loudness > soft, "Surface sound reaches " + a.label())
+	river.footfall(origin + near, .22)
+	check(not river._notices(a, origin + near, near.length(), zone), "Quiet step " + a.label())
+	river.footfall(origin + near, 1.)
+	check(river._notices(a, origin + near, near.length(), zone), "Walking audible through grass " + a.label())
+	river.footfall(origin + far, 1.)
+	check(not river._notices(a, origin + far, far.length(), zone), "Distant step " + a.label())
+	river.footfall(origin + far, 2.25)
+	check(river._notices(a, origin + far, far.length(), zone), "Distant sprint " + a.label())
+	river._loudness = 0.
+	check(river._notices(a, far, far.length(), zone), "Wading remains risky " + a.label())
+	check(river._notices(a, origin + Vector3.BACK, 1., zone), "Close contact " + a.label())
+	a.transform = original
+	player.set_height(height)
+	world.flora = flora
+	bank.free()
+
+
 func run() -> void:
 	await load_game()
 	tap(KEY_ENTER)
@@ -62,6 +102,7 @@ func run() -> void:
 	await physics_frame
 	river._stream(player.position)
 	var adult := river.active[0]
+	bank_stealth(adult)
 	var old := adult.position
 	var target := river._routine(adult)
 	world.wildlife._seconds += 62.
@@ -87,6 +128,7 @@ func run() -> void:
 	await physics_frame
 	river._stream(player.position)
 	var croc := river.active[0]
+	bank_stealth(croc)
 	check(not croc.hippo and river.active.size() == 1, "Solitary crocodile")
 	var x: float = world.river_x(home)
 	croc.position = Vector3(x, -.49, home)

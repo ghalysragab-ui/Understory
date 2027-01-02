@@ -15,6 +15,40 @@ func check(ok: bool, message: String):
 		errors += 1
 
 
+func bank_stealth(scene, shoals: SHOALS):
+	var flora = scene.flora
+	var bank := preload("res://forest/flora.gd").new()
+	scene.flora = bank
+	var height: float = scene.player.camera.position.y
+	var visitor := Vector3.UP * .2
+	var fish := Vector3(0., -.2, 1.7)
+	scene.player.set_height(scene.player.EYE)
+	check(not shoals._disturbance(fish, visitor).is_zero_approx(), "Visible above water")
+	scene.player.set_height(scene.player.LOW)
+	check(shoals._disturbance(fish, visitor).is_zero_approx(), "Lower silhouette")
+	bank.plant(bank.COFFEE, visitor, 1.2, 0.)
+	bank.finish(flora)
+	scene.player.set_height(scene.player.EYE)
+	check(shoals._disturbance(fish, visitor).is_zero_approx(), "Visible foliage screens a walker")
+	scene.wildlife.footfall(visitor, "sand")
+	var soft := shoals._ripple_sq
+	scene.wildlife.footfall(visitor, "litter")
+	check(soft > 0. and shoals._ripple_sq > soft, "Surface sound reaches the school")
+	shoals.footfall(visitor, .22)
+	check(shoals._disturbance(fish, visitor).is_zero_approx(), "Quiet step in cover")
+	shoals.footfall(visitor, 1.)
+	check(shoals._disturbance(fish, visitor) == fish - visitor, "Flight away from step")
+	var far := Vector3(0., -.2, 4.)
+	check(shoals._disturbance(far, visitor).is_zero_approx(), "Distant step on bank")
+	shoals.footfall(Vector3.ZERO, 1.)
+	check(shoals._disturbance(far, visitor) == far, "Splash carries farther than dry step")
+	shoals._ripple_sq = 0.
+	check(not shoals._disturbance(fish, Vector3.ZERO).is_zero_approx(), "Wading startles fish")
+	scene.player.set_height(height)
+	scene.flora = flora
+	bank.free()
+
+
 func run():
 	var scene := load("res://walk.tscn").instantiate() as Node3D
 	scene.wildlife.population_seed = 61283
@@ -23,6 +57,7 @@ func run():
 	scene.wildlife.set_physics_process(false)
 	var shoals: SHOALS = scene.shoals
 	shoals.set_process(false)
+	bank_stealth(scene, shoals)
 	check(shoals._batches.size() == 3, "Expected one batch per species")
 	var camera := Camera3D.new()
 	scene.add_child(camera)

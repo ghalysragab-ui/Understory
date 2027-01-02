@@ -43,6 +43,22 @@ python3 -m http.server 4182 --bind 127.0.0.1 --directory build/web
 
 Read the logs for script, shader and resource errors. Open the served index.html from a browser on the same host or use the environment's supported preview. A remote loopback address will not open on a different Mac. Keep all export companions together. A source ZIP should have project.godot at its root, include all runtime files and exclude .godot caches, reference art and credentials.
 
+## Field map and wildlife responses
+
+~~~sh
+for check in growth_health wildlife_health defence elephant_pose elephant_contact stealth concealment awareness retreat range river_life shoals world_map note_saves controls minimap inventory
+do
+  godot --headless --fixed-fps 60 --path game --script "../tests/test_$check.gd" || exit 1
+done
+~~~
+
+With a display, run world_map and elephant_contact again with --resolution 1280x720 --fixed-fps 30 and append -- --capture. Review the forest, saved points, elephant warning and return to camp in build/shots/stands. A dark frame at initial rescue fades as the player recovers.
+
+1. Open the map with M in the forest, then from the pack. Check 1 and 2, drag, scroll, keyboard pan, click to name, H to mark here, Tab, rename, cancel and confirm removal. Verify M, I and movement keys type normally in a label. Check that each save retains only its own points. Check F4 and N separately.
+2. Compare the same observer behind tall grass, upright above it and exposed with the grass behind them. Repeat footfalls on sand, soil, water, boards and wet and dry litter. Test one faint step, repeated steps, a low sprint and an ordinary sprint.
+3. Verify a quiet observer and retreating visitor are safe. Crowd an adult and check that only one responds. The elephant should raise its foot before contact. Check a sidestep, a blocked route, a clear route and rescue with protective clothing.
+4. Test five ages and two inherited builds for all 128 species, plus adult weight stability. At 3,000 kg the ordinary curve gives 270 HP after the size bonus and the elephant receives 810.
+
 ## Field atlas, progression and cart tiers
 
 ```sh

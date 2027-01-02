@@ -281,7 +281,7 @@ func attempt(energy := 1.) -> void:
 	var previous_score: float = trail.progress
 	var sample := Paint.sample(a.rig, _camera, _sway(a))
 	var points := zone_score(event_points(energy, stats[2], focus), sample.color)
-	trail.progress += points / Trade.max_health(item.grams)
+	trail.progress += points / Trade.max_health(item.grams, item.kind)
 	trail.wear += stats[3] + (1. - focus) * 43. + (9. if trail.left > 0. else 0.)
 	trail.item.quality = quality(trail.wear)
 	# Scale only the artwork by screen distance and individual size.
@@ -409,6 +409,11 @@ func _record_body(trail: Dictionary) -> void:
 
 
 func _begin_fall(a: Animal, trail: Dictionary) -> void:
+	# The clock can advance a juvenile during an open encounter. Lock in
+	# the final measured size while preserving condition and markings.
+	if trail.item.young:
+		trail.item.merge(Trade.Value.describe(a), true)
+		trail.item.young = a.young
 	a.tracked = false
 	trail.yaw = a.rotation.y
 	falling.emit(a, trail)

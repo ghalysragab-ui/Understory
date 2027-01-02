@@ -103,6 +103,11 @@ var _arc := 0.0
 var _flight := 0.0
 var _pressure := 0.
 var _last_notice := -100.
+# Direct evidence is separate from alarm calls and wind-borne scent.
+var _seen_visitor := -100.
+var _heard_visitor := -100.
+var _crowded_since := -100.
+var _last_advance := -100.
 var _resume_run := 0.
 var _encounter_left := 0.
 var _flinch_left := 0.
@@ -551,8 +556,12 @@ func hear(at: Vector3, volume: float):
 		reach *= 0.41
 	if d < reach:
 		# A footfall gives a rough direction, not the live position.
-		var error := Vector3(_rng.randf_range(-0.2, 0.2), 0, _rng.randf_range(-0.2, 0.2)) * d
-		var strong := volume >= 1.48 or d < maxf(.88, .73 * reach)
+		_heard_visitor = _age
+		var distance := d / reach
+		var scatter := lerpf(.065, .29, distance * distance)
+		var error := Vector3(_rng.randf_range(-scatter, scatter), 0, _rng.randf_range(-scatter, scatter)) * d
+		# Even a loud sprint near the limit of hearing is only a cue.
+		var strong := d < .88 or distance < lerpf(.55, .9, smoothstep(.2, 1.9, volume))
 		awareness.cue(self, at + error, awareness.STEP, strong, volume > .38)
 
 
@@ -651,7 +660,7 @@ func _notice(where: Vector3, indirect := false, moving := false):
 		_warn_group()
 
 
-func _sense(eye: Vector3, movement: float, light: float, traces: Array[Vector4]):
+func _sense(eye: Vector3, movement: float, light: float, traces: Array[Vector4], feet := Vector3.INF):
 	var ear := _ear()
 	var d := ear.distance_to(eye)
 	var facing := (-basis.z).dot(ear.direction_to(eye))
@@ -669,7 +678,17 @@ func _sense(eye: Vector3, movement: float, light: float, traces: Array[Vector4])
 		sight *= 1. + motion * (0.83 + 0.63 * _pressure)
 	sight *= (0.52 + motion * 0.61) * (0.57 + 0.43 * smoothstep(-0.85, 0.12, facing))
 	# Look at body height as well as the head so tiny mammals can see close movement.
-	var lower := eye - Vector3.UP * 0.84
+	var lower := eye - Vector3.UP * .84
+	if feet.is_finite() and d <= sight + 1.:
+		var height := maxf(.05, eye.y - feet.y)
+		lower = eye - Vector3.UP * height * .51
+		var low := 1. - smoothstep(1.12, 1.59, height)
+		# A low silhouette is hardest to see from behind. Once alarmed,
+		# the animal looks back more often. At arm’s length it still sees.
+		sight *= 1. - low * lerpf(.69, .21, smoothstep(-.6, .6, facing))
+		if d <= sight + 1. and d > 1.:
+			sight *= 1. - forest.flora.concealment(feet, height, ear)
+		sight = maxf(sight, 1.08)
 	if (
 		(ear.distance_to(lower) < maxf(sight, 0.88) or d < sight)
 		and (not _occluded(ear, lower) or not _occluded(ear, eye))
@@ -678,6 +697,7 @@ func _sense(eye: Vector3, movement: float, light: float, traces: Array[Vector4])
 		# should not by itself turn a distant sighting into a close one.
 		var near := minf(sight * .46, H.SIGHT[kind] * temper * .31)
 		var close := minf(d, ear.distance_to(lower)) < maxf(.95, near)
+		_seen_visitor = _age
 		awareness.cue(self, eye, awareness.SIGHT, close or movement > 3., movement > .65)
 		return
 	if H.SCENT[kind] <= 0 or (_memory > H.RECOVER[kind] and state in [FLEE, WATCH]):
@@ -1347,7 +1367,7 @@ func _balance(delta: float, turn: float, rise: float) -> float:
 	return _gait
 
 
-func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Array[Vector4]):
+func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Array[Vector4], feet := Vector3.INF):
 	if dead:
 		return
 	var entry_yaw := rotation.y
@@ -1376,7 +1396,7 @@ func tick(delta: float, eye: Vector3, movement: float, light: float, traces: Arr
 			_notice(_warning, true)
 	if _scan <= 0.0:
 		_scan = 0.125
-		_sense(eye, movement, light, traces)
+		_sense(eye, movement, light, traces, feet)
 		if state in [REST, FORAGE]:
 			mind.observe(self)
 		elif awareness.pursuer:

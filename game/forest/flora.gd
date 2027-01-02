@@ -160,6 +160,69 @@ func _local_cover(p: Vector3, head_height: float) -> float:
 	return density
 
 
+# Only the plants screening the walker from this observer count. Query the
+# rooted instances, including the far side of a streamed patch boundary.
+func concealment(at: Vector3, eye_height: float, toward: Vector3) -> float:
+	var eye := at + UP * eye_height
+	var ray := toward - eye
+	var distance := Vector2(ray.x, ray.z).length()
+	if distance < .01 or eye_height <= .01:
+		return 0.
+	ray /= distance # Height change per horizontal metre of sightline.
+	var span := minf(distance, 2.4)
+	var cover := _screen(eye, eye_height, ray, span)
+	for plants in _near(at):
+		cover = maxf(cover, plants._screen(eye, eye_height, ray, span))
+	return cover
+
+
+func _screen(eye: Vector3, height: float, ray: Vector3, span: float) -> float:
+	var end := eye + ray * span
+	var margin := Vector3(1.6, 0., 1.6)
+	var low := _bin(eye.min(end) - margin)
+	var high := _bin(eye.max(end) + margin)
+	var cover := 0.
+	for z in range(low.y, high.y + 1):
+		for x in range(low.x, high.x + 1):
+			var cell := Vector2i(x, z)
+			if not _bins.has(cell):
+				continue
+			for id in _bins[cell]:
+				var pose := _poses[id]
+				var delta := pose.origin - eye
+				var along := delta.x * ray.x + delta.z * ray.z
+				if along < -.64 or along >= span:
+					continue
+				var form := _instances[id].z
+				var rise: float = HEIGHT[form] * pose.basis.y.length()
+				if rise < .58 or form == ORCHID:
+					continue
+				var radius := minf(1.6, WIDTH[form] * pose.basis.x.length() * .81)
+				var depth := maxf(0., along)
+				var across := Vector2(delta.x - ray.x * depth, delta.z - ray.z * depth)
+				var edge := across.length_squared() / (radius * radius)
+				if edge >= 1.:
+					continue
+				# Open stems beneath high crowns provide less cover than a
+				# shrub. A grass seed head reaches above the denser blades.
+				var opacity := .94
+				match form:
+					PLUME:
+						rise *= .86
+					PALM, ENSETE, SEDGE:
+						opacity = .55
+				var sight := ray.y * depth - delta.y
+				var screen := smoothstep(-.53, .09, (rise - sight) / height)
+				screen *= smoothstep(.58, 1.0, rise) * smoothstep(0., .28, sight)
+				screen *= smoothstep(-.4 * radius, 0., along) * (1. - smoothstep(.12, 1., edge))
+				screen *= 1. - smoothstep(.72 * span, span, depth)
+				# Avoid summing a carpet of ankle-high leaves into a wall.
+				cover = maxf(cover, opacity * screen)
+				if cover >= .94:
+					return cover
+	return cover
+
+
 func _probe(p: Vector3, radius: float) -> void:
 	_samples[_kind].append(Vector4(p.x, p.y, p.z, radius))
 

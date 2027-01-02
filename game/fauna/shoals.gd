@@ -62,6 +62,8 @@ var _batches: Array[MultiMesh]
 var _surfaces: Array[SCALES.Surface] = []
 var _world
 var _think := 0.
+var _ripple_at := Vector3.ZERO
+var _ripple_sq := 0.
 var _last_stream := Vector3.INF
 var _seed := -1
 var _grown_at := -1.
@@ -106,12 +108,14 @@ func _process(delta: float):
 			_grow(school, now)
 		_grown_at = now
 	if fish.is_empty():
+		_ripple_sq = 0.
 		return
 	_think -= delta
 	if _think <= 0.:
 		_think = THINK
 		for school: School in _schools.values():
 			_steer(school, player_at)
+		_ripple_sq = 0.
 	var dt := minf(delta, .1)
 	var counts := [0, 0, 0]
 	for f in fish:
@@ -248,6 +252,32 @@ func _clear(at: Vector3, size: float) -> bool:
 	return true
 
 
+func footfall(at: Vector3, volume: float) -> void:
+	if not fish.is_empty():
+		_ripple_at = at
+		_ripple_sq = (4.6 if at.y < .04 else 3.) ** 2 * volume
+
+
+func _disturbance(at: Vector3, visitor: Vector3) -> Vector3:
+	if _world.player.flying:
+		return Vector3.ZERO
+	# A splash can travel farther than the silhouette above the bank.
+	if _ripple_sq > 0. and at.distance_squared_to(_ripple_at) < _ripple_sq:
+		return at - _ripple_at
+	var gap_sq := at.distance_squared_to(visitor)
+	if gap_sq > 2.1 ** 2:
+		return Vector3.ZERO
+	if visitor.y < .04 or gap_sq < 1. ** 2:
+		return at - visitor
+	var height: float = _world.player.camera.position.y
+	var standing := smoothstep(_world.player.LOW, _world.player.EYE, height)
+	var reach := lerpf(1.2, 2.1, standing)
+	if gap_sq >= reach * reach:
+		return Vector3.ZERO
+	var cover: float = _world.flora.concealment(visitor, height, at)
+	return at - visitor if gap_sq < (reach * (1. - .9 * cover)) ** 2 else Vector3.ZERO
+
+
 func _steer(group: School, player: Vector3):
 	if group.members.is_empty():
 		return
@@ -267,9 +297,7 @@ func _steer(group: School, player: Vector3):
 	var meal: Fish
 	var hunter: Fish
 	for f in group.members:
-		var away := Vector3.ZERO
-		if not _world.player.flying and player.distance_squared_to(f.position) < 2.1 ** 2:
-			away = f.position - player
+		var away := _disturbance(f.position, player)
 		if giants:
 			for giant in giants.active:
 				if (

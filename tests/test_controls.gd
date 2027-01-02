@@ -64,6 +64,10 @@ func run() -> void:
 		check(not guide.visible and not guide.is_processing_input(), "Dismissed")
 	tap(KEY_W)
 	check(closed == 4 and layer.keys == 2, "Modal handling and dismissal count")
+	var view := {}
+	for row in Guide.PAGES[1][2].slice(1):
+		view[row[0]] = row[1].to_lower()
+	check("full map" in view.get("M", "") and "minimap" in view.get("N", "") and "mute" in view.get("F4", ""), "Map and sound shortcuts")
 	for groups in Guide.PAGES:
 		for col in 2:
 			var step := Guide.row_spacing(groups, col)

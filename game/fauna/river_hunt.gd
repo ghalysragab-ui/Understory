@@ -10,6 +10,7 @@ var notes := River.new()
 var _kind := -1
 var _key := -1
 var _growth := -1.
+var _grams := 0.
 var _max_hp := 0.
 var _hp := 0.
 
@@ -18,6 +19,7 @@ func reset() -> void:
 	notes.reset()
 	_kind = -1
 	_key = -1
+	_grams = 0.
 	_max_hp = 0.
 	_hp = 0.
 
@@ -39,7 +41,7 @@ func prompt(session) -> String:
 	var state := "Recording…" if page.is_empty() else "Seen"
 	if page.get("count", 0):
 		state = "Hunted × %d" % page.count
-	return "%s   ·   %s   ·   %d / %d HP" % [River.NAMES[_kind], state, ceili(_hp), ceili(_max_hp)]
+	return "%s   ·   %s   ·   %s   ·   %s" % [River.NAMES[_kind], Trade.weight(_grams), state, Trade.health_label(_hp, _max_hp)]
 
 
 func scan(session, dt: float, clear_view: bool) -> void:
@@ -64,8 +66,10 @@ func scan(session, dt: float, clear_view: bool) -> void:
 		_growth = family.progress
 		_key = family.key()
 		_kind = family.kind
-		_max_hp = Trade.max_health(Trade.Value.river_record(family).grams)
-	_hp = maxf(0., _max_hp - book.river_loss(_key, world.clock.elapsed_days))
+		var item := Trade.Value.river_record(family)
+		_grams = item.grams
+		_max_hp = Trade.max_health(_grams, item.kind)
+	_hp = maxf(0., _max_hp - book.river_loss(_key, world.clock.elapsed_days, _max_hp))
 
 
 func resolve(energy: float, session) -> bool:
@@ -100,7 +104,7 @@ func _apply_score(session, score: float, color: int) -> void:
 		book.river_seen[id] = {"day": world.clock.day + 1, "young": resident.family.progress < 1.,
 			"z": clampf(world.player.camera.global_position.z, -River.LIMIT, River.LIMIT)}
 	book.last_kind = River.BASE + _kind
-	var loss := book.river_loss(_key, now)
+	var loss := book.river_loss(_key, now, _max_hp)
 	var old = book.river_hp.get(_key)
 	# A second event adds to the direct score. Health can already be
 	# lower because of elapsed time, just as with a forest trail.
@@ -108,11 +112,12 @@ func _apply_score(session, score: float, color: int) -> void:
 	var state := {"item": {"kind": River.BASE + _kind}, "health": 1. - loss / _max_hp,
 		"maximum": _max_hp, "day": now}
 	if old is Dictionary and loss > 0.:
-		previous = old.progress * old.maximum / _max_hp
+		var previous_ratio := minf(1., old.maximum / _max_hp)
+		previous = old.progress * previous_ratio
 		if old.get("orb_active", false):
 			state.orb_active = true
 			state.left = old.left
-			state.loss_rate = old.loss_rate * old.maximum / _max_hp
+			state.loss_rate = old.loss_rate * previous_ratio
 	state.progress = previous + score / _max_hp
 	Trade.Bleeding.begin(state, previous, 0., Zones.rate_factor(color))
 	state.erase("item")
@@ -124,7 +129,7 @@ func _apply_score(session, score: float, color: int) -> void:
 			resident.flight = maxf(resident.flight, .82)
 		elif resident.state == world.river_life.REST:
 			resident.withdraw(2.4)
-		session.panel.notice("%s   ·   %d HP left" % [River.NAMES[_kind], ceili(_hp)])
+		session.panel.notice("%s   ·   %s" % [River.NAMES[_kind], Trade.health_label(_hp, _max_hp)])
 		session.save()
 	else:
 		_complete(session, resident)

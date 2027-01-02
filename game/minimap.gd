@@ -21,14 +21,18 @@ const PAPER := Color("fff0bc")
 const CAMP := preload("res://walker.gd").START
 const JADE := Color("75f4d1")
 const GOLD := Color("ffca51")
+const MAX_NOTES := 32
+const MAX_LABEL := 28
 enum { HOME, CART, FIELD, FLAG, PHOTO, POST, TRAIL }
 var album
+var notes: Array = []
 
 var ledger:
 	set(value):
 		ledger = value
 		_pins.queue_redraw()
 var _world
+var _stops := {}
 var _detail_map: ImageTexture
 var _noise := FastNoiseLite.new()
 var _tile := Vector2.INF
@@ -53,6 +57,15 @@ var _last_rain := Vector4.ZERO
 var _refresh := 0.0
 
 
+static func clean_label(label: String) -> String:
+	var text := ""
+	for i in label.length():
+		var code := label.unicode_at(i)
+		if code >= 32 and (code < 127 or code > 159):
+			text += label[i]
+	return text.strip_edges().left(MAX_LABEL).strip_edges()
+
+
 func setup(world) -> void:
 	_player = world.player
 	_clock = world.clock
@@ -60,6 +73,9 @@ func setup(world) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = Vector2(SIDE, SIDE)
 	_world = world
+	for route in preload("res://atlas.gd").STOPS:
+		for stop in route:
+			_stops[stop[0]] = stop[1]
 	_noise.seed = world.SEED
 	_noise.frequency = .061
 	_noise.fractal_octaves = 3
@@ -186,9 +202,21 @@ func _process(delta: float) -> void:
 		_refresh = 0.2
 		_update_rain()
 		_pins.queue_redraw()
-		_nearby.text = ""
+		var here := Vector2(p.x, p.z)
+		_nearby.text = "Camp" if here.distance_to(Vector2(CAMP.x, CAMP.z)) < 9. else ""
+		if _nearby.text.is_empty():
+			var nearest := 19.
+			for stop: String in _stops:
+				var distance := here.distance_to(_stops[stop])
+				if distance < nearest:
+					_nearby.text = stop
+					nearest = distance
+		for region: String in Country.REGIONS:
+			if here.distance_squared_to(Country.REGIONS[region]) < 135. * 135.:
+				_nearby.text = region
+				break
 		for title: String in Country.LANDMARKS:
-			var d := _center.distance_to(Country.LANDMARKS[title])
+			var d := here.distance_to(Country.LANDMARKS[title])
 			if d < 120.:
 				_nearby.text = title if d < 9. else "%s  ·  %d m" % [title, roundi(d)]
 				break
@@ -494,6 +522,17 @@ func _draw_run() -> void:
 
 
 func _draw_pins(c: CanvasItem, local: bool) -> void:
+	for note in notes:
+		var p := _map_point(Vector3(note.x, 0., note.z), local)
+		if not Rect2(6., 12., SIDE - 12., SIDE - 18.).has_point(p):
+			continue
+		var dot := p + Vector2.UP * 6.
+		var rose := Color("ff94ad")
+		c.draw_line(dot, p, INK, 5., true)
+		c.draw_line(dot, p, rose, 2., true)
+		c.draw_circle(dot, 5., INK, true, -1., true)
+		c.draw_circle(dot, 3.6, rose, true, -1., true)
+		c.draw_circle(dot, 1.5, INK, true, -1., true)
 	var places := _places(local)
 	for pin in places:
 		if not pin.distant and pin.at.distance_squared_to(pin.point) > 16.:

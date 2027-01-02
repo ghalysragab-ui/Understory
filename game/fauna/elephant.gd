@@ -7,9 +7,12 @@ const FOLD := Color("383147")
 const EARTH := Color("a9725e")
 const TUSK := Color("f3d49a")
 const REACH := .196
+const STAMP := Vector3(-.25, 0., -1.55)
 var drink_lift := 0.
 var _trunk: Array[MeshInstance3D] = []
 var _tusks: Array[MeshInstance3D] = []
+var _gait := Vector4.ZERO
+var _posed := false
 
 
 func build(id: String) -> void:
@@ -261,15 +264,21 @@ func _columns():
 			)
 
 
-func _walk_columns(time: float, phase: float, motion: float):
+func _walk_columns(time: float, phase: float, motion: float, charge := 0., raised := 0.,
+		landing := 0., plant := 0.) -> void:
 	var stride := smoothstep(.0, .32, motion)
 	var sway := lerpf(.025 * sin(time * 1.07), .074 * sin(phase - .279), stride)
 	var bob := lerpf(.009 * sin(time * 1.56), -.036 - .031 * cos(phase * 2.), stride)
+	# Shift weight onto the opposite foreleg before the foot leaves the ground.
+	var shift := .123 * raised
+	var pitch := -.027 * charge + .069 * raised - .047 * landing
+	bob -= .024 * charge + .038 * plant + .067 * landing
 	var pivot := Vector3.UP * 1.6
 	var turn := Basis.from_euler(
-		Vector3(.014 * stride * sin(phase * 2.), .027 * stride * sin(phase), -.32 * sway)
+		Vector3(.014 * stride * sin(phase * 2.) + pitch, .027 * stride * sin(phase), -.32 * (sway + shift))
 	)
-	_body.transform = Transform3D(turn, pivot - turn * pivot + Vector3(sway, bob, 0))
+	var offset := Vector3(sway + shift, bob, -.066 * plant - .055 * landing)
+	_body.transform = Transform3D(turn, pivot - turn * pivot + offset)
 	for i in 4:
 		var fore := i < 2
 		var u := fposmod(phase / TAU + (.237 if not fore else 0.) + .5 * (i % 2), 1.)
@@ -279,17 +288,29 @@ func _walk_columns(time: float, phase: float, motion: float):
 		var reach := lerpf(.127 if i % 2 else -.127, sweep * _distance * contact * .472, stride)
 		var lift := sin(swing * PI) * stride * (.132 + .109 * motion)
 		var hip := _body.transform * _sockets[i] - Vector3.BACK * reach * (.24 if fore else .2)
-		var foot := Vector3(hip.x, _foot + lift, _sockets[i].z - reach)
+		var foot := Vector3(hip.x - shift, _foot + lift, _sockets[i].z - reach)
+		var toe := -.231 * lift
+		if i == 0 and plant > 0.:
+			hip.z -= .192 * plant
+			foot = foot.lerp(STAMP + Vector3.UP * _foot, plant)
+			# A shallow return arc prevents the toes skating back after impact.
+			foot.y += .57 * raised + .123 * sin(PI * plant) * (1. - raised)
+			toe = lerpf(toe, .18 * raised, plant)
 		var delta := foot - hip
 		var bend := acos(clampf(delta.length() / 1.50, 0., 1.)) * (-1. if fore else 1.)
-		var angle := atan2(-delta.z, -delta.y) + bend
+		# Swing the plane of the knee towards the planted foot. Undo both
+		# rotations at the ankle to keep the sole flat at ground contact.
+		var roll := Basis(Vector3.BACK, atan2(delta.x, -delta.y))
+		var angle := atan2(-delta.z, Vector2(delta.x, delta.y).length()) + bend
 		_upper[i].position = hip
-		_upper[i].rotation.x = angle
+		_upper[i].basis = roll * Basis(Vector3.RIGHT, angle)
 		_lower[i].rotation.x = -2. * bend
-		_hooves[i].rotation.x = 2. * bend - angle - .231 * lift
+		_hooves[i].basis = Basis(Vector3.RIGHT, 2. * bend - angle) * roll.transposed() * Basis(Vector3.RIGHT, toe)
 
 
 func animate(time: float, phase: float, motion: float, alert: float, _flight: float) -> void:
+	_gait = Vector4(time, phase, motion, alert)
+	_posed = false
 	_walk_columns(time, phase, motion)
 	var t := time * (.88 + .073 * traits.z)
 	var feed := appetite * (1. - alert) * (1. - smoothstep(0., .41, motion))
@@ -327,3 +348,37 @@ func animate(time: float, phase: float, motion: float, alert: float, _flight: fl
 		var arm := Vector2(reach.x, reach.z).length()
 		var correction := clampf(-tip.y / maxf(.5, arm), -.28, .28)
 		_neck.rotation.x += correction * smoothstep(.68, 1., drinking)
+
+
+# The defence controller supplies the whole phase, including the plant on
+# the downward stroke. Never integrate joint offsets from a previous frame.
+func defence_pose(display: float, charge: float, lift: float, landing: float, plant := 0.) -> void:
+	if _posed:
+		animate(_gait.x, _gait.y, _gait.z, _gait.w, 0.)
+	if maxf(maxf(display, charge), maxf(lift, maxf(landing, plant))) <= 0.:
+		return
+	_posed = true
+	_walk_columns(_gait.x, _gait.y, _gait.z * (1. - plant), charge, lift, landing, plant)
+	var flare := smoothstep(.0, .52, display) * (1. - charge)
+	var warn := smoothstep(.12, .9, display) * (1. - charge)
+	var shake := sin(display * TAU) * flare
+	_neck.rotation.x += .187 * warn - .172 * charge + .195 * lift - .135 * landing
+	_face.rotation.y = lerpf(_face.rotation.y, .141 * shake, maxf(flare, charge))
+	_face.rotation.z += .082 * shake + .052 * lift
+	for i in 2:
+		var s := 1. if i else -1.
+		var ear := _ears[i]
+		ear.rotation.y = lerpf(ear.rotation.y, s * (.245 + .1 * shake), flare)
+		ear.rotation.y = lerpf(ear.rotation.y, s * (-.71 + .31 * lift + .19 * landing), charge)
+		ear.rotation.z += s * (.115 * flare - .126 * landing)
+	_tail.rotation.x -= .26 * flare + .63 * charge
+	# Fan the ears before raising the trunk. The tip follows the base,
+	# then hooks back towards the chin during the rush.
+	for i in _trunk.size():
+		var u := i / 8.
+		var wave := smoothstep(.12 + .33 * u, .68 + .29 * u, display)
+		var link := _trunk[i]
+		link.rotation.x = lerpf(link.rotation.x, .69 if i == 0 else .22, wave)
+		var tuck := .68 if i == 0 else .044 - .526 * smoothstep(.17, .72, u)
+		link.rotation.x = lerpf(link.rotation.x, tuck + .052 * lift - .037 * landing, charge)
+		link.rotation.z += .031 * shake + .053 * charge * (1. - u)

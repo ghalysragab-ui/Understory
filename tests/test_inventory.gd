@@ -5,6 +5,14 @@ var failures := 0
 var menu
 
 
+class MapReceiver:
+	var ledger := preload("res://trade.gd").new()
+	var opened := 0
+
+	func show_map() -> void:
+		opened += 1
+
+
 func _initialize() -> void:
 	run.call_deferred()
 
@@ -157,6 +165,25 @@ func run() -> void:
 	key(KEY_W, true)
 	check(player.keys.has(KEY_W), "Movement restored")
 	key(KEY_W, false)
+	var receiver := MapReceiver.new()
+	menu.expedition = receiver
+	tap(KEY_I)
+	tap(KEY_ENTER)
+	tap(KEY_M)
+	check(receiver.opened == 1 and menu.held == -1 and menu.slots[11] == menu.MAP, "Open map without moving held items")
+	for area in [menu.OPEN_MAP, menu.PREVIEW]:
+		click(area.get_center(), true)
+		click(area.get_center(), false)
+	check(receiver.opened == 3 and forest.minimap.visible, "Full map button and preview do not toggle minimap")
+	menu.slots[0] = receiver.ledger.ITEMS[receiver.ledger.KIT[0]]
+	menu.held = 0
+	click(menu.PREVIEW.get_center(), true)
+	click(menu.PREVIEW.get_center(), false)
+	check(receiver.opened == 3, "No map button behind another item's preview")
+	tap(KEY_K)
+	tap(KEY_M)
+	check(receiver.opened == 4 and menu.kit_open, "Map shortcut keeps the active pack tab")
+	tap(KEY_I)
 	if failures == 0:
-		print("PASS inventory, key isolation, drag, keyboard, cancellation and minimap")
+		print("PASS inventory, key isolation, drag, keyboard, cancellation, full map and minimap")
 	quit(0 if failures == 0 else 1)

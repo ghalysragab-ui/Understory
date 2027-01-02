@@ -1058,6 +1058,8 @@ func footfall(at: Vector3, surface: String):
 	var mask: float = 1.0 + forest.weather.rain * 0.78 + forest.weather.breeze.strength * 0.12
 	for animal in active:
 		animal.hear(at, volume / mask)
+	forest.river_life.footfall(at, volume / mask)
+	forest.shoals.footfall(at, volume / mask)
 
 
 func _physics_process(delta: float):
@@ -1123,7 +1125,8 @@ func _physics_process(delta: float):
 				Vector3(1000, 1000, 1000) if player.flying else eye,
 				speed,
 				light,
-				_trail
+				_trail,
+				pos
 			)
 			animal.accumulated = 0.0
 	voices.mix(eye, dt)

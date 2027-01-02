@@ -141,6 +141,22 @@ const GAPS := [
 	Vector2(4880, 2320),
 	Vector2(4433, 4850)
 ]
+# Named outer clearings and pools. Keep these separate from LANDMARKS,
+# whose order defines the district IDs used by the terrain generator.
+const REGIONS := {
+	"Fern Glade": GAPS[27],
+	"High Pool": POOLS[44],
+	"Orchid Glade": GAPS[42],
+	"Heron Pool": POOLS[57],
+	"Sunbird Clearing": GAPS[50],
+	"Palm Hollow": GAPS[51],
+	"Southern Pool": POOLS[56],
+	"Moon Glade": GAPS[41],
+	"Raffia Vale": GAPS[39],
+	"Butterfly Glade": GAPS[30],
+	"Westwater": POOLS[37],
+	"Sundrop Glade": GAPS[32],
+}
 const CELL := 64.
 const LILY := Vector2(-2320, 156)
 const ISLANDS := Vector2(-2270, 2375)

@@ -192,15 +192,16 @@ func trial(k: int) -> void:
 	var first: Dictionary = book.river_seen[River.IDS[k]].duplicate()
 	check(prior == book.xp and first.get("count", 0) == 0, "Sightings give no XP")
 	check(panel._gain_time <= 0., "Observation produced an XP notice")
-	check("HP" in session.river.prompt(session), "HP prompt " + name)
-	var expected := Trade.max_health(book.river_item(subject.family).grams)
-	if not fish:
-		var age: float = subject.family.progress
-		subject.family.progress = .12
-		session.river.scan(session, 0., true)
-		check(session.river._max_hp < expected, "Same individual at smaller size " + name)
-		subject.family.progress = age
-		session.river.scan(session, 0., true)
+	var sample := book.river_item(subject.family)
+	var expected := Trade.max_health(sample.grams, sample.kind)
+	var prompt: String = session.river.prompt(session)
+	check(Trade.health_label(expected, expected) in prompt and Trade.weight(sample.grams) in prompt, "Weight and HP prompt " + name)
+	var age: float = subject.family.progress
+	subject.family.progress = .12
+	session.river.scan(session, 0., true)
+	check(session.river._max_hp < expected, "Same individual at smaller size " + name)
+	subject.family.progress = age
+	session.river.scan(session, 0., true)
 	check(is_equal_approx(session.river._max_hp, expected), "Size-based HP " + name)
 	session.encounter.cooldown = 0.
 	var id := book.equipped

@@ -494,4 +494,4 @@ func test_weight() -> void:
 	check(Trade.max_health(65000.) < Trade.max_health(250000.), "Large residents have larger health pools")
 	for k in [H.MOUSE, H.HOG, H.BUFFALO, H.ELEPHANT]:
 		var grams: float = H.MASS_MG[k] * .001
-		print(H.IDS[k], " nominal HP ", Trade.max_health(grams), " XP ", Trade.discovery_xp(k, 0, grams), " / ", Trade.repeat_xp(k, 0, grams))
+		print(H.IDS[k], " nominal HP ", Trade.max_health(grams, k), " XP ", Trade.discovery_xp(k, 0, grams), " / ", Trade.repeat_xp(k, 0, grams))

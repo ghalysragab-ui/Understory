@@ -58,6 +58,7 @@ func run() -> void:
 	journal()
 	offscreen()
 	mice()
+	growing_record()
 	field.queue_free()
 	# Let queued audio mix before closing a fixed-FPS session.
 	for i in 12:
@@ -220,7 +221,7 @@ func continuation() -> void:
 	if not book.tracks:
 		return
 	var t: Dictionary = book.tracks[0]
-	var expected := Encounter.event_points(1., book.stats(1)[2], game.focus) * 1.25 / Trade.max_health(t.item.grams)
+	var expected := Encounter.event_points(1., book.stats(1)[2], game.focus) * 1.25 / Trade.max_health(t.item.grams, t.item.kind)
 	check(t.item.quality == 2 and game.last_zone == 0 and is_equal_approx(t.progress, expected) and a.tracked,
 		"Centre condition and progress")
 	check(t.get("orb_active", false) and is_equal_approx(t.health, t.left * t.loss_rate), "Orb timer can reach zero HP")
@@ -329,8 +330,8 @@ func mice() -> void:
 		if not H.NAMES[k].ends_with("mouse"):
 			continue
 		mice_count += 1
-		var required := Trade.max_health(H.MASS_MG[k] * .0013)
-		check(is_equal_approx(required, 6.6), "Small health pool for " + H.NAMES[k])
+		var required := Trade.max_health(H.MASS_MG[k] * .0013, k)
+		check(required > 1.1 and required < 6.6, "Small health pool for " + H.NAMES[k])
 	check(mice_count == 11, "Entire mouse roster")
 	check(Trade.max_health(18000.) > Trade.max_health(1000.), "Duiker balance")
 	game._process(2.)
@@ -342,3 +343,18 @@ func mice() -> void:
 	check(a.dead and book.tracks.size() == before + 1 and book.tracks.back().ready,
 		"Single registered tap resolves a mouse encounter")
 	print("Mouse species with low health ", mice_count)
+
+
+func growing_record() -> void:
+	var a := resident(H.GORILLA)
+	a.life.progress = .65
+	a.young = true
+	a.grow()
+	var item := Trade.Value.describe(a)
+	item.young = a.young
+	item.quality = 1
+	var grams: float = item.grams
+	a.grow(.35)
+	game._begin_fall(a, {"item": item})
+	check(Trade.Value.valid(item) and item.grams > grams and not item.young and item.quality == 1, "Freeze the latest weight after growth")
+	clear(a)
