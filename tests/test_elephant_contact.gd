@@ -54,10 +54,13 @@ func run() -> void:
 	wild.active.append(a)
 	var trails: Array[Vector4] = []
 	var frames: Array[int] = []
+	var warnings: Array[int] = []
+	wild.warning.connect(func(kind): warnings.append(kind))
 	wild.contact.connect(func(kind, _damage): frames.append(kind))
 	a.react_to_encounter(p.position, 5.)
+	var dodged := false
 	var lifted := false
-	for frame in 180:
+	for frame in 245:
 		session._physics_process(1. / 30.)
 		wild.defence.update(wild, 1. / 30.)
 		a.tick(1. / 30., p.camera.global_position, 0., 1., trails, p.position)
@@ -67,11 +70,19 @@ func run() -> void:
 			panel._process(.1)
 			await shot("elephant", "stands")
 		if wild.defence.phase == Defence.STOMP and wild.defence.elapsed >= .38 and not lifted:
-			lifted = true
 			check(hp.points == 100, "Forefoot has not landed")
-			hp.protection = 1.
+			if not dodged:
+				# Stage the visitor behind the elephant on the same checked
+				# trail. The glade tests separately exercise sprint timing.
+				dodged = true
+				p.position = world.floor_point(a.home.x, a.home.z)
+				p.rotation.y += PI
+			else:
+				lifted = true
+				hp.protection = 1.
 		if hp.rescued:
 			break
+	check(dodged and warnings == [H.ELEPHANT, H.ELEPHANT], "A fresh warning before the return charge")
 	check(lifted and frames == [H.ELEPHANT], "One planted forefoot makes contact")
 	check(hp.rescued and hp.points == hp.CAMP_HP and p.position == p.START and hp.message.contains("stomp"), "Immediate camp rescue even with protection")
 	session._process(.01)
@@ -83,5 +94,5 @@ func run() -> void:
 	panel._process(.1)
 	await shot("camp", "stands")
 	if not failures:
-		print("PASS elephant warning, charge, raised foot, one stomp, protection, rescue, save")
+		print("PASS elephant dodge, return charge, two warnings, one stomp, protection, rescue, save")
 	quit(0 if failures == 0 else 1)

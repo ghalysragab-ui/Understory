@@ -1,5 +1,5 @@
 extends RefCounted
-## Ordinary pressure can draw a single warning. Direct encounters and
+## Ordinary pressure can draw a single defender. Direct encounters and
 ## witnessed losses give each member of the affected party a decision.
 const H := preload("res://fauna/habitats.gd")
 enum { IDLE, DISPLAY, RUSH, RECOVER, RECOIL, STOMP }
@@ -118,7 +118,7 @@ func _stand(wildlife, a, pos: Vector3, direct: bool, loss: bool, delay: float) -
 	if not direct and (a.kind not in PROTECTORS or a._age < a.stand_after):
 		return false
 	var profile: Vector4 = PROFILE[a.kind]
-	var radius: float = ALERT_RANGE.get(a.kind, profile.x * 1.65)
+	var radius := Rush.radius(a.kind, true)
 	var gap: float = a.position.distance_to(pos)
 	if gap > radius or not Rush._visible(a, pos):
 		return false
@@ -247,6 +247,13 @@ class Rush:
 	var _effort := 0.
 	var _planted := false
 	var _committed := false
+	var _missed := false
+	var _returning := false
+
+
+	static func radius(kind: int, urgent: bool) -> float:
+		var ordinary: float = PROFILE[kind].x
+		return ALERT_RANGE.get(kind, ordinary * 1.65) if urgent else ordinary
 
 
 	static func _visible(a, visitor: Vector3) -> bool:
@@ -280,10 +287,24 @@ class Rush:
 	func start(wildlife, a, pos: Vector3, urgent: bool, delay: float):
 		provoked = urgent
 		subject = a
+		a.defence = self
+		a._notice(pos, false, true)
+		a._warn_group()
+		a.nav.invalidate()
+		a._hop = null
+		a.state = a.WATCH
+		_display(a, pos, wildlife.forest.player.velocity, delay)
+
+
+	# Each pass has its own warning, turn and committed final strides.
+	# Reuse this defender without rolling again or alarming the group twice.
+	func _display(a, pos: Vector3, velocity: Vector3, delay: float):
 		var rest := 9. if a.kind in PROTECTORS else 18.
 		if a.kind in APES:
 			rest = 6.5
 		a.stand_after = a._age + rest * a.temper
+		_missed = false
+		_committed = false
 		_planted = false
 		phase = DISPLAY
 		elapsed = 0.
@@ -294,7 +315,6 @@ class Rush:
 		if a.kind in APES:
 			# Someone running at the group used to be behind the defender by
 			# the end of its full display. Shorten the warning as the gap closes.
-			var velocity: Vector3 = wildlife.forest.player.velocity
 			var closing := velocity.slide(Vector3.UP).dot(pos.direction_to(a.position))
 			_duration = 1.08 if a.kind == H.GORILLA else .96
 			if closing > .35:
@@ -302,37 +322,61 @@ class Rush:
 		if a.kind == H.ELEPHANT:
 			_duration = 1.48
 			_reach = (a.rig.scale * a.rig.STAMP).length()
-		a.defence = self
-		a._notice(pos, false, true)
-		a._warn_group()
-		a.nav.invalidate()
-		a._hop = null
 		a.speed = 0.
-		a.state = a.WATCH
 		if provoked:
 			_duration = (.86 if a.kind == H.ELEPHANT else .58 if a.kind in APES else .49) + delay
 		a._wait = _duration
 
 
-	func _recover(a):
+	func _recover(a, missed := false):
+		_missed = missed
 		phase = RECOVER
 		elapsed = 0.
 		a.speed = 0.
+
+
+	func _finish_recovery(a, pos: Vector3):
+		if not _missed or absf(pos.y - a._floor(pos).y) > .42 or not a.nav.corridor(a, a.position, pos):
+			cancel()
+			return
+		_returning = true
+		a._threat = pos
+		_display(a, pos, a.forest.player.velocity, 0.)
+		a.forest.wildlife.warning.emit(a.kind)
 
 
 	func _stamp(a, pos: Vector3):
 		if elapsed < STAMP_TIME:
 			return
 		_planted = true
-		_recover(a)
 		# Use the same planted foot as the rig. No tracking after takeoff.
 		var foot: Vector3 = a.rig.to_global(a.rig.STAMP)
 		var offset := (pos - foot).slide(Vector3.UP)
-		if offset.length() > .38 + .42 * a.rig.scale.x or absf(foot.y - pos.y) > .62:
-			return
-		if absf(pos.y - a._floor(pos).y) > .42 or not _visible(a, pos) or not a.nav.corridor(a, a.position, pos):
+		var missed: bool = offset.length() > .38 + .42 * a.rig.scale.x or absf(foot.y - pos.y) > .62
+		_recover(a, missed or absf(pos.y - a._floor(pos).y) > .42)
+		if _missed or not _visible(a, pos) or not a.nav.corridor(a, a.position, pos):
 			return
 		a.forest.wildlife.defence._contact(self)
+
+
+	# A visitor who passed under the raised foot can be inside the next
+	# footprint. Take short checked steps back before a new elephant rush.
+	func _make_room(a, diff: Vector3, dt: float) -> bool:
+		var offset := diff.slide(Vector3.UP)
+		var shortfall := _reach + .3 - offset.length()
+		a.speed = 0.
+		if shortfall <= .001:
+			return false
+		var back: Vector3 = a.basis.z if offset.is_zero_approx() else -offset.normalized()
+		var stride := minf(shortfall, minf(.1, dt * _reach * 1.8))
+		var step: Vector3 = a._floor(a.position + back * stride)
+		if not a._step_clear(step, a.position, stride):
+			cancel()
+			return true
+		a.position = step
+		a._phase -= stride * TAU / (H.STRIDE[a.kind] * a.size)
+		a.speed = stride / maxf(dt, .0001)
+		return true
 
 
 	func _impact(a, pos: Vector3) -> bool:
@@ -361,7 +405,7 @@ class Rush:
 	# Successful defence startles only the resident that made contact. The
 	# contact signal is synchronous, so this cannot select a passing neighbour.
 	func turn_away(kind: int) -> bool:
-		if phase != RECOVER or elapsed != 0. or not is_instance_valid(subject) or subject.kind != kind:
+		if phase != RECOVER or _missed or elapsed != 0. or not is_instance_valid(subject) or subject.kind != kind:
 			return false
 		phase = RECOIL
 		var a = subject
@@ -428,7 +472,7 @@ class Rush:
 			if _impact(a, pos):
 				return
 		if _remaining <= .001 or elapsed >= (5. if provoked else 2.95 if a.kind == H.ELEPHANT else 1.6):
-			_recover(a)
+			_recover(a, true)
 
 
 	func move(a, dt: float):
@@ -443,19 +487,25 @@ class Rush:
 		if phase == RECOIL:
 			_recoil(a, dt)
 			return
+		var pos: Vector3 = a.forest.player.position
 		if phase == RECOVER:
+			# Leaving during the pause breaks pursuit, even on re-entry.
+			if _missed and (a.position.distance_to(pos) > radius(a.kind, provoked) or not _visible(a, pos)):
+				_missed = false
 			if elapsed >= RECOVERY:
-				cancel()
+				_finish_recovery(a, pos)
 				return
 			_effort = 1. - smoothstep(0., RECOVERY, elapsed)
 			a._compression = .36 * sin(PI * elapsed / RECOVERY)
 			return
-		var pos: Vector3 = a.forest.player.position
 		if phase == STOMP:
 			_stamp(a, pos)
 			return
 		var diff: Vector3 = pos - a.position
-		if diff.length() > _start_gap + (4. if provoked else .92) or not _visible(a, pos):
+		# Backing away can defuse an initial warning. Once moving, a
+		# sidestep within the species' range is still part of this encounter.
+		var limit := radius(a.kind, provoked) if _returning or phase == RUSH else _start_gap + (4. if provoked else .92)
+		if diff.length() > limit or not _visible(a, pos):
 			cancel()
 			return
 		# Losing the visitor in dense leaves during the display ends a
@@ -480,13 +530,18 @@ class Rush:
 		if a.kind in APES:
 			a.rig.defending = t
 		a._compression = .48 * smoothstep(.72, .96, t)
+		if _returning and a.kind == H.ELEPHANT and _start_gap < _reach and elapsed < _duration + .65:
+			if absf(angle_difference(a.rotation.y, heading)) < .35 and _make_room(a, diff, dt):
+				return
 		if elapsed >= _duration:
 			if absf(angle_difference(a.rotation.y, heading)) > .35:
-				if provoked and elapsed < _duration + .55:
+				if (provoked or _returning) and elapsed < _duration + .55:
 					return
 				cancel()
 				return
 			_direction = Vector3.FORWARD.rotated(Vector3.UP, a.rotation.y)
+			if _returning:
+				_start_gap = diff.slide(Vector3.UP).length()
 			_remaining = maxf(0., minf(_start_gap + (3. if provoked else 0.), diff.slide(Vector3.UP).length()) - .77 * _reach)
 			if a.kind == H.ELEPHANT:
 				_direction = diff.slide(Vector3.UP).normalized()

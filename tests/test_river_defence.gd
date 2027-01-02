@@ -12,6 +12,44 @@ func impact(a, portion: float) -> void:
 	adapter._apply_score(session, adapter._max_hp * portion, -1)
 
 
+func until_state(a: River.Resident, state: int, frames: int) -> void:
+	for i in frames:
+		if a.state == state:
+			return
+		river._move(a, STEP, player.position, true)
+	check(a.state == state, a.label() + " expected state %d, got %d" % [state, a.state])
+
+
+# Start with a committed rush and a sidestep. The same resident must slow
+# along its old heading, warn again, physically turn, and make another pass.
+func repeat_charge(a: River.Resident) -> void:
+	var hp: int = player.health.points
+	var calls := heard.size()
+	var committed := a.heading
+	until_state(a, River.BRAKE, 70)
+	check(a.heading == committed and a.speed > 0., "Dodge must leave the old heading intact")
+	var past := a.position
+	river.disturbed(a, false)
+	check(a.state == River.BRAKE, "Repeated disturbances must not skip braking")
+	until_state(a, River.DISPLAY, 24)
+	check(a.speed == 0. and (a.position - past).dot(committed) > .5, "Slow to a stop after passing")
+	check(heard.size() == calls + 1 and a.wait >= .5, "One full warning before a new pass")
+	check((-a.basis.z).dot(committed) > .9, "No instant about-face")
+	until_state(a, River.CHARGE, 30)
+	var facing: Vector3 = (player.position - a.position).slide(Vector3.UP).normalized()
+	check(a.heading.dot(committed) < -.25 and (-a.basis.z).dot(facing) > .98, "Turn back toward the visitor")
+	check(player.health.points == hp and not session.pull.active, "No contact during dodge or turn")
+
+
+func sidestep(a: River.Resident) -> void:
+	for i in 36:
+		if a.lock_gap == INF:
+			break
+		river._move(a, STEP, player.position, true)
+	check(a.state == River.CHARGE and a.lock_gap == INF, "Each return has a committed finish")
+	player.position += a.heading.cross(Vector3.UP) * 3.5
+
+
 func run() -> void:
 	await load_game()
 	tap(KEY_ENTER)
@@ -56,12 +94,14 @@ func run() -> void:
 			break
 		river._move(adult, STEP, player.position, true)
 	check(adult.speed > 8.8 and adult.lock_gap == INF, "No faster committed finish")
-	var committed := adult.heading
 	player.position.x -= 6.
-	for i in 35:
-		river._move(adult, STEP, player.position, true)
-	check(adult.heading == committed and adult.state == River.RETREAT and player.health.points == 100,
-		"A late sidestep must still allow a miss")
+	repeat_charge(adult)
+	sidestep(adult)
+	repeat_charge(adult)
+	var warnings := heard.size()
+	until_state(adult, River.RETREAT, 50)
+	check(player.health.points == 21 and heard.size() == warnings, "A landed return ends the sequence")
+	player.health.restore(100)
 	var mother := river.active[2]
 	var calf := river.active[3]
 	player.position = pool + Vector3.FORWARD * 9.
@@ -109,6 +149,17 @@ func run() -> void:
 	river._move(croc, STEP, player.position, true)
 	check(croc.state == River.RETREAT, "Obstruction during warning must cancel the rush")
 	wall.free()
+	river.disturbed(croc, false)
+	until_state(croc, River.CHARGE, 30)
+	sidestep(croc)
+	repeat_charge(croc)
+	sidestep(croc)
+	until_state(croc, River.BRAKE, 60)
+	warnings = heard.size()
+	player.position = croc.position + Vector3.FORWARD * 13.
+	river._move(croc, STEP, player.position, true)
+	check(croc.state == River.RETREAT and heard.size() == warnings and not session.pull.active,
+		"Leaving range during braking prevents another pass")
 	world.shoals._stream(pool)
 	check(not world.shoals.fish.is_empty(), "School for splash test")
 	if not world.shoals.fish.is_empty():
@@ -118,5 +169,5 @@ func run() -> void:
 		check(world.shoals._disturbance(neighbour, player.position) == Vector3.RIGHT,
 			"A splash should startle nearby fish")
 	if not failures:
-		print("PASS river response, early turns, committed finish, calf protection, pod loss, barriers and shoals")
+		print("PASS river response, repeated dodges, return charges, exits, calf protection, pod loss, barriers and shoals")
 	quit(int(failures > 0))

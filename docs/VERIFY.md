@@ -134,7 +134,7 @@ For rendered evidence, repeat `test_stun.gd`, `test_mushrooms.gd` and `test_cap_
 ## Field map and wildlife responses
 
 ~~~sh
-for check in growth_health wildlife_health defence herd_defence charge_timing river_defence elephant_pose elephant_contact stealth concealment awareness retreat range river_life shoals world_map note_saves controls minimap inventory
+for check in growth_health wildlife_health defence herd_defence repeat_charge charge_timing river_defence elephant_pose elephant_contact stealth concealment awareness retreat range river_life shoals world_map note_saves controls minimap inventory
 do
   godot --headless --fixed-fps 60 --path game --script "../tests/test_$check.gd" || exit 1
 done
@@ -148,6 +148,8 @@ With a display, run world_map and elephant_contact again with --resolution 1280x
 4. Test five ages and two inherited builds for all 128 species, plus adult weight stability. At 3,000 kg the ordinary curve gives 270 HP after the size bonus and the elephant receives 810.
 
 The herd test exercises the encounter input, a witnessed loss, a later loss, a restored trail, an interrupted warning and a guard during overlapping responses. The river test covers the two phases of the rush, calf protection, cover and nearby fish. Run the ranger patrol checks above with full and partial crews.
+
+The repeat charge test checks all 15 land defenders in both ordinary and provoked encounters. Verify three consecutive dodges followed by one contact, fresh warnings, physical turns, sprinting clear and an exit followed by immediate reentry. The elephant contact test stages a miss on a real forest trail and checks the return, protection, rescue and save. The river defence test checks successive hippo charges and a crocodile turning back and then disengaging.
 
 The charge timing test varies the start of a sidestep in 50 ms steps after the warning, at 60 Hz on level ground. It checks walking and sprinting in both directions against five species. Commit `b1e4fd7` allowed 436 of 540 starts to escape. Keep the combined count within 40–60% of that baseline, with early sprint success on either side and contact for stationary controls. These are scripted timing samples. A player's success rate depends on distance, terrain and reactions.
 

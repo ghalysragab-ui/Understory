@@ -253,3 +253,9 @@ Let adult elephants, apes, buffalo and hogs respond immediately to a direct enco
 Give a visible warning before a rush, let the animal adjust its direction early and commit to the last strides. Aim for about half the previous range of successful sidestep timings. Keep a successful dodge possible on either side. Let hippos protect their calves, crocodiles respond to direct encounters and nearby fish scatter.
 
 Speed up ranger movement on foot. Let the available crew spread out, share the next set of search stops and keep their progress when an incident repeats. Preserve ordinary patrol routes, crew identity, recovery, bribes and save compatibility.
+
+## 32 · Return charges
+
+After a missed charge or stomp, let the same animal pause, turn, warn and charge again while the visitor stays in range and the path remains clear. Apply this to every charging land species, hippos and crocodiles. Repeat after successive dodges. Keep the direction fixed during each final approach. Give an elephant enough room to place its foot again if the visitor stepped under it.
+
+End the sequence on contact, a block, loss of a clear path or departure from range. Respect camp, menus, flight, young animals and existing recovery rules. Preserve the initial dodge timing and the crocodile escape sequence.

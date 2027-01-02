@@ -2,6 +2,14 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Return charges
+
+All 15 charging land species, hippos and crocodiles can turn back after a miss. Each pass has its own warning and committed finish. The same adult can try again after each dodge until contact, a blocked route, loss of sight or departure from range. Elephants take short steps back when needed to make room for the next stomp. Active defences still stop in camp and menus.
+
+Godot 4.7.2 checked three dodges followed by a single contact for every land profile in both ordinary and provoked encounters. The trail test recorded two elephant warnings, one landed stomp and one rescue. Hippos completed two misses and a third pass. Crocodiles turned back after a miss and disengaged when the player left. The first pass still allowed 208 of the 540 scripted sidesteps. The 12 km × 12 km forest, 214.79 m Copper loop, 30-minute day and controls are unchanged. This update adds no assets.
+
+The strict Web export verified 5,208 joints. Seven checks passed against the exported pack, including the crocodile escape sequence. Chromium entered the forest and verified two save generations with no browser errors. A human playtest of successive turns and Mac Safari coverage remain open.
+
 ## Group defence and ranger teamwork
 
 Direct encounters can now draw several adult defenders from the same group. They react independently to nearby losses, stagger their charges and turn early before committing. Young animals and other retreating group members break away faster. Provoked land defenders deal 25% more damage, rounded to whole HP and capped at 100. The existing player protection interval and elephant stomp still apply. Hippos defend their calves and crocodiles can respond to direct encounters. Ranger crews move faster on foot and divide search stops among the available walkers.

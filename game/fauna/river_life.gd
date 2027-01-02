@@ -17,7 +17,8 @@ const REACH := 400.
 const GRAB_DAMAGE := 30
 const LOAD_RANGE := 118.
 const UNLOAD_RANGE := 154.
-enum { REST, DISPLAY, CHARGE, RETREAT, FISH, AMBUSH }
+enum { REST, DISPLAY, CHARGE, RETREAT, FISH, AMBUSH, BRAKE }
+const DEFENDING := [DISPLAY, CHARGE, BRAKE]
 var world
 var active: Array[Resident] = []
 var pulling: Node3D
@@ -371,7 +372,7 @@ func _territory(visitor: Vector3, enabled: bool):
 	var best := INF
 	var guard: Resident
 	for a in active:
-		if a.young or a.calm > 0. or a.state in [DISPLAY, CHARGE, RETREAT]:
+		if a.young or a.calm > 0. or a.state in DEFENDING or a.state == RETREAT:
 			continue
 		var gap := a.position.distance_to(visitor)
 		var zone := (21. if calf else 15.5) if a.hippo else (8.8 if visitor.y < .04 else 5.6)
@@ -383,9 +384,6 @@ func _territory(visitor: Vector3, enabled: bool):
 
 
 func _challenge(guard: Resident, visitor: Vector3, provoked: bool):
-	# Repeated events cannot freeze an animal in its warning pose.
-	if guard.state in [DISPLAY, CHARGE]:
-		return
 	guard.state = DISPLAY
 	guard.wait = .84 if guard.hippo else .51
 	if provoked:
@@ -415,7 +413,7 @@ func disturbed(a: Resident, fallen: bool, delayed := false) -> void:
 	if a not in active or not world.wildlife.defence_enabled or world.player.flying or pulling:
 		return
 	var visitor: Vector3 = world.player.position
-	if not fallen and a.state not in [DISPLAY, CHARGE]:
+	if not fallen and a.state not in DEFENDING:
 		if not a.young and a.position.distance_to(visitor) < (23. if a.hippo else 10.5) and _clear(a, visitor):
 			_challenge(a, visitor, true)
 		else:
@@ -446,7 +444,8 @@ func disturbed(a: Resident, fallen: bool, delayed := false) -> void:
 		elif gap < best:
 			best = gap
 			guard = other
-	if guard:
+	# Repeated incidents must not reset an ongoing warning or turn.
+	if guard and guard.state not in DEFENDING:
 		_challenge(guard, visitor, true)
 
 
@@ -539,11 +538,11 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 	a.wait -= dt
 	a.calm -= dt
 	a.appetite = minf(1., a.appetite + dt * .009)
-	if a.state in [DISPLAY, CHARGE]:
+	if a.state in DEFENDING:
 		var range_limit := 24. if a.hippo else 11.
-		if not enabled or a.position.distance_to(visitor) > range_limit:
+		if not enabled or pulling or a.young or a.position.distance_to(visitor) > range_limit:
 			a.withdraw(2.5)
-		elif a.state == DISPLAY and not _clear(a, visitor):
+		elif not _clear(a, visitor):
 			a.withdraw(2.5)
 	var pace := 1.44 if a.hippo else 1.27
 	var threat := 0.
@@ -563,7 +562,7 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 			# Correct a shallow change of course early in the rush. Once
 			# committed, even a visitor turning back cannot reopen steering.
 			var diff := (visitor - a.position).slide(Vector3.UP)
-			if diff.length() <= a.lock_gap or a.heading.dot(diff.normalized()) < .68 or not _clear(a, visitor):
+			if diff.length() <= a.lock_gap or a.heading.dot(diff.normalized()) < .68:
 				a.lock_gap = INF
 			else:
 				var turn := a.heading.signed_angle_to(diff.normalized(), Vector3.UP)
@@ -571,13 +570,24 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 			a.target = a.position + a.heading * 5.
 			pace = 10.6 if a.hippo else 8.6
 			threat = 1.
-			if diff.length() < reach and diff.dot(a.heading) > -.12 and _clear(a, visitor):
+			if diff.length() < reach and diff.dot(a.heading) > -.12:
 				a.withdraw(4.3)
 				contact.emit(a.label(), 79 if a.hippo else GRAB_DAMAGE, a)
 				if a == pulling:
 					return
 			elif a.wait <= 0. or diff.dot(a.heading) < -1.:
-				a.withdraw(3.)
+				# Brake along the committed line after a miss. Contact and
+				# blocked paths go straight to withdrawal and cannot retry.
+				a.state = BRAKE
+				pace = 0.
+				threat = 0.
+		BRAKE:
+			pace = 0.
+			if a.speed <= .001:
+				# A fresh full display gives the animal time to turn and
+				# the visitor time to leave, even after successive dodges.
+				_challenge(a, visitor, false)
+				threat = 1.
 		FISH, AMBUSH:
 			a.target = a.food
 			pace = 4.2 if a.state == FISH else 6.3
@@ -600,13 +610,13 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 				# Several adults move to screen the calves, but only one
 				# starts a new rush at a time.
 				for other in active:
-					if other.home == a.home and other.hippo and other.state in [DISPLAY, CHARGE] and a.position.distance_to(other.position) < 14.:
+					if other.home == a.home and other.hippo and other.state in DEFENDING and a.position.distance_to(other.position) < 14.:
 						a.target = a.target.lerp(other.target, .33)
 						threat = .54
 						break
 	# A calf moves away from the commotion instead of following its
 	# guardian into the charge. It rejoins once the display has ended.
-	if a.mother and a.mother.state in [DISPLAY, CHARGE] and not a.refuge.is_finite():
+	if a.mother and a.mother.state in DEFENDING and not a.refuge.is_finite():
 		a.target = Vector3(world.river_x(a.home), 0., a.home)
 		pace = 2.3
 	a.display = move_toward(a.display, threat, dt * 3.35)
@@ -627,16 +637,16 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 		pace *= maxf(0., cos(angle - a.rotation.y))
 	else:
 		pace = 0.
-	a.speed = move_toward(a.speed, pace, dt * (20. if a.state == CHARGE else 4.))
+	a.speed = move_toward(a.speed, pace, dt * (20. if a.state in [CHARGE, BRAKE] else 4.))
 	var next := a.position - a.basis.z * dt * a.speed
 	var bank: float = absf(world.river_x(next.z) - next.x) - world.half_width(next.z)
 	if bank > (3.2 if a.hippo else 1.45) and bank > absf(world.river_x(a.position.z) - a.position.x) - world.half_width(a.position.z):
 		a.speed = 0.
-		if a.state == CHARGE:
+		if a.state in [CHARGE, BRAKE]:
 			a.withdraw(3.)
 	elif bank > -.5 and not _clear(a, next - a.basis.z * 1.2):
 		a.speed = 0.
-		if a.state == CHARGE:
+		if a.state in [CHARGE, BRAKE]:
 			a.withdraw(3.)
 	else:
 		a.position = next

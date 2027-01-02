@@ -73,7 +73,9 @@ Hold **C** to crouch. A coffee bush or tall grass between you and an animal can 
 
 Adult elephants, apes, buffalo and hogs can turn and charge when attacked. Nearby adults that see a companion fall can rush together, each starting a little after the last. Calves flee and other adults may break away with them. Hippos defend calves in their own group. Crocodiles can interrupt their retreat to respond.
 
-Charges accelerate faster and can turn early, then commit to the last stretch. A [gorilla hit](docs/screens/deals-gorilla.jpg) costs 62 HP after an ordinary warning and 78 HP when provoked. Chimpanzee hits cost 44 and 55 HP respectively, before protection. [An elephant lifts its trunk](docs/screens/stands-elephant.jpg) before charging. A direct stomp sends you [back to camp](docs/screens/stands-camp.jpg) even at full health.
+**A dodge buys time.** If you stay in range after a miss, the animal pauses, turns toward you and gives a fresh warning before charging again. This can happen after every dodge, including a missed elephant stomp. Leave its range or put a solid obstacle between you to end the chase. Hippos and crocodiles also turn back after a miss.
+
+Charges can turn early, then commit to the last stretch. A [gorilla hit](docs/screens/deals-gorilla.jpg) costs 62 HP after an ordinary warning and 78 HP when provoked. Chimpanzee hits cost 44 and 55 HP respectively, before protection. [An elephant lifts its trunk](docs/screens/stands-elephant.jpg) before charging. A direct stomp sends you [back to camp](docs/screens/stands-camp.jpg) even at full health.
 
 All 128 species gain weight as they grow, with inherited differences between individuals. Health scales with that weight. An elephant has three times the usual HP for its weight, including the existing size bonus.
 

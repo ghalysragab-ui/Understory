@@ -235,7 +235,7 @@ func unprovoked():
 
 
 func interrupted():
-	for reason in ["menu", "air", "sidestep", "lost"]:
+	for reason in ["menu", "air", "out of range", "lost"]:
 		reset()
 		var a := resident(H.GORILLA)
 		a.react_to_encounter(ORIGIN, 4.)
@@ -251,7 +251,7 @@ func interrupted():
 				check(not a.defence and wild.defence.phase == Defence.IDLE, "Instant menu cancellation")
 				check(a.rig.defending == 0. and a.rig.striking == 0., "No frozen pose")
 			"air": glade.player.flying = true
-			"sidestep": glade.player.position.x += 2.
+			"out of range": glade.player.position.x += Defence.PROFILE[a.kind].x + 1.
 			"lost":
 				wild.active.erase(a)
 				a.free()
@@ -361,7 +361,7 @@ func recoil():
 
 
 func elephants():
-	for response in ["still", "step", "high", "menu", "flight", "retreat"]:
+	for response in ["still", "step", "inside", "leave", "high", "menu", "flight", "retreat"]:
 		reset()
 		var a := resident(H.ELEPHANT, 8.)
 		a.react_to_encounter(ORIGIN, 6.)
@@ -370,18 +370,24 @@ func elephants():
 		if response == "retreat":
 			glade.player.position.z -= 2.
 		var committed := false
-		for i in 140:
+		for i in 180:
 			advance(1)
+			if response in ["step", "inside", "leave"] and calls.size() == 1:
+				check(hits.is_empty(), "The first stomp must miss")
+			if response == "leave" and calls.size() == 2:
+				glade.player.position = ORIGIN + 16. * Vector3.RIGHT
 			if not committed and wild.defence.phase == Defence.STOMP:
 				committed = true
 				check(hits.is_empty(), "No contact before forefoot lands")
 				match response:
-					"step": glade.player.position.x += 1.2
+					"step", "leave": glade.player.position.x += 1.2
+					"inside": glade.player.position = a.position + .2 * Vector3.RIGHT
 					"high": glade.player.position.y += .85
 					"menu": wild.defence_enabled = false
 					"flight": glade.player.flying = true
 		check(committed == (response != "retreat"), "Charge uses distance and ends when the visitor retreats " + response)
-		check(hits == ([100] if response == "still" else []), "Elephant stomp contact " + response)
+		check(calls.size() == (2 if response in ["step", "inside", "leave"] else 1), "Warning count " + response)
+		check(hits == ([100] if response in ["still", "step", "inside"] else []), "Elephant stomp contact " + response)
 		check(not a.defence, "Stomp clears " + response)
 	reset()
 	resident(H.ELEPHANT, 3., true).react_to_encounter(ORIGIN, 4.)
