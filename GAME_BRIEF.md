@@ -14,6 +14,8 @@ Godot 4.7.2 tests covered a tigerfish passing rocks and the jetty, every species
 
 The strict Web export verified 5,208 joints. All seven exported-pack tests passed for drift, scavenging, shore pursuit, river access, mushroom effects and visuals. Chromium 156 ran the local Pages package with a [moving fish and an active vision](docs/screens/drift-browser.png). The fish advanced 35 cm along the river between saves while the timer fell from 58.05 to 55.92 seconds. **F** transferred the same individual to the pack once and the next checkpoint retained it. Audio and pointer capture worked and the console had no errors. The source ZIP imported and booted in a clean directory. A Mac playtest is still open.
 
+[GitHub Pages deployed](https://github.com/ghalysragab-ui/Understory/actions/runs/53310555972) source `e32b25d` from `codex/first-walk` as `583422f` on `gh-pages`. All 13 files on the published branch matched the browser-tested ZIP. Two direct requests to the public URL from this workspace returned HTTP 403. Live access from a Mac remains unverified. The source is on the development branch for review.
+
 ## Crocodiles on shore and floating fish
 
 Nile crocodiles can [chase a moving visitor up the bank](docs/screens/riverbank-chase.jpg). Their feet follow the slope and they turn back toward the water after a miss. One 1.85-second limit covers the chase, braking and any further warning on land. They can reach 5.5 m inland. The existing grab and **X** escape also work on land.
