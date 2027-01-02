@@ -17,6 +17,9 @@ const SAVE_VERSION := 5
 const SLOT_COUNT := 24
 const GEAR := [1, 2, 3, 4, 10, 11, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
 const CYCLE := [0] + GEAR
+# Shortwing is an alternative illustration for the same pack slot.
+const LONGVIEW := 3
+const SHORTWING_NAME := "Shortwing"
 # The original six stay available from the start. New designs share their
 # controls and animation styles, with individual prices, stats and upgrades.
 const FIRST_UNLOCK := 20
@@ -114,6 +117,7 @@ var instruments := true
 var flag = null
 var credits := 100
 var equipped := 1
+var shortwing := false
 var zoom_by_item := {}
 var slots: Array = []
 var capacity: int:
@@ -614,10 +618,22 @@ func set_finish(id: int, index: int) -> bool:
 	return true
 
 
+func is_shortwing(id: int) -> bool:
+	return id == LONGVIEW and shortwing
+
+
+func item_name(id: int) -> String:
+	return SHORTWING_NAME if is_shortwing(id) else NAMES[id]
+
+
 func customise(id: int, action: String) -> bool:
 	if not owns(id) or id not in GEAR:
 		return false
 	match action:
+		"shortwing":
+			if id != LONGVIEW:
+				return false
+			shortwing = not shortwing
 		"upgrade":
 			if ranks[id] >= 3 or credits < upgrade_cost(id):
 				return false
@@ -776,7 +792,7 @@ func snapshot(gear: Array) -> Dictionary:
 		"atlas": atlas.snapshot(), "blood_marks": blood.snapshot(),
 		"house": house, "collectors": collectors.snapshot(),
 		"records": records, "tracks": tracks, "trophies": trophies, "mounts": mounts, "furniture": furniture,
-		"unlocked": unlocked, "zoom_by_item": zoom_by_item,
+		"unlocked": unlocked, "zoom_by_item": zoom_by_item, "shortwing": shortwing,
 		"ranks": ranks, "modes": modes, "ammo": ammo, "finishes": finishes}.duplicate(true)
 
 
@@ -895,6 +911,9 @@ func valid(data: Dictionary) -> bool:
 	if not data.get("equipped") is int or data.equipped not in ([0, 1, 2] if legacy else CYCLE):
 		return false
 	if data.equipped and items[data.equipped] not in data.slots:
+		return false
+	var skin = data.get("shortwing", false)
+	if not skin is bool or (skin and ITEMS[LONGVIEW] not in data.slots):
 		return false
 	# Zoom choices are optional for saves from earlier releases.
 	var zooms = data.get("zoom_by_item", {})
@@ -1092,6 +1111,7 @@ func restore(data: Dictionary, gear: Array) -> void:
 	gear.assign(data.slots)
 	credits = data.credits
 	equipped = data.equipped
+	shortwing = data.get("shortwing", false)
 	zoom_by_item = data.get("zoom_by_item", {}).duplicate()
 	if not data.has("version"):
 		# Retire the old keepsakes at their full original value. Their living

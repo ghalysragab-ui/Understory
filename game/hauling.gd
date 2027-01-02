@@ -118,7 +118,7 @@ func _ground(p: Vector3) -> Vector3:
 	return ground
 
 
-func _slope(p: Vector3, yaw: float, size: float) -> Basis:
+func road_basis(p: Vector3, yaw: float, size: float) -> Basis:
 	var axis := Basis(Vector3.UP, yaw)
 	var fore := axis.z * size
 	var side := axis.x * size * .55
@@ -132,7 +132,7 @@ func _slope(p: Vector3, yaw: float, size: float) -> Basis:
 
 func _rest_transform(dimensions: Vector3, t: Dictionary) -> Transform3D:
 	t.at = _ground(t.at)
-	var frame := _slope(t.at, t.get("yaw", 0.), clampf(dimensions.z * .36, .09, .64))
+	var frame := road_basis(t.at, t.get("yaw", 0.), clampf(dimensions.z * .36, .09, .64))
 	return Transform3D(frame, t.at + Vector3.UP * .012)
 
 
@@ -202,11 +202,11 @@ func _place_cart() -> void:
 	if motorized():
 		# Keep the horizon readable over roots. The more widely spaced
 		# wheel pairs follow the long slope, independent of camera pitch.
-		var frame := _slope(book.cart_at, book.cart_yaw, 1.02)
+		var frame := road_basis(book.cart_at, book.cart_yaw, 1.02)
 		var upright := Basis(Vector3.UP, book.cart_yaw)
 		barrow.transform = Transform3D(upright.slerp(frame, .67), book.cart_at)
 		return
-	var frame := _slope(book.cart_at, book.cart_yaw, .61)
+	var frame := road_basis(book.cart_at, book.cart_yaw, .61)
 	var axle := frame * Barrow.AXLE
 	var wheel := _ground(book.cart_at + axle)
 	var lift := clampf(wheel.y - book.cart_at.y - axle.y + Barrow.RADIUS, -.07, .25)
@@ -828,7 +828,7 @@ func _drive(travel: Vector3, dt: float) -> void:
 	if not _motor_audio:
 		_motor_audio = AudioStreamPlayer.new()
 		add_child(_motor_audio)
-		_motor_audio.stream = _engine_note()
+		_motor_audio.stream = engine_note()
 	_motor_audio.volume_db = -34. + throttle * 7.
 	_motor_audio.pitch_scale = (.67 if book.cart_tier() == Trade.TRUCK else .93) + throttle * .71
 	if not _motor_audio.playing:
@@ -836,7 +836,7 @@ func _drive(travel: Vector3, dt: float) -> void:
 
 
 # A quiet, seamless one-second engine loop. It shares the game's mute bus.
-func _engine_note() -> AudioStreamWAV:
+func engine_note() -> AudioStreamWAV:
 	var audio := AudioStreamWAV.new()
 	audio.mix_rate = 11025
 	audio.format = AudioStreamWAV.FORMAT_16_BITS

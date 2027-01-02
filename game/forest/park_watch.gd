@@ -1,0 +1,272 @@
+extends Node3D
+## The expedition owns patrols. A photo walk, menu or title scene can
+## still load the surrounding forest without creating a second clock.
+const Patrols := preload("res://forest/ranger_patrols.gd")
+const Fleet := preload("res://forest/ranger_fleet.gd")
+const Pulse := preload("res://forest/park_pulses.gd")
+const Trade := preload("res://trade.gd")
+const TICK := 1. / 6.
+const POINTS := 15
+const CHECK := .125
+
+var patrols := Patrols.new()
+var fleet := Fleet.new()
+var pulses: Array[Pulse] = []
+var last_known := Vector3.ZERO
+var remembered := -1
+var _session
+var _check := 0.
+var _lost := 0.
+var _cooldown := [0., 0., 0., 0.]
+var _contacts := {}
+var _rng := RandomNumberGenerator.new()
+var _noise_delay := 0.
+var _watching := -1
+var _look := 0.
+var _pending := false
+var _live := false
+
+
+func setup(session) -> void:
+	_session = session
+	add_child(patrols)
+	add_child(fleet)
+	fleet.setup(session.haul)
+	for i in Patrols.CREW:
+		var pulse := Pulse.new()
+		add_child(pulse)
+		pulses.append(pulse)
+
+
+func begin(data: Dictionary) -> void:
+	var seed_id: int = _session.ledger.collectors.key
+	_rng.seed = seed_id
+	patrols.configure(_session.world, seed_id)
+	if not data.is_empty():
+		patrols.restore(data.units)
+		last_known = data.spot
+		remembered = data.memory
+		_lost = data.lost
+		_cooldown = data.cooldowns.duplicate()
+		_rng.state = data.state
+	_live = true
+	advance(0., false)
+
+
+func snapshot() -> Dictionary:
+	return {"units": patrols.snapshot(), "spot": last_known, "memory": remembered,
+		"lost": _lost, "cooldowns": _cooldown.duplicate(), "state": _rng.state}
+
+
+static func valid(data) -> bool:
+	if not data is Dictionary or not data.get("units") is Dictionary or data.units.is_empty() or not Patrols.valid(data.units):
+		return false
+	if not data.get("spot") is Vector3 or not data.spot.is_finite() or data.spot.length() > 9000.:
+		return false
+	if not data.get("memory") is int or data.memory < -1 or data.memory >= Patrols.COUNT:
+		return false
+	for i in data.units.groups.size():
+		if data.units.groups[i].mode == Patrols.PURSUING and data.memory != i:
+			return false
+	if not data.get("lost") is float or not is_finite(data.lost) or data.lost < 0. or not data.get("state") is int:
+		return false
+	if not data.get("cooldowns") is Array or data.cooldowns.size() != Patrols.CREW:
+		return false
+	for t in data.cooldowns:
+		if not t is float or not is_finite(t) or t < 0. or t > 5.:
+			return false
+	return true
+
+
+func _night() -> bool:
+	var hour: float = _session.world.clock.hour
+	return hour >= 19. or hour < 6.
+
+
+func advance(dt: float, walking: bool) -> void:
+	if not _live:
+		return
+	var world = _session.world
+	var pos: Vector3 = world.player.position
+	var night := _night()
+	var step := dt if walking or world.player.flying else 0.
+	if step > 0. or dt == 0.:
+		patrols.tick(step, pos, 6 if night else 8, last_known)
+		var cars := patrols.nearby_cars(pos, Fleet.HORIZON)
+		world.minimap.patrol_cars = cars
+		fleet.sync(cars, pos, step, night, not world.weather.muted)
+	if not walking or step <= 0.:
+		return
+	_noise_delay = maxf(0., _noise_delay-step)
+	_check -= step
+	if _check <= 0.:
+		_check = CHECK
+		_observe(pos)
+	if patrols.pursuing >= 0:
+		_respond(step)
+	if _pending:
+		_pending = false
+		_session.save()
+
+
+func sound_event(at: Vector3) -> void:
+	if not _live or _noise_delay > 0. or not _session._on_foot() or patrols.pursuing >= 0:
+		return
+	_noise_delay = .65
+	# One reaction roll for the whole crew, including a group returning
+	# to its vehicle. Route changes belong to the patrol simulation.
+	var groups := {}
+	for w in patrols.nearby(at, Fleet.HORIZON):
+		groups[w.group] = true
+	for group in groups:
+		if group == remembered or _rng.randf() < .86:
+			if patrols.investigate(at, group):
+				_pending = true
+
+
+func recorded(item: Dictionary, point: Vector3) -> void:
+	if not _live or not Trade.restricted(item) or patrols.pursuing >= 0:
+		return
+	if _session.world.player.flying or _session._camp():
+		return
+	var p: Vector3 = _session.world.player.position
+	for member in patrols.nearby(p, 58.):
+		if _visible(member) and _clear(member, point + Vector3.UP*.55):
+			_pursue(member.group, p)
+			return
+
+
+func _clear(member: Dictionary, point: Vector3) -> bool:
+	var eye: Vector3 = member.position + Vector3.UP * (1.66 if member.mounted else 1.56)
+	var query := PhysicsRayQueryParameters3D.create(eye, point, 1)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func _visible(member: Dictionary) -> bool:
+	var world = _session.world
+	var p = world.player
+	var pos: Vector3 = p.position
+	var v: Vector3 = pos - member.position
+	var d := v.length()
+	var height: float = p.camera.position.y
+	var low: bool = not p.driving and height < 1.27
+	var looking: bool = member.pursuing or member.investigating
+	var forward: Vector3 = member.forward
+	if d > 3. and forward.dot(v.normalized()) < (-.28 if looking else .16):
+		return false
+	var span := (55. if looking else 48.) * (.75 if _night() else 1.)
+	if low:
+		span *= .52
+	if d > span:
+		return false
+	var cover: float = world.flora.concealment(pos, height, member.position + Vector3.UP*1.56)
+	if d > 1.7 and (cover > .67 or (low and cover > .36) or d > span * (1.-cover)):
+		return false
+	return _clear(member, pos + Vector3.UP * height * .92)
+
+
+func _observe(pos: Vector3) -> void:
+	_contacts.clear()
+	if _session._camp():
+		end_chase()
+		return
+	if remembered != -1 and patrols.pursuing < 0:
+		var team := patrols.members(remembered)
+		if team.is_empty() or not team[0].investigating:
+			remembered = -1
+	var ledger = _session.ledger
+	var cargo := false
+	if ledger.pushing:
+		for item in ledger.cargo():
+			if Trade.restricted(item):
+				cargo = true
+				break
+	var seen := -1
+	var looking := -1
+	for member in patrols.nearby(pos, 58.):
+		var group: int = member.group
+		if patrols.pursuing >= 0 and group != patrols.pursuing:
+			continue
+		if not (cargo or group == remembered or member.investigating or member.pursuing):
+			continue
+		if not _visible(member):
+			continue
+		if member.pursuing:
+			_contacts[member.member] = member
+		if group == remembered or member.pursuing or (cargo and _clear(member, ledger.cart_at + Vector3.UP*.98)):
+			seen = group
+			if not member.pursuing:
+				break
+		elif member.investigating:
+			looking = group
+	if seen != -1:
+		if patrols.pursuing != seen:
+			_pursue(seen, pos)
+		last_known = pos
+		_lost = 0.
+	elif patrols.pursuing >= 0:
+		_lost += CHECK
+		if _lost >= .62:
+			patrols.search_last_seen(last_known, remembered)
+			_stop_fx()
+			_session._notice("Rangers searching the area")
+			_pending = true
+	elif looking != -1 and (_watching != looking or _look <= patrols.elapsed):
+		# A visitor is not an offence. A crew checking a sound pauses to
+		# look again before resuming its sweep.
+		_watching = looking
+		_look = patrols.elapsed + 10.
+		if _session.ledger.equipped and not patrols.members(looking)[0].focus.is_equal_approx(pos):
+			patrols.investigate(pos, looking)
+		_session._notice("Ranger patrol   ·   Checking the area")
+
+
+func _pursue(group: int, pos: Vector3) -> void:
+	patrols.pursue(group)
+	last_known = pos
+	remembered = group
+	_lost = 0.
+	_check = 0.
+	_pending = true
+	_contacts.clear()
+	for i in Patrols.CREW:
+		_cooldown[i] = 1.12 + i*.09
+	_session._notice("Park rangers   ·   Restricted wildlife")
+
+
+func _respond(step: float) -> void:
+	var p = _session.world.player
+	var total := 0
+	for i in Patrols.CREW:
+		var fx := pulses[i]
+		_cooldown[i] = maxf(0., _cooldown[i] - step)
+		if not _contacts.has(i):
+			fx.clear()
+			continue
+		var member: Dictionary = _contacts[i]
+		if not is_instance_valid(member.art) or p.position.distance_squared_to(member.position) > 30.*30.:
+			fx.clear()
+			continue
+		if fx.animate(step, p.camera.global_position - Vector3.UP*.24):
+			total += _session.ledger.supplies.reduced(POINTS)
+		if _cooldown[i] <= .00001:
+			_cooldown[i] = TICK
+			fx.start(member.art)
+	if total > 0:
+		_session.park_contact(total)
+
+
+func _stop_fx() -> void:
+	_contacts.clear()
+	for fx in pulses:
+		fx.clear()
+
+
+func end_chase() -> void:
+	if remembered < 0 and patrols.pursuing < 0:
+		return
+	_stop_fx()
+	patrols.release()
+	remembered = -1
+	_lost = 0.
+	_pending = true

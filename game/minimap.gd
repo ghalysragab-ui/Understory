@@ -23,7 +23,9 @@ const JADE := Color("75f4d1")
 const GOLD := Color("ffca51")
 const MAX_NOTES := 32
 const MAX_LABEL := 28
-enum { HOME, CART, FIELD, FLAG, PHOTO, POST, TRAIL }
+enum { HOME, CART, FIELD, FLAG, PHOTO, POST, TRAIL, PATROL }
+# Supplied by the walk. These transient markers are never saved as player notes.
+var patrol_cars: Array = []
 var album
 var notes: Array = []
 
@@ -420,7 +422,7 @@ func _slot(p: Vector2, kind: int, local: bool, occupied: Array[Vector2]) -> Vect
 	for i in 17:
 		var q := origin
 		if i:
-			var a: float = [-2.35, -.79, .79, 2.35, -PI * .5, PI * .5, PI][kind] + (i - 1) * TAU / 8.
+			var a: float = [-2.35, -.79, .79, 2.35, -PI * .5, PI * .5, PI, 0.][kind] + (i - 1) * TAU / 8.
 			q += Vector2.from_angle(a) * (22. if i <= 8 else 41.)
 			q = q.clampf(pad, SIDE - pad)
 		if q.x < 39. and q.y < 42. or (local and q.x < 60. and q.y > 144.):
@@ -448,6 +450,12 @@ func _places(local: bool) -> Array[Dictionary]:
 		var distant := local and not bounds.has_point(p)
 		var at := _slot(_edge(player, p) if distant else p, kind, local, occupied)
 		places.append({"kind": kind, "point": p, "at": at, "distant": distant})
+		occupied.append(at)
+	for car in patrol_cars:
+		var p := _map_point(car.position, local)
+		var distant := local and not bounds.has_point(p)
+		var at := _slot(_edge(player, p) if distant else p, PATROL, local, occupied)
+		places.append({"kind": PATROL, "point": p, "at": at, "distant": distant})
 		occupied.append(at)
 	if not ledger:
 		return places
@@ -545,7 +553,7 @@ func _draw_pins(c: CanvasItem, local: bool) -> void:
 				_diamond(c, at + Vector2(4, -2))
 			_diamond(c, at)
 			continue
-		var tint := GOLD if pin.kind == PHOTO else (JADE if pin.kind in [CART, POST] else PAPER)
+		var tint := GOLD if pin.kind in [PHOTO, PATROL] else (JADE if pin.kind in [CART, POST] else PAPER)
 		if pin.kind == TRAIL:
 			tint = Color("ffa87f")
 		if pin.has("refill"):
@@ -559,6 +567,9 @@ func _draw_pins(c: CanvasItem, local: bool) -> void:
 			var side := out.orthogonal() * 6.
 			c.draw_colored_polygon([at + out * 14., at + side, at - side], INK)
 			c.draw_colored_polygon([at + out * 13., at + side * .8, at - side * .8], tint)
+		if pin.kind == PATROL:
+			draw_patrol_car(c, at)
+			continue
 		c.draw_circle(at, 8., INK, true, -1, true)
 		c.draw_circle(at, 8., tint, false, 1., true)
 		if pin.kind == TRAIL:
@@ -585,6 +596,24 @@ func _draw_pins(c: CanvasItem, local: bool) -> void:
 			c.draw_line(at + Vector2(1, 1), at + Vector2(6, -2), JADE, 1.6, true)
 			c.draw_line(at + Vector2(1, 1), at + Vector2(3, 4), JADE, 1.5, true)
 			c.draw_circle(at + Vector2(-3, 3), 1.8, PAPER, true, -1., true)
+
+
+# A front-facing car inside a shield. Share the silhouette at all three scales.
+static func draw_patrol_car(c: CanvasItem, at: Vector2, factor := 1.) -> void:
+	var shield := PackedVector2Array()
+	for offset: Vector2 in [Vector2(0,-9), Vector2(8,-7), Vector2(8,1), Vector2(6,6),
+			Vector2(0,10), Vector2(-6,6), Vector2(-8,1), Vector2(-8,-7), Vector2(0,-9)]:
+		shield.append(at + offset * factor)
+	c.draw_polyline(shield, INK, 4. * factor, true)
+	c.draw_colored_polygon(shield.slice(0, -1), Color("096043"))
+	c.draw_polyline(shield, GOLD, 1.55 * factor, true)
+	c.draw_rect(Rect2(at + Vector2(-5,-1) * factor, Vector2(10,4) * factor), PAPER)
+	c.draw_polyline([at + Vector2(-4,0)*factor, at + Vector2(-3,-4)*factor,
+		at + Vector2(3,-4)*factor, at + Vector2(4,0)*factor], PAPER, 1.5 * factor, true)
+	for side in [-1., 1.]:
+		c.draw_circle(at + Vector2(3.3 * side, 1.) * factor, factor, INK)
+		c.draw_line(at + Vector2(3.5 * side, 2.) * factor, at + Vector2(3.5 * side, 4.) * factor,
+			PAPER, 1.8 * factor)
 
 
 func _diamond(c: CanvasItem, at: Vector2) -> void:

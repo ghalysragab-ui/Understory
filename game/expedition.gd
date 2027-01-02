@@ -13,6 +13,7 @@ var river := preload("res://fauna/river_hunt.gd").new()
 var supply_art := preload("res://supply_art.gd").new()
 var _using_supply := false
 var _leaves: Node3D
+var park := preload("res://forest/park_watch.gd").new()
 var haul := preload("res://hauling.gd").new()
 var instruments := preload("res://ui/instruments.gd").new()
 var controls := preload("res://ui/controls.gd").new()
@@ -39,6 +40,7 @@ var previous := {}
 var active := false
 var _focused := true
 var _health_dirty := false
+var _park_save := 0.
 var _interval := 0.
 var _aged_at := 0.
 var _stopping := 0.
@@ -69,6 +71,10 @@ func _ready() -> void:
 	supply_art.setup(world, encounter.art)
 	world.add_child(haul)
 	haul.setup(world, ledger)
+	world.add_child(park)
+	park.setup(self)
+	encounter.loud_event.connect(park.sound_event)
+	encounter.recorded.connect(park.recorded)
 	encounter.falling.connect(haul.begin_fall)
 	haul.feedback.connect(_notice)
 	haul.changed.connect(_haul_changed)
@@ -125,6 +131,7 @@ func begin(continuing: bool) -> void:
 	encounter.breath = encounter.breath_limit()
 	_wear()
 	haul.start()
+	park.begin(previous.get("park", {}) if continuing else {})
 	world.minimap.ledger = ledger
 	world.minimap.album = saves.album
 	posts.refresh(world, ledger.runs)
@@ -213,6 +220,7 @@ func _physics_process(dt: float) -> void:
 		panel.queue_redraw()
 		return
 	var walking := _on_foot()
+	park.advance(dt, walking)
 	var camp := _camp()
 	world.wildlife.defence_enabled = walking and not camp
 	var caps: Caps = world.player.caps
@@ -340,6 +348,28 @@ func _resolve_contact(label: String, damage: int, river_actor: Node3D, kind := -
 	_health_dirty = true
 
 
+func park_contact(points: int) -> void:
+	var hp = world.player.health
+	if not _on_foot() or _camp() or not hp.pulse(points):
+		return
+	# Coalesce repeated contacts into one checkpoint. Leaving the window
+	# still saves immediately, including while this is counting down.
+	if _park_save <= 0.:
+		_park_save = .56
+	if hp.points == 0:
+		park.end_chase()
+		_cancel_focus()
+		_end_supply()
+		hp.rescue()
+		hp.message = "Ranger encounter   ·   Back at camp"
+		world.player.recover()
+		panel._duration = 0.
+		panel._refresh = 0.
+		instruments.refresh()
+		_health_dirty = true
+	panel.queue_redraw()
+
+
 func _process(delta: float) -> void:
 	# Browser pointer lock is asynchronous. A request from closing the pack
 	# can finish after the desk opens, leaving the cursor trapped in the UI.
@@ -364,6 +394,10 @@ func _process(delta: float) -> void:
 		_stopping -= delta
 		if _stopping <= 0:
 			save()
+	if _park_save > 0.:
+		_park_save = maxf(0., _park_save - real_time)
+		if _park_save == 0.:
+			_health_dirty = true
 	if _health_dirty or _interval >= 15.:
 		save()
 
@@ -381,11 +415,12 @@ func save(manual := false) -> bool:
 	if not active:
 		return false
 	_interval = 0.
+	_park_save = 0.
 	if ledger.xp > _last_xp:
 		panel.progress(ledger.xp - _last_xp, ledger.level() > _last_level)
 		_last_xp = ledger.xp
 		_last_level = ledger.level()
-	var ok := saves.save(world, ledger, pull if pull.active else null)
+	var ok := saves.save(world, ledger, pull if pull.active else null, park.snapshot())
 	_health_dirty = false
 	if not ok or manual:
 		var message := "Game saved   ·   Slot %d" % (saves.selected + 1) if ok else "Save failed. Check available storage."

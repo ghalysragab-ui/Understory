@@ -316,7 +316,10 @@ func _activate(action: String, id := -1) -> void:
 				notice("You need %d more credits" % (Trade.COST[id] - book.credits))
 		"equip":
 			session.equip(0 if book.equipped == id else id)
-			notice(Trade.NAMES[book.equipped])
+			notice(book.item_name(book.equipped))
+		"shortwing":
+			if tab == WEAPONS and detail < 0 and session.customise(id, action):
+				notice("%s   ·   Appearance changed   ·   Same stats and upgrades" % book.item_name(id))
 		"apply_finish":
 			if tab != WEAPONS or detail not in Trade.GEAR or id < 0 or id >= Trade.FINISH.size():
 				return
@@ -325,10 +328,10 @@ func _activate(action: String, id := -1) -> void:
 					Trade.FINISH[id], Trade.Finishes.LEVELS[id], book.level()])
 			elif session.apply_finish(detail, id):
 				notice("%s   ·   %s   ·   %s" % [
-					Trade.NAMES[detail], _finish_name(id), _finish_motif(id)])
+					book.item_name(detail), _finish_name(id), _finish_motif(id)])
 		"upgrade", "mode", "ammo", "finish":
 			if session.customise(detail, action):
-				notice("Changes saved to " + Trade.NAMES[detail])
+				notice("Changes saved to " + book.item_name(detail))
 			else:
 				notice("Not enough credits for this upgrade")
 		"sell", "keep", "part_sell", "part_keep":
@@ -593,24 +596,29 @@ func _stock(list: Array) -> void:
 		var y := 157 + i * pitch
 		var mid := y + (pitch - 6) * .5
 		_stripe(y, pitch - 6, book.equipped == id)
-		_badge(id, Vector2(75, mid), .80 if tools else .98)
+		_badge(id, Vector2(75, mid), .80 if tools else .98, book.is_shortwing(id))
 		if id == Trade.REINFORCEMENT:
 			_cart_offer(mid)
 			continue
-		_text(Vector2(118, mid + (6 if tools else -4)), Trade.NAMES[id], 20, PAPER)
+		_text(Vector2(118, mid + (6 if tools else -4)), book.item_name(id), 20, PAPER)
 		if tools:
 			_text(Vector2(310, mid + 6), Trade.DESCRIPTIONS[id], 16, MUTED)
 		else:
 			var stats := book.stats(id)
 			var zoom := _zoom_label(id)
 			_text(Vector2(118, mid + 20), zoom if zoom else Trade.MOTIF[Trade.GEAR.find(id)], 15, BRASS)
-			_fit_label(Vector2(308, mid - 16), Trade.DESCRIPTIONS[id], 211, 16, AQUA)
+			var description: String = "Handgun style" if book.is_shortwing(id) else Trade.DESCRIPTIONS[id]
+			_fit_label(Vector2(308, mid - 16), description, 211, 16, AQUA)
 			_text(Vector2(308, mid + 7), "Range %d   ·   Power %s" % [stats[0], str(stats[2])], 15, MUTED)
 			_text(Vector2(308, mid + 28), "Stability %d   ·   Wear %d" % [stats[1], stats[3]], 15, MUTED)
 		if owned:
 			if not tools:
-				_button(Rect2(527, mid - 20, 118, 40), "Customize", "detail", id)
-				_button(Rect2(655, mid - 20, 112, 40), "Stow" if book.equipped == id else "Equip", "equip", id)
+				var top := mid - (41. if id == Trade.LONGVIEW else 20.)
+				_button(Rect2(527, top, 118, 40), "Customize", "detail", id)
+				_button(Rect2(655, top, 112, 40), "Stow" if book.equipped == id else "Equip", "equip", id)
+				if id == Trade.LONGVIEW:
+					var skin := "Restore Longview style" if book.shortwing else "Shortwing · Handgun style"
+					_button(Rect2(527, mid + 6, 240, 35), skin, "shortwing", id)
 			else:
 				_text(Vector2(635, mid + 6), "Owned", 16, AQUA, 130)
 		elif not tools and book.level() < Trade.required_level(id):
@@ -623,6 +631,8 @@ func _stock(list: Array) -> void:
 			var cost: int = Trade.COST[id]
 			_text(Vector2(536, mid + 6), "%d cr" % cost, 18, GOLD, 108)
 			_button(Rect2(655, mid - 20, 112, 40), "Buy", "buy", id, cost <= book.credits, cost > book.credits)
+			if id == Trade.LONGVIEW:
+				_fit_label(Vector2(527, mid + 39), "Includes Shortwing handgun style", 240., 14, AQUA)
 	_hint = "Level %d   ·   %d of %d owned   ·   Scroll to browse" % [
 		book.level(), Trade.GEAR.filter(book.owns).size(), Trade.GEAR.size()]
 	if tools:
@@ -639,8 +649,8 @@ func _stock(list: Array) -> void:
 func _workshop() -> void:
 	var id := detail
 	_stripe(156, 90)
-	_badge(id, Vector2(88, 201), 1.1)
-	_text(Vector2(143, 196), Trade.NAMES[id], 23, PAPER)
+	_badge(id, Vector2(88, 201), 1.1, book.is_shortwing(id))
+	_text(Vector2(143, 196), book.item_name(id), 23, PAPER)
 	var rank := "Rank %d / 3" % book.ranks[id]
 	var zoom := _zoom_label(id)
 	_fit_label(Vector2(143, 220), rank + "   ·   " + zoom if zoom else rank, 240., 16, AQUA)
@@ -1012,7 +1022,7 @@ func _hud() -> void:
 		_pill(Vector2(center.x, size.y - 134), _pickup, ink, 15 if _cap_kind >= 0 else 17)
 	var base := Vector2(24, size.y - 126)
 	var line := "Lv %d   ·   %s   ·   %s / %d kg" % [
-		book.level(), Trade.NAMES[book.equipped], Trade.weight(book.mass()), int(book.limit()/1000.)]
+		book.level(), book.item_name(book.equipped), Trade.weight(book.mass()), int(book.limit()/1000.)]
 	var w := maxf(284., ThemeDB.fallback_font.get_string_size(line, 0, -1., 16).x + 30.)
 	_panel(Rect2(base, Vector2(w, 108)), Color("051a29df"), Color("897c58"), 8)
 	_health_bar(base, w, hp)

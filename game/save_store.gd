@@ -136,7 +136,7 @@ func _decode(text: String) -> Dictionary:
 	return value if value is Dictionary else {}
 
 
-func save(world, ledger, pull = null) -> bool:
+func save(world, ledger, pull = null, park := {}) -> bool:
 	if not _valid_notes(world.minimap.notes):
 		return false
 	var player = world.player
@@ -156,6 +156,8 @@ func save(world, ledger, pull = null) -> bool:
 		"album": album.snapshot(),
 		"trade": ledger.snapshot(world.inventory.slots)
 	}
+	if not park.is_empty():
+		data.park = park
 	# A completed escape must survive closing the tab during the recoil.
 	# Otherwise retain the camp checkpoint, never the underwater pose.
 	if pull and pull.outcome > 0:
@@ -218,6 +220,8 @@ func _valid_notes(notes) -> bool:
 
 func _valid(data: Dictionary, world, ledger) -> bool:
 	if data.get("version") != VERSION or not data.get("revision") is int or data.revision < 1:
+		return false
+	if data.has("park") and not preload("res://forest/park_watch.gd").valid(data.park):
 		return false
 	if data.has("album") and not Album.valid(data.album):
 		return false

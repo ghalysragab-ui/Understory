@@ -5,6 +5,14 @@
 
 Choose one of [three save slots](docs/screens/field-slots.jpg). Your existing game is in slot 1. Choose **Continue** to resume your walk, or **New Game → Congo Jungle** in **Africa** to start fresh. **P** saves locally. You can also choose **Save & title** from **I**. For Continue, use the same browser profile and site.
 
+### Ituri park patrols
+
+[Patrol crew](docs/screens/park-crew.jpg) · [Night shift](docs/screens/park-vehicle-night.jpg) · [Nearby map](docs/screens/park-map.jpg)
+
+Four rangers ride in each of the reserve’s cars. Eight teams patrol by day and six at night. A shield with a small car appears on the minimap, the pack map and **M** when a car is nearby. Choose **Nearby** on the full map for a local view. The [rangers](docs/screens/park-uniform.jpg) can stop to investigate, travel on foot and search together. A pursuit over restricted wildlife can send you back to camp. Save and Continue preserve ongoing searches.
+
+At the landing, use **F** to open the desk. **Weapons → Longview → [Shortwing](docs/screens/park-choice.jpg)** selects a compact [handgun illustration](docs/screens/park-shortwing.jpg). It shares Longview’s slot, upgrades, finishes and game rules. Choosing the original style again is free. The patrol’s glowing prop is exclusive to the rangers.
+
 ### New at the landing
 
 * Press **F** at the desk and select [Trading](docs/screens/deals-board.jpg). Four collectors post requests every two forest days. Preserve the matching whole trophy or named piece with **Keep**. Open the request to see [the exact payout](docs/screens/deals-sale.jpg) and choose which trophy to sell. **Parts** compares the [whole offer and the combined set](docs/screens/deals-parts.jpg).

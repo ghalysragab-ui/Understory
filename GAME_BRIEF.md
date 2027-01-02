@@ -2,6 +2,22 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Ranger patrols in Ituri
+
+[Day shift](docs/screens/park-vehicle.jpg) · [Night shift](docs/screens/park-vehicle-night.jpg) · [Four crew members](docs/screens/park-crew.jpg) · [Uniform](docs/screens/park-uniform.jpg) · [Trail](docs/screens/park-trail.jpg) · [Pulse effect](docs/screens/park-pulse.jpg)
+
+[Nearby map](docs/screens/park-map.jpg) · [Desk selection](docs/screens/park-choice.jpg) · [Shortwing](docs/screens/park-shortwing.jpg) · [Browser view](docs/screens/park-browser.jpg)
+
+Eight four-person crews work by day, six by night. I used 06:00 and 19:00 on the existing clock for shift changes. The reserve cars have directional motors, working night lamps, four riders and a shield on each map view within 200 m. Use **M** for the full map. The investigation covers roughly 100 m around the reported spot. Crews drive, park, spread out on foot, search together and return to the car. A search can continue through a save, including the last sighting. A loud event alone does not cause damage. The restricted-species list matches the desk for both forest and river wildlife, including cart and vehicle cargo.
+
+The ranger-only visual effect is a fictional automatic pulse. Each ranger contributes 15 HP per contact before protection, up to six contacts per second. Overlapping contributions count independently. A depleted health bar returns the walk to camp. **F** at the desk opens **Weapons → Longview → Shortwing**, a reversible handgun appearance sharing the Longview slot and finishes. Existing equipment mechanics were unchanged.
+
+The original procedural models use the player's image for colour and silhouette. Uniforms and badges are fictional. Requests for uniform photographs from the parks and Wikimedia were blocked from the cloud environment. The car uses the expedition's motor loop, wheel meshes, steering and terrain alignment. The new electronic cue is synthesized locally. There are no placeholder assets. Native captures use staged crews and equipment. The browser screenshot shows a fresh game.
+
+The 12 km × 12 km world, roughly 138.9 km of trails, 214.79 m Copper loop and 30-minute day are unchanged. Godot 4.7.2 checked water along all eight routes, both directions of the 660.41 m western route for obstructions, and a return to the parked car on real forest terrain. Other roads may still have obstructions. The obstacle course took about a minute to search, excluding travel. Headless and rendered checks covered day and night, standing and crouching by a shrub, interrupted views, the map, cargo, ongoing searches, Continue, recovery and older saves. The first staged encounter was behind a trunk. That spot now tests the obstruction. An open trail tests encounters separately. The packaged game passed a full second of simultaneous contacts with test health replenished each frame.
+
+Godot's strict Web export verified 5,208 joints. All eight checks run against the packaged game passed. A fresh source ZIP imported and booted for 120 frames. The local Chromium 156 playthrough at `/Understory/` passed with two vehicle markers on the minimap, two directional motor loops and zero console errors. Two browser saves retained all eight patrols, including advancing patrol time. Mouse capture, inventory, Moonbell storage and consumption, night vision and resuming play passed. Direct Mac playback is the next visual check.
+
 ## Trading, transport and the expanded cabin
 
 [GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53228834615) of [Pages build d733550](https://github.com/ghalysragab-ui/Understory/commit/d73355060de82e6596a7caf201c61f0a72709165) from [source b7ab888](https://github.com/ghalysragab-ui/Understory/commit/b7ab88822b55f2a35cd30720bac1a0eed606d329). All 13 files retrieved from the Pages branch matched the browser-tested ZIP byte for byte. Both public URL checks from the cloud environment returned HTTP 403. Direct playback on a Mac remains unverified.

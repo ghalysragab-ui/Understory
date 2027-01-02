@@ -43,6 +43,31 @@ python3 -m http.server 4182 --bind 127.0.0.1 --directory build/web
 
 Read the logs for script, shader and resource errors. Open the served index.html from a browser on the same host or use the environment's supported preview. A remote loopback address will not open on a different Mac. Keep all export companions together. A source ZIP should have project.godot at its root, include all runtime files and exclude .godot caches, reference art and credentials.
 
+## Ranger patrols
+
+Run the following checks from the repository root after importing the game.
+
+```sh
+for check in ranger_art ranger_patrols park_watch patrol_map shortwing health stealth note_saves world_map expedition
+do
+  godot --headless --path game --fixed-fps 60 --script "../tests/test_$check.gd" || exit 1
+done
+godot --headless --path game --fixed-fps 60 --script ../tests/test_ranger_patrols.gd -- --forest
+```
+
+The forest option checks water along all eight routes and exercises the western road with collision tiles around the Mbau fork. The small obstacle course checks parking, walking around a pool and a wall, searching in separate sectors, resuming and returning to the vehicle. The main-scene test uses in-memory saves. Verify backward compatibility, shift changes, markers and audio, routine visits, cargo, co-operative search, health and recovery, ongoing searches after Continue and corrupted state.
+
+With a graphics display, use the following captures.
+
+```sh
+for check in ranger_art park_watch patrol_map shortwing
+do
+  godot --path game --resolution 1280x720 --fixed-fps 60 --script "../tests/test_$check.gd" -- --capture || exit 1
+done
+```
+
+Review the staged views in `build/shots/ranger-art`, `rangers`, `patrol-map` and `shortwing`. Compare lighting on the parked vehicle, occupants, uniform details and the four separate silhouettes on foot. Keep camp and patrol markers distinct in both map views. Confirm that changing the Shortwing style retains the chosen finish after Continue. Stage no developer encounters in the shipped game.
+
 ## Collector requests, cabin, vehicles and the mushroom pouch
 
 Run after the project import. For multiple walk tests use a separate Godot process per script.

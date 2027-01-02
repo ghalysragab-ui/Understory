@@ -57,6 +57,21 @@ func hurt(animal: String, damage: int) -> bool:
 	return true
 
 
+# Arcade pulses share the player's health pool, without applying the
+# stagger and recovery window that belong to wildlife contact.
+func pulse(points_lost: int) -> bool:
+	if points_lost <= 0 or points <= 0:
+		return false
+	last_hit = mini(points, points_lost)
+	points -= last_hit
+	delay = REST
+	_partial = 0.
+	remaining = 1.55
+	message = "Ranger pulse   ·   −%d health" % last_hit
+	rescued = false
+	return true
+
+
 func rescue() -> void:
 	restore(CAMP_HP)
 	rescued = true

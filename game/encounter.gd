@@ -3,6 +3,8 @@ extends Node3D
 ## screen-space marker for every pose. No anatomical regions or ballistics.
 signal feedback(message: String)
 signal changed
+signal recorded(item: Dictionary, at: Vector3)
+signal loud_event(at: Vector3)
 signal falling(animal, trail: Dictionary)
 const Trade := preload("res://trade.gd")
 const Animal := preload("res://fauna/animal.gd")
@@ -80,7 +82,7 @@ func setup(forest, ledger: Trade) -> void:
 
 func refresh() -> void:
 	cancel_input()
-	art.show_gear(book.equipped, book.finishes[book.equipped])
+	art.show_gear(book.equipped, book.finishes[book.equipped], book.is_shortwing(book.equipped))
 	set_process(true)
 
 
@@ -424,6 +426,7 @@ func _record_body(trail: Dictionary) -> void:
 	Trade.Decay.stamp(trail.item, Animal.Life.now(world))
 	book.award(trail.item, "encounter")
 	feedback.emit("Hunted   ·   " + trail.item.name + "   ·   Walk up to collect")
+	recorded.emit(trail.item, trail.at)
 	changed.emit()
 
 
@@ -527,6 +530,8 @@ func _diamond(p: Vector3, x: Vector3, y: Vector3, tint: Color) -> void:
 
 # A brief original percussion cue, mixed below the forest ambience.
 func _cue() -> void:
+	if Trade.archetype(book.equipped) in [3, 4, 11]:
+		loud_event.emit(world.player.position)
 	if _sounds.has(book.equipped):
 		_sound.stream = _sounds[book.equipped]
 		_sound.play()

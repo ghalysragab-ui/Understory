@@ -1,6 +1,5 @@
 extends Node3D
 ## Supply poses share the carried equipment's lit hand and camera space.
-const Trade := preload("res://trade.gd")
 const Grip := preload("res://grip_art.gd")
 const Clothes := preload("res://player_mesh.gd")
 const GUARD_TIME := 2.4
@@ -86,7 +85,7 @@ func _match_sleeve() -> void:
 	# A child mesh does not inherit its parent’s shadows-only setting.
 	_wrists[1].cast_shadow = _body._parts[1].forearm.cast_shadow
 	if _held_cuff:
-		var pose: bool = Trade.archetype(_held._showing.x) in [3, 4, 11]
+		var pose: bool = _held.cradle_pose()
 		if _held_cuff.mesh != _patterns[pose]:
 			_held_cuff.mesh = _patterns[pose]
 

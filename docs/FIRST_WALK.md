@@ -201,3 +201,11 @@ Provide species and variant premiums for restricted game in the fictional econom
 Allow four manual wheelbarrow upgrades, then a motorized safari cart and a faster, wider truck. Preserve existing cargo, supply runs, parking location and the prior top tier. The trophy cabin gains two permanent expansions with six additional positions each. Keep furniture and unsold exhibits when moving, selling or expanding.
 
 Make apes stand their ground more readily and shorten the warning when the player is rapidly approaching. Keep cover, stealth, retreat and the existing five-second stun. Preserve the elephant response.
+
+## 25 · Ranger cars and patrols
+
+Use the existing forest clock for the shift change. Assign four original uniformed characters to each of eight daytime cars and six nighttime cars. Put the cars on roads and reuse the game’s engine sound with directional playback. Show a shield on all three map views only for nearby cars. Preserve the crew’s assignment, search progress and last sighting across Continue.
+
+Keep routine travel, investigating, pursuit and returning to the car distinct. A group can park and continue on foot. Give each ranger a separate part of the search area. Leave room for uncertainty, cover and movement. Tie encounters to the same restricted species as the trading desk. Use only the original arcade pulse effect for the patrol, with individual contributions to the existing health bar and recovery at camp.
+
+Add the optional Shortwing artwork to Longview’s shelf. Retain old inventory IDs, selection, saves and finishes.

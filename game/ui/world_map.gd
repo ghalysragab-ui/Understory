@@ -555,7 +555,7 @@ func _key_and_scale(ratio: float) -> void:
 		_sheet.draw_line(MID + d * 5., MID + d * 13., PAPER, 1.5)
 
 
-func _label(p: Vector2, label: String, tint: Color, priority := false) -> void:
+func _label(p: Vector2, label: String, tint: Color, priority := false, patrol := false) -> void:
 	if not Rect2(Vector2.ZERO, CHART.size).has_point(p):
 		return
 	var font := ThemeDB.fallback_font
@@ -563,13 +563,26 @@ func _label(p: Vector2, label: String, tint: Color, priority := false) -> void:
 	var text := _fit_text(label, 290., px)
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x * .5 + 7.
 	var pad := 19. if priority else 10.
-	for d: Vector2 in [Vector2(w + pad, 0), Vector2(-w - pad, 0), Vector2(0, -pad - 13.), Vector2(0, pad + 13.)]:
+	var options := [Vector2(w + pad, 0), Vector2(-w - pad, 0), Vector2(0, -pad - 13.), Vector2(0, pad + 13.)]
+	# Patrols have no sidebar entry. A crowded chart can still fit the name
+	# by sliding it along the top or bottom of the shield.
+	if patrol:
+		for height in [pad + 13., pad + 43., pad + 73.]:
+			for off in [.55, -.55, .95, -.95, 0.]:
+				options.append(Vector2(off * w, height))
+				options.append(Vector2(off * w, -height))
+	for d: Vector2 in options:
 		var box := Rect2((p + d - Vector2(w, 13)).round(), Vector2(2*w, 26))
 		if not Rect2(Vector2.ZERO, CHART.size).grow(-3.).encloses(box):
 			continue
 		if _occupied.any(func(other): return box.intersects(other)):
 			continue
 		_occupied.append(box.grow(2.))
+		if patrol and absf(d.y) > pad + 13.:
+			var end := p.clamp(box.position, box.end)
+			var start := p + p.direction_to(end) * 15.
+			_sheet.draw_line(start, end, INK, 3., true)
+			_sheet.draw_line(start, end, Map.GOLD, 1., true)
 		if priority:
 			_sheet.draw_rect(box, INK)
 		var at := box.position + Vector2(7, 19)
@@ -600,6 +613,44 @@ func _pin(point: Vector2, active: bool) -> void:
 	_sheet.draw_circle(top, 3.3, INK, true, -1., true)
 
 
+# In the forest overview the player and patrol can be only a pixel apart.
+# Reserve room for a shield without obscuring the player, labels or pin editor.
+func _car_slot(p: Vector2) -> Vector2:
+	var safe := Rect2(Vector2.ZERO, CHART.size).grow(-23.)
+	var base := p.clamp(safe.position, safe.end)
+	for i in 33:
+		var at := base
+		if i:
+			var direction := Vector2.from_angle((i - 1) * TAU / 8.)
+			at = (base + direction * (36. + 24. * floorf((i - 1) / 8.))).clamp(safe.position, safe.end)
+		var box := Rect2(at - Vector2.ONE * 16., Vector2.ONE * 32.)
+		if not _occupied.any(func(other): return box.intersects(other)):
+			_occupied.append(box)
+			return at
+	return base
+
+
+func _patrol_cars(you: Vector2) -> void:
+	var view := Rect2(Vector2.ZERO, CHART.size)
+	for car in _map.patrol_cars:
+		var location := Vector2(car.position.x, car.position.z)
+		var p := _project(location)
+		var distant := not view.has_point(p)
+		if distant and not view.has_point(you):
+			continue
+		var at := _car_slot(p)
+		if distant:
+			var out := you.direction_to(p)
+			var side := out.orthogonal() * 8.
+			_sheet.draw_colored_polygon([at + out * 22., at + side, at - side], INK)
+			_sheet.draw_colored_polygon([at + out * 20., at + side * .8, at - side * .8], Map.GOLD)
+		elif p.distance_to(at) > 16.:
+			_sheet.draw_line(at, p, INK, 3., true)
+			_sheet.draw_line(at, p, Map.GOLD, 1., true)
+		Map.draw_patrol_car(_sheet, at, 1.45)
+		_label(at, "Ranger car  ·  " + _distance(location), Map.GOLD, true, true)
+
+
 func _markers() -> void:
 	var you := _project(_here())
 	_occupied.append(Rect2(you - Vector2.ONE * 15., Vector2.ONE * 30.))
@@ -623,6 +674,7 @@ func _markers() -> void:
 	if _area in areas:
 		_label(areas[_area], _area, GOLD, true)
 	_label(you, "You", AQUA, true)
+	_patrol_cars(you)
 	for i in _notes.size():
 		if i != selected:
 			_label(_pin_at(_point(i)) + Vector2.UP * 13., _notes[i].label, ROSE)

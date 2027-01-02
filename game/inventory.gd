@@ -482,13 +482,14 @@ func _item_icon(item: StringName, at: Vector2) -> void:
 	if item == MAP:
 		_icon(at)
 	else:
-		_badge(Trade.ITEMS.find(item), at)
+		var id := Trade.ITEMS.find(item)
+		_badge(id, at, 1., expedition and expedition.ledger.is_shortwing(id))
 
 
 func _gear_name(item: int) -> String:
 	if expedition and item == Trade.REINFORCEMENT:
 		return expedition.ledger.cart_name()
-	return Trade.NAMES[item]
+	return expedition.ledger.item_name(item) if expedition else Trade.NAMES[item]
 
 
 func _draw_slot(index: int) -> void:
@@ -648,7 +649,7 @@ func _draw_gear() -> void:
 	var action := "Hide minimap" if _map.visible else "Show minimap"
 	if gear:
 		_text(Vector2(494, 128), _gear_name(item), 23, PAPER, 232)
-		_badge(item, Vector2(610, 213), 1.6)
+		_badge(item, Vector2(610, 213), 1.6, expedition and expedition.ledger.is_shortwing(item))
 		var description: String = Trade.DESCRIPTIONS[item]
 		if item == Trade.REINFORCEMENT:
 			description = "Tier %d / %d   ·   %s" % [expedition.ledger.cart_tier(), Trade.CART_KG.size(),

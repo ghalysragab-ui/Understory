@@ -203,4 +203,5 @@ func _complete(session, resident) -> void:
 		"yaw": yaw, "wear": 0., "progress": 1., "left": 0., "points": PackedVector3Array()})
 	book.award(row, "encounter")
 	session.panel.notice("Hunted   ·   %s   ·   Collect at the water’s edge" % row.name)
+	session.encounter.recorded.emit(row, spot)
 	session._encounter_changed()

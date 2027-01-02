@@ -25,6 +25,7 @@ var _piece := MeshInstance3D.new()
 var _grip: MeshInstance3D
 var _poses := {}
 var _holding := false
+var _shortwing := false
 var _material := ShaderMaterial.new()
 var _cache := {}
 var _showing := Vector2i(-1, -1)
@@ -88,12 +89,19 @@ func _hold(on: bool) -> void:
 	_lean = 0.
 
 
-func show_gear(index: int, finish: int) -> void:
+func cradle_pose() -> bool:
+	return not _shortwing and Trade.archetype(_showing.x) in [3, 4, 11]
+
+
+func show_gear(index: int, finish: int, shortwing := false) -> void:
 	finish = clampi(finish, 0, Finishes.NAMES.size() - 1)
+	shortwing = shortwing and index == Trade.LONGVIEW
 	var key := Vector2i(index, finish)
-	if key == _showing:
+	if key == _showing and shortwing == _shortwing:
 		return
 	_showing = key
+	_shortwing = shortwing
+	var mesh_key := Vector3i(index, finish, int(shortwing))
 	_hold(index in Trade.GEAR)
 	_pulse = 0.
 	set_focus(0., -1.)
@@ -102,7 +110,7 @@ func show_gear(index: int, finish: int) -> void:
 	if not visible:
 		return
 	var style := Trade.archetype(index)
-	var cradle := style in [3, 4, 11]
+	var cradle := cradle_pose()
 	var signature := index in Finishes.SIGNATURES
 	var palette := Finishes.signature(index) if signature and finish == 0 else Finishes.colors(finish)
 	# Apply the finish on cache hits too. The illustration and the sleeve
@@ -116,7 +124,7 @@ func show_gear(index: int, finish: int) -> void:
 	if not _poses.has(cradle):
 		_poses[cradle] = preload("res://grip_art.gd").new().build(cradle)
 	_grip.mesh = _poses[cradle]
-	if not _cache.has(key):
+	if not _cache.has(mesh_key):
 		_wood = palette[0]
 		_grain = palette[1]
 		_enamel = palette[2]
@@ -128,7 +136,10 @@ func show_gear(index: int, finish: int) -> void:
 		_pin = PIN[finish] if classic else _grain
 		match style:
 			3:
-				_longview()
+				if shortwing:
+					_shortwing_art()
+				else:
+					_longview()
 			4:
 				_lowland()
 			10:
@@ -139,9 +150,9 @@ func show_gear(index: int, finish: int) -> void:
 				_bow(style == 2)
 		if signature:
 			_crest(index, style, cradle)
-		_cache[key] = _paint.commit()
+		_cache[mesh_key] = _paint.commit()
 		_paint = null
-	_piece.mesh = _cache[key]
+	_piece.mesh = _cache[mesh_key]
 	_lift = .32
 	_previous_view = -_camera.global_basis.z
 	_turn = Vector2.ZERO
@@ -439,6 +450,48 @@ func _stud(x: float, y: float, size: float, z: float) -> void:
 	var p := _at(x, y)
 	_oval(p, size*.91, size, z, INK, HIDE)
 	_oval(p, size*.62, size*.68, z+.5,_pin.darkened(.41),_pin.lightened(.46))
+
+
+# Shortwing uses the upright hand and the same eight workshop palettes.
+# A fan of inlaid feathers and a little sun disk sit above the cuff.
+func _shortwing_art() -> void:
+	_rise = .49
+	_start = 24.
+	var gilt := [INK, BRASS, FLAX, _grain, _pin, HIDE, INK]
+	var enamel := [INK, _enamel, _enamel.lightened(.55), _enamel, _enamel.darkened(.2), STEEL, INK]
+	_stock([Vector3(268, 39, 61), Vector3(282, 25, 154), Vector3(296, 24, 156),
+		Vector3(330, 12, 146), Vector3(341, 16, 135), Vector3(343, 23, 43)], 1.)
+	_panel([Vector3(283, 139, 156), Vector3(329, 131, 147), Vector3(342, 128, 138)], 3., IRON)
+	_stripe(_at(284, 149), _at(338, 135), 2., 5., _pin)
+	_stroke([Vector3(215, 146, 6), Vector3(216, 173, 7), Vector3(224, 190, 7),
+		Vector3(240, 205, 6), Vector3(272, 221, 6), Vector3(285, 220, 7)], 2., STEEL, _pin)
+	_panel([Vector3(157, 0, 19), Vector3(167, -6, 24), Vector3(265, -12, 28),
+		Vector3(274, -15, 49), Vector3(328, -16, 39), Vector3(356, -15, 20),
+		Vector3(360, -11, 3)], 5., IRON)
+	_panel([Vector3(151, -25, 1), Vector3(161, -35, 7), Vector3(298, -42, 8),
+		Vector3(339, -42, 7), Vector3(358, -33, 1)], 7., IRON)
+	_panel([Vector3(156, -25, -2), Vector3(164, -31, 2), Vector3(313, -34, 4),
+		Vector3(332, -32, 4), Vector3(349, -24, -2)], 9., enamel)
+	_stock([Vector3(165, -19, -9), Vector3(175, -23, -4), Vector3(288, -26, -1),
+		Vector3(298, -18, -7)], 11.)
+	_stripe(_at(167, -16), _at(256, -17), 1.6, 13., _grain)
+	for i in 4:
+		var p := _at(235. + 14. * i, -14.)
+		_lozenge(p, Vector2(-11, 6), 4., 15., INK)
+		_lozenge(p, Vector2(-10, 5), 2.6, 16., _grain)
+	for x in [176, 184, 192]:
+		_lozenge(_at(x, 13), Vector2(3, -5), 2., 9., _grain)
+	_panel([Vector3(293, -39, 9), Vector3(301, -41, 11)], 14., gilt)
+	_oval(_at(333, -12), 25., 29., 15., INK, STEEL)
+	_oval(_at(333, -12), 23., 27., 16., STEEL, INK)
+	_oval(_at(333, -12), 19., 22., 17., _pin, _grain)
+	_oval(_at(333, -12), 17., 20., 18., INK, _enamel.darkened(.36))
+	var center := _at(333, -12)
+	for i in 6:
+		var ray := Vector2.from_angle(i * TAU / 6. - .1)
+		_lozenge(center + ray * 9., ray * 6., 2.8, 19., _grain)
+	_oval(center, 5., 6., 20., _enamel, FLAX)
+	_stud(303, 24, 5., 10.)
 
 
 func _longview() -> void:

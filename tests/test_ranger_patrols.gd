@@ -1,0 +1,185 @@
+extends SceneTree
+## godot --headless --path game --fixed-fps 60 --script ../tests/test_ranger_patrols.gd
+## Append -- --forest to check real roads and the western sweep as well.
+const Patrols := preload("res://forest/ranger_patrols.gd")
+const DT := 1. / 60.
+const HERE := Vector3(125, .5, 14)
+var failures := 0
+
+
+class Field:
+	extends "res://forest/basin.gd"
+
+	func surface_point(at: Vector3) -> Vector3:
+		at.y = -.6 if absf(at.x - HERE.x) < 1.6 and absf(at.z - 9.) < 1. else .5
+		return at
+
+	func surface_at(pos: Vector3) -> String:
+		return "water" if pos.y < 0. else "soil"
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func check(value: bool, desc: String) -> void:
+	if value:
+		return
+	failures += 1
+	if failures < 8:
+		push_error(desc)
+
+
+func run() -> void:
+	var field := Field.new()
+	root.add_child(field)
+	var patrols := Patrols.new()
+	field.add_child(patrols)
+	field.box_at(Vector3(HERE.x, 1.4, 4.), Vector3(2.2, 2.8, 1.2))
+	await physics_frame
+	await physics_frame
+	patrols.configure(field, 1027)
+	var centre := Vector3(800., .5, 0.)
+	var cars := patrols.nearby_cars(centre, 18000.)
+	check(cars.size() == 8, "Day shift")
+	check(patrols.nearby(centre, 18000.).size() == 32, "Four crew per car")
+	patrols.tick(2., centre, 6)
+	check(patrols.nearby_cars(centre, 18000.).size() == 6, "Night shift")
+	check(patrols.nearby(centre, 18000.).size() == 24, "Night crew")
+	check(patrols.get_child_count() == 0, "No walking rigs while mounted")
+	var moved := patrols.nearby_cars(centre, 18000.)
+	for i in moved.size():
+		check(moved[i].position.distance_to(cars[i].position) > 3., "Distant patrols keep moving")
+	patrols.tick(DT, centre, 8)
+	# A short private route facing a dry open road.
+	patrols.arrange_car(HERE, Vector3.BACK)
+	for i in 60:
+		patrols.tick(DT, HERE + Vector3.LEFT * 8.)
+	check(patrols.nearby_cars(HERE, 15.)[0].position.z > HERE.z + 3., "Local road movement")
+	patrols.arrange_car(HERE, Vector3.FORWARD)
+	var player := HERE + Vector3.FORWARD * 16.
+	check(patrols.investigate(player, 0), "Investigation accepted")
+	check(patrols.members(0)[0].mounted and patrols.members(0)[0].investigating, "Start by road")
+	for i in 80:
+		patrols.tick(DT, player)
+	var car: Dictionary = patrols.nearby_cars(HERE, 10.)[0]
+	check(car.investigating and not car.mounted and car.position.z > 10. and car.position.z < HERE.z, "Parked before the pool")
+	check(patrols.get_child_count() == 4, "Walking crew streamed in together")
+	var searching := patrols.snapshot()
+	check(Patrols.valid(searching), "Investigation snapshot valid")
+	patrols.pursue(0)
+	check(not patrols.investigate(HERE, 0), "Investigation cannot interrupt pursuit")
+	for i in 290:
+		patrols.tick(DT, player)
+		for person in patrols.members(0):
+			var p: Vector3 = person.position
+			check(p.y >= 0., "No ranger in deep water")
+			check(absf(p.x - HERE.x) > 1.1 or absf(p.z - 4.) > .6, "No ranger in solid object")
+			check(person.forward.is_normalized(), "Unit facing")
+	var people := patrols.nearby(player, 5.)
+	check(people.size() == 4 and people[0].art.visible, "Crew reached player on foot")
+	var saved: Dictionary = bytes_to_var(var_to_bytes(patrols.snapshot()))
+	check(Patrols.valid(saved), "Valid pursuit save")
+	patrols.configure(field, 1027)
+	patrols.restore(saved)
+	check(patrols.pursuing == 0 and patrols.members(0)[0].position == people[0].position,
+		"Pursuit and positions survive save")
+	check(patrols.nearby_cars(car.position, .01).size() == 1, "Parked car restored")
+	patrols.release()
+	for i in 800:
+		patrols.tick(DT, player)
+	check(patrols.pursuing == -1 and patrols.members(0)[0].mounted, "Return to road after pursuit")
+	patrols.restore(searching)
+	var searched := 0.
+	var span := 0.
+	for i in 6900:
+		patrols.tick(DT, player)
+		if i % 30 != 0:
+			continue
+		var team := patrols.members(0)
+		if team[0].mounted:
+			break
+		if team[0].investigating:
+			searched += .5
+			span = maxf(span, team[0].position.distance_to(team[2].position))
+		if i == 1800:
+			var sweep := patrols.snapshot()
+			check(Patrols.valid(sweep), "Save in the middle of a sweep")
+			patrols.restore(sweep)
+	check(patrols.members(0)[0].mounted, "Investigation ends without pursuit")
+	check(searched > 45. and searched < 80. and span > 140., "Long, divided search")
+	patrols.arrange_car(HERE, Vector3.BACK)
+	patrols.pursue(0)
+	for i in 240:
+		patrols.tick(DT, HERE + Vector3.LEFT * 16., 8, HERE + Vector3.BACK * 10.)
+	check(patrols.members(0)[0].position.z > HERE.z + 8., "Only follow last-known position")
+	patrols.search_last_seen(HERE + Vector3.BACK * 10., 0)
+	var extended := patrols.snapshot()
+	check(patrols.pursuing == -1 and patrols.members(0)[0].extended and
+		extended.groups[0].sweep.size() > searching.groups[0].sweep.size(), "Longer second pass")
+	check(Patrols.valid(extended), "Extended save valid")
+	saved.groups[0].crew.pop_back()
+	check(not Patrols.valid(saved), "Incomplete save rejected")
+	searching.groups[0].crew[0].at.x = INF
+	check(not Patrols.valid(searching), "Nonfinite position rejected")
+	if "--forest" in OS.get_cmdline_user_args():
+		field.queue_free()
+		await physics_frame
+		await check_roads()
+	if not failures:
+		print("PASS shift count, streamed crews, investigation, pursuit, dry detours, return and saves")
+	quit(int(failures > 0))
+
+
+func check_roads() -> void:
+	var forest := preload("res://forest/expansion.gd").new()
+	root.add_child(forest)
+	forest.make_basin()
+	# Keep the loaded collision tiles centred on the Mbau fork.
+	forest.stream_ground(Vector3(-45, .5, 10))
+	forest.populate()
+	var patrols := Patrols.new()
+	forest.add_child(patrols)
+	await physics_frame
+	await physics_frame
+	patrols.configure(forest, 4812)
+	var presence := 0.
+	var landing := Vector3(0., .55, 31.)
+	for unit in patrols._units:
+		for metre in ceili(unit.length):
+			var p := patrols._ground(unit.sample(metre))
+			check(patrols._dry(p), "Dry patrol road %d at %s" % [unit.id, p])
+			if unit.id == 0 and p.distance_to(landing) < 200.:
+				presence += 1. / unit.length
+	check(presence > .35 and presence < .45, "Occasional passage through the original walk")
+	var west := patrols._units[0]
+	for i in ceili(8. * west.length):
+		west.cursor = i * .25
+		west.at = west.sample(west.cursor)
+		west.forward = patrols._tangent(west)
+		check(patrols._road_clear(west), "Clear road at %s" % west.at)
+	west.cursor = 0.
+	west.at = west.sample(0.)
+	west.forward = patrols._tangent(west)
+	var completed := false
+	for i in 16000:
+		var before := west.cursor
+		patrols.tick(DT, west.at + Vector3.LEFT * 9.)
+		if west.cursor < before and before > 2. * west.length - 1.:
+			completed = true
+			break
+		check(absf(west.cursor - before) < 1., "No premature reversal")
+	check(completed, "Complete west road in both directions")
+	west.cursor = 14.
+	west.at = west.sample(14.)
+	west.forward = patrols._tangent(west)
+	var marker := forest.surface_point(Vector3(-27., .5, 12.))
+	check(patrols.investigate(marker, 0), "Western approach")
+	var walked := false
+	for i in 9600:
+		patrols.tick(DT, marker)
+		walked = walked or west.mode == Patrols.INVESTIGATING
+		if west.mode == Patrols.DRIVING:
+			break
+	check(walked and west.mode == Patrols.DRIVING, "All four return from the western sweep")
+	print("West patrol %.2f m, %.2f%% of road in original landing neighbourhood" % [west.length, 100. * presence])

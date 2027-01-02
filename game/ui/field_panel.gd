@@ -55,7 +55,7 @@ func _zoom_label(id: int) -> String:
 	return "Zoom   " + "   ".join(choices) if choices else ""
 
 
-func _badge(item: int, at: Vector2, factor := 1.) -> void:
+func _badge(item: int, at: Vector2, factor := 1., shortwing := false) -> void:
 	var source := item
 	item = Trade.archetype(source)
 	var special := source != item
@@ -69,7 +69,9 @@ func _badge(item: int, at: Vector2, factor := 1.) -> void:
 	if special:
 		for angle in [PI * .28, PI * 1.28]:
 			draw_arc(at, radius, angle - .38, angle + .38, 14, palette[2], 4. * factor, true)
-	if item in Trade.KIT:
+	if shortwing:
+		_shortwing_badge(at, factor)
+	elif item in Trade.KIT:
 		_kit_icon(item, at, factor)
 	elif item in [1, 2, 10]:
 		draw_arc(at + Vector2(5, 0) * factor, 20 * factor, PI * .57, PI * 1.43, 16, color, 3. * factor, true)
@@ -112,6 +114,22 @@ func _badge(item: int, at: Vector2, factor := 1.) -> void:
 				draw_rect(Rect2(at + Vector2(j * 8 - 2, -6) * factor, Vector2(5, 11) * factor), GOLD)
 	elif item in [3, 4, 11]:
 		_sport_badge(item, at, factor, palette)
+
+
+func _shortwing_badge(at: Vector2, f: float) -> void:
+	var right := Vector2(.96, -.28) * f
+	var down := right.orthogonal()
+	var edge := PackedVector2Array()
+	for p in [Vector2(-17,-9), Vector2(16,-9), Vector2(18,-6), Vector2(18,-1),
+			Vector2(2,-1), Vector2(-2,1), Vector2(-9,15), Vector2(-18,15),
+			Vector2(-18,12), Vector2(-12,0), Vector2(-17,-2), Vector2(-17,-9)]:
+		edge.append(at + right * p.x + down * p.y)
+	draw_colored_polygon(edge, Color("246b71"))
+	draw_polyline(edge, GOLD, 1.4 * f, true)
+	draw_line(at - 11. * right - 5. * down, at + 15. * right - 5. * down, AQUA, 2.5 * f, true)
+	draw_line(at - 8. * right + 1. * down, at - 13. * right + 12. * down, Color("e87938"), 4.5 * f, true)
+	draw_circle(at - 10. * right - 4. * down, 4. * f, GOLD)
+	draw_circle(at - 10. * right - 4. * down, 2.3 * f, INK)
 
 
 # A small enamel silhouette for the desk and bag, in the same colours as the art.
