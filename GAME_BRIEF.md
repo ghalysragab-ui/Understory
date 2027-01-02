@@ -4,6 +4,8 @@
 
 ## Ranger patrols in Ituri
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53291549549) of [Pages build f7f89bf](https://github.com/ghalysragab-ui/Understory/commit/f7f89bf30041e117e93959320c68abf8d8df8ea4) from [source cfee2bc](https://github.com/ghalysragab-ui/Understory/commit/cfee2bcc4a69425a9080651b025a5eaba7bd6567). All 13 files fetched from the Pages branch matched the tested browser ZIP byte for byte. Both public URL checks from this cloud environment returned HTTP 403. Direct playback on a Mac remains unverified.
+
 [Day shift](docs/screens/park-vehicle.jpg) · [Night shift](docs/screens/park-vehicle-night.jpg) · [Four crew members](docs/screens/park-crew.jpg) · [Uniform](docs/screens/park-uniform.jpg) · [Trail](docs/screens/park-trail.jpg) · [Pulse effect](docs/screens/park-pulse.jpg)
 
 [Nearby map](docs/screens/park-map.jpg) · [Desk selection](docs/screens/park-choice.jpg) · [Shortwing](docs/screens/park-shortwing.jpg) · [Browser view](docs/screens/park-browser.jpg)
