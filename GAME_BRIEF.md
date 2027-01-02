@@ -4,6 +4,8 @@
 
 ## Trading, transport and the expanded cabin
 
+[GitHub confirmed deployment](https://github.com/ghalysragab-ui/Understory/actions/runs/53228834615) of [Pages build d733550](https://github.com/ghalysragab-ui/Understory/commit/d73355060de82e6596a7caf201c61f0a72709165) from [source b7ab888](https://github.com/ghalysragab-ui/Understory/commit/b7ab88822b55f2a35cd30720bac1a0eed606d329). All 13 files retrieved from the Pages branch matched the browser-tested ZIP byte for byte. Both public URL checks from the cloud environment returned HTTP 403. Direct playback on a Mac remains unverified.
+
 [Collector requests](docs/screens/deals-board.jpg) · [A matching trophy](docs/screens/deals-sale.jpg) · [Set prices](docs/screens/deals-parts.jpg) · [Cabin exterior](docs/screens/deals-cabin.jpg) · [18 displays](docs/screens/deals-gallery.jpg)
 
 [Safari cart](docs/screens/deals-cart.jpg) · [Trail truck](docs/screens/deals-truck.jpg) · [Mushroom pouch](docs/screens/deals-pouch.jpg) · [Rushcap](docs/screens/deals-rushcap.jpg) · [Gorilla contact](docs/screens/deals-gorilla.jpg)
