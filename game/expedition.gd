@@ -421,8 +421,7 @@ func _ranger_defeat(short_funds: bool) -> void:
 		reason = "Patrol car pursuit   ·   Car reclaimed" if reclaimed else "Patrol car pursuit"
 	hp.message = reason + "   ·   Lost credits, gear and cargo"
 	ledger.lose_carried_goods()
-	world.player.caps.pouch.fill(0)
-	world.player.caps.remaining.fill(0.)
+	world.player.caps.clear_carried()
 	world.player.recover()
 	encounter.set_deep_focus(false)
 	encounter.refresh()
@@ -808,7 +807,10 @@ func eat_cap(kind: int) -> void:
 func _cap_eaten(kind: int) -> void:
 	encounter.set_deep_focus(world.player.caps.has(Caps.FOCUS))
 	instruments.refresh()
-	_notice("%s   ·   %s   ·   %d s" % [Caps.NAMES[kind], Caps.EFFECTS[kind], Caps.DURATIONS[kind]])
+	if world.player.caps.last_dud:
+		_notice("%s dud   ·   Hallucinations   ·   %d s   ·   B for less motion" % [Caps.NAMES[kind], Caps.TRIP_DURATION])
+	else:
+		_notice("%s   ·   %s   ·   %d s" % [Caps.NAMES[kind], Caps.EFFECTS[kind], Caps.DURATIONS[kind]])
 	save()
 
 

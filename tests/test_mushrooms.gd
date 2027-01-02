@@ -54,6 +54,7 @@ func run():
 	world.clock.select_preset(3)
 	world.clock.advance(3.)
 	var caps: Caps = world.player.caps
+	caps._rolls.seed = 1 # Normal powers. The dud cases run separately.
 	var store = session.saves
 	var ledger = session.ledger
 	var old: Dictionary = store.latest(world, ledger)
@@ -159,6 +160,7 @@ func run():
 	tap(KEY_ENTER)
 	freeze()
 	caps = world.player.caps
+	caps._rolls.seed = 1
 	e = session.encounter
 	check(caps.snapshot() == data.caps, "Continue restores all six colonies and exact remaining time")
 	check(session.instruments._mode == 2 and e.breath == 6., "Continue restores sight and breath")

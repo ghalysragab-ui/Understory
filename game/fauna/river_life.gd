@@ -21,7 +21,9 @@ const UNLOAD_RANGE := 154.
 const BANK_SPEED := 4.35
 const BANK_SECONDS := 1.85
 const BANK_RANGE := 5.5
-enum { REST, DISPLAY, CHARGE, RETREAT, FISH, AMBUSH, BRAKE }
+const SCAVENGE_RANGE := 16.
+const HUNGRY := .55
+enum { REST, DISPLAY, CHARGE, RETREAT, FISH, AMBUSH, BRAKE, SCAVENGE }
 const DEFENDING := [DISPLAY, CHARGE, BRAKE]
 var world
 var active: Array[Resident] = []
@@ -62,6 +64,8 @@ class Resident extends Node3D:
 	var lock_gap := INF
 	var refuge := Vector3.INF
 	var food := Vector3.INF
+	var carrion := {}
+	var bite := 0.
 	var speed := 0.
 	var state := REST
 	var wait := 0.
@@ -77,6 +81,7 @@ class Resident extends Node3D:
 
 	func withdraw(time: float):
 		state = RETREAT
+		carrion = {}
 		refuge = Vector3.INF
 		wait = time
 		calm = time + 1.7
@@ -265,6 +270,7 @@ func _arrive(a: Resident):
 	a.refuge = Vector3.INF
 	a.lock_gap = INF
 	a.food = Vector3.INF
+	a.carrion = {}
 	a.display = 0.
 	a.calm = 0.
 	a.wait = 0.
@@ -412,6 +418,7 @@ func _challenge(guard: Resident, visitor: Vector3, provoked: bool):
 		guard.wait *= .8
 	guard.target = visitor
 	guard.food = Vector3.INF
+	guard.carrion = {}
 	guard.refuge = Vector3.INF
 	guard.calm = 0.
 	_cooldown = 1.65 if guard.hippo else 4.8
@@ -475,7 +482,7 @@ func disturbed(a: Resident, fallen: bool, delayed := false) -> void:
 
 
 func _feed(a: Resident):
-	if a.young:
+	if a.young or a.hippo:
 		return
 	# A crocodile vacates a crowded pool and avoids a defending adult.
 	for neighbour in active:
@@ -488,7 +495,9 @@ func _feed(a: Resident):
 			a.side = -1. if a.position.x < large.position.x else 1.
 			a.withdraw(4.)
 			return
-	if a.appetite < .55 or a.calm > 0.:
+	if a.appetite < HUNGRY or a.calm > 0.:
+		return
+	if _find_carrion(a):
 		return
 	var nearest := 8. ** 2
 	var food := Vector3.INF
@@ -509,6 +518,63 @@ func _feed(a: Resident):
 		a.state = FISH
 		a.food = fish
 		a.wait = 3.1
+
+
+# A free meal is less risky than chasing a live animal. Follow the exact
+# field record as the current moves it, without reserving the player's catch.
+func _find_carrion(a: Resident) -> bool:
+	var haul = world.player.porter
+	if not haul:
+		return false
+	var nearest := SCAVENGE_RANGE ** 2
+	var meal := {}
+	for t in haul.book.tracks:
+		var p: Vector3 = t.at
+		var d := a.position.distance_squared_to(p)
+		if d >= nearest or not haul.can_scavenge(t):
+			continue
+		if absf(p.x - world.river_x(p.z)) > world.half_width(p.z) + BANK_RANGE:
+			continue
+		if _clear(a, p):
+			nearest = d
+			meal = t
+	if meal.is_empty():
+		return false
+	a.carrion = meal
+	a.target = meal.at
+	a.state = SCAVENGE
+	a.wait = 7.
+	a.bite = 0.
+	return true
+
+
+func _scavenge(a: Resident, dt: float) -> float:
+	var haul = world.player.porter
+	# A current moves the meal a few centimetres per tick. A cart unloading
+	# the original record elsewhere must release this approach, too.
+	if (a.wait <= 0. or a.appetite < HUNGRY or not haul or not haul.can_scavenge(a.carrion)
+			or a.target.distance_squared_to(a.carrion.at) > .5 ** 2):
+		a.withdraw(1.)
+		return 0.
+	a.target = a.carrion.at
+	var diff := (a.target - a.position).slide(Vector3.UP)
+	var jaw := 1.35 * a.rig.scale.z
+	var gap := diff.length() - jaw
+	# Slow and turn the jaws toward the drifting body before closing them.
+	if gap > .36 or -a.basis.z.dot(diff.normalized()) < .94:
+		a.bite = 0.
+		var pace := BANK_SPEED if not a.bank_path.is_empty() else 3.1
+		return clampf(gap * 4., 0., pace)
+	a.bite += dt
+	if a.bite >= .42:
+		var point := a.target
+		var fed: bool = _clear(a, point) and haul.scavenge(a.carrion)
+		if fed:
+			a.appetite = 0.
+			if point.y <= .01:
+				world.step_ring(point, -a.basis.z * 2.)
+		a.withdraw(3. if fed else 1.)
+	return 0.
 
 
 func _snap(a: Resident):
@@ -563,7 +629,7 @@ func _neighbours():
 # Re-entering the shallows mid-charge does not refresh it.
 func _bank_run(a: Resident, dt: float) -> void:
 	if a.bank_path.is_empty():
-		if a.state != CHARGE or a.position.y < -.08:
+		if a.state not in [CHARGE, SCAVENGE] or a.position.y < -.08:
 			return
 		a.bank_path.append(a.position)
 		a.bank_left = BANK_SECONDS
@@ -673,6 +739,11 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 				# the visitor time to leave, even after successive dodges.
 				_challenge(a, visitor, false)
 				threat = 1.
+		SCAVENGE:
+			pace = _scavenge(a, dt)
+			if a.state == SCAVENGE:
+				var open := 1. - smoothstep(1.8, 3., a.position.distance_to(a.target))
+				threat = .71 * open * (1. - smoothstep(.13, .42, a.bite))
 		FISH, AMBUSH:
 			a.target = a.food
 			pace = 4.2 if a.state == FISH else 6.3
@@ -720,7 +791,7 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 		pace = minf(pace, d.length() * .79)
 	if d.length() > .08:
 		var angle := atan2(-d.x, -d.z)
-		var turn := 5.8 if a.state in [CHARGE, DISPLAY, AMBUSH] else 1.48
+		var turn := 5.8 if a.state in [CHARGE, DISPLAY, AMBUSH, SCAVENGE] else 1.48
 		if retracing:
 			turn = 4.15
 		a.rotation.y = rotate_toward(a.rotation.y, angle, dt * turn)
@@ -729,12 +800,12 @@ func _move(a: Resident, dt: float, visitor: Vector3, enabled: bool):
 			pace = 0.
 	else:
 		pace = 0.
-	var rapid := a.state in [CHARGE, BRAKE] or retracing
+	var rapid := a.state in [CHARGE, BRAKE, SCAVENGE] or retracing
 	a.speed = move_toward(a.speed, pace, dt * (20. if rapid else 4.))
 	var next := a.position - a.basis.z * dt * a.speed
 	if _blocked(a, next, retracing):
 		a.speed = 0.
-		if a.state in [CHARGE, BRAKE]:
+		if a.state in [CHARGE, BRAKE, SCAVENGE]:
 			a.withdraw(3.)
 	else:
 		a.position = next

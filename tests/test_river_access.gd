@@ -317,6 +317,8 @@ func trial(k: int) -> void:
 		var surface := Vector3(p.x, 0., p.z)
 		check(t.at.is_equal_approx(surface), "Unchanged position in the channel " + name)
 		check(not session.haul.bodies[item.id]._shade.visible, "No dry shadow " + name)
+		session.haul._float_fish(3.)
+		check(t.at.z > surface.z and world.surface_at(t.at) == "water", "Drifts downstream " + name)
 		check(session.haul.interact() and book.pack.has(item), "Field pickup " + name)
 		session.haul.deliver_bag()
 	else:

@@ -2,6 +2,18 @@
 
 [Play UNDERSTORY on GitHub Pages](https://ghalysragab-ui.github.io/Understory/).
 
+## Drifting catches and mushroom visions
+
+Fish of all seven species rise above their last position, then travel downstream with the surface rings. Open water carries them at 0.18 m/s. Shallows slow them down, obstacles can divert them, and the marker and save follow the fish. Out of sight, only the saved position needs updating. Press **F** to collect a fish where it floats.
+
+A hungry adult Nile crocodile can [follow a fish](docs/screens/drift-crocodile.jpg) or approach a carcass near the river. It looks for food within 16 m once its appetite reaches 55%. It must get its jaws to the body before eating. Crocodiles keep the 5.5 m and 1.85 s limits on shore and back off after feeding. Loaded, dragged and packed items stay safe. A successful meal removes the record and saves the change.
+
+[Moonbell](docs/screens/drift-light.jpg) boosts brightness without adding a tint. The two left images show ordinary light and the two right images show Moonbell, at noon and at night. **K** returns to the previous optics. The [field guide](docs/screens/drift-guide.jpg), pickup prompt and pouch show the 20% risk per bite for every colour. A dud causes [60 seconds of hallucinations](docs/screens/drift-vision.jpg) in place of a new power. It bends the image, shifts colours and enlarges nearby wildlife. Five animated figures pass through the player's view without changing wildlife behaviour or journal records. **B** stops screen distortion and reduces motion. The timer uses active walking seconds and survives Continue.
+
+Godot 4.7.2 tests covered a tigerfish passing rocks and the jetty, every species in and out of view, player pickup during a crocodile approach, automatic feeding and repeated saves. Seeded tests exercised 10,000 bites of each colour, both eating routes, timer expiry, the inventory pause and older saves. Native renders used staged views of the same forest under normal light and Moonbell. The 12 km × 12 km forest, 214.79 m Copper loop and 30-minute day are unchanged. The visual effects use the game's own models and original shaders. No external assets or placeholder art were added.
+
+The strict Web export verified 5,208 joints. All seven exported-pack tests passed for drift, scavenging, shore pursuit, river access, mushroom effects and visuals. Chromium 156 ran the local Pages package with a [moving fish and an active vision](docs/screens/drift-browser.png). The fish advanced 35 cm along the river between saves while the timer fell from 58.05 to 55.92 seconds. **F** transferred the same individual to the pack once and the next checkpoint retained it. Audio and pointer capture worked and the console had no errors. The source ZIP imported and booted in a clean directory. A Mac playtest is still open.
+
 ## Crocodiles on shore and floating fish
 
 Nile crocodiles can [chase a moving visitor up the bank](docs/screens/riverbank-chase.jpg). Their feet follow the slope and they turn back toward the water after a miss. One 1.85-second limit covers the chase, braking and any further warning on land. They can reach 5.5 m inland. The existing grab and **X** escape also work on land.

@@ -92,6 +92,12 @@ func setup(world):
 	_process(0.)
 
 
+# Keep the shoal simulation at its ordinary size while the view changes.
+func magnify(extra: float) -> void:
+	for batch in _batches:
+		batch.mesh.surface_get_material(0).set_shader_parameter("mirage", extra)
+
+
 func _process(delta: float):
 	# The title scene exists before Continue restores the selected walk.
 	if _seed != _world.wildlife.population_seed:

@@ -6,6 +6,7 @@ global uniform float daylight;
 global uniform vec3 solar;
 global uniform vec3 sky_tint;
 uniform int species;
+uniform float mirage = 0.;
 varying vec3 along;
 varying vec3 world;
 varying float phase;
@@ -27,6 +28,7 @@ void vertex() {
 		if (UV.x > 1.5) {
 			VERTEX.y += .13 * sin(beat + .8) * abs(VERTEX.x);
 		}
+		VERTEX *= 1. + mirage;
 	}
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 }

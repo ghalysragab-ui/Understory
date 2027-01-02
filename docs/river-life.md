@@ -38,7 +38,9 @@ Break free and you [regain your footing](screens/escape-bank.jpg) with the HP yo
 
 [At a deep bend](screens/current-water.jpg), the riverbed and animals just beneath the surface are easier to see. Watch how the reflected canopy returns as you look farther along the channel.
 
-Hungry crocodiles can take fish or make a brief rush toward a bird or mammal at the water. Others can escape before the animal reaches their last position. A large adult elephant or a hippo can displace a crocodile. Waterbirds, monitors and other fishing residents can catch a passing fish. Shoals scatter from the player, approaching giants and other fish.
+An adult Nile crocodile with an appetite of at least 55% can [follow a floating fish](screens/drift-crocodile.jpg) or come ashore for a carcass. It checks for the closest reachable meal within 16 m and can go up to 5.5 m inland. It must reach the body to eat. Dragging it, packing it or putting it in a vehicle takes it out of reach. After feeding, the crocodile retreats and needs time to get hungry again.
+
+Hungry crocodiles can also take live fish or make a brief rush toward a bird or mammal at the water. Others can escape before the animal reaches their last position. A large adult elephant or a hippo can displace a crocodile. Waterbirds, monitors and other fishing residents can catch a passing fish. Shoals scatter from the player, approaching giants and other fish.
 
 ## Wait for a drink
 
@@ -73,7 +75,7 @@ The [river HUD](screens/escape-hp.jpg) identifies the individual you are watchin
 
 Each individual keeps its own health across changes of view and Continue. Minor effects can clear and other encounters can finish over time. Only a resident still present can leave a collectible. Each catch earns XP once. Older saves keep their recorded HP loss and the original calendar recovery until another encounter updates the record.
 
-Fish [roll onto one side and float](screens/riverbank-fish.jpg) directly above where they died. This applies to the three schooling species and all four barbs. Their gold diamond stays at the surface, even after Continue. Wade up and press **F** to collect one. Fish you drop back in the water float again.
+Fish [roll onto one side and float](screens/riverbank-fish.jpg) directly above where they died. This applies to the three schooling species and all four barbs. They drift downstream at about 11 m per minute in the open channel. They slow near the banks and may catch on the shallows. The gold diamond travels with each fish, and Continue restores its latest position. Wade up and press **F** to collect one. Fish you drop back in the water drift again.
 
 A crocodile caught on shore stays where it stopped. Large animals that die in the channel still come to rest on the bank. Walk to the gold diamond and press **F** to collect the animal or load it into a nearby wheelbarrow. [Usual carrying limits](trading.md#bringing-animals-back) apply. For loads above 150 kg, check the next capacity in Tools. The final tier holds up to 5,000 kg in total. At the desk you can sell, preserve a miniature or keep one of the [17 new pieces](specimens.md).
 

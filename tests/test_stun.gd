@@ -71,6 +71,7 @@ func run() -> void:
 	p.body.reset()
 	p.velocity = Vector3.ZERO
 	p.stamina = .21
+	p.caps._rolls.seed = 1
 	p.caps.harvest({"id": 101, "kind": p.caps.ENERGY}, p, world.clock.elapsed_days)
 	p.keys = {KEY_W:true, KEY_SHIFT:true}
 	p._physics_process(DT)

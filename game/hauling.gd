@@ -29,6 +29,7 @@ var _afloat: Dictionary[String, FloatingFish] = {}
 var _drag := {}
 var _arms
 var _poll := 0.
+var _distant_drift := 0.
 var _last_player := Vector3.ZERO
 var _obstacle := PhysicsShapeQueryParameters3D.new()
 var _ray := PhysicsRayQueryParameters3D.new()
@@ -87,7 +88,7 @@ func busy() -> bool:
 	return in_patrol or book.pushing or not _drag.is_empty()
 
 
-func refresh() -> void:
+func refresh(drift_seconds := 0) -> void:
 	barrow.visible = player.position.distance_squared_to(book.cart_at) < 100. * 100.
 	if barrow.visible:
 		barrow.set_tier(book.cart_tier())
@@ -99,10 +100,15 @@ func refresh() -> void:
 	for trail in book.tracks:
 		if not trail.ready or trail.get("loaded", false):
 			continue
-		if trail.at.distance_squared_to(player.position) > SPAWN_DISTANCE * SPAWN_DISTANCE:
-			continue
 		var id: String = trail.item.id
 		if book.falling.has(id):
+			continue
+		if trail.at.distance_squared_to(player.position) > SPAWN_DISTANCE * SPAWN_DISTANCE:
+			# Distant fish only need their ledger position. Skip the frame
+			# that releases the mesh as its motion already advanced.
+			if drift_seconds > 0 and id != book.dragging and not _afloat.has(id) and _in_water(trail.item.kind, trail.at):
+				for i in drift_seconds:
+					trail.at = FloatingFish.downstream(world, trail.at)
 			continue
 		keep[id] = true
 		if not bodies.has(id):
@@ -154,7 +160,7 @@ func _rest_transform(dimensions: Vector3, t: Dictionary) -> Transform3D:
 		t.at.y = 0.
 		var motion := FloatingFish.new(t, dimensions)
 		_afloat[t.item.id] = motion
-		return motion.advance(0.)
+		return motion.advance(0., world)
 	_afloat.erase(t.item.id)
 	t.at = _ground(t.at)
 	var frame := road_basis(t.at, t.get("yaw", 0.), clampf(dimensions.z * .36, .09, .64))
@@ -171,14 +177,14 @@ func surface_swimmer(id: String, at: Vector3, pitch: float) -> void:
 		return
 	var motion := _afloat[id]
 	motion.rise_from(at.y, pitch, id.get_slice("/", 1).to_int())
-	bodies[id].transform = motion.advance(0.)
+	bodies[id].transform = motion.advance(0., world)
 
 
 func _float_fish(dt: float) -> void:
 	for id in _afloat:
 		# Jointed fish complete their existing roll before bobbing.
 		if bodies.has(id) and id != book.dragging:
-			bodies[id].transform = _afloat[id].advance(dt)
+			bodies[id].transform = _afloat[id].advance(dt, world)
 
 
 # The figure starts at its actual height. Keep some forward motion, then
@@ -280,7 +286,7 @@ func nearest() -> Dictionary:
 		var at: Vector3 = trail.at
 		var body: Body = bodies.get(trail.item.id)
 		if body and not _afloat.has(trail.item.id):
-			# Use the stable surface anchor for fish, even while rising.
+			# A drifting fish is collected at its current surface position.
 			# Reach the nearest edge of a large resting figure.
 			var extent := body.dimensions * Vector3(.36, 0, .41)
 			at = body.to_global(body.to_local(player.position).clamp(-extent, extent))
@@ -394,6 +400,26 @@ func _done(message: String) -> void:
 	refresh()
 	feedback.emit(message)
 	changed.emit()
+
+
+# Only an unclaimed body that has finished settling is available to wildlife.
+func can_scavenge(t: Dictionary) -> bool:
+	var id: String = t.item.id
+	return (t.ready and not t.get("loaded", false) and id != book.dragging
+		and bodies.has(id) and not book.falling.has(id)
+		and not (_afloat.has(id) and _afloat[id].rising())
+		and not _landing(t.at) and not Cabin.on_boards(t.at)
+		and book.tracks.any(func(row): return is_same(row, t)))
+
+
+func scavenge(t: Dictionary) -> bool:
+	# The player or another scavenger may have got there first. Never
+	# consume a replacement record for the same individual after a drop.
+	if not can_scavenge(t):
+		return false
+	_retire(t)
+	_done("Nile crocodile ate " + t.item.name)
+	return true
 
 
 func _retire(t: Dictionary) -> void:
@@ -733,12 +759,15 @@ func _physics_process(delta: float) -> void:
 	var travel: Vector3 = player.position - _last_player
 	_last_player = player.position
 	_poll -= delta
+	_distant_drift += delta
 	_last_hint -= delta
 	if busy() and (player.flying or travel.length_squared() > 4.):
 		disconnect_load()
 	if _poll <= 0.:
 		_poll = .33
-		refresh()
+		var seconds := floori(_distant_drift)
+		_distant_drift -= seconds
+		refresh(seconds)
 	if player.driving:
 		_drive(travel, delta)
 	elif book.pushing:

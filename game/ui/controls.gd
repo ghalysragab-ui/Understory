@@ -255,9 +255,10 @@ func _fungi(col: int, top: int) -> void:
 		if row:
 			draw_line(pos + Vector2(0, 1), pos + Vector2(410, 1), RULE, 1.)
 		if kind >= Caps.NAMES.size():
-			_text(pos + Vector2(14, 30), "Your mushroom pouch", 17, GOLD)
-			_text(pos + Vector2(14, 55), "Keep up to nine of each kind. Select a mushroom", 15, MUTED)
-			_text(pos + Vector2(14, 76), "and press Enter to eat it from your inventory.", 15, MUTED)
+			_text(pos + Vector2(14, 23), "Your mushroom pouch", 17, GOLD)
+			_text(pos + Vector2(14, 45), "Keep up to nine of each kind. Press Enter to eat.", 15, MUTED)
+			_text(pos + Vector2(14, 65), "Any colour can be a dud (%d%% chance per bite)." % Caps.DUD_PERCENT, 15, PAPER)
+			_text(pos + Vector2(14, 85), "Duds cause %d s of hallucinations. B reduces motion." % Caps.TRIP_DURATION, 15, PAPER)
 			continue
 		var tint := Caps.ink(kind)
 		Glyph.draw(self, kind, pos + Vector2(40, 49), 28.)

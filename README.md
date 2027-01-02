@@ -43,17 +43,21 @@ At the landing, use **F** to open the desk. **Weapons → Longview → [Shortwin
 
 ### Glowing mushrooms
 
-Walk a few metres forward from camp and look down to the left for Moonbell. Press **F** to eat immediately or **Shift+F** to store the cluster. Open **I** then **C** for the [mushroom pouch](docs/screens/deals-pouch.jpg). Select a type and press **Enter** or click **Eat one**. The pouch holds nine of each kind. Press **/** for the [illustrated guide](docs/screens/deals-guide.jpg).
+Walk a few metres forward from camp and look down to the left for Moonbell. Press **F** to eat immediately or **Shift+F** to store the cluster. Open **I** then **C** for the [mushroom pouch](docs/screens/deals-pouch.jpg). Select a type and press **Enter** or click **Eat one**. The pouch holds nine of each kind. Press **/** for the [illustrated guide](docs/screens/drift-guide.jpg).
 
 | Mushroom | Wild rarity | Effect | Duration |
 | --- | --- | --- | --- |
-| Light blue · Moonbell | Uncommon | Night vision | 90 s |
+| Light blue · Moonbell | Uncommon | [Brighten natural colours](docs/screens/drift-light.jpg) at night and in daylight | 90 s |
 | Orange · Emberveil | Rare | Heat vision | 60 s |
 | Purple · Duskfold | Rare | Hold **Shift** in focus for twice the breath at one-fifth game speed | 90 s |
 | Green · Mosslace | Common | Halve footstep noise | 90 s |
 | Gold · Sunburst | Uncommon | Restore stamina and sprint without drain | 60 s |
 | Pink · Roseheart | Extra rare | Heal 20 HP immediately and 1 HP each second | 30 s |
 | Deep red · [Rushcap](docs/screens/deals-rushcap.jpg) | Uncommon | Move 30% faster on foot unless stunned or hauling | 60 s |
+
+**Every bite has a 20% chance of being a dud.** All seven colours share the same odds, whether you eat them on the spot or from your pouch. A dud gives you 60 seconds of shifting colours, rippling scenery, enlarged wildlife and [passing animal visions](docs/screens/drift-vision.jpg). The countdown pauses in menus. Press **B** to stop the screen warping and reduce motion.
+
+A dud uses up one mushroom and gives none of its usual benefits. Eating another dud resets the countdown to 60 seconds. Earlier powers keep their own timers.
 
 You can combine powers. Eating another of the same kind refreshes its timer. The two vision modes replace each other. **K** ends mushroom vision early and restores your previous goggles setting. Active powers, stored mushrooms and picked clusters stay with each save. Each cluster grows back one forest day after you pick it.
 
@@ -187,7 +191,7 @@ Press **O** for the [animal journal](docs/trading.md#animal-journal). Every one 
 
 If a [Nile crocodile grabs you](docs/screens/escape-struggle.jpg), **tap X eight times in four seconds**. Each separate press fills a segment. Break free to return to your footing with the health you have left. If time runs out, you recover at camp.
 
-The five [river species](docs/river-life.md#river-log) share the forest animals’ health and recovery rules. Looking at an animal records a sighting. Fish [rise to the surface](docs/screens/riverbank-fish.jpg) where they died. Wade to the gold diamond and press **F** to collect one. Larger river animals that die in the channel still come to rest on the bank.
+The five [river species](docs/river-life.md#river-log) share the forest animals’ health and recovery rules. Looking at an animal records a sighting. Fish [rise to the surface](docs/screens/riverbank-fish.jpg) and drift downstream. Follow the moving gold diamond and press **F** beside the fish to collect it. A hungry [Nile crocodile](docs/screens/drift-crocodile.jpg) can reach it first or take a body left near the bank. Larger river animals that die in the channel still come to rest on the bank.
 
 Take the [wheelbarrow](docs/screens/escape-loads.jpg) handles with **Z**. Hold **Shift** as you move to sprint. Heavier loads slow the cart and use up the [sprint meter](docs/screens/current-sprint.jpg) faster. Walk or pause to recover. Check the [weight limit](docs/trading.md#bringing-animals-back) before setting off. The final two upgrades are motor vehicles with 5,000 and 10,000 kg of capacity.
 

@@ -174,8 +174,8 @@ func _process(dt: float) -> void:
 		var cluster: Dictionary = session.nearby_cap()
 		if cluster:
 			_cap_kind = cluster.kind
-			_pickup = "%s  ·  %s  ·  %s  %d s     F  Eat    Shift+F  Pack" % [
-				Caps.NAMES[_cap_kind], Caps.RARITY[_cap_kind], Caps.EFFECTS[_cap_kind], Caps.DURATIONS[_cap_kind]]
+			_pickup = "%s · %s · %s %d s · %d%% dud    F Eat    Shift+F Pack" % [
+				Caps.NAMES[_cap_kind], Caps.RARITY[_cap_kind], Caps.EFFECTS[_cap_kind], Caps.DURATIONS[_cap_kind], Caps.DUD_PERCENT]
 	var ride_hint: String = session.park.ride_prompt()
 	if ride_hint:
 		_pickup = ride_hint

@@ -17,6 +17,8 @@ uniform vec3 coat_units = vec3(1.);
 uniform bool display_lamp = false;
 uniform bool journal_portrait = false;
 global uniform float field_vision;
+// Visual size change about a common world pivot for every moving joint.
+uniform vec4 mirage = vec4(0.);
 uniform vec4 moon_mark = vec4(0.);
 varying vec3 p;
 varying vec3 n;
@@ -116,9 +118,10 @@ void vertex(){
 	}
 	joint = VERTEX * joint_scale;
 	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	if (support.w > 0.0) {
+	if (support.w > 0.0 || mirage.w > 0.) {
 		float effort = 1.0 - (1.0 - detail) * smoothstep(9.0, 36.0, length(support.xyz - walker));
 		p.xz += gust_direction * gust(support.xyz) * effort * 0.32 * support.w;
+		p += (p - mirage.xyz) * mirage.w;
 		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
 	} else {
 		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);

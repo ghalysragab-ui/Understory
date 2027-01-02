@@ -41,6 +41,17 @@ func stage_body(kind: int, at: Vector3) -> void:
 		check(not pose._shade.visible, "No ground shadow during ascent " + H.NAMES[kind])
 
 
+func check_progress(seconds: float) -> void:
+	for t in session.ledger.tracks:
+		if not waterlines.has(t.item.id):
+			continue
+		var start: Vector3 = waterlines[t.item.id]
+		var distance: float = start.distance_to(t.at)
+		check(t.at.y == 0. and t.at.z > start.z, "Downstream " + t.item.name)
+		check(distance > .14 * seconds and distance < .19 * seconds, "Drift speed " + t.item.name)
+		waterlines[t.item.id] = t.at
+
+
 func check_bodies(phase: String) -> void:
 	var haul = session.haul
 	check(haul.bodies.size() == H.FISH.size() + 1, phase + " body count")
@@ -54,12 +65,12 @@ func check_bodies(phase: String) -> void:
 			check(t.at.y > 0. and body._shade.visible, "Land contact " + label)
 			continue
 		var surface: Vector3 = waterlines[t.item.id]
-		check(t.at.is_equal_approx(surface), "Stable waterline " + label)
+		check(t.at.is_equal_approx(surface), "Current waterline " + label)
 		check(not body._shade.visible, "No ground shadow " + label)
 		var bounds: AABB = body._body.global_transform * body._body.get_aabb()
 		check(bounds.position.y < 0. and bounds.end.y > 0., "Partial immersion " + label)
 		check(Vector2(body.position.x - surface.x, body.position.z - surface.z).length() < .02,
-			"Horizontal drift " + label)
+			"Mesh follows marker " + label)
 
 
 func run() -> void:
@@ -84,11 +95,15 @@ func run() -> void:
 		haul._physics_process(1. / 30.)
 	for id in before:
 		check(not haul.bodies[id].transform.is_equal_approx(before[id]), "Floating motion " + id)
+	check_progress(16. / 30.)
 	check_bodies("Bobbing")
 	var home: Vector3 = world.player.position
 	world.player.position += Vector3.RIGHT * (haul.SPAWN_DISTANCE + 50.)
 	haul.refresh()
 	check(haul.bodies.is_empty() and haul._afloat.is_empty(), "Distant meshes and motion released")
+	haul._physics_process(5.)
+	check_progress(5.)
+	check(haul.bodies.is_empty() and haul._afloat.is_empty(), "Distant drift needs no mesh")
 	world.player.position = home
 	haul.refresh()
 	check_bodies("Streamed back")
@@ -106,5 +121,5 @@ func run() -> void:
 			"Packed the same fish " + id)
 	check(session.ledger.pack.size() == H.FISH.size() and haul.bodies.size() == 1, "Only the hog remains")
 	if not failures:
-		print("PASS four swimming species, floating motion, land control, streaming, Continue and pickup")
+		print("PASS four swimming species, visible and distant drift, land control, streaming, Continue and pickup")
 	quit(int(failures > 0))

@@ -74,6 +74,7 @@ func run() -> void:
 	book.supplies.vest = true
 	p.caps.pouch.fill(2)
 	p.caps.remaining[0] = 30.
+	p.caps.trip_left = 41.
 	var stored := specimen(H.HOG, 67000.)
 	stored.part = -1
 	book.trophies.append(stored)
@@ -99,7 +100,7 @@ func run() -> void:
 	check(book.tracks.size() == 1 and book.tracks[0].item.id == loose.item.id, "Unattached world state kept")
 	check(book.hotbar.count(0) == 6 and not book.shortwing and book.zoom_by_item.is_empty(), "Loadout cleared")
 	check(book.kit.is_empty() and book.supplies.count.count(0) == 5 and not book.supplies.vest, "Supplies cleared")
-	check(p.caps.pouch.count(0) == 7 and p.caps.remaining.count(0.) == 7, "Mushrooms cleared")
+	check(p.caps.pouch.count(0) == 7 and p.caps.remaining.count(0.) == 7 and p.caps.trip_left == 0., "Mushrooms and hallucinations cleared")
 	check(p.position == p.START and p.health.points == 50, "Camp")
 	check(book.valid(book.snapshot(book.slots)), "Loss is a valid save")
 	# The fixture pauses physics. Advance the normal camp recovery past

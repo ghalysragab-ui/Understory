@@ -908,7 +908,8 @@ func _draw_caps() -> void:
 	_text(Vector2(440, 248), Caps.NAMES[kind], 23, color, 300)
 	_text(Vector2(440, 275), "%s   ·   %d s" % [Caps.EFFECTS[kind], Caps.DURATIONS[kind]], 17, GOLD, 300)
 	for j in 2:
-		_text(Vector2(440, 307 + j * 20), Caps.DESCRIPTIONS[kind][j], 15, MUTED, 300)
+		_text(Vector2(440, 300 + j * 20), Caps.DESCRIPTIONS[kind][j], 15, MUTED, 300)
+	_text(Vector2(440, 345), "%d%% dud risk   ·   %d s of hallucinations" % [Caps.DUD_PERCENT, Caps.TRIP_DURATION], 15, GOLD, 300)
 	var stocked: bool = caps.pouch[kind] > 0
 	var hot := stocked and EAT.has_point(_pointer)
 	var label := "Eat one" if stocked else "None in pouch"

@@ -10,7 +10,7 @@ const RARITY := ["Uncommon", "Rare", "Rare", "Common", "Uncommon", "Extra rare",
 # Percent of wild colonies. Starter sites are hand placed.
 const WEIGHTS := [16, 9, 9, 32, 16, 2, 16]
 const DESCRIPTIONS := [
-	["See in the dark with a green tint.", "K ends the effect early."],
+	["Brighten natural colours, even by day.", "K ends the effect early."],
 	["See warm animals against cool trees.", "K ends the effect early."],
 	["Hold Shift in focus for 2× breath", "and one-fifth speed."],
 	["Your steps make half as much noise.", "Crouch for a quieter approach."],
@@ -25,10 +25,15 @@ const REGROW := 1.
 const HEAL_NOW := 20
 const FOCUS_SCALE := .2
 const HASTE := 1.3
+const DUD_PERCENT := 20
+const TRIP_DURATION := 60.
 
 var remaining := [0., 0., 0., 0., 0., 0., 0.]
 var pouch := [0, 0, 0, 0, 0, 0, 0]
 var picked := {}
+var trip_left := 0.
+var last_dud := false
+var _rolls := RandomNumberGenerator.new()
 var _next_regrowth := INF
 
 
@@ -80,6 +85,12 @@ func eat(kind: int, player) -> bool:
 
 
 func _activate(kind: int, player) -> void:
+	# Only roll when eaten. A dud refreshes the one shared timer and
+	# leaves any benefits from previous mushrooms untouched.
+	last_dud = _rolls.randi_range(1, 100) <= DUD_PERCENT
+	if last_dud:
+		trip_left = TRIP_DURATION
+		return
 	match kind:
 		NIGHT, HEAT:
 			end_vision()
@@ -105,6 +116,11 @@ func _heal(hp, amount: int) -> void:
 # without multiplying its intensity or granting overlapping vision modes.
 func advance(seconds: float, hp) -> bool:
 	var ended := false
+	if trip_left > 0.:
+		trip_left -= seconds
+		if trip_left < .00001:
+			trip_left = 0.
+			ended = true
 	for kind in remaining.size():
 		var left: float = remaining[kind]
 		if left <= 0.:
@@ -137,7 +153,10 @@ func regrow(day: float) -> bool:
 
 
 func snapshot() -> Dictionary:
-	return {"remaining": remaining.duplicate(), "picked": picked.duplicate(), "pouch": pouch.duplicate()}
+	var data := {"remaining": remaining.duplicate(), "picked": picked.duplicate(), "pouch": pouch.duplicate()}
+	if trip_left > 0.:
+		data.trip_left = trip_left
+	return data
 
 
 static func valid(data, day: float) -> bool:
@@ -150,7 +169,10 @@ static func valid(data, day: float) -> bool:
 	# The original six-species release had no pouch.
 	if data.has("pouch"):
 		var stock = data.pouch
-		if data.size() != 3 or times.size() != NAMES.size() or not stock is Array or stock.size() != NAMES.size():
+		if data.size() != (4 if data.has("trip_left") else 3) or times.size() != NAMES.size() or not stock is Array or stock.size() != NAMES.size():
+			return false
+		var trip = data.get("trip_left", 0.)
+		if not trip is float or not is_finite(trip) or trip < 0. or trip > TRIP_DURATION:
 			return false
 		for count in stock:
 			if not count is int or count < 0 or count > STACK:
@@ -171,12 +193,19 @@ static func valid(data, day: float) -> bool:
 	return true
 
 
-func restore(data: Dictionary, day: float) -> void:
+func clear_carried() -> void:
 	remaining.fill(0.)
 	pouch.fill(0)
+	trip_left = 0.
+	last_dud = false
+
+
+func restore(data: Dictionary, day: float) -> void:
+	clear_carried()
 	picked.clear()
 	_next_regrowth = INF
 	if not data.is_empty():
+		trip_left = data.get("trip_left", 0.)
 		for i in data.remaining.size():
 			remaining[i] = data.remaining[i]
 		if data.has("pouch"):

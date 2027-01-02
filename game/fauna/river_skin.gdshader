@@ -4,6 +4,8 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "res://fauna/eye.gdshaderinc"
 #include "res://fauna/river_specimen_art.gdshaderinc"
 global uniform float field_vision;
+// Visual size change about a common world pivot for every moving joint.
+uniform vec4 mirage = vec4(0.);
 // Hippo, juvenile, individual skin pattern, warmth.
 uniform vec4 animal;
 uniform bool journal_portrait = false;
@@ -14,6 +16,12 @@ varying vec3 n;
 void vertex() {
 	joint = VERTEX;
 	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (mirage.w > 0.) {
+		p += (p - mirage.xyz) * mirage.w;
+		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.);
+	} else {
+		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.);
+	}
 	n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 

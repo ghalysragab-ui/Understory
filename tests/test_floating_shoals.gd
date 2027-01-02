@@ -53,22 +53,32 @@ func run() -> void:
 		if i == 15:
 			var mid: Vector3 = body._body.global_transform * body._body.get_aabb().get_center()
 			check(mid.y > spot.y + .02 and mid.y < -.04, "Continuous rise through the water")
+			check(t.at == expected and haul._afloat[id].rising(), "No displacement before surfacing")
 		if i == 29:
 			await shot("rising", "floating")
 	var bounds: AABB = body._body.global_transform * body._body.get_aabb()
 	check(bounds.position.y < 0. and bounds.end.y > 0., "Partially submerged")
 	var pose: Transform3D = body.transform
 	haul._physics_process(.55)
-	check(not pose.is_equal_approx(body.transform) and t.at == expected, "Bobbing without drift")
+	check(not pose.is_equal_approx(body.transform) and not haul._afloat[id].rising(), "Bobbing after rise")
+	var distance: float = t.at.distance_to(expected)
+	check(t.at.z > expected.z and t.at.y == 0. and distance > .2 and distance < .29, "Slow current after rise")
+	centre = body._body.global_transform * body._body.get_aabb().get_center()
+	check(centre.distance_to(t.at) < .025, "Pickup marker follows fish")
+	expected = t.at
+	camera.look_at(expected)
 	await shot("surface", "floating")
 	camera.queue_free()
 	player.camera.current = true
+	player.position = world.surface_point(expected + Vector3.BACK * 1.07)
+	player.camera.look_at(expected)
 	world.minimap.show()
 	panel.show()
 	check(session.save(), "Save a floating fish")
 	if "--browser-fixture" in OS.get_cmdline_user_args():
-		var path := ProjectSettings.globalize_path("res://../build/riverbank/fish.json")
-		var file := FileAccess.open(path, FileAccess.WRITE)
+		var dir := ProjectSettings.globalize_path("res://../build/current")
+		DirAccess.make_dir_recursive_absolute(dir)
+		var file := FileAccess.open(dir + "/fish.json", FileAccess.WRITE)
 		file.store_string(JSON.stringify([memory.get(0, ""), memory.get(1, "")]))
 		file.close()
 	await load_game()
@@ -76,6 +86,8 @@ func run() -> void:
 	freeze()
 	haul = session.haul
 	check(book.tracks.size() == 1 and book.tracks[0].at == expected and haul.bodies.has(id), "Same spot on Continue")
+	haul._physics_process(.5)
+	check(book.tracks[0].at.z > expected.z, "Continue resumes downstream drift")
 	check(haul.nearest().get("item", {}).get("id") == id, "Within wading reach")
 	tap(KEY_F)
 	check(book.pack.size() == 1 and book.pack[0].id == id and haul.bodies.is_empty(), "F packs the floating catch")
@@ -85,14 +97,50 @@ func run() -> void:
 	player.recover()
 	check(haul.drop_item(0), "Drop on boards")
 	check(haul.bodies[id]._shade.visible and haul.bodies[id].position.y > .5, "Normal dry placement")
+	var dry: Vector3 = book.tracks[0].at
+	haul._physics_process(2.)
+	check(book.tracks[0].at == dry, "No movement on boards")
 	tap(KEY_F)
 	check(book.pack.size() == 1, "Pick back up")
 	player.position = world.surface_point(expected + Vector3.BACK * 1.35)
 	check(haul.drop_item(0), "Drop in water")
 	check(not haul.bodies[id]._shade.visible and book.tracks[0].at.y == 0., "Float again")
+	var dropped: Vector3 = book.tracks[0].at
+	haul._physics_process(1.)
+	check(book.tracks[0].at.z > dropped.z, "Drop resumes drift")
+	haul.toggle()
+	check(book.dragging == id, "Fish attached")
+	var held: Vector3 = book.tracks[0].at
+	haul._float_fish(2.)
+	check(book.tracks[0].at == held, "A held fish does not drift away")
+	haul.toggle()
+	check_passage(book.tracks[0])
 	world.clock.elapsed_days += Trade.Decay.LIFETIME + .1
 	session._age_bodies()
 	check(book.tracks.is_empty() and haul.bodies.is_empty() and haul._afloat.is_empty(), "Decomposition releases body and motion")
 	if not failures:
-		print("PASS floating shoal, rise, immersion, stable anchor, Continue, F pickup, dry and wet drops, expiry")
+		print("PASS floating shoal, rise, immersion, downstream drift, Continue, F pickup, dry and wet drops, expiry")
 	quit(int(failures > 0))
+
+
+func check_passage(t: Dictionary) -> void:
+	var haul = session.haul
+	var first: Vector3 = t.at
+	for i in 400:
+		var p: Vector3 = t.at
+		haul._float_fish(1.)
+		check(t.at.z >= p.z and t.at.distance_to(p) <= .181, "Gentle downstream motion")
+		check(world.surface_at(t.at) == "water", "Inside the channel")
+		check(not haul.Cabin.on_boards(t.at + Vector3.UP * .55), "Clear of the lodge")
+		for stone: Vector3 in world.stones:
+			var gap := Vector2(t.at.x - stone.x, t.at.z - stone.y).length()
+			check(gap >= stone.z + .2, "Clear of stones")
+		if t.at.z > 40.:
+			break
+	check(t.at.z > 40. and absf(t.at.x - first.x) > 2., "Around the bend and past the landing")
+	check(haul.nearest().is_empty(), "Pickup has moved out of reach")
+	player.position = world.surface_point(t.at + Vector3.BACK * .45)
+	check(haul.nearest() == t, "Pickup follows the current")
+	var pool := Vector3(world.MARSH.x, 0., world.MARSH.y)
+	var drift: Vector3 = haul.FloatingFish.downstream(world, pool) - pool
+	check(drift.z > .01 and drift.length() < .02, "Slow backwater ripples")

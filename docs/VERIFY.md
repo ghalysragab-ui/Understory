@@ -118,13 +118,15 @@ Run `trading`, `pantry`, `safari` and `gallery` again with a graphical display, 
 Run the following from the repository root after import.
 
 ```sh
-for name in stun cap_art mushrooms controls glade_lights elephant_contact river_pull cart_sprint kit health
+for name in stun cap_art mushrooms duds mirage controls glade_lights elephant_contact river_pull cart_sprint kit health
 do
   godot --headless --fixed-fps 60 --path game --script "../tests/test_${name}.gd" || exit 1
 done
 ```
 
 For rendered evidence, repeat `test_stun.gd`, `test_mushrooms.gd` and `test_cap_art.gd` without `--headless` and append `-- --capture`. Review the pictures in `build/shots/caps/`. Check the full guide, the nearby prompt, the colored patterns at dusk and night, the timed effects and the countdown during recovery.
+
+Run `test_mirage.gd` with a display and `-- --capture` to compare the same forest with and without Moonbell at noon and at night. The [filter](screens/drift-light.jpg) should lift the exposure without a green cast. Check the three staged apparitions in `build/shots/mirage/`. Use **B** during a dud, open the pack, and resume. The view should settle after 60 seconds of active play. `test_duds.gd` checks both eating paths, the odds for each colour and save compatibility. For testing the ordinary powers manually, try another cluster if you get a dud.
 
 - In a fresh slot, walk straight off the landing and look slightly left. Pick Moonbell with **F**. Confirm the cluster and glow vanish and night vision activates without any purchases. Walk further to try Emberveil. End the effect with **K**. Check the other powers in **/** → **Mushrooms**.
 - Pick Duskfold. With the pointer captured, confirm **Shift** in focus gives six real seconds at level one and time runs at 20% speed. Exhaustion and releasing Shift must restore normal speed. Expiry mid-breath should keep the fraction of breath left.
@@ -470,7 +472,7 @@ The defence checks cover a clear retreat and one with a wall behind the animal. 
 ## Check the riverbank chase and floating fish
 
 ```sh
-for name in croc_banks floating_shoals floating_roster river_access river_pull river_defence
+for name in croc_banks croc_scavenge floating_shoals floating_roster river_access river_pull river_defence
 do
   godot --headless --path game --fixed-fps 60 --script "../tests/test_${name}.gd" || exit 1
 done
@@ -480,7 +482,9 @@ Run `croc_banks` and `floating_shoals` again with a display, removing `--headles
 
 Check that a moving player draws a turn, a miss leads back to the water, and repeated warnings share the same 1.85-second limit. The crocodile should stay within 5.5 m of the waterline. Check a grab on land, the pull into water and escape back onto dry ground.
 
-For all seven fish species, verify that the surface marker keeps the original horizontal position and the body bobs without drifting. Repeat after leaving the area and using Continue. Pick up with **F**, drop on land and in water, and check expiry. In the browser, [resume beside a floating fish](screens/riverbank-browser.png) and check the saved item ID before pickup, after pickup and after another checkpoint. There should only be one copy.
+Run `test_croc_scavenge.gd` with a display and `-- --capture` for the [scavenging scene](screens/drift-crocodile.jpg). Verify a hungry adult follows a moving fish, takes a carcass from the bank and returns to the water. Check it cannot take a claimed body or award duplicate XP.
+
+For all seven fish species, verify that the body rises above the original position before the current moves both the marker and fish downstream. Repeat after leaving the area and using Continue. Pick up with **F**, drop on land and in water, and check expiry. In the browser, [resume beside a drifting fish](screens/drift-browser.png) with an active hallucination. Check the position and remaining time change on a checkpoint while standing still. Check the saved item ID before pickup, after pickup and after another checkpoint. There should only be one copy.
 
 ## Check the river and drinking behaviour
 
